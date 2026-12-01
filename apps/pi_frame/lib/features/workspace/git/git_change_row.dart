@@ -79,7 +79,8 @@ bool gitRowActionsAlwaysVisible(BuildContext context) {
 }
 
 /// One file row of the Git pane (staged or unstaged), on one line: the file
-/// name in full, then its parent directory, then the status badge.
+/// name in full, then its parent directory, then the status badge at the
+/// right edge; the row actions show over the end of the text on hover.
 /// Tapping it opens the diff.
 class GitChangeRow extends StatelessWidget {
   const GitChangeRow({
@@ -145,6 +146,8 @@ class GitChangeRow extends StatelessWidget {
       selected: selected,
       revealActionsWhenSelected: true,
       revealActionsAlways: gitRowActionsAlwaysVisible(context),
+      // Hidden actions must not push the badges off the right edge.
+      overlayActions: true,
       onSecondaryTap: onContextMenu,
       onTap: () => onShowDiff(path),
       leading: FileIcon(path: path, size: FrameSize.icon),
