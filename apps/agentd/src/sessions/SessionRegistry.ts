@@ -333,6 +333,12 @@ export class SessionRegistry {
     });
   }
 
+  /** The entries of one of this session's agents, read fresh from its child session file. */
+  public async getSubagentEntries(sessionId: string, childSessionId: string): Promise<Array<Record<string, unknown>>> {
+    const session = this.getSession(sessionId);
+    return this.index.getSubagentEntries(sessionId, session?.sessionFile, childSessionId);
+  }
+
   /** What the daemon knows about the process this session's agents run in. */
   public subagentRuntime(sessionId: string): SubagentRuntime {
     const session = this.getSession(sessionId);

@@ -495,6 +495,7 @@ export class Dispatcher {
         'session.getHistory',
         'session.getTree',
         'session.subagents',
+        'session.getSubagentEntries',
         'agent.getModels',
         'agent.getThinkingLevels',
         'agent.getCommands',
@@ -870,6 +871,14 @@ export class Dispatcher {
           ? { anyRunning: runtime.live.anyRunning, idleSince: runtime.live.idleSince, workerAlive: true }
           : { workerAlive: runtime.workerAlive, workerGone: runtime.workerGone };
         return { subagents, live };
+      }
+
+      case 'session.getSubagentEntries': {
+        if (!sessionId) throw new Error('sessionId is required for session.getSubagentEntries');
+        const childSessionId = String(payload?.childSessionId ?? '').trim();
+        if (!childSessionId) throw new Error('childSessionId is required for session.getSubagentEntries');
+        const entries = await this.registry.getSubagentEntries(sessionId, childSessionId);
+        return { sessionId: childSessionId, entries: entries.map(SnapshotBuilder.sanitizeEntry) };
       }
 
       case 'session.stopSubagent': {

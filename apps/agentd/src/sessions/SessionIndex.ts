@@ -980,6 +980,52 @@ export class SessionIndex {
     }
   }
 
+  /** The Pi sessions an agent of this parent session runs in. */
+  private async childSessionsOf(
+    parentSessionId: string,
+    parentSessionFile?: string | null
+  ): Promise<{ children: SessionSummary[]; resolvedParent?: string }> {
+    const { sessions: all } = await this.scanFast();
+    const resolvedParent =
+      parentSessionFile ||
+      all.find(
+        (session) =>
+          session.id === parentSessionId ||
+          path.basename(session.sessionFile) === parentSessionId ||
+          path.basename(session.sessionFile, path.extname(session.sessionFile)) === parentSessionId
+      )?.sessionFile;
+    const isChildOfParent = (child: SessionSummary): boolean => {
+      const parent = child.parentSession;
+      if (!parent) return false;
+      if (parent === parentSessionId) return true;
+      if (!resolvedParent) return false;
+      const parentPath = path.isAbsolute(parent) ? parent : path.resolve(path.dirname(child.sessionFile), parent);
+      return path.resolve(parentPath) === path.resolve(resolvedParent);
+    };
+    return { children: all.filter(isChildOfParent), resolvedParent };
+  }
+
+  /**
+   * The transcript of one agent's child session, read from its file on every call: the
+   * child is written by the parent's worker, so no cached copy stays current. Only
+   * children of the given parent are served.
+   */
+  public async getSubagentEntries(
+    parentSessionId: string,
+    parentSessionFile: string | null | undefined,
+    childSessionId: string
+  ): Promise<Array<Record<string, unknown>>> {
+    const { children } = await this.childSessionsOf(parentSessionId, parentSessionFile);
+    const child = children.find((candidate) => candidate.id === childSessionId);
+    if (!child?.sessionFile) {
+      throw Object.assign(new Error(`Session ${childSessionId} is not an agent of ${parentSessionId}.`), {
+        code: 'SESSION_NOT_FOUND'
+      });
+    }
+    const text = await this.readSessionText(child.sessionFile);
+    return text === undefined ? [] : this.readTranscript(child.sessionFile, text);
+  }
+
   public async getSubagents(
     parentSessionId: string,
     parentSessionFile?: string | null
@@ -1004,24 +1050,7 @@ export class SessionIndex {
       finished?: boolean;
     }>
   > {
-    const { sessions: all } = await this.scanFast();
-    const resolvedParent =
-      parentSessionFile ||
-      all.find(
-        (session) =>
-          session.id === parentSessionId ||
-          path.basename(session.sessionFile) === parentSessionId ||
-          path.basename(session.sessionFile, path.extname(session.sessionFile)) === parentSessionId
-      )?.sessionFile;
-    const isChildOfParent = (child: SessionSummary): boolean => {
-      const parent = child.parentSession;
-      if (!parent) return false;
-      if (parent === parentSessionId) return true;
-      if (!resolvedParent) return false;
-      const parentPath = path.isAbsolute(parent) ? parent : path.resolve(path.dirname(child.sessionFile), parent);
-      return path.resolve(parentPath) === path.resolve(resolvedParent);
-    };
-    const children = all.filter(isChildOfParent);
+    const { children, resolvedParent } = await this.childSessionsOf(parentSessionId, parentSessionFile);
 
     type Subagent = {
       id: string;
@@ -1254,6 +1283,7 @@ export class SessionIndex {
       // Keep ambiguous or legacy child sessions visible without claiming an Agent identity.
       result.push({
         id: child.id,
+        sessionId: child.id,
         unlinked: true,
         name: live.agentType && agentPrefix ? `${live.agentType}#${agentPrefix}` : child.name || child.id,
         model,
