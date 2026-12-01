@@ -37,6 +37,7 @@
         "session.getStats",
         "session.getForkPoints",
         "session.stopSubagent",
+        "session.getSubagentEntries",
         "agent.prompt",
         "agent.steer",
         "agent.followUp",

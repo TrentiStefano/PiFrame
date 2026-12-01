@@ -1779,8 +1779,10 @@ Full transcript available at: C:\\Temp\\tasks\\3c52f51e-5f5f-408.output
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(_completedToggleKey));
       await tester.pumpAndSettle();
-      expect(find.text('N/A · N/A'), findsOneWidget); // Unknown model and cost.
-      expect(find.text('\$0.0000'), findsNothing);
+      // Unknown model and cost; the cost has a widget of its own so it is never cut.
+      expect(find.text('N/A'), findsOneWidget);
+      expect(find.text(' · N/A'), findsOneWidget);
+      expect(find.textContaining('\$0.0000'), findsNothing);
     });
 
     testWidgets('SubagentPopDown and subagents-book-tab render cost badge correctly', (tester) async {

@@ -6,8 +6,6 @@ import '../../data/daemon/daemon_providers.dart';
 import '../../data/daemon/pcp_client.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
-import '../../data/platform/file_system_service.dart';
-import '../../data/platform/host_environment_service.dart';
 import '../../domain/session/session_state.dart';
 import 'task_notification_card.dart';
 
@@ -36,6 +34,10 @@ class SubagentItem {
   final int? startedAt;
   final int? updatedAt;
 
+  /// The Pi session the agent runs in, when the daemon found it; its entries
+  /// are the agent's steps.
+  final String? childSessionId;
+
   const SubagentItem({
     required this.id,
     required this.name,
@@ -54,6 +56,7 @@ class SubagentItem {
     this.activity,
     this.startedAt,
     this.updatedAt,
+    this.childSessionId,
   });
 
   bool get isRunning => status == 'running' || status == 'steering';
@@ -94,6 +97,7 @@ class SubagentItem {
       activity: activity,
       startedAt: startedAt,
       updatedAt: updatedAt,
+      childSessionId: childSessionId,
     );
   }
 }
@@ -183,7 +187,6 @@ class SubagentsNotifier extends StateNotifier<List<SubagentItem>> {
       _refreshTimer ??= Timer.periodic(_subagentRefreshInterval, (_) {
         _syncFromSessionState();
         unawaited(_fetchFromDaemon());
-        unawaited(_readOutputFiles());
       });
     } else {
       _refreshTimer?.cancel();
@@ -422,34 +425,12 @@ class SubagentsNotifier extends StateNotifier<List<SubagentItem>> {
         activity: raw['activity']?.toString() ?? existing?.activity,
         startedAt: _epochMs(raw['startedAt']) ?? existing?.startedAt,
         updatedAt: _epochMs(raw['updatedAt']) ?? existing?.updatedAt,
+        childSessionId: childSessionId ?? existing?.childSessionId,
       );
     }
   }
 
   static int? _epochMs(Object? value) => value is num && value.isFinite ? value.toInt() : null;
-
-  Future<void> _readOutputFiles() async {
-    // Subagent output files are read from the host disk; the browser gets the
-    // streamed output from the daemon instead.
-    if (ref.read(hostEnvironmentServiceProvider).isWeb) return;
-    final files = ref.read(fileSystemServiceProvider);
-    final fresh = <SubagentItem, String>{};
-    for (final item in state) {
-      final path = item.outputFile;
-      if (path == null || path.isEmpty) continue;
-      try {
-        if (!await files.fileExists(path)) continue;
-        final content = await files.readText(path);
-        if (content.isNotEmpty && content != item.output) fresh[item] = content;
-      } catch (_) {}
-    }
-    if (!mounted || fresh.isEmpty) return;
-
-    state = [
-      for (final item in state)
-        if (fresh[item] case final content?) item.copyWith(output: content) else item,
-    ];
-  }
 
   bool _isSubagentTool(ToolExecutionState tool) {
     final lower = tool.toolName.toLowerCase();

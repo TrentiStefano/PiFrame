@@ -421,6 +421,52 @@ test('full snapshot preserves live text, thinking, tools, queue and UI requests'
   await s.close();
 });
 
+test('getSubagentEntries re-reads a running child session and refuses sessions that are not its children', async () => {
+  const subFile = path.join(sessionsDir, 'timestamp_subagent_steps.jsonl');
+  const line = (entry: Record<string, unknown>): string => JSON.stringify(entry) + '\n';
+  fs.writeFileSync(
+    subFile,
+    line({ type: 'session', id: 'subagent_steps', cwd: process.cwd(), parentSession: sourceFile }) +
+      line({ type: 'message', id: 'u1', message: { role: 'user', content: 'Build it' } }) +
+      line({
+        type: 'message',
+        id: 'a1',
+        parentId: 'u1',
+        message: {
+          role: 'assistant',
+          content: [{ type: 'toolCall', id: 'call-1', name: 'bash', arguments: { command: 'make' } }]
+        }
+      })
+  );
+  const r = registry();
+  try {
+    const first = await r.getSubagentEntries('external', 'subagent_steps');
+    assert.deepEqual(
+      first.map((entry) => entry.id),
+      ['u1', 'a1']
+    );
+    // The agent keeps writing: the next call sees the new step.
+    fs.appendFileSync(
+      subFile,
+      line({
+        type: 'message',
+        id: 't1',
+        parentId: 'a1',
+        message: { role: 'toolResult', toolCallId: 'call-1', toolName: 'bash', content: [{ type: 'text', text: 'ok' }] }
+      })
+    );
+    const second = await r.getSubagentEntries('external', 'subagent_steps');
+    assert.deepEqual(
+      second.map((entry) => entry.id),
+      ['u1', 'a1', 't1']
+    );
+    await assert.rejects(r.getSubagentEntries('external', 'external'), { code: 'SESSION_NOT_FOUND' });
+  } finally {
+    fs.rmSync(subFile, { force: true });
+    await r.closeAll();
+  }
+});
+
 test('subsessions are hidden from listSessions by default and discoverable via getSubagents', async () => {
   const subFile = path.join(sessionsDir, 'timestamp_subagent1.jsonl');
   fs.writeFileSync(

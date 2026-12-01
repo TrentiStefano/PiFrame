@@ -19,6 +19,13 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../side/side_panel.dart';
 import '../side/side_provider.dart';
+import '../../data/transcript/step_grouping_settings.dart';
+import '../../domain/session/session_state.dart';
+import '../../domain/session/transcript_grouping.dart';
+import '../../ui/bottom_anchored_scroll_controller.dart';
+import 'rich_content.dart';
+import 'steps_group.dart';
+import 'subagent_steps_provider.dart';
 import 'subagents_provider.dart';
 import 'subagent_tree_expansion.dart';
 import 'todo_panel.dart';
@@ -1168,12 +1175,9 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
     // Workflow children have no name of their own; their task line says what they do.
     final title = agent.isUnlinked ? (agent.prompt ?? agent.name) : agent.name;
     final type = agent.agentType ?? (agent.isUnlinked ? agent.name.split('#').first : null);
-    final meta = [
-      if (type != null && type.isNotEmpty) type,
-      // Unknown stays unknown: never shown as a zero cost.
-      agent.model ?? strings.transcriptNotAvailable,
-      agent.cost == null ? strings.transcriptNotAvailable : '\$${agent.cost!.toStringAsFixed(4)}',
-    ].join(' · ');
+    final meta = [if (type != null && type.isNotEmpty) type, agent.model ?? strings.transcriptNotAvailable].join(' · ');
+    // Unknown stays unknown: never shown as a zero cost.
+    final cost = agent.cost == null ? strings.transcriptNotAvailable : '\$${agent.cost!.toStringAsFixed(4)}';
     return _TreeRow(
       key: ValueKey(agent.isUnlinked ? 'unlinked-session-${agent.id}' : 'subagent-card-${agent.id}'),
       depth: node.depth,
@@ -1196,23 +1200,19 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
       trailing: _StatusChip(
         label: statusLabel,
         color: statusColor,
-        detail: _elapsed(agent.startedAt, agent.isRunning ? null : agent.updatedAt),
+        // The timer sits on the meta line below, next to type, model and cost.
+        detail: '',
         expanded: expanded,
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (meta.isNotEmpty)
-            Text(
-              meta,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: tokens.textMuted,
-                fontSize: FrameText.of(context).caption.fontSize,
-                fontFamily: tokens.monoFontFamily,
-              ),
-            ),
+          _AgentMetaLine(
+            key: ValueKey('agent-meta-${agent.id}'),
+            meta: meta,
+            cost: cost,
+            elapsed: _elapsed(agent.startedAt, agent.isRunning ? null : agent.updatedAt),
+          ),
           if (agent.activity != null && agent.activity!.isNotEmpty) ...[
             const SizedBox(height: 3),
             _ActivityLine(text: agent.activity!, running: agent.isRunning, color: color),
@@ -1233,6 +1233,7 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
       ),
       details: expanded
           ? _AgentDetails(
+              sessionId: widget.sessionId,
               agent: agent,
               strings: strings,
               onSteer: (msg) => notifier.steerSubagent(agent.id, msg),
@@ -1922,6 +1923,7 @@ class _OutputBox extends StatelessWidget {
 
 /// Task, output and controls of one agent in the tree.
 class _AgentDetails extends StatefulWidget {
+  final String sessionId;
   final SubagentItem agent;
   final ValueChanged<String> onSteer;
   final VoidCallback onStop;
@@ -1929,6 +1931,7 @@ class _AgentDetails extends StatefulWidget {
   final AppStrings? strings;
 
   const _AgentDetails({
+    required this.sessionId,
     required this.agent,
     required this.onSteer,
     required this.onStop,
@@ -2052,20 +2055,178 @@ class _AgentDetailsState extends State<_AgentDetails> {
               ],
             ),
           ),
-        if (agent.output.isNotEmpty)
-          _OutputBox(text: agent.output)
+        if (agent.childSessionId case final child?)
+          _AgentRunView(
+            key: ValueKey('subagent-run-${agent.id}'),
+            stepsKey: (sessionId: widget.sessionId, childSessionId: child),
+            agent: agent,
+            fallback: _outputFallback(context, agent, strings),
+          )
         else
-          Text(
-            agent.isRunning ? strings.subagentWorkingOutput : strings.subagentNoOutputRecorded,
-            style: TextStyle(
-              color: tokens.textMuted,
-              fontSize: FrameText.of(context).caption.fontSize,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
+          _outputFallback(context, agent, strings),
       ],
     );
   }
+}
+
+/// The agent's plain output, for an agent whose child session is unknown.
+Widget _outputFallback(BuildContext context, SubagentItem agent, AppStrings strings) {
+  if (agent.output.isNotEmpty) return _OutputBox(text: agent.output);
+  return Text(
+    agent.isRunning ? strings.subagentWorkingOutput : strings.subagentNoOutputRecorded,
+    style: TextStyle(
+      color: context.tokens.textMuted,
+      fontSize: FrameText.of(context).caption.fontSize,
+      fontStyle: FontStyle.italic,
+    ),
+  );
+}
+
+/// Type, model and cost on the left; the elapsed time right-aligned under the status.
+/// When the line is short of room only the type and model shorten: the cost and
+/// the timer always show in full.
+class _AgentMetaLine extends StatelessWidget {
+  final String meta;
+  final String cost;
+  final String elapsed;
+
+  const _AgentMetaLine({super.key, required this.meta, required this.cost, required this.elapsed});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final style = TextStyle(
+      color: tokens.textMuted,
+      fontSize: FrameText.of(context).caption.fontSize,
+      fontFamily: tokens.monoFontFamily,
+    );
+    return Row(
+      children: [
+        // All free width goes to the type and model; the cost follows them.
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+              ),
+              Text(' · $cost', maxLines: 1, style: style),
+            ],
+          ),
+        ),
+        if (elapsed.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          // Line up with the status label, which ends before the chevron.
+          Padding(
+            padding: const EdgeInsets.only(right: FrameSize.icon),
+            child: Text(elapsed, style: style),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Height an agent's steps may take before they scroll.
+const double _agentRunMaxHeight = 320;
+
+/// An agent's run as the chat shows a turn: answers as text, tool calls and
+/// thinking in collapsible step groups. Follows the newest step while the
+/// view is at the bottom.
+class _AgentRunView extends ConsumerStatefulWidget {
+  final SubagentStepsKey stepsKey;
+  final SubagentItem agent;
+  final Widget fallback;
+
+  const _AgentRunView({super.key, required this.stepsKey, required this.agent, required this.fallback});
+
+  @override
+  ConsumerState<_AgentRunView> createState() => _AgentRunViewState();
+}
+
+class _AgentRunViewState extends ConsumerState<_AgentRunView> {
+  final BottomAnchoredScrollController _scroll = BottomAnchoredScrollController();
+  bool _startedAtEnd = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _jumpToEndOnce() {
+    if (_startedAtEnd) return;
+    _startedAtEnd = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final entries = ref.watch(subagentStepsFamily(widget.stepsKey));
+    if (entries == null) return widget.fallback;
+    final grouping = ref.watch(stepGroupingSettingsProvider);
+    final blocks = groupTranscript(
+      entries: entries,
+      // Steps are always compacted here: the pane is too narrow for every call.
+      mode: grouping.mode == StepGroupingMode.off ? StepGroupingMode.always : grouping.mode,
+      live: TranscriptLiveState(isRunning: widget.agent.isRunning),
+    );
+    final children = <Widget>[];
+    for (final block in blocks) {
+      switch (block) {
+        case StepsGroupBlock():
+          children.add(
+            StepsGroup(
+              key: ValueKey('subagent-steps-${block.groupId}'),
+              block: block,
+              // The launching session: its cwd resolves the steps' paths, and
+              // no session is opened for the child.
+              sessionId: widget.stepsKey.sessionId,
+              tokens: tokens,
+            ),
+          );
+        case IntermediateTextBlock(:final entry) || FinalTextBlock(:final entry):
+          children.add(_AgentRunText(entry: entry));
+        case EntryBlock(:final entry) when entry.role != 'user' && entry.text.trim().isNotEmpty:
+          children.add(_AgentRunText(entry: entry));
+        case EntryBlock() || LiveTailBlock():
+          break;
+      }
+    }
+    if (children.isEmpty) return widget.fallback;
+    _jumpToEndOnce();
+    return Container(
+      constraints: const BoxConstraints(maxHeight: _agentRunMaxHeight),
+      decoration: BoxDecoration(
+        color: tokens.background,
+        borderRadius: BorderRadius.circular(tokens.radiusSm),
+        border: Border.all(color: tokens.border),
+      ),
+      child: SingleChildScrollView(
+        controller: _scroll,
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: children,
+        ),
+      ),
+    );
+  }
+}
+
+class _AgentRunText extends StatelessWidget {
+  final SessionEntry entry;
+  const _AgentRunText({required this.entry});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: ValueKey('subagent-text-${entry.id}'),
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: RichContent(text: entry.text),
+  );
 }
 
 class SubagentExpandableCard extends StatefulWidget {

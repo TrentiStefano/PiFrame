@@ -630,6 +630,25 @@ class PcpClient {
     return sendCommand(cmd);
   }
 
+  /// The raw transcript entries of one of [sessionId]'s agents, read fresh
+  /// from its child session [childSessionId].
+  Future<List<Map<String, dynamic>>> getSubagentEntries(String sessionId, String childSessionId) async {
+    final cmd = PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: sessionId,
+      commandId: newCommandId('sube'),
+      type: 'session.getSubagentEntries',
+      payload: {'childSessionId': childSessionId},
+    );
+    final res = await sendCommand(cmd);
+    final data = res['data'] as Map<String, dynamic>? ?? res;
+    final list = data['entries'];
+    if (list is! List) throw const FormatException('Missing entries in daemon response');
+    return list.whereType<Map<Object?, Object?>>().map(Map<String, dynamic>.from).toList();
+  }
+
   Future<List<Map<String, dynamic>>> getSubagents(String sessionId) async =>
       (await getSubagentsWithLive(sessionId)).subagents;
 

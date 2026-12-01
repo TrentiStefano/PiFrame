@@ -103,6 +103,7 @@ export type PcpCommandType =
   | 'session.getForkPoints'
   | 'session.subagents'
   | 'session.stopSubagent'
+  | 'session.getSubagentEntries'
   | 'agent.prompt'
   | 'agent.steer'
   | 'agent.followUp'
