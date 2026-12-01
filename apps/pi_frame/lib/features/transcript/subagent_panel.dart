@@ -1175,12 +1175,9 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
     // Workflow children have no name of their own; their task line says what they do.
     final title = agent.isUnlinked ? (agent.prompt ?? agent.name) : agent.name;
     final type = agent.agentType ?? (agent.isUnlinked ? agent.name.split('#').first : null);
-    final meta = [
-      if (type != null && type.isNotEmpty) type,
-      // Unknown stays unknown: never shown as a zero cost.
-      agent.model ?? strings.transcriptNotAvailable,
-      agent.cost == null ? strings.transcriptNotAvailable : '\$${agent.cost!.toStringAsFixed(4)}',
-    ].join(' · ');
+    final meta = [if (type != null && type.isNotEmpty) type, agent.model ?? strings.transcriptNotAvailable].join(' · ');
+    // Unknown stays unknown: never shown as a zero cost.
+    final cost = agent.cost == null ? strings.transcriptNotAvailable : '\$${agent.cost!.toStringAsFixed(4)}';
     return _TreeRow(
       key: ValueKey(agent.isUnlinked ? 'unlinked-session-${agent.id}' : 'subagent-card-${agent.id}'),
       depth: node.depth,
@@ -1213,6 +1210,7 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
           _AgentMetaLine(
             key: ValueKey('agent-meta-${agent.id}'),
             meta: meta,
+            cost: cost,
             elapsed: _elapsed(agent.startedAt, agent.isRunning ? null : agent.updatedAt),
           ),
           if (agent.activity != null && agent.activity!.isNotEmpty) ...[
@@ -2085,11 +2083,14 @@ Widget _outputFallback(BuildContext context, SubagentItem agent, AppStrings stri
 }
 
 /// Type, model and cost on the left; the elapsed time right-aligned under the status.
+/// When the line is short of room only the type and model shorten: the cost and
+/// the timer always show in full.
 class _AgentMetaLine extends StatelessWidget {
   final String meta;
+  final String cost;
   final String elapsed;
 
-  const _AgentMetaLine({super.key, required this.meta, required this.elapsed});
+  const _AgentMetaLine({super.key, required this.meta, required this.cost, required this.elapsed});
 
   @override
   Widget build(BuildContext context) {
@@ -2101,8 +2102,16 @@ class _AgentMetaLine extends StatelessWidget {
     );
     return Row(
       children: [
+        // All free width goes to the type and model; the cost follows them.
         Expanded(
-          child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+              ),
+              Text(' · $cost', maxLines: 1, style: style),
+            ],
+          ),
         ),
         if (elapsed.isNotEmpty) ...[
           const SizedBox(width: 8),

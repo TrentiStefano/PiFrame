@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
@@ -90,7 +91,7 @@ const _agent = SubagentItem(
   updatedAt: _updatedAt,
 );
 
-Future<_StepsClient> _pumpPanel(WidgetTester tester) async {
+Future<_StepsClient> _pumpPanel(WidgetTester tester, {double? width}) async {
   final client = _StepsClient();
   final container = ProviderContainer(
     overrides: [
@@ -113,7 +114,15 @@ Future<_StepsClient> _pumpPanel(WidgetTester tester) async {
       container: container,
       child: MaterialApp(
         theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
-        home: const Scaffold(body: AgentActivityPanel(sessionId: 'parent')),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              child: const AgentActivityPanel(sessionId: 'parent'),
+            ),
+          ),
+        ),
       ),
     ),
   );
@@ -145,10 +154,29 @@ void main() {
     final metaLine = find.byKey(const ValueKey('agent-meta-agent-1'));
     final elapsed = formatAgentElapsed(_startedAt, _updatedAt);
     expect(find.descendant(of: metaLine, matching: find.text(elapsed)), findsOneWidget);
-    expect(find.descendant(of: metaLine, matching: find.text(r'worker · claude-haiku-5.5 · $0.0278')), findsOneWidget);
+    expect(find.descendant(of: metaLine, matching: find.text('worker · claude-haiku-5.5')), findsOneWidget);
+    expect(find.descendant(of: metaLine, matching: find.text(r' · $0.0278')), findsOneWidget);
     expect(find.text(elapsed), findsOneWidget, reason: 'The timer is no longer under the status label');
     final metaCenter = tester.getCenter(find.descendant(of: metaLine, matching: find.text(elapsed)));
-    final typeCenter = tester.getCenter(find.text(r'worker · claude-haiku-5.5 · $0.0278'));
+    final typeCenter = tester.getCenter(find.text('worker · claude-haiku-5.5'));
     expect(metaCenter.dy, typeCenter.dy);
+  });
+
+  // In a narrow pane the meta line ran out of room and cut the cost to "$0…".
+  testWidgets('a narrow pane shortens the model name, never the cost or the timer', (tester) async {
+    await _pumpPanel(tester, width: 300);
+    final metaLine = find.byKey(const ValueKey('agent-meta-agent-1'));
+    bool clipped(Finder text) =>
+        tester.renderObject<RenderParagraph>(find.descendant(of: metaLine, matching: text)).didExceedMaxLines;
+
+    expect(clipped(find.text('worker · claude-haiku-5.5')), isTrue, reason: 'The model name gives way first');
+    expect(clipped(find.text(r' · $0.0278')), isFalse);
+    expect(clipped(find.text(formatAgentElapsed(_startedAt, _updatedAt))), isFalse);
+    // The shortened name uses all the room left: no gap opens before the timer.
+    final costRight = tester.getTopRight(find.descendant(of: metaLine, matching: find.text(r' · $0.0278'))).dx;
+    final timerLeft = tester
+        .getTopLeft(find.descendant(of: metaLine, matching: find.text(formatAgentElapsed(_startedAt, _updatedAt))))
+        .dx;
+    expect(timerLeft - costRight, lessThanOrEqualTo(8));
   });
 }
