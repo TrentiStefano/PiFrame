@@ -25,6 +25,11 @@ import 'frame_middle_ellipsis.dart';
 /// [revealActionsWhenSelected] the actions also show on the selected row, so a
 /// keyboard cursor shows them too. [revealActionsAlways] keeps them visible
 /// all the time, for layouts without a hover pointer (touch, compact).
+///
+/// [overlayActions] stops the hidden actions from reserving width: they are
+/// drawn over the end of the name area, on the row's background, so the
+/// [trailing] badge stays at the right edge and the text keeps the width.
+/// With [revealActionsAlways] they take their own space as usual.
 class FrameListRow extends StatefulWidget {
   final String name;
   final String? secondary;
@@ -38,6 +43,7 @@ class FrameListRow extends StatefulWidget {
   final bool focusable;
   final bool revealActionsWhenSelected;
   final bool revealActionsAlways;
+  final bool overlayActions;
 
   /// Smallest row height. Defaults to `FrameSize.rowList`; dense lists such as
   /// the sessions rail pass a smaller value.
@@ -57,6 +63,7 @@ class FrameListRow extends StatefulWidget {
     this.focusable = true,
     this.revealActionsWhenSelected = false,
     this.revealActionsAlways = false,
+    this.overlayActions = false,
     this.minHeight = FrameSize.rowList,
   });
 
@@ -120,6 +127,33 @@ class _FrameListRowState extends State<FrameListRow> {
         : _hovered
         ? tokens.surface
         : transparent;
+    final overlay = widget.overlayActions && !widget.revealActionsAlways && widget.actions.isNotEmpty;
+    Widget actions() => Opacity(
+      opacity: revealActions ? 1 : 0,
+      child: IgnorePointer(
+        ignoring: !revealActions,
+        child: Row(mainAxisSize: MainAxisSize.min, children: widget.actions),
+      ),
+    );
+    final title = widget.inlineSecondary
+        ? _inlineTitle(text, tokens, enabled)
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.body.copyWith(color: enabled ? tokens.textPrimary : tokens.textMuted),
+              ),
+              if (widget.secondary != null)
+                FrameMiddleEllipsis(
+                  text: widget.secondary!,
+                  style: text.caption.copyWith(color: tokens.textMuted),
+                ),
+            ],
+          );
 
     return Focus(
       // Only observes focus: the row's InkWell takes focus, actions inside it do too.
@@ -157,37 +191,31 @@ class _FrameListRowState extends State<FrameListRow> {
                         const SizedBox(width: FrameSpace.x2),
                       ],
                       Expanded(
-                        child: widget.inlineSecondary
-                            ? _inlineTitle(text, tokens, enabled)
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                        child: overlay
+                            ? Stack(
+                                alignment: AlignmentDirectional.centerEnd,
                                 children: [
-                                  Text(
-                                    widget.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.body.copyWith(color: enabled ? tokens.textPrimary : tokens.textMuted),
-                                  ),
-                                  if (widget.secondary != null)
-                                    FrameMiddleEllipsis(
-                                      text: widget.secondary!,
-                                      style: text.caption.copyWith(color: tokens.textMuted),
+                                  SizedBox(width: double.infinity, child: title),
+                                  // Covers the end of the text while shown;
+                                  // a focused row without hover still needs
+                                  // an opaque backing, hence surface.
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: revealActions
+                                          ? (widget.selected ? tokens.surfaceElevated : tokens.surface)
+                                          : transparent,
                                     ),
+                                    child: Padding(
+                                      padding: const EdgeInsetsDirectional.only(start: FrameSpace.x1),
+                                      child: actions(),
+                                    ),
+                                  ),
                                 ],
-                              ),
+                              )
+                            : title,
                       ),
                       if (widget.trailing != null) ...[const SizedBox(width: FrameSpace.x2), widget.trailing!],
-                      if (widget.actions.isNotEmpty) ...[
-                        const SizedBox(width: FrameSpace.x1),
-                        Opacity(
-                          opacity: revealActions ? 1 : 0,
-                          child: IgnorePointer(
-                            ignoring: !revealActions,
-                            child: Row(mainAxisSize: MainAxisSize.min, children: widget.actions),
-                          ),
-                        ),
-                      ],
+                      if (!overlay && widget.actions.isNotEmpty) ...[const SizedBox(width: FrameSpace.x1), actions()],
                     ],
                   ),
                 ),
