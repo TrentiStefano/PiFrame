@@ -353,7 +353,7 @@ void main() {
       await _recordFrames(tester, boundaryKey, 25);
 
       // Close modal diff
-      final closeIcon = find.byIcon(Icons.close);
+      final closeIcon = find.byIcon(FrameIcons.close.light);
       if (closeIcon.evaluate().isNotEmpty) {
         await tester.tap(closeIcon.last);
       }

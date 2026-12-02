@@ -2003,7 +2003,7 @@ class _AgentDetailsState extends State<_AgentDetails> {
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                   ),
                   onPressed: agent.isRunning ? widget.onToggleSteeringBox : null,
-                  icon: Icon(FrameIcons.branch.light, size: 13, color: tokens.syntaxFunction),
+                  icon: Icon(FrameIcons.gitBranch.light, size: 13, color: tokens.syntaxFunction),
                   label: Text(
                     agent.isSteeringOpen ? strings.subagentSteerClose : strings.subagentSteer,
                     style: TextStyle(fontSize: FrameText.of(context).caption.fontSize, color: tokens.textSecondary),
@@ -2586,7 +2586,7 @@ class _SubagentExpandableCardState extends State<SubagentExpandableCard> {
       case 'steering':
       case 'steered':
         color = tokens.syntaxFunction;
-        icon = FrameIcons.branch.light;
+        icon = FrameIcons.gitBranch.light;
         label = strings.subagentStatusSteered;
         break;
       case 'stopped':

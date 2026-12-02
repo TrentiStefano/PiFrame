@@ -45,7 +45,7 @@ class GitSectionHeader extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              isExpanded ? Icons.expand_more_outlined : Icons.chevron_right_outlined,
+              isExpanded ? FrameIcons.chevronDown.light : FrameIcons.chevronRight.light,
               size: FrameSize.icon,
               color: tokens.textMuted,
             ),

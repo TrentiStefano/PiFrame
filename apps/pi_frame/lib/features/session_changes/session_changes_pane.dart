@@ -152,9 +152,9 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                                 builder: (context) {
                                   final isActive = tab == widget.activeCompanionTab;
                                   final (tabTitle, tabIcon) = switch (tab) {
-                                    WorkspacePane.repository => (strings.companionFileTab, Icons.folder_outlined),
-                                    WorkspacePane.git => (strings.companionReviewTab, Icons.rate_review_outlined),
-                                    WorkspacePane.chat => (strings.companionChatTab, Icons.chat_bubble_outline),
+                                    WorkspacePane.repository => (strings.companionFileTab, FrameIcons.folder),
+                                    WorkspacePane.git => (strings.companionReviewTab, FrameIcons.review),
+                                    WorkspacePane.chat => (strings.companionChatTab, FrameIcons.chat),
                                   };
                                   return MouseRegion(
                                     cursor: isActive ? SystemMouseCursors.basic : SystemMouseCursors.click,
@@ -213,7 +213,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                                                   Tooltip(
                                                     message: tabTitle,
                                                     child: Icon(
-                                                      tabIcon,
+                                                      tabIcon.resolve(selected: isActive),
                                                       size: isActive ? 14 : 13,
                                                       color: isActive ? tokens.accent : tokens.textMuted,
                                                     ),
@@ -255,7 +255,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                     ),
                   )
                 else ...[
-                  Icon(Icons.rate_review_outlined, size: FrameSize.icon, color: tokens.accent),
+                  Icon(FrameIcons.review.light, size: FrameSize.icon, color: tokens.accent),
                   const SizedBox(width: 8),
                   Text(
                     strings.companionReviewTab,
@@ -311,8 +311,8 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                         children: [
                           Icon(
                             diffMode == DiffViewMode.singleColumn
-                                ? Icons.view_column_outlined
-                                : Icons.table_rows_outlined,
+                                ? FrameIcons.columns.light
+                                : FrameIcons.viewRows.light,
                             size: FrameSize.icon,
                             color: tokens.accent,
                           ),
@@ -338,7 +338,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                  icon: const Icon(Icons.refresh_outlined, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
                   tooltip: strings.refreshSessionChangesTooltip,
                   onPressed: () {
                     unawaited(ref.read(sessionChangesProvider(widget.sessionId).notifier).refresh());
@@ -352,7 +352,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                    icon: const Icon(Icons.close_outlined, size: FrameSize.icon),
+                    icon: Icon(FrameIcons.close.light, size: FrameSize.icon),
                     tooltip: strings.closeReviewTooltip,
                     onPressed: widget.onClose,
                   ),
@@ -374,7 +374,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.check_circle_outline, size: 36, color: tokens.textMuted),
+                          Icon(FrameIcons.success.light, size: 36, color: tokens.textMuted),
                           const SizedBox(height: 10),
                           Text(
                             strings.noModifiedFilesInSession,
@@ -461,7 +461,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
             const SizedBox(width: 8),
             // Expand or minimize icon
             Icon(
-              isExpanded ? Icons.keyboard_arrow_down_outlined : Icons.chevron_right_outlined,
+              isExpanded ? FrameIcons.chevronDown.light : FrameIcons.chevronRight.light,
               size: FrameSize.icon,
               color: tokens.textMuted,
             ),
@@ -498,7 +498,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
       case 'html':
         return _textBadge('<>', tokens.syntaxPunctuation, tokens, textColor: tokens.accentContrast);
       default:
-        return Icon(Icons.insert_drive_file_outlined, size: FrameSize.icon, color: tokens.textMuted);
+        return Icon(FrameIcons.file.light, size: FrameSize.icon, color: tokens.textMuted);
     }
   }
 
@@ -526,7 +526,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
       height: 18,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: tokens.accent, borderRadius: BorderRadius.circular(3)),
-      child: Icon(Icons.flutter_dash_outlined, size: 13, color: tokens.accentContrast),
+      child: Icon(FrameIcons.fileCode.light, size: 13, color: tokens.accentContrast),
     );
   }
 }

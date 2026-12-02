@@ -201,19 +201,19 @@ class _GitDiffPaneState extends ConsumerState<GitDiffPane> {
             actions: [
               FrameIconAction(
                 key: const ValueKey('git-diff-prev-btn'),
-                icon: Icons.keyboard_arrow_up_outlined,
+                frameIcon: FrameIcons.chevronUp,
                 tooltip: strings.gitDiffPreviousFile,
                 onPressed: index > 0 ? () => _step(-1, keyboard: false) : null,
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-next-btn'),
-                icon: Icons.keyboard_arrow_down_outlined,
+                frameIcon: FrameIcons.chevronDown,
                 tooltip: strings.gitDiffNextFile,
                 onPressed: index < widget.targets.length - 1 ? () => _step(1, keyboard: false) : null,
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-stage-btn'),
-                icon: target.stagedOnly ? Icons.remove_circle_outline : Icons.add_outlined,
+                frameIcon: target.stagedOnly ? FrameIcons.unstage : FrameIcons.add,
                 tooltip: target.stagedOnly
                     ? strings.unstageFileTooltip(target.path)
                     : strings.stageFileTooltip(target.path),
@@ -221,13 +221,13 @@ class _GitDiffPaneState extends ConsumerState<GitDiffPane> {
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-discard-btn'),
-                icon: Icons.undo_outlined,
+                frameIcon: FrameIcons.undo,
                 tooltip: strings.discardFileTooltip(target.path),
                 onPressed: widget.writesOff ? null : () => widget.onDiscard(target.path),
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-window-btn'),
-                icon: Icons.open_in_new_outlined,
+                frameIcon: FrameIcons.openExternal,
                 tooltip: strings.gitDiffOpenWindow,
                 onPressed: () =>
                     showGitDiffWindowDialog(context: context, ref: ref, sessionId: widget.sessionId, path: target.path),
@@ -240,7 +240,7 @@ class _GitDiffPaneState extends ConsumerState<GitDiffPane> {
                   TextButton.icon(
                     key: const ValueKey('git-diff-back-btn'),
                     onPressed: widget.onBack,
-                    icon: const Icon(Icons.arrow_back_outlined, size: FrameSize.icon),
+                    icon: Icon(FrameIcons.back.light, size: FrameSize.icon),
                     label: Text(strings.gitBackToChanges, style: text.label),
                   ),
                   const Spacer(),
