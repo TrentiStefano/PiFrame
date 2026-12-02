@@ -106,6 +106,5 @@ void main() {
       await tester.pumpWidget(_host(const FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: null)));
       expect(glyph(tester), FrameIcons.close.light);
     });
-
   });
 }
