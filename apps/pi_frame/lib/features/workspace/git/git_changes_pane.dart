@@ -76,6 +76,10 @@ final gitStagedExpandedProvider = StateProvider.family<bool?, String>((ref, sess
 
 final gitUnstagedExpandedProvider = StateProvider.family<bool?, String>((ref, sessionId) => null);
 
+/// The last Git status the pane loaded, per session. It outlives the pane, so a pane that is
+/// collapsed and opened again shows this list at once and updates it in place (#160).
+final gitLastStatusProvider = StateProvider.family<Map<String, dynamic>?, String>((ref, sessionId) => null);
+
 Set<String> _piTouchedPaths(SessionState session) => piTouchedPaths(session);
 
 class GitChangesPane extends ConsumerStatefulWidget {
@@ -142,6 +146,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
   @override
   void initState() {
     super.initState();
+    _status = ref.read(gitLastStatusProvider(widget.sessionId));
     unawaited(_refresh());
   }
 
@@ -149,7 +154,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
   void didUpdateWidget(GitChangesPane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sessionId != widget.sessionId) {
-      _status = null;
+      _status = ref.read(gitLastStatusProvider(widget.sessionId));
       _departing.clear();
       _arrivals = {};
       unawaited(_refresh());
@@ -195,12 +200,16 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
     }
     if (!mounted) return;
     setState(() => _loading = true);
+    // Read before the await: a refresh that lands after the pane closed still updates the list.
+    final lastStatus = ref.read(gitLastStatusProvider(widget.sessionId).notifier);
     try {
       final result = await client.refreshWorkspace(widget.sessionId);
+      final status = (result['data'] as Map<String, dynamic>?) ?? result;
+      lastStatus.state = status;
       if (mounted) {
         setState(() {
           final previous = _files;
-          _status = (result['data'] as Map<String, dynamic>?) ?? result;
+          _status = status;
           _statusRevision++;
           _recordTravel(previous);
         });
