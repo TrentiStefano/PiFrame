@@ -308,16 +308,16 @@ class _AgentActivitySidecarState extends ConsumerState<AgentActivitySidecar> {
     }
   }
 
-  static IconData _tabIcon(ChatSidecarTab tab) => switch (tab) {
-    ChatSidecarTab.agents => Icons.hub_outlined,
-    ChatSidecarTab.side => Icons.call_split_outlined,
-    ChatSidecarTab.tasks => Icons.checklist_rtl_outlined,
+  static FrameIcon _tabIcon(ChatSidecarTab tab) => switch (tab) {
+    ChatSidecarTab.agents => FrameIcons.hub,
+    ChatSidecarTab.side => FrameIcons.split,
+    ChatSidecarTab.tasks => FrameIcons.checklist,
   };
 
   Widget _sidecarTab(
     BuildContext context,
     FrameTokens tokens, {
-    required IconData icon,
+    required FrameIcon frameIcon,
     required String label,
     required bool isSelected,
     required VoidCallback onTap,
@@ -335,7 +335,11 @@ class _AgentActivitySidecarState extends ConsumerState<AgentActivitySidecar> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: isSelected ? tokens.accent : tokens.textMuted),
+            Icon(
+              frameIcon.resolve(selected: isSelected),
+              size: 14,
+              color: isSelected ? tokens.accent : tokens.textMuted,
+            ),
             const SizedBox(width: 4),
             Text(
               label,
@@ -438,7 +442,7 @@ class _AgentActivitySidecarState extends ConsumerState<AgentActivitySidecar> {
                                         child: _sidecarTab(
                                           context,
                                           tokens,
-                                          icon: _tabIcon(tab),
+                                          frameIcon: _tabIcon(tab),
                                           label: switch (tab) {
                                             ChatSidecarTab.agents => strings.sidecarAgentsTab(
                                               agents.length + workflows.length,
@@ -464,7 +468,7 @@ class _AgentActivitySidecarState extends ConsumerState<AgentActivitySidecar> {
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                               icon: Icon(
-                                Icons.chevron_right_outlined,
+                                FrameIcons.chevronRight.light,
                                 size: FrameSize.iconLg,
                                 color: tokens.textSecondary,
                               ),
@@ -517,9 +521,9 @@ class _AgentActivitySidecarState extends ConsumerState<AgentActivitySidecar> {
               child: Column(
                 children: [
                   const SizedBox(height: 8),
-                  Icon(Icons.chevron_left_outlined, size: FrameSize.iconLg, color: tokens.accent),
+                  Icon(FrameIcons.chevronLeft.light, size: FrameSize.iconLg, color: tokens.accent),
                   const SizedBox(height: 6),
-                  Icon(_tabIcon(stripTab), size: FrameSize.icon, color: tokens.syntaxFunction),
+                  Icon(_tabIcon(stripTab).light, size: FrameSize.icon, color: tokens.syntaxFunction),
                   const SizedBox(height: 6),
                   if (stripTab == ChatSidecarTab.agents) SubagentStatusDot(running: running > 0),
                   const SizedBox(height: 12),
@@ -602,7 +606,7 @@ class _AgentActivityPanelState extends ConsumerState<AgentActivityPanel> {
           ),
           child: Row(
             children: [
-              Icon(Icons.hub_outlined, size: FrameSize.icon, color: tokens.syntaxFunction),
+              Icon(FrameIcons.hub.light, size: FrameSize.icon, color: tokens.syntaxFunction),
               const SizedBox(width: 8),
               Text(
                 strings.subagentsPanelTitle,
@@ -654,7 +658,7 @@ class _AgentActivityPanelState extends ConsumerState<AgentActivityPanel> {
                   constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                   padding: EdgeInsets.zero,
                   tooltip: strings.subagentsCloseTooltip,
-                  icon: Icon(Icons.chevron_right_outlined, size: FrameSize.iconLg, color: tokens.textMuted),
+                  icon: Icon(FrameIcons.chevronRight.light, size: FrameSize.iconLg, color: tokens.textMuted),
                   onPressed: widget.onClose,
                 ),
             ],
@@ -861,38 +865,38 @@ Color _typeColor(FrameTokens tokens, String? type) {
 IconData _typeIcon(String? type) {
   final key = (type ?? '').toLowerCase();
   if (key.contains('explore') || key.contains('locator') || key.contains('scout')) {
-    return Icons.travel_explore_outlined;
+    return FrameIcons.explore.light;
   }
   if (key.contains('review') || key.contains('verif') || key.contains('audit')) {
-    return Icons.fact_check_outlined;
+    return FrameIcons.factCheck.light;
   }
   if (key.contains('plan') || key.contains('architect')) {
-    return Icons.architecture_outlined;
+    return FrameIcons.plan.light;
   }
   if (key.contains('research') || key.contains('web')) {
-    return Icons.public_outlined;
+    return FrameIcons.globe.light;
   }
-  if (key.contains('analy')) return Icons.insights_outlined;
+  if (key.contains('analy')) return FrameIcons.insights.light;
   if (key.contains('worker') || key.contains('builder')) {
-    return Icons.construction_outlined;
+    return FrameIcons.tool.light;
   }
-  return Icons.smart_toy_outlined;
+  return FrameIcons.agent.light;
 }
 
 IconData _toolIcon(String tool) {
   final key = tool.toLowerCase();
   if (key.contains('shell') || key == 'bash' || key.contains('terminal')) {
-    return Icons.terminal_outlined;
+    return FrameIcons.terminal.light;
   }
-  if (key.contains('read')) return Icons.description_outlined;
-  if (key.contains('edit') || key.contains('write')) return Icons.edit_outlined;
+  if (key.contains('read')) return FrameIcons.file.light;
+  if (key.contains('edit') || key.contains('write')) return FrameIcons.edit.light;
   if (key.contains('grep') || key.contains('find') || key.contains('ls') || key.contains('search')) {
-    return Icons.search_outlined;
+    return FrameIcons.search.light;
   }
   if (key.contains('web') || key.contains('fetch')) {
-    return Icons.public_outlined;
+    return FrameIcons.globe.light;
   }
-  return Icons.bolt_outlined;
+  return FrameIcons.bolt.light;
 }
 
 /// Agents and workflow runs of a session drawn as a tree hanging from the
@@ -1039,7 +1043,12 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
           running: anyRunning,
           color: context.tokens.accent,
           pulse: _pulse,
-          avatar: _NodeAvatar(icon: Icons.forum_outlined, color: context.tokens.accent, running: false, pulse: _pulse),
+          avatar: _NodeAvatar(
+            icon: FrameIcons.conversation.light,
+            color: context.tokens.accent,
+            running: false,
+            pulse: _pulse,
+          ),
           title: strings.subagentMainSession,
           subtitle: Text(
             summary,
@@ -1062,7 +1071,7 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
               pulse: _pulse,
               onTap: toggleGroup,
               avatar: _NodeAvatar(
-                icon: Icons.check_circle_outline,
+                icon: FrameIcons.success.light,
                 color: context.tokens.textMuted,
                 running: false,
                 pulse: _pulse,
@@ -1076,7 +1085,7 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
                   ),
               ],
               trailing: Icon(
-                groupOpen ? Icons.expand_less : Icons.expand_more,
+                groupOpen ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
                 size: FrameSize.icon,
                 color: context.tokens.textMuted,
               ),
@@ -1128,7 +1137,7 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
       pulse: _pulse,
       onTap: () => _toggle(run.id),
       avatar: _NodeAvatar(
-        icon: Icons.account_tree_outlined,
+        icon: FrameIcons.tree.light,
         color: tokens.syntaxKeyword,
         running: run.isRunning,
         pulse: _pulse,
@@ -1504,9 +1513,9 @@ class _NodeAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final (badgeIcon, badgeColor) = switch (status) {
-      'error' => (Icons.priority_high_outlined, tokens.agentError),
-      'stopped' => (Icons.stop_outlined, tokens.textMuted),
-      'completed' || 'steered' => (Icons.check_outlined, tokens.success),
+      'error' => (FrameIcons.error.light, tokens.agentError),
+      'stopped' => (FrameIcons.stop.light, tokens.textMuted),
+      'completed' || 'steered' => (FrameIcons.check.light, tokens.success),
       _ => (null, null),
     };
     return SizedBox(
@@ -1617,7 +1626,7 @@ class _StatusChip extends StatelessWidget {
           ],
         ),
         Icon(
-          expanded ? Icons.keyboard_arrow_up_outlined : Icons.keyboard_arrow_down_outlined,
+          expanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
           size: FrameSize.icon,
           color: tokens.textMuted,
         ),
@@ -1650,7 +1659,7 @@ class _ActivityLine extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 1),
             child: Icon(
-              tool != null ? _toolIcon(tool.group(1)!) : (running ? Icons.chat_bubble_outline : Icons.notes_outlined),
+              tool != null ? _toolIcon(tool.group(1)!) : (running ? FrameIcons.chat.light : FrameIcons.notes.light),
               size: 11,
               color: running ? color : tokens.textMuted,
             ),
@@ -1852,7 +1861,7 @@ class _WorkflowDetailsState extends ConsumerState<_WorkflowDetails> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  entry.ok ? Icons.check_circle_outline : Icons.error_outline,
+                  entry.ok ? FrameIcons.success.light : FrameIcons.error.light,
                   size: 12,
                   color: entry.ok ? tokens.success : tokens.danger,
                 ),
@@ -1994,7 +2003,7 @@ class _AgentDetailsState extends State<_AgentDetails> {
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                   ),
                   onPressed: agent.isRunning ? widget.onToggleSteeringBox : null,
-                  icon: Icon(Icons.alt_route_outlined, size: 13, color: tokens.syntaxFunction),
+                  icon: Icon(FrameIcons.branch.light, size: 13, color: tokens.syntaxFunction),
                   label: Text(
                     agent.isSteeringOpen ? strings.subagentSteerClose : strings.subagentSteer,
                     style: TextStyle(fontSize: FrameText.of(context).caption.fontSize, color: tokens.textSecondary),
@@ -2008,7 +2017,7 @@ class _AgentDetailsState extends State<_AgentDetails> {
                   ),
                   onPressed: agent.isRunning ? widget.onStop : null,
                   icon: Icon(
-                    Icons.stop_circle_outlined,
+                    FrameIcons.stopCircle.light,
                     size: 13,
                     color: agent.isRunning ? tokens.danger : tokens.textMuted.withValues(alpha: 0.4),
                   ),
@@ -2049,7 +2058,7 @@ class _AgentDetailsState extends State<_AgentDetails> {
                 IconButton(
                   key: ValueKey('subagent-steer-send-${agent.id}'),
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.send_outlined, size: FrameSize.icon, color: tokens.syntaxFunction),
+                  icon: Icon(FrameIcons.send.light, size: FrameSize.icon, color: tokens.syntaxFunction),
                   onPressed: _submit,
                 ),
               ],
@@ -2358,7 +2367,7 @@ class _SubagentExpandableCardState extends State<SubagentExpandableCard> {
                   ),
                   const SizedBox(width: 4),
                   Icon(
-                    widget.isExpanded ? Icons.keyboard_arrow_up_outlined : Icons.keyboard_arrow_down_outlined,
+                    widget.isExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
                     size: FrameSize.icon,
                     color: tokens.textMuted,
                   ),
@@ -2382,7 +2391,7 @@ class _SubagentExpandableCardState extends State<SubagentExpandableCard> {
                         key: ValueKey('subagent-steer-btn-${sub.id}'),
                         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                         icon: Icon(
-                          sub.isSteeringOpen ? Icons.close_outlined : Icons.navigation_outlined,
+                          sub.isSteeringOpen ? FrameIcons.close.light : FrameIcons.navigate.light,
                           size: FrameSize.icon,
                           color: sub.isSteeringOpen ? tokens.textMuted : tokens.syntaxFunction,
                         ),
@@ -2400,7 +2409,7 @@ class _SubagentExpandableCardState extends State<SubagentExpandableCard> {
                         key: ValueKey('subagent-stop-btn-${sub.id}'),
                         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                         icon: Icon(
-                          Icons.stop_circle_outlined,
+                          FrameIcons.stopCircle.light,
                           size: FrameSize.icon,
                           color: sub.isRunning ? tokens.danger : tokens.textMuted.withValues(alpha: 0.4),
                         ),
@@ -2433,7 +2442,7 @@ class _SubagentExpandableCardState extends State<SubagentExpandableCard> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.navigation_outlined, size: 13, color: tokens.syntaxFunction),
+                              Icon(FrameIcons.navigate.light, size: 13, color: tokens.syntaxFunction),
                               const SizedBox(width: 5),
                               Text(
                                 strings.subagentManualSteeringTitle,
@@ -2490,7 +2499,7 @@ class _SubagentExpandableCardState extends State<SubagentExpandableCard> {
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                     visualDensity: VisualDensity.compact,
                                   ),
-                                  icon: const Icon(Icons.send_outlined, size: 12),
+                                  icon: Icon(FrameIcons.send.light, size: 12),
                                   label: Text(
                                     strings.subagentSendButton,
                                     style: TextStyle(fontSize: FrameText.of(context).caption.fontSize),
@@ -2571,29 +2580,29 @@ class _SubagentExpandableCardState extends State<SubagentExpandableCard> {
     switch (status) {
       case 'running':
         color = tokens.syntaxKeyword;
-        icon = Icons.refresh_outlined;
+        icon = FrameIcons.refresh.light;
         label = strings.subagentStatusInProgress;
         break;
       case 'steering':
       case 'steered':
         color = tokens.syntaxFunction;
-        icon = Icons.alt_route_outlined;
+        icon = FrameIcons.branch.light;
         label = strings.subagentStatusSteered;
         break;
       case 'stopped':
         color = tokens.textMuted;
-        icon = Icons.stop_circle_outlined;
+        icon = FrameIcons.stopCircle.light;
         label = strings.subagentStatusStopped;
         break;
       case 'error':
         color = tokens.danger;
-        icon = Icons.error_outline;
+        icon = FrameIcons.error.light;
         label = strings.subagentStatusError;
         break;
       case 'completed':
       default:
         color = tokens.syntaxFunction;
-        icon = Icons.check_circle_outline;
+        icon = FrameIcons.success.light;
         label = strings.subagentStatusCompleted;
         break;
     }

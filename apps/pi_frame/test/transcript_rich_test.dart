@@ -107,7 +107,7 @@ void main() {}
         .join();
     expect(selectableText, contains('lib/main.dart'));
     expect(selectableText, contains('README.md'));
-    expect(find.byIcon(Icons.insert_drive_file_outlined), findsNWidgets(2));
+    expect(find.byIcon(FrameIcons.file.light), findsNWidgets(2));
     expect(find.byTooltip('CTRL+clic per aprire in esplora file'), findsWidgets);
 
     // Verify SelectionContainer.disabled is present so that SelectionArea does not override mouse cursor
@@ -173,7 +173,7 @@ void main() {}
 
     expect(find.textContaining('apps/pi_frame/lib/main.dart', findRichText: true), findsWidgets);
     expect(find.textContaining('la guida', findRichText: true), findsWidgets);
-    expect(find.byIcon(Icons.insert_drive_file_outlined), findsNWidgets(2));
+    expect(find.byIcon(FrameIcons.file.light), findsNWidgets(2));
   });
 
   group('markdown tables', () {

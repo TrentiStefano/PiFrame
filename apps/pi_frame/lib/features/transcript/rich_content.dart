@@ -635,7 +635,7 @@ class RichContent extends ConsumerStatefulWidget {
                           borderRadius: BorderRadius.circular(tokens.radiusSm),
                           border: Border.all(color: tokens.accent.withValues(alpha: 0.5)),
                         ),
-                        child: Icon(Icons.insert_drive_file_outlined, size: 11, color: tokens.accent),
+                        child: Icon(FrameIcons.file.light, size: 11, color: tokens.accent),
                       ),
                     ),
                   ),

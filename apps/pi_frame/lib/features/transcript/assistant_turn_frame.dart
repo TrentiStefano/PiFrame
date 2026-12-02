@@ -80,7 +80,7 @@ class AssistantTurnFrame extends StatelessWidget {
                         children: [
                           // Icon size 14 sits inside the 24 px meta line; it is not a
                           // control icon.
-                          Icon(Icons.smart_toy_outlined, size: FrameSize.icon, color: tokens.textSecondary),
+                          Icon(FrameIcons.agent.light, size: FrameSize.icon, color: tokens.textSecondary),
                           const SizedBox(width: FrameSpace.x1),
                           Flexible(
                             child: Text(
@@ -128,7 +128,7 @@ class AssistantTurnFrame extends StatelessWidget {
                           ),
                           iconSize: FrameSize.icon,
                           onPressed: onCopy,
-                          icon: Icon(Icons.copy_outlined, color: tokens.textMuted),
+                          icon: Icon(FrameIcons.copy.light, color: tokens.textMuted),
                         ),
                       ),
                     ),
