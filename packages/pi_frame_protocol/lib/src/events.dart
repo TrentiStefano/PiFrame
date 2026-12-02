@@ -565,11 +565,9 @@ class UiTitleEvent extends PcpEvent {
 // Workspace & Daemon Events
 // -----------------------------------------------------------------------------
 
+/// The Git status of the session's repository changed; re-read it with `workspace.refresh` (spec 5.2).
 class WorkspaceChangedEvent extends PcpEvent {
-  List<dynamic> get changedFiles => (payload['changedFiles'] as List<dynamic>?) ?? const [];
-  Map<String, dynamic> get diffStat => (payload['diffStat'] as Map<String, dynamic>?) ?? const {};
-  String? get branch => payload['branch'] as String?;
-  bool get dirty => payload['dirty'] as bool? ?? false;
+  String get rootPath => payload['rootPath'] as String? ?? '';
 
   const WorkspaceChangedEvent({
     required super.protocol,

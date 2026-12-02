@@ -112,8 +112,9 @@ async function executeGit(
     windowsHide: true,
     maxBuffer: 10 * 1024 * 1024,
     encoding: 'utf8',
-    // Never block the daemon on a terminal credential prompt.
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+    // Never block the daemon on a terminal credential prompt. No optional locks: `git status` must not rewrite
+    // the index, which would wake the workspace watcher for nothing and race the user's own Git commands.
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' }
   });
 }
 

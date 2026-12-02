@@ -6,6 +6,7 @@ import '../../../ui/precision.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../../ui/row_context_menu.dart';
@@ -139,16 +140,30 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
   /// last refresh. They fade and slide into place once.
   Set<String> _arrivals = {};
 
+  /// The daemon's `workspace.changed` events for this session: the status changed on disk (#161).
+  StreamSubscription<PcpEvent>? _workspaceEvents;
+
   @override
   void initState() {
     super.initState();
+    _listenForWorkspaceChanges();
     unawaited(_refresh());
+  }
+
+  void _listenForWorkspaceChanges() {
+    unawaited(_workspaceEvents?.cancel());
+    _workspaceEvents = ref
+        .read(pcpClientProvider)
+        ?.events(widget.sessionId)
+        .where((event) => event.type == 'workspace.changed')
+        .listen((_) => unawaited(_refresh()));
   }
 
   @override
   void didUpdateWidget(GitChangesPane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sessionId != widget.sessionId) {
+      _listenForWorkspaceChanges();
       _status = null;
       _departing.clear();
       _arrivals = {};
@@ -158,6 +173,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
 
   @override
   void dispose() {
+    unawaited(_workspaceEvents?.cancel());
     _subject.dispose();
     _body.dispose();
     _listFocus.dispose();
