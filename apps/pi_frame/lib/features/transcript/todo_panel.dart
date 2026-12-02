@@ -166,7 +166,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.checklist_rtl_outlined, size: FrameSize.icon, color: tokens.accent),
+                      Icon(FrameIcons.checklist.light, size: FrameSize.icon, color: tokens.accent),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
@@ -235,7 +235,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           icon: Icon(
-                            embedded ? Icons.chevron_right_outlined : Icons.keyboard_arrow_up_outlined,
+                            embedded ? FrameIcons.chevronRight.light : FrameIcons.chevronUp.light,
                             size: FrameSize.icon,
                             color: tokens.textMuted,
                           ),
@@ -255,7 +255,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.auto_awesome, size: 12, color: tokens.accent),
+                        Icon(FrameIcons.sparkle.light, size: 12, color: tokens.accent),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -381,9 +381,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                                     // Expand / Collapse Chevron
                                     const SizedBox(width: 4),
                                     Icon(
-                                      isExpanded
-                                          ? Icons.keyboard_arrow_up_outlined
-                                          : Icons.keyboard_arrow_down_outlined,
+                                      isExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
                                       size: FrameSize.icon,
                                       color: hasDescription
                                           ? tokens.textSecondary
@@ -464,7 +462,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                                 visualDensity: VisualDensity.compact,
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                                icon: Icon(Icons.close_outlined, size: FrameSize.icon, color: tokens.textMuted),
+                                icon: Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.textMuted),
                                 onPressed: () {
                                   _addController.clear();
                                   setState(() => _isAdding = false);
@@ -499,7 +497,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                             child: Row(
                               children: [
-                                Icon(Icons.add_rounded, size: FrameSize.iconLg, color: tokens.textSecondary),
+                                Icon(FrameIcons.add.light, size: FrameSize.iconLg, color: tokens.textSecondary),
                                 const SizedBox(width: 6),
                                 Text(
                                   strings.todoAddTaskTooltip,
@@ -557,7 +555,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.checklist_rtl_outlined, size: 11, color: tokens.accent),
+                              Icon(FrameIcons.checklist.light, size: 11, color: tokens.accent),
                               const SizedBox(width: 4),
                               Text(
                                 strings.todoPeekTab(completedCount, totalCount),
@@ -568,7 +566,7 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              Icon(Icons.keyboard_arrow_down_outlined, size: 12, color: tokens.textMuted),
+                              Icon(FrameIcons.chevronDown.light, size: 12, color: tokens.textMuted),
                             ],
                           ),
                         ),

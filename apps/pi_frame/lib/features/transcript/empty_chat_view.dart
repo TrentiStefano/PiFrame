@@ -71,7 +71,7 @@ class _EmptyChatViewState extends ConsumerState<EmptyChatView> {
               key: const ValueKey('empty-chat'),
               mainAxisSize: MainAxisSize.min,
               children: [
-                ExcludeSemantics(child: Icon(Icons.chat_bubble_outline, size: 32, color: tokens.textMuted)),
+                ExcludeSemantics(child: Icon(FrameIcons.chat.light, size: 32, color: tokens.textMuted)),
                 const SizedBox(height: FrameSpace.x3),
                 Semantics(
                   header: true,
@@ -92,7 +92,7 @@ class _EmptyChatViewState extends ConsumerState<EmptyChatView> {
                     key: const ValueKey('empty-chat-branch'),
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.call_split_outlined, size: FrameSize.icon, color: tokens.textMuted),
+                      Icon(FrameIcons.split.light, size: FrameSize.icon, color: tokens.textMuted),
                       const SizedBox(width: FrameSpace.x1),
                       Flexible(
                         child: Text(

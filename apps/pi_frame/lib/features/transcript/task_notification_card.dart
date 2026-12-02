@@ -175,7 +175,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
             ),
             child: Row(
               children: [
-                Icon(Icons.hub_outlined, size: FrameSize.icon, color: statusColor),
+                Icon(FrameIcons.hub.light, size: FrameSize.icon, color: statusColor),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -227,7 +227,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Icon(Icons.format_quote_outlined, size: FrameSize.icon, color: tokens.accent),
+                        child: Icon(FrameIcons.quote.light, size: FrameSize.icon, color: tokens.accent),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -255,7 +255,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.timer_outlined, size: 12, color: tokens.textMuted),
+                          Icon(FrameIcons.timer.light, size: 12, color: tokens.textMuted),
                           const SizedBox(width: 3),
                           Text(
                             durationText,
@@ -271,7 +271,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.data_usage_outlined, size: 12, color: tokens.textMuted),
+                          Icon(FrameIcons.usage.light, size: 12, color: tokens.textMuted),
                           const SizedBox(width: 3),
                           Text(
                             '$tokensText tok',
@@ -287,7 +287,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.construction_outlined, size: 12, color: tokens.textMuted),
+                          Icon(FrameIcons.tool.light, size: 12, color: tokens.textMuted),
                           const SizedBox(width: 3),
                           Text(
                             '${data.toolUses} tool uses',
@@ -303,7 +303,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.pie_chart_outline, size: 12, color: tokens.textMuted),
+                          Icon(FrameIcons.usage.light, size: 12, color: tokens.textMuted),
                           const SizedBox(width: 3),
                           Text(
                             strings.taskNotifContextPercent(data.contextPercent!),
@@ -343,7 +343,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.terminal_outlined, size: 13, color: tokens.textSecondary),
+                                      Icon(FrameIcons.terminal.light, size: 13, color: tokens.textSecondary),
                                       const SizedBox(width: 6),
                                       Flexible(
                                         child: Text(
@@ -362,9 +362,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                                 ),
                                 const SizedBox(width: 8),
                                 Icon(
-                                  _isResultExpanded
-                                      ? Icons.keyboard_arrow_up_outlined
-                                      : Icons.keyboard_arrow_down_outlined,
+                                  _isResultExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
                                   size: FrameSize.icon,
                                   color: tokens.textMuted,
                                 ),
@@ -439,7 +437,7 @@ class _TaskNotificationCardState extends ConsumerState<TaskNotificationCard> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.open_in_new_outlined, size: 12, color: tokens.accent),
+                              Icon(FrameIcons.openExternal.light, size: 12, color: tokens.accent),
                               const SizedBox(width: 4),
                               Text(
                                 strings.taskNotifOpenFullTranscript,
