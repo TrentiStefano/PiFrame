@@ -107,11 +107,5 @@ void main() {
       expect(glyph(tester), FrameIcons.close.light);
     });
 
-    testWidgets('IconData option still renders the given glyph', (tester) async {
-      await tester.pumpWidget(
-        _host(FrameIconAction(icon: FrameIcons.refresh, tooltip: 'Aggiorna', selected: true, onPressed: () {})),
-      );
-      expect(glyph(tester), Icons.refresh);
-    });
   });
 }

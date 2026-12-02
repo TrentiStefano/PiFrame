@@ -213,7 +213,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.open_in_browser_outlined));
+    await tester.tap(find.byIcon(FrameIcons.browser.light));
     await tester.pump();
 
     expect(links.opened, [Uri.parse(url)]);
