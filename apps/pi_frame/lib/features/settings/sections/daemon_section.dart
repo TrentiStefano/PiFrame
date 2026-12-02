@@ -121,7 +121,7 @@ class DaemonSection extends ConsumerWidget {
                     ),
                     icon: isRestartingDaemon
                         ? FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accent)
-                        : const Icon(Icons.restart_alt_outlined, size: FrameSize.icon),
+                        : Icon(FrameIcons.restart.light, size: FrameSize.icon),
                     label: Text(isRestartingDaemon ? strings.restartingDaemonStatus : strings.restartDaemonBtn),
                     onPressed: isRestartingDaemon ? null : () => _requestRestart(context),
                   ),

@@ -91,17 +91,17 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
 
   IconData _getFileIcon(String path) {
     final lower = path.toLowerCase();
-    if (lower.endsWith('.dart')) return Icons.code_outlined;
+    if (lower.endsWith('.dart')) return FrameIcons.code.light;
     if (lower.endsWith('.js') || lower.endsWith('.ts') || lower.endsWith('.tsx') || lower.endsWith('.jsx')) {
-      return Icons.javascript_outlined;
+      return FrameIcons.fileJs.light;
     }
     if (lower.endsWith('.json') || lower.endsWith('.yaml') || lower.endsWith('.yml')) {
-      return Icons.data_object_outlined;
+      return FrameIcons.bracketsCurly.light;
     }
     if (lower.endsWith('.md') || lower.endsWith('.txt')) {
-      return Icons.article_outlined;
+      return FrameIcons.article.light;
     }
-    return Icons.description_outlined;
+    return FrameIcons.file.light;
   }
 
   String _formatBytes(dynamic size) {
@@ -181,7 +181,7 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                       color: tokens.accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
                     ),
-                    child: Icon(Icons.add_link_outlined, size: FrameSize.icon, color: tokens.accent),
+                    child: Icon(FrameIcons.link.light, size: FrameSize.icon, color: tokens.accent),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -201,7 +201,7 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.close_outlined, size: FrameSize.iconLg, color: tokens.textMuted),
+                    icon: Icon(FrameIcons.close.light, size: FrameSize.iconLg, color: tokens.textMuted),
                     tooltip: strings.copilotCloseEscTooltip,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -218,10 +218,10 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                 decoration: InputDecoration(
                   hintText: strings.copilotSearchHint,
                   hintStyle: FrameText.of(context).body.copyWith(color: tokens.textMuted),
-                  prefixIcon: Icon(Icons.search_outlined, size: FrameSize.iconLg, color: tokens.textMuted),
+                  prefixIcon: Icon(FrameIcons.search.light, size: FrameSize.iconLg, color: tokens.textMuted),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: Icon(Icons.clear_outlined, size: FrameSize.icon, color: tokens.textMuted),
+                          icon: Icon(FrameIcons.clear.light, size: FrameSize.icon, color: tokens.textMuted),
                           onPressed: () => _searchController.clear(),
                         )
                       : null,

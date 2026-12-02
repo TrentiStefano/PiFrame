@@ -515,7 +515,7 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.phonelink_ring_outlined, size: FrameSize.iconLg, color: tokens.accent),
+            Icon(FrameIcons.deviceMobile.light, size: FrameSize.iconLg, color: tokens.accent),
             const SizedBox(width: FrameSpace.x3),
             Expanded(
               child: Column(
@@ -603,7 +603,7 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                         if (_pairingExpiresAt != null) ...[
                           Row(
                             children: [
-                              Icon(Icons.timer_outlined, size: FrameSize.icon, color: tokens.accent),
+                              Icon(FrameIcons.timer.light, size: FrameSize.icon, color: tokens.accent),
                               const SizedBox(width: FrameSpace.x2),
                               Text(
                                 _formatExpires(_pairingExpiresAt, strings),
@@ -621,14 +621,14 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                           children: [
                             PressFeedback(
                               child: OutlinedButton.icon(
-                                icon: const Icon(Icons.refresh_outlined, size: FrameSize.icon),
+                                icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
                                 label: Text(strings.remoteNewQrBtn),
                                 onPressed: _generateNewPairing,
                               ),
                             ),
                             PressFeedback(
                               child: OutlinedButton.icon(
-                                icon: const Icon(Icons.copy_outlined, size: FrameSize.icon),
+                                icon: Icon(FrameIcons.copy.light, size: FrameSize.icon),
                                 label: Text(strings.remoteCopyPairLinkBtn),
                                 onPressed: () {
                                   unawaited(Clipboard.setData(ClipboardData(text: _pairingUrl ?? _url!)));
@@ -637,7 +637,7 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.open_in_browser_outlined, size: FrameSize.iconLg),
+                              icon: Icon(FrameIcons.browser.light, size: FrameSize.iconLg),
                               tooltip: strings.remoteOpenInBrowserTooltip,
                               onPressed: () => ref.read(linkServiceProvider).openExternal(Uri.parse(_url!)),
                             ),
@@ -673,7 +673,7 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
 
                 Row(
                   children: [
-                    Icon(Icons.link_outlined, size: FrameSize.icon, color: tokens.accent),
+                    Icon(FrameIcons.link.light, size: FrameSize.icon, color: tokens.accent),
                     const SizedBox(width: FrameSpace.x2),
                     Text(
                       strings.remotePublicUrlLabel,
@@ -702,12 +702,12 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                   ButtonSegment(
                     value: 'view',
                     label: Text(strings.remoteSegmentView),
-                    icon: const Icon(Icons.visibility_outlined),
+                    icon: Icon(FrameIcons.eye.resolve(selected: _defaultMode == 'view')),
                   ),
                   ButtonSegment(
                     value: 'control',
                     label: Text(strings.remoteSegmentControl),
-                    icon: const Icon(Icons.settings_remote_outlined),
+                    icon: Icon(FrameIcons.broadcast.resolve(selected: _defaultMode == 'control')),
                   ),
                 ],
                 selected: {_defaultMode},
@@ -736,7 +736,7 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton.icon(
-                    icon: Icon(Icons.delete_forever_outlined, size: FrameSize.icon, color: tokens.danger),
+                    icon: Icon(FrameIcons.delete.light, size: FrameSize.icon, color: tokens.danger),
                     label: Text(strings.remoteRevokeAllBtn, style: text.label.copyWith(color: tokens.danger)),
                     onPressed: _revokeAllDevices,
                   ),
@@ -781,8 +781,8 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                       children: [
                         Icon(
                           name.contains('iOS') || name.contains('Android')
-                              ? Icons.smartphone_outlined
-                              : Icons.devices_outlined,
+                              ? FrameIcons.deviceMobile.light
+                              : FrameIcons.devices.light,
                           color: tokens.accent,
                           size: FrameSize.iconLg,
                         ),
@@ -902,7 +902,7 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                       child: OutlinedButton.icon(
                         icon: _isInstallingTailscale
                             ? FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accent)
-                            : const Icon(Icons.download_outlined, size: FrameSize.icon),
+                            : Icon(FrameIcons.downloadSimple.light, size: FrameSize.icon),
                         label: Text(
                           _isInstallingTailscale
                               ? strings.remoteTailscaleInstallingBtn
@@ -1021,7 +1021,7 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                       child: OutlinedButton.icon(
                         icon: _isInstallingCloudflared
                             ? FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accent)
-                            : const Icon(Icons.download_outlined, size: FrameSize.icon),
+                            : Icon(FrameIcons.downloadSimple.light, size: FrameSize.icon),
                         label: Text(
                           _isInstallingCloudflared
                               ? strings.remoteCloudflaredInstallingBtn
