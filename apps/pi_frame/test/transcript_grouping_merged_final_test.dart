@@ -3,7 +3,7 @@
 // still treat that text as the turn's final answer and keep the merged tool
 // calls before it. Shape taken from a real Pi session (Gemini emits
 // [toolCall, empty text] messages followed by [thinking, text]).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/domain/session/session_reducer.dart';

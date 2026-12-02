@@ -1,7 +1,7 @@
 // An agent that answers straight away, with no tool calls or thinking, still
 // gives a final answer: it gets the same bordered card and primary text
 // colour as an answer that comes after steps, not the dimmed plain layout.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';

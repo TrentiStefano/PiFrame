@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:ui' show BoxWidthStyle;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/platform/file_system_service.dart';
 import '../../ui/precision.dart';

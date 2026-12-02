@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One line of text that truncates in the middle, keeping the last path
 /// segment whole: `C:\Repos\PiFrame\…\apps\main.dart`.

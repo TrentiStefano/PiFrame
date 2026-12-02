@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Measures each logical line of a code buffer, so the line-number gutter and
 /// the current-line band line up with the editor text, including lines that

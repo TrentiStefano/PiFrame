@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 /// Lit bars (0 to 4) for a thinking level, so the icon shows how much thinking is on.
