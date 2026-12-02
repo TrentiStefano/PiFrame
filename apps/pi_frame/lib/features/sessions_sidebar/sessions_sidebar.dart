@@ -408,7 +408,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                   ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.refresh_outlined, color: tokens.textMuted, size: FrameSize.iconLg),
+                  icon: Icon(FrameIcons.refresh.light, color: tokens.textMuted, size: FrameSize.iconLg),
                   tooltip: strings.refreshSessionsTooltip,
                   onPressed: () {
                     ref.invalidate(sessionListProvider);
@@ -419,7 +419,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                   },
                 ),
                 IconButton(
-                  icon: Icon(Icons.add_outlined, color: tokens.accent, size: FrameSize.iconLg),
+                  icon: Icon(FrameIcons.add.light, color: tokens.accent, size: FrameSize.iconLg),
                   tooltip: strings.newSessionTooltip,
                   onPressed: _creating || ref.watch(pcpClientProvider) == null
                       ? null
@@ -434,7 +434,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                 ),
                 if (widget.onCollapse != null)
                   IconButton(
-                    icon: Icon(Icons.chevron_left_outlined, color: tokens.textMuted, size: FrameSize.iconLg),
+                    icon: Icon(FrameIcons.collapse.light, color: tokens.textMuted, size: FrameSize.iconLg),
                     tooltip: strings.collapseSidebarTooltip,
                     onPressed: widget.onCollapse,
                   ),
@@ -455,11 +455,11 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                 isDense: true,
                 hintText: strings.searchSessionsHint,
                 hintStyle: text.label.copyWith(color: tokens.textMuted, fontWeight: FontWeight.w400),
-                prefixIcon: Icon(Icons.search_outlined, size: FrameSize.icon, color: tokens.textMuted),
+                prefixIcon: Icon(FrameIcons.search.light, size: FrameSize.icon, color: tokens.textMuted),
                 prefixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: Icon(Icons.clear_outlined, size: FrameSize.icon, color: tokens.textMuted),
+                        icon: Icon(FrameIcons.clear.light, size: FrameSize.icon, color: tokens.textMuted),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                         onPressed: () => _searchController.clear(),
@@ -683,7 +683,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                     padding: const EdgeInsets.fromLTRB(FrameSpace.x2, FrameSpace.x2, FrameSpace.x2, FrameSpace.x1),
                     child: Row(
                       children: [
-                        Icon(Icons.push_pin_outlined, size: FrameSize.icon, color: tokens.accent),
+                        Icon(FrameIcons.pin.light, size: FrameSize.icon, color: tokens.accent),
                         const SizedBox(width: 6),
                         Text(
                           strings.pinnedSessionsHeader(pinnedSessions.length),
@@ -833,7 +833,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      expanded ? Icons.folder_open_outlined : Icons.folder_outlined,
+                                      expanded ? FrameIcons.folderOpen.light : FrameIcons.folder.light,
                                       size: FrameSize.icon,
                                       color: hasWorking ? tokens.agentWorking : tokens.accent.withValues(alpha: 0.8),
                                     ),
@@ -874,7 +874,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                   children: [
                                     FrameIconAction(
                                       key: ValueKey('repo-new-session-btn-$folder'),
-                                      icon: Icons.add_outlined,
+                                      frameIcon: FrameIcons.add,
                                       tooltip: strings.newSessionInFolderTooltip,
                                       onPressed: () async {
                                         _setFolderExpanded(folder, true);
@@ -884,7 +884,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                     ),
                                     const SizedBox(width: 2),
                                     Icon(
-                                      expanded ? Icons.expand_more_outlined : Icons.chevron_right_outlined,
+                                      expanded ? FrameIcons.chevronDown.light : FrameIcons.chevronRight.light,
                                       size: FrameSize.icon,
                                       color: tokens.textMuted,
                                     ),
@@ -918,7 +918,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
-                                            Icons.description_outlined,
+                                            FrameIcons.file.light,
                                             size: FrameSize.icon,
                                             color: tokens.textSecondary,
                                           ),
@@ -941,7 +941,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.add_outlined, size: FrameSize.icon, color: tokens.accent),
+                                          Icon(FrameIcons.add.light, size: FrameSize.icon, color: tokens.accent),
                                           const SizedBox(width: FrameSpace.x2),
                                           Flexible(
                                             child: Text(
@@ -962,7 +962,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.close_outlined, size: FrameSize.icon, color: tokens.danger),
+                                          Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.danger),
                                           const SizedBox(width: FrameSpace.x2),
                                           Flexible(
                                             child: Text(
@@ -1084,7 +1084,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                     icon: Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        const Icon(Icons.settings_outlined, size: FrameSize.icon),
+                        Icon(FrameIcons.settings.light, size: FrameSize.icon),
                         if (ref.watch(hasUpdateBadgeProvider))
                           Positioned(
                             top: -2,
@@ -1267,7 +1267,7 @@ class _SessionTile extends ConsumerWidget {
       _menuAction(
         context,
         value: 'pin',
-        icon: isPinned ? Icons.push_pin_outlined : Icons.push_pin_outlined,
+        icon: FrameIcons.pin.light,
         iconColor: tokens.accent,
         label: isPinned ? strings.unpinAction : strings.pinAction,
         textColor: tokens.textPrimary,
@@ -1275,7 +1275,7 @@ class _SessionTile extends ConsumerWidget {
       _menuAction(
         context,
         value: 'rename',
-        icon: Icons.edit_outlined,
+        icon: FrameIcons.edit.light,
         iconColor: tokens.textSecondary,
         label: strings.renameAction,
         textColor: tokens.textPrimary,
@@ -1283,7 +1283,7 @@ class _SessionTile extends ConsumerWidget {
       _menuAction(
         context,
         value: 'tree',
-        icon: Icons.account_tree_outlined,
+        icon: FrameIcons.tree.light,
         iconColor: tokens.textSecondary,
         label: strings.branchTreeAction,
         textColor: tokens.textPrimary,
@@ -1291,7 +1291,7 @@ class _SessionTile extends ConsumerWidget {
       _menuAction(
         context,
         value: 'clone',
-        icon: Icons.copy_outlined,
+        icon: FrameIcons.copy.light,
         iconColor: tokens.textSecondary,
         label: strings.duplicateAction,
         textColor: tokens.textPrimary,
@@ -1300,7 +1300,7 @@ class _SessionTile extends ConsumerWidget {
       _menuAction(
         context,
         value: 'delete',
-        icon: Icons.delete_outline,
+        icon: FrameIcons.delete.light,
         iconColor: tokens.danger,
         label: strings.deleteSessionAction,
         textColor: tokens.danger,
@@ -1424,13 +1424,17 @@ class _SessionTile extends ConsumerWidget {
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [if (isPinned) Icon(Icons.push_pin_outlined, size: FrameSize.icon, color: tokens.accent)],
+        children: [if (isPinned) Icon(FrameIcons.pin.light, size: FrameSize.icon, color: tokens.accent)],
       ),
       actions: [
         PopupMenuButton<String>(
           key: ValueKey('session-menu-$id'),
           tooltip: strings.sessionActionsTooltip,
-          icon: Icon(Icons.more_horiz_outlined, size: FrameSize.iconLg, color: metaColor),
+          icon: Icon(
+            FrameIcons.more.resolve(selected: isSelected),
+            size: FrameSize.iconLg,
+            color: metaColor,
+          ),
           color: tokens.surfaceElevated,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(tokens.radiusSm),

@@ -72,4 +72,39 @@ void main() {
     );
     expect(tester.widget<Icon>(find.byType(Icon)).color, tokens.accent);
   });
+
+  group('FrameIcon weight', () {
+    IconData glyph(WidgetTester tester) => tester.widget<Icon>(find.byType(Icon)).icon!;
+
+    testWidgets('light glyph at rest, fill glyph when selected', (tester) async {
+      await tester.pumpWidget(_host(FrameIconAction(frameIcon: FrameIcons.close, tooltip: 'Chiudi', onPressed: () {})));
+      expect(glyph(tester), FrameIcons.close.light);
+
+      await tester.pumpWidget(
+        _host(FrameIconAction(frameIcon: FrameIcons.close, tooltip: 'Chiudi', selected: true, onPressed: () {})),
+      );
+      expect(glyph(tester), FrameIcons.close.fill);
+    });
+
+    testWidgets('selected and disabled keeps the fill glyph', (tester) async {
+      await tester.pumpWidget(
+        _host(const FrameIconAction(frameIcon: FrameIcons.close, tooltip: 'Chiudi', selected: true, onPressed: null)),
+      );
+      expect(glyph(tester), FrameIcons.close.fill);
+    });
+
+    testWidgets('disabled and not selected keeps the light glyph', (tester) async {
+      await tester.pumpWidget(
+        _host(const FrameIconAction(frameIcon: FrameIcons.close, tooltip: 'Chiudi', onPressed: null)),
+      );
+      expect(glyph(tester), FrameIcons.close.light);
+    });
+
+    testWidgets('IconData option still renders the given glyph', (tester) async {
+      await tester.pumpWidget(
+        _host(FrameIconAction(icon: Icons.refresh, tooltip: 'Aggiorna', selected: true, onPressed: () {})),
+      );
+      expect(glyph(tester), Icons.refresh);
+    });
+  });
 }

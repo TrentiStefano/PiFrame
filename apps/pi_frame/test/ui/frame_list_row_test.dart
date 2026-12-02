@@ -132,6 +132,35 @@ void main() {
     expect((position! - center).distance < 1, isTrue);
   });
 
+  group('leading FrameIcon weight', () {
+    Widget leadingRow({bool selected = false, bool enabled = true}) {
+      return _host(
+        FrameListRow(
+          key: _rowKey,
+          name: 'session',
+          selected: selected,
+          onTap: enabled ? () {} : null,
+          leadingIcon: FrameIcons.file,
+        ),
+      );
+    }
+
+    IconData leadingGlyph(WidgetTester tester) => tester.widget<Icon>(find.byType(Icon)).icon!;
+
+    testWidgets('renders light when not selected and fill when selected', (tester) async {
+      await tester.pumpWidget(leadingRow());
+      expect(leadingGlyph(tester), FrameIcons.file.light);
+
+      await tester.pumpWidget(leadingRow(selected: true));
+      expect(leadingGlyph(tester), FrameIcons.file.fill);
+    });
+
+    testWidgets('selected and disabled keeps the fill glyph', (tester) async {
+      await tester.pumpWidget(leadingRow(selected: true, enabled: false));
+      expect(leadingGlyph(tester), FrameIcons.file.fill);
+    });
+  });
+
   testWidgets('selected state paints the selected surface', (tester) async {
     await tester.pumpWidget(_host(_row(selected: true)));
 

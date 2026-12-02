@@ -34,6 +34,10 @@ class FrameListRow extends StatefulWidget {
   final String name;
   final String? secondary;
   final Widget? leading;
+
+  /// A leading icon by meaning. It renders Light, and Fill when [selected],
+  /// including when the row is also disabled. Use [leading] for other content.
+  final FrameIcon? leadingIcon;
   final Widget? trailing;
   final List<Widget> actions;
   final bool selected;
@@ -54,6 +58,7 @@ class FrameListRow extends StatefulWidget {
     required this.name,
     this.secondary,
     this.leading,
+    this.leadingIcon,
     this.trailing,
     this.actions = const [],
     this.selected = false,
@@ -119,6 +124,18 @@ class _FrameListRowState extends State<FrameListRow> {
     final tokens = context.tokens;
     final text = FrameText.of(context);
     final enabled = widget.onTap != null;
+    final leadingIcon = widget.leadingIcon;
+    final leading = leadingIcon == null
+        ? widget.leading
+        : Icon(
+            leadingIcon.resolve(selected: widget.selected),
+            size: FrameSize.icon,
+            color: !enabled
+                ? tokens.textMuted
+                : widget.selected
+                ? tokens.accent
+                : tokens.textSecondary,
+          );
     final revealActions =
         widget.revealActionsAlways || _hovered || _focusWithin || (widget.revealActionsWhenSelected && widget.selected);
     final transparent = tokens.surface.withValues(alpha: 0);
@@ -186,8 +203,8 @@ class _FrameListRowState extends State<FrameListRow> {
                   decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(tokens.radiusSm)),
                   child: Row(
                     children: [
-                      if (widget.leading != null) ...[
-                        SizedBox(width: FrameSize.icon, child: widget.leading),
+                      if (leading != null) ...[
+                        SizedBox(width: FrameSize.icon, child: leading),
                         const SizedBox(width: FrameSpace.x2),
                       ],
                       Expanded(
