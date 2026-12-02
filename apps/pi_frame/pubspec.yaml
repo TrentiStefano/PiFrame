@@ -41,9 +41,11 @@ flutter:
     - assets/branding/
     - assets/CHANGELOG.md
   fonts:
-    - family: SchibstedGrotesk
+    - family: Inter
       fonts:
-        - asset: assets/fonts/SchibstedGrotesk.ttf
+        - asset: assets/fonts/InterVariable.ttf
+        - asset: assets/fonts/InterVariable-Italic.ttf
+          style: italic
     - family: BarlowCondensed
       fonts:
         - asset: assets/fonts/BarlowCondensed-SemiBold.ttf

@@ -276,7 +276,7 @@ try {
     );
     // load() resolves with the faces it loaded; an undeclared family resolves to [] (not a pass by default).
     const loadedFaces = await page.evaluate(() =>
-      document.fonts.load('600 14px SchibstedGrotesk').then(
+      document.fonts.load('600 14px Inter').then(
         (r) => r.length,
         () => 0
       )
@@ -284,7 +284,7 @@ try {
     const btnFamily = await helpBtn.evaluate((el) => getComputedStyle(el).fontFamily).catch(() => '');
     check(
       'A2. unpaired screen uses the bundled font (no serif fallback)',
-      loadedFaces >= 1 && /SchibstedGrotesk/.test(btnFamily),
+      loadedFaces >= 1 && /Inter/.test(btnFamily),
       `faces=${loadedFaces} button=${btnFamily.slice(0, 40)}`
     );
     await page.screenshot({ path: `${outDir}/A-unpaired.png` });

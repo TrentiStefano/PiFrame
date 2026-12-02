@@ -101,37 +101,37 @@ colors:
     syntax-invalid: "#f1887a"
 typography:
   display:
-    fontFamily: SchibstedGrotesk
+    fontFamily: Inter
     fontSize: 28px
     fontWeight: 600
     lineHeight: 32px
   heading:
-    fontFamily: SchibstedGrotesk
+    fontFamily: Inter
     fontSize: 20px
     fontWeight: 600
     lineHeight: 26px
   title:
-    fontFamily: SchibstedGrotesk
+    fontFamily: Inter
     fontSize: 16px
     fontWeight: 600
     lineHeight: 22px
   body-large:
-    fontFamily: SchibstedGrotesk
+    fontFamily: Inter
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
   body:
-    fontFamily: SchibstedGrotesk
+    fontFamily: Inter
     fontSize: 13px
     fontWeight: 400
     lineHeight: 20px
   label:
-    fontFamily: SchibstedGrotesk
+    fontFamily: Inter
     fontSize: 12px
     fontWeight: 500
     lineHeight: 16px
   caption:
-    fontFamily: SchibstedGrotesk
+    fontFamily: Inter
     fontSize: 11px
     fontWeight: 400
     lineHeight: 16px
@@ -551,11 +551,11 @@ and a retry icon (see the state matrix).
 
 Three families, bundled with the app, each with a fixed role:
 
-- **Schibsted Grotesk** (`SchibstedGrotesk`) for all UI text: the nine roles below.
+- **Inter** (`Inter`) for all UI text: the nine roles below.
 - **Barlow Condensed** (`BarlowCondensed`, `brand-heading`) only for the brand and pane headings: the session title,
   "Sessions", "Resume your work", "PiFrame Settings". Never for body text or buttons.
 - **Source Code Pro** (`SourceCodePro`) for code, diffs, paths, branch names, token counts and timers. File and
-  folder names in the repository tree are UI text in Schibsted Grotesk; only the full root path above the tree is
+  folder names in the repository tree are UI text in Inter; only the full root path above the tree is
   mono.
 
 | Role | Size / line height | Weight | Use |

@@ -57,7 +57,7 @@
     "invalid": "#f1887a"
   },
   "typography": {
-    "uiFontFamily": "SchibstedGrotesk",
+    "uiFontFamily": "Inter",
     "headingFontFamily": "BarlowCondensed",
     "monoFontFamily": "SourceCodePro"
   },

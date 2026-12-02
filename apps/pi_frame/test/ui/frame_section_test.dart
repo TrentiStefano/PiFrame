@@ -18,7 +18,7 @@ void main() {
     expect(find.text('Tema e font'), findsOneWidget);
     expect(find.text('contenuto'), findsOneWidget);
 
-    // Title uses the UI face (Schibsted), never the Barlow heading face.
+    // Title uses the UI face (Inter), never the Barlow heading face.
     final title = tester.widget<Text>(find.text('Aspetto'));
     expect(title.style?.fontFamily, FrameTokens.dark.uiFontFamily);
 

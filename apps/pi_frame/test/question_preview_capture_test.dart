@@ -23,7 +23,11 @@ class FixtureClient extends PcpClient {
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    for (final font in ['SchibstedGrotesk', 'SourceCodePro']) {
+    await (FontLoader('Inter')
+          ..addFont(rootBundle.load('assets/fonts/InterVariable.ttf'))
+          ..addFont(rootBundle.load('assets/fonts/InterVariable-Italic.ttf')))
+        .load();
+    for (final font in ['SourceCodePro']) {
       await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/$font.ttf'))).load();
     }
     await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
@@ -38,11 +42,7 @@ void main() {
         ProviderScope(
           overrides: [pcpClientProvider.overrideWithValue(FixtureClient())],
           child: MaterialApp(
-            theme: ThemeData(
-              brightness: Brightness.dark,
-              fontFamily: 'SchibstedGrotesk',
-              extensions: const [FrameTokens.dark],
-            ),
+            theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Inter', extensions: const [FrameTokens.dark]),
             home: RepaintBoundary(
               key: key,
               child: Scaffold(

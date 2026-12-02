@@ -5,7 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Loads the app's typefaces and its icon font, so a test renders text the way the app does.
 Future<void> loadAppFonts() async {
-  for (final font in ['SchibstedGrotesk', 'SourceCodePro']) {
+  await (FontLoader('Inter')
+        ..addFont(rootBundle.load('assets/fonts/InterVariable.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/InterVariable-Italic.ttf')))
+      .load();
+  for (final font in ['SourceCodePro']) {
     await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/$font.ttf'))).load();
   }
   await (FontLoader('BarlowCondensed')
