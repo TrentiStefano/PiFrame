@@ -159,7 +159,7 @@ class GitChangeRow extends StatelessWidget {
               message: _originLabel(origin, strings),
               child: Icon(
                 key: ValueKey('git-origin-$section-$path'),
-                origin == _ChangeOrigin.manual ? Icons.person_outline : Icons.auto_awesome_outlined,
+                origin == _ChangeOrigin.manual ? FrameIcons.user.light : FrameIcons.agent.light,
                 size: FrameSize.icon,
                 color: tokens.textMuted,
               ),
@@ -184,7 +184,7 @@ class GitChangeRow extends StatelessWidget {
         ExcludeFocus(
           child: FrameIconAction(
             key: ValueKey('git-$section-toggle-$path'),
-            icon: isStaged ? Icons.remove_circle_outline : Icons.add_outlined,
+            icon: isStaged ? FrameIcons.unstage : FrameIcons.add,
             tooltip: isStaged ? strings.unstageFileTooltip(path) : strings.stageFileTooltip(path),
             onPressed: actionsBlocked ? null : () => isStaged ? onUnstage(path) : onStage(path),
           ),
@@ -194,7 +194,7 @@ class GitChangeRow extends StatelessWidget {
         ExcludeFocus(
           child: FrameIconAction(
             key: ValueKey('git-$section-discard-$path'),
-            icon: Icons.undo_outlined,
+            icon: FrameIcons.undo,
             tooltip: strings.discardFileTooltip(path),
             onPressed: actionsBlocked ? null : () => onDiscard(path),
           ),

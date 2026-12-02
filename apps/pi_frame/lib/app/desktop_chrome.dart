@@ -113,13 +113,13 @@ class _DesktopCaptionButtonsState extends State<DesktopCaptionButtons> with Wind
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        button(strings.captionMinimize, Icons.remove_outlined, () => windowManager.minimize()),
+        button(strings.captionMinimize, FrameIcons.minimize.light, () => windowManager.minimize()),
         button(
           _maximized ? strings.captionRestore : strings.captionMaximize,
-          _maximized ? Icons.filter_none_outlined : Icons.crop_square_outlined,
+          _maximized ? FrameIcons.restore.light : FrameIcons.maximize.light,
           () => _maximized ? windowManager.unmaximize() : windowManager.maximize(),
         ),
-        button(strings.captionClose, Icons.close_outlined, () => windowManager.close(), close: true),
+        button(strings.captionClose, FrameIcons.close.light, () => windowManager.close(), close: true),
       ],
     );
   }

@@ -111,7 +111,7 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
                         child: FrameActivityIndicator(size: 13, strokeWidth: 1.8, color: tokens.accent),
                       )
                     : Icon(
-                        Icons.terminal_outlined,
+                        FrameIcons.terminalWindow.light,
                         key: const ValueKey('idle'),
                         size: FrameSize.iconSm,
                         color: tokens.accent,
@@ -143,7 +143,7 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
               // A focusable 28 px control (plan 6.1, 2.6): reachable by Tab and Enter.
               FrameIconAction(
                 key: const ValueKey('composer-command-chip-remove'),
-                icon: Icons.close_outlined,
+                icon: FrameIcons.close,
                 tooltip: widget.removeTooltip,
                 onPressed: widget.running ? null : widget.onRemove,
               ),

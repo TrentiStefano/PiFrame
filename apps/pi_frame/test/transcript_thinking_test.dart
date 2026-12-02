@@ -48,7 +48,7 @@ void main() {
     expect(find.text('Reasoning'), findsOneWidget);
     // Initially collapsed: SelectableText body should not be rendered
     expect(find.byType(SelectableText), findsNothing);
-    expect(find.byIcon(Icons.expand_more_outlined), findsOneWidget);
+    expect(_thinkingChevron(FrameIcons.chevronDown.light), findsOneWidget);
 
     // Tap the thinking block header to expand
     await tester.tap(find.text('Reasoning'));
@@ -56,7 +56,7 @@ void main() {
 
     // Now SelectableText body should be visible with thinking details
     expect(find.byType(SelectableText), findsOneWidget);
-    expect(find.byIcon(Icons.expand_less_outlined), findsOneWidget);
+    expect(find.byIcon(FrameIcons.chevronUp.light), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(SelectableText),
@@ -82,7 +82,7 @@ void main() {
 
     // Crucial check: thinking block of entry_asst_1 MUST REMAIN EXPANDED!
     expect(find.byType(SelectableText), findsOneWidget);
-    expect(find.byIcon(Icons.expand_less_outlined), findsOneWidget);
+    expect(find.byIcon(FrameIcons.chevronUp.light), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(SelectableText),
@@ -97,6 +97,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SelectableText), findsNothing);
-    expect(find.byIcon(Icons.expand_more_outlined), findsOneWidget);
+    expect(_thinkingChevron(FrameIcons.chevronDown.light), findsOneWidget);
   });
 }
+
+/// The thinking block's own chevron (15 px). The step row beside it draws the
+/// same glyph at 11 px, so a plain glyph finder would match both.
+Finder _thinkingChevron(IconData icon) =>
+    find.byWidgetPredicate((widget) => widget is Icon && widget.icon == icon && widget.size == 15);

@@ -11,8 +11,10 @@ import 'frame_focus.dart';
 /// label: `Aggiorna (Ctrl+R)`. The button is focusable by keyboard, and its
 /// hover, pressed and focus states come from Material. Passing a null
 /// [onPressed] disables it.
+///
+/// [icon] takes its weight from [selected]: Light at rest, Fill when selected.
 class FrameIconAction extends StatelessWidget {
-  final IconData icon;
+  final FrameIcon icon;
   final String tooltip;
   final VoidCallback? onPressed;
   final String? shortcut;
@@ -51,7 +53,11 @@ class FrameIconAction extends StatelessWidget {
         child: IconButton(
           onPressed: onPressed,
           tooltip: message,
-          icon: Icon(icon, size: glyph, color: color),
+          icon: Icon(
+            icon.resolve(selected: selected),
+            size: glyph,
+            color: color,
+          ),
           isSelected: selected,
           iconSize: glyph,
           style: IconButton.styleFrom(

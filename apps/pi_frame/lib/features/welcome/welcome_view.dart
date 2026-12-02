@@ -184,7 +184,7 @@ class _WelcomeViewState extends ConsumerState<WelcomeView> with SingleTickerProv
                     child: FilledButton.icon(
                       key: const ValueKey('new-session-button'),
                       onPressed: widget.connected && !_creating ? _create : null,
-                      icon: const Icon(Icons.add_outlined, size: FrameSize.iconLg),
+                      icon: Icon(FrameIcons.add.light, size: FrameSize.iconLg),
                       label: Text(_creating ? strings.creatingSession : strings.newSessionAction),
                     ),
                   ),
@@ -192,7 +192,7 @@ class _WelcomeViewState extends ConsumerState<WelcomeView> with SingleTickerProv
                     child: OutlinedButton.icon(
                       key: const ValueKey('browse-sessions-button'),
                       onPressed: widget.narrow ? widget.onOpenSessionsDrawer : widget.onOpenCommandPalette,
-                      icon: const Icon(Icons.search_outlined, size: FrameSize.iconLg),
+                      icon: Icon(FrameIcons.search.light, size: FrameSize.iconLg),
                       label: Text(strings.browseSessionsAction),
                     ),
                   ),
@@ -256,7 +256,7 @@ class _WelcomeViewState extends ConsumerState<WelcomeView> with SingleTickerProv
         children: [
           Row(
             children: [
-              Icon(Icons.history_outlined, size: FrameSize.icon, color: tokens.accent),
+              Icon(FrameIcons.history.light, size: FrameSize.icon, color: tokens.accent),
               const SizedBox(width: FrameSpace.x2),
               Text(strings.recentSessionsHeader, style: text.title.copyWith(color: tokens.textPrimary)),
             ],
@@ -282,7 +282,7 @@ class _WelcomeViewState extends ConsumerState<WelcomeView> with SingleTickerProv
                     FrameListRow(
                       key: ValueKey('quick-launch-session-${session['id'] ?? ''}'),
                       name: sessionNames[session['id'] ?? ''] ?? (session['name'] ?? session['id'] ?? '').toString(),
-                      leading: Icon(Icons.chat_bubble_outlined, size: FrameSize.icon, color: tokens.textSecondary),
+                      leading: Icon(FrameIcons.chat.light, size: FrameSize.icon, color: tokens.textSecondary),
                       onTap: () => _openSession((session['id'] ?? '').toString()),
                     ),
                 ],

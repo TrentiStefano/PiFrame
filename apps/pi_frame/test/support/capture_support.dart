@@ -13,6 +13,12 @@ Future<void> loadAppFonts() async {
         ..addFont(rootBundle.load('assets/fonts/BarlowCondensed-Bold.ttf')))
       .load();
   await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  // The Phosphor glyphs of FrameIcons, under the family name their IconData uses.
+  for (final weight in ['Light', 'Fill']) {
+    await (FontLoader(
+      'packages/pi_frame_theme/Phosphor$weight',
+    )..addFont(rootBundle.load('packages/pi_frame_theme/assets/fonts/Phosphor-$weight.ttf'))).load();
+  }
 }
 
 /// A temporary folder for the captures a test writes when the tracked evidence is not refreshed. It is created on first

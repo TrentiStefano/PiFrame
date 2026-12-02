@@ -133,7 +133,7 @@ class _ComposerRunStatusRowState extends State<_ComposerRunStatusRow> {
             width: FrameSize.icon - FrameSpace.x1,
             height: FrameSize.icon - FrameSpace.x1,
             child: isTest
-                ? Icon(Icons.sync_outlined, size: FrameSize.icon - FrameSpace.x1, color: tokens.agentWorking)
+                ? Icon(FrameIcons.sync.light, size: FrameSize.icon - FrameSpace.x1, color: tokens.agentWorking)
                 : FrameActivityIndicator(
                     size: FrameSize.icon - FrameSpace.x1,
                     strokeWidth: 1.5,
@@ -162,7 +162,7 @@ class _ComposerRunStatusRowState extends State<_ComposerRunStatusRow> {
                 padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: Icon(Icons.stop_outlined, size: FrameSize.icon, color: danger),
+              icon: Icon(FrameIcons.stop.light, size: FrameSize.icon, color: danger),
               label: Text(
                 widget.interruptLabel,
                 maxLines: 1,

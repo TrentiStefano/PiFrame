@@ -90,7 +90,11 @@ class SlashMenu extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.terminal_outlined, size: 13, color: selected ? tokens.accent : tokens.textMuted),
+                      Icon(
+                        FrameIcons.terminalWindow.light,
+                        size: 13,
+                        color: selected ? tokens.accent : tokens.textMuted,
+                      ),
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

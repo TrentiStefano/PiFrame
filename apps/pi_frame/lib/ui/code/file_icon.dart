@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 /// Renders a file/folder icon based on file type, using the active theme's
-/// semantic palette colors. Outlined Material glyphs at [FrameSize.icon].
+/// semantic palette colors. Phosphor Light glyphs from [FrameIcons] at [FrameSize.icon].
 class FileIcon extends StatelessWidget {
   final String path;
   final double size;
@@ -22,55 +22,64 @@ class FileIcon extends StatelessWidget {
     final tokens = context.tokens;
     if (isDirectory) {
       return Icon(
-        isExpanded ? Icons.folder_open_outlined : Icons.folder_outlined,
+        isExpanded ? FrameIcons.folderOpen.light : FrameIcons.folder.light,
         size: size,
         color: tokens.textSecondary,
       );
     }
 
     final lower = path.toLowerCase();
-    IconData icon = Icons.insert_drive_file_outlined;
+    IconData icon = FrameIcons.file.light;
     Color color = tokens.textMuted;
 
     if (lower.endsWith('.dart')) {
-      icon = Icons.flutter_dash_outlined;
+      icon = FrameIcons.fileCode.light;
       color = tokens.info;
     } else if (lower.endsWith('.json')) {
-      icon = Icons.data_object_outlined;
+      icon = FrameIcons.json.light;
       color = tokens.syntaxType;
     } else if (lower.endsWith('.yaml') || lower.endsWith('.yml')) {
-      icon = Icons.settings_outlined;
+      icon = FrameIcons.settings.light;
       color = tokens.syntaxKeyword;
     } else if (lower.endsWith('.ts') || lower.endsWith('.tsx')) {
-      icon = Icons.code_outlined;
+      icon = FrameIcons.fileTs.light;
       color = tokens.info;
+    } else if (lower.endsWith('.py')) {
+      icon = FrameIcons.filePy.light;
+      color = tokens.syntaxKeyword;
+    } else if (lower.endsWith('.rs')) {
+      icon = FrameIcons.fileRs.light;
+      color = tokens.syntaxNumber;
+    } else if (lower.endsWith('.csv')) {
+      icon = FrameIcons.fileCsv.light;
+      color = tokens.success;
     } else if (lower.endsWith('.js') || lower.endsWith('.jsx') || lower.endsWith('.mjs') || lower.endsWith('.cjs')) {
-      icon = Icons.javascript_outlined;
+      icon = FrameIcons.fileJs.light;
       color = tokens.syntaxString;
     } else if (lower.endsWith('.md') || lower.endsWith('.markdown')) {
-      icon = Icons.article_outlined;
+      icon = FrameIcons.file.light;
       color = tokens.info;
     } else if (lower.endsWith('.lock')) {
-      icon = Icons.lock_outlined;
+      icon = FrameIcons.lock.light;
       color = tokens.textMuted;
     } else if (lower.contains('.git')) {
-      icon = Icons.merge_type_outlined;
+      icon = FrameIcons.diff.light;
       color = tokens.textMuted;
     } else if (lower.endsWith('.html') || lower.endsWith('.htm')) {
-      icon = Icons.html_outlined;
+      icon = FrameIcons.fileHtml.light;
       color = tokens.syntaxNumber;
     } else if (lower.endsWith('.css') ||
         lower.endsWith('.scss') ||
         lower.endsWith('.sass') ||
         lower.endsWith('.less')) {
-      icon = Icons.style_outlined;
+      icon = FrameIcons.fileCss.light;
       color = tokens.accent;
     } else if (lower.endsWith('.sh') ||
         lower.endsWith('.bash') ||
         lower.endsWith('.cmd') ||
         lower.endsWith('.bat') ||
         lower.endsWith('.ps1')) {
-      icon = Icons.terminal_outlined;
+      icon = FrameIcons.terminal.light;
       color = tokens.syntaxNumber;
     } else if (lower.endsWith('.png') ||
         lower.endsWith('.jpg') ||
@@ -79,7 +88,7 @@ class FileIcon extends StatelessWidget {
         lower.endsWith('.gif') ||
         lower.endsWith('.webp') ||
         lower.endsWith('.ico')) {
-      icon = Icons.image_outlined;
+      icon = FrameIcons.fileImage.light;
       color = tokens.success;
     }
 

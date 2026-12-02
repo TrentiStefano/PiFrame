@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import 'motion.dart';
 
 /// Indeterminate "working" spinner for the composer, transcript and tool
 /// timeline. Under reduced motion (`FrameMotion.reduced`) it is a static
-/// `Icons.sync_outlined` glyph in the same square, so nothing loops on screen.
+/// `FrameIcons.sync.light` glyph in the same square, so nothing loops on screen.
 class FrameActivityIndicator extends StatelessWidget {
   /// Width and height of the square the indicator occupies.
   final double size;
@@ -35,7 +36,7 @@ class FrameActivityIndicator extends StatelessWidget {
           width: size,
           height: size,
           child: ExcludeSemantics(
-            child: Icon(Icons.sync_outlined, size: size, color: color),
+            child: Icon(FrameIcons.sync.light, size: size, color: color),
           ),
         ),
       );

@@ -68,9 +68,9 @@ void main() {
 
   testWidgets('each tone uses its own icon', (tester) async {
     final expected = {
-      FrameCalloutTone.info: Icons.info_outlined,
-      FrameCalloutTone.warning: Icons.warning_amber_outlined,
-      FrameCalloutTone.danger: Icons.error_outlined,
+      FrameCalloutTone.info: FrameIcons.info.light,
+      FrameCalloutTone.warning: FrameIcons.warning.light,
+      FrameCalloutTone.danger: FrameIcons.error.light,
     };
     for (final entry in expected.entries) {
       await pumpCallout(tester, FrameCallout(keyPrefix: 'tone', tone: entry.key, title: 'T', strings: strings));

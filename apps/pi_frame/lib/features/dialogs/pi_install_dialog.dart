@@ -144,7 +144,7 @@ class _PiInstallDialogState extends ConsumerState<PiInstallDialog> {
                       color: tokens.accent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(tokens.radiusMd),
                     ),
-                    child: Icon(Icons.terminal_outlined, color: tokens.accent, size: FrameSize.iconLg),
+                    child: Icon(FrameIcons.terminal.light, color: tokens.accent, size: FrameSize.iconLg),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -203,7 +203,7 @@ class _PiInstallDialogState extends ConsumerState<PiInstallDialog> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outlined, color: tokens.info, size: FrameSize.iconLg),
+              Icon(FrameIcons.info.light, color: tokens.info, size: FrameSize.iconLg),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -275,7 +275,7 @@ class _PiInstallDialogState extends ConsumerState<PiInstallDialog> {
             child: Row(
               children: [
                 Icon(
-                  _isSuccess ? Icons.check_circle_outlined : Icons.error_outlined,
+                  _isSuccess ? FrameIcons.success.light : FrameIcons.error.light,
                   color: _isSuccess ? tokens.success : tokens.danger,
                   size: FrameSize.iconLg,
                 ),
@@ -364,7 +364,7 @@ class _PiInstallDialogState extends ConsumerState<PiInstallDialog> {
           child: FilledButton.icon(
             key: const ValueKey('pi-install-now-btn'),
             style: FilledButton.styleFrom(backgroundColor: tokens.accent, foregroundColor: tokens.accentContrast),
-            icon: const Icon(Icons.download_outlined, size: FrameSize.iconLg),
+            icon: Icon(FrameIcons.download.light, size: FrameSize.iconLg),
             label: Text(strings.piInstallNow),
             onPressed: _startInstall,
           ),

@@ -123,7 +123,7 @@ class _FrameSearchFieldState extends State<FrameSearchField> {
                   hintText: widget.hintText,
                   hintStyle: text.body.copyWith(color: tokens.textMuted),
                   contentPadding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2, vertical: 0),
-                  prefixIcon: Icon(Icons.search_outlined, size: FrameSize.icon, color: tokens.textMuted),
+                  prefixIcon: Icon(FrameIcons.search.light, size: FrameSize.icon, color: tokens.textMuted),
                   prefixIconConstraints: const BoxConstraints.tightFor(
                     width: FrameSize.hitMin,
                     height: FrameSize.hitMin,
@@ -133,7 +133,7 @@ class _FrameSearchFieldState extends State<FrameSearchField> {
                           key: ValueKey('$prefix-clear'),
                           tooltip: widget.strings.clearSearchTooltip,
                           onPressed: _clear,
-                          icon: Icon(Icons.close_outlined, size: FrameSize.icon, color: tokens.textSecondary),
+                          icon: Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.textSecondary),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints.tightFor(width: FrameSize.hitMin, height: FrameSize.hitMin),
                         )

@@ -684,7 +684,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
               children: [
                 IconButton(
                   key: const ValueKey('settings-back-button'),
-                  icon: const Icon(Icons.arrow_back_outlined),
+                  icon: Icon(FrameIcons.back.light),
                   tooltip: strings.backToWorkspaceTooltip,
                   color: tokens.displayText,
                   onPressed: widget.onClose,

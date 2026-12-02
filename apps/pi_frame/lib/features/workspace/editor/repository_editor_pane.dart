@@ -407,7 +407,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
               if (compact)
                 FrameIconAction(
                   key: const ValueKey('repository-editor-back-btn'),
-                  icon: Icons.arrow_back_outlined,
+                  icon: FrameIcons.back,
                   tooltip: strings.backToFilesTooltip,
                   onPressed: _closeEditor,
                 ),
@@ -457,13 +457,13 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
               const SizedBox(width: FrameSpace.x1),
               FrameIconAction(
                 key: const ValueKey('repository-editor-wrap-btn'),
-                icon: Icons.wrap_text_outlined,
+                icon: FrameIcons.wrapText,
                 tooltip: strings.wrapLinesTooltip,
                 selected: _wrapLines,
                 onPressed: () => setState(() => _wrapLines = !_wrapLines),
               ),
               FrameIconAction(
-                icon: Icons.add_comment_outlined,
+                icon: FrameIcons.addToChat,
                 tooltip: strings.addFileToChatTooltip,
                 onPressed: () {
                   appendFileMentionToComposer(ref, widget.sessionId, path);
@@ -473,7 +473,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
               if (isMarkdown)
                 FrameIconAction(
                   key: const ValueKey('repository-markdown-toggle-btn'),
-                  icon: _previewMarkdown ? Icons.edit_note_outlined : Icons.visibility_outlined,
+                  icon: _previewMarkdown ? FrameIcons.edit : FrameIcons.preview,
                   tooltip: _previewMarkdown ? strings.editMarkdownSourceTooltip : strings.viewMarkdownPreviewTooltip,
                   selected: _previewMarkdown,
                   onPressed: () {
@@ -484,12 +484,12 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
                 ),
               FrameIconAction(
                 key: const ValueKey('repository-editor-search-btn'),
-                icon: Icons.search_outlined,
+                icon: FrameIcons.search,
                 tooltip: strings.searchInFileTooltip,
                 selected: _showFileSearch,
                 onPressed: _openFileSearch,
               ),
-              FrameIconAction(icon: Icons.close_outlined, tooltip: strings.closeFileTooltip, onPressed: _closeEditor),
+              FrameIconAction(icon: FrameIcons.close, tooltip: strings.closeFileTooltip, onPressed: _closeEditor),
             ],
           ),
         ),
@@ -770,7 +770,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.search_outlined, size: FrameSize.icon - 2, color: tokens.textMuted),
+            Icon(FrameIcons.search.light, size: FrameSize.icon - 2, color: tokens.textMuted),
             const SizedBox(width: FrameSpace.x1 + 2),
             SizedBox(
               width: 170,
@@ -805,19 +805,19 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
             const SizedBox(width: FrameSpace.x1),
             FrameIconAction(
               key: const ValueKey('repository-file-search-prev'),
-              icon: Icons.keyboard_arrow_up_outlined,
+              icon: FrameIcons.chevronUp,
               tooltip: strings.previousMatchTooltip,
               onPressed: _fileSearchMatches.isEmpty ? null : _prevFileSearchMatch,
             ),
             FrameIconAction(
               key: const ValueKey('repository-file-search-next'),
-              icon: Icons.keyboard_arrow_down_outlined,
+              icon: FrameIcons.chevronDown,
               tooltip: strings.nextMatchTooltip,
               onPressed: _fileSearchMatches.isEmpty ? null : _nextFileSearchMatch,
             ),
             FrameIconAction(
               key: const ValueKey('repository-file-search-case'),
-              icon: Icons.text_fields_outlined,
+              icon: FrameIcons.textFields,
               tooltip: strings.matchCaseTooltip,
               selected: _fileSearchCaseSensitive,
               onPressed: () {
@@ -829,7 +829,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
             ),
             FrameIconAction(
               key: const ValueKey('repository-file-search-close'),
-              icon: Icons.close_outlined,
+              icon: FrameIcons.close,
               tooltip: strings.closeFileSearchTooltip,
               onPressed: _closeFileSearch,
             ),

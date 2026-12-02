@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_workspace.dart';
@@ -30,12 +30,12 @@ class WebBrowserNotifier extends StateNotifier<WebBrowserState> {
   int _tabCounter = 1;
 
   static const List<WebBookmark> defaultBookmarks = [
-    WebBookmark(title: 'Google', url: 'https://www.google.com', icon: Icons.travel_explore_outlined),
-    WebBookmark(title: 'YouTube', url: 'https://www.youtube.com', icon: Icons.play_circle_outlined),
-    WebBookmark(title: 'GitHub', url: 'https://github.com', icon: Icons.code_outlined),
-    WebBookmark(title: 'pub.dev', url: 'https://pub.dev', icon: Icons.inventory_2_outlined),
-    WebBookmark(title: 'Stack Overflow', url: 'https://stackoverflow.com', icon: Icons.help_outlined),
-    WebBookmark(title: 'Flutter Docs', url: 'https://docs.flutter.dev', icon: Icons.flutter_dash_outlined),
+    WebBookmark(title: 'Google', url: 'https://www.google.com', icon: FrameIcons.webSearch),
+    WebBookmark(title: 'YouTube', url: 'https://www.youtube.com', icon: FrameIcons.play),
+    WebBookmark(title: 'GitHub', url: 'https://github.com', icon: FrameIcons.code),
+    WebBookmark(title: 'pub.dev', url: 'https://pub.dev', icon: FrameIcons.package),
+    WebBookmark(title: 'Stack Overflow', url: 'https://stackoverflow.com', icon: FrameIcons.help),
+    WebBookmark(title: 'Flutter Docs', url: 'https://docs.flutter.dev', icon: FrameIcons.fileCode),
   ];
 
   WebBrowserNotifier(this._ref)

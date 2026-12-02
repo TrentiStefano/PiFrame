@@ -217,7 +217,7 @@ void main() {
       await tester.pumpWidget(richApp(container, 'Ho modificato il file `lib/main.dart`.', cwd: '/home/me/repo'));
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.insert_drive_file_outlined).first);
+      await tester.tap(find.byIcon(FrameIcons.file.light).first);
       await tester.pump();
       await tester.pump();
 

@@ -60,7 +60,7 @@ void main() {
           actions: [
             FrameIconAction(
               key: _actionKey,
-              icon: Icons.refresh,
+              icon: FrameIcons.refresh,
               tooltip: 'Aggiorna',
               shortcut: 'Ctrl+R',
               onPressed: () {},

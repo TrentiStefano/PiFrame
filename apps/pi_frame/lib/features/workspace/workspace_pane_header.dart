@@ -112,9 +112,9 @@ Widget workspacePaneHeader(
                         final isActive = tab == activeCompanionTab;
                         final tabTitle = companionTabLabels[tab]!;
                         final tabIcon = switch (tab) {
-                          WorkspacePane.repository => Icons.folder_outlined,
-                          WorkspacePane.git => Icons.source_outlined,
-                          WorkspacePane.chat => Icons.chat_bubble_outline,
+                          WorkspacePane.repository => FrameIcons.folder,
+                          WorkspacePane.git => FrameIcons.gitBranch,
+                          WorkspacePane.chat => FrameIcons.chat,
                         };
                         return MouseRegion(
                           cursor: isActive ? SystemMouseCursors.basic : SystemMouseCursors.click,
@@ -139,7 +139,7 @@ Widget workspacePaneHeader(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      tabIcon,
+                                      tabIcon.resolve(selected: isActive),
                                       size: isActive ? 14 : 13,
                                       color: isActive ? tokens.accent : tokens.textMuted,
                                     ),

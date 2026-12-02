@@ -536,7 +536,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
           ),
           title: Row(
             children: [
-              Icon(Icons.error_outline, color: tokens.danger, size: FrameSize.iconLg),
+              Icon(FrameIcons.error.light, color: tokens.danger, size: FrameSize.iconLg),
               const SizedBox(width: FrameSpace.x2),
               Expanded(
                 child: Text(strings.branchSwitchFailedTitle, style: text.title.copyWith(color: tokens.textPrimary)),
@@ -562,7 +562,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.info_outline, color: tokens.warning, size: FrameSize.iconLg),
+                          Icon(FrameIcons.info.light, color: tokens.warning, size: FrameSize.iconLg),
                           const SizedBox(width: FrameSpace.x2),
                           Expanded(
                             child: Text(
@@ -865,14 +865,14 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
         PopupMenuItem<String>(
           key: const ValueKey('git-menu-open-diff'),
           value: 'diff',
-          child: item(Icons.article_outlined, strings.gitMenuOpenDiff, tokens.textMuted),
+          child: item(FrameIcons.article.light, strings.gitMenuOpenDiff, tokens.textMuted),
         ),
         PopupMenuItem<String>(
           key: const ValueKey('git-menu-toggle-stage'),
           value: 'toggle',
           enabled: !writesOff,
           child: item(
-            isStaged ? Icons.remove_circle_outline : Icons.add_outlined,
+            isStaged ? FrameIcons.unstage.light : FrameIcons.add.light,
             isStaged ? strings.gitMenuUnstage : strings.gitMenuStage,
             tokens.textMuted,
           ),
@@ -881,17 +881,17 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
           key: const ValueKey('git-menu-discard'),
           value: 'discard',
           enabled: !writesOff,
-          child: item(Icons.undo_outlined, strings.gitMenuDiscard, tokens.danger),
+          child: item(FrameIcons.undo.light, strings.gitMenuDiscard, tokens.danger),
         ),
         PopupMenuItem<String>(
           key: const ValueKey('git-menu-copy-path'),
           value: 'copy',
-          child: item(Icons.copy_outlined, strings.copyPath, tokens.textMuted),
+          child: item(FrameIcons.copy.light, strings.copyPath, tokens.textMuted),
         ),
         PopupMenuItem<String>(
           key: const ValueKey('git-menu-add-chat'),
           value: 'chat',
-          child: item(Icons.add_comment_outlined, strings.addPathToChat, tokens.accent),
+          child: item(FrameIcons.addToChat.light, strings.addPathToChat, tokens.accent),
         ),
       ],
     );
@@ -1036,7 +1036,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                   child: FrameIconAction(
                     key: const ValueKey('git-unstage-all-btn'),
                     tooltip: strings.unstageAllTooltip,
-                    icon: Icons.remove_circle_outline,
+                    icon: FrameIcons.unstage,
                     onPressed: () => _action('unstage', stagedFiles.map((f) => f['path'].toString()).toList()),
                   ),
                 ),
@@ -1067,7 +1067,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                   child: FrameIconAction(
                     key: const ValueKey('git-stage-all-btn'),
                     tooltip: strings.stageAllTooltip,
-                    icon: Icons.add_outlined,
+                    icon: FrameIcons.add,
                     onPressed: () => _action('stage', unstagedFiles.map((f) => f['path'].toString()).toList()),
                   ),
                 ),
@@ -1109,7 +1109,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
           workspacePaneHeader(
             context,
             strings.gitChangesLabel,
-            Icons.source_outlined,
+            FrameIcons.gitBranch.light,
             companionTabs: widget.companionTabs,
             companionTabLabels: workspaceCompanionTabLabels(strings),
             activeCompanionTab: widget.activeCompanionTab ?? WorkspacePane.git,
@@ -1132,7 +1132,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                             child: _buildSegmentButton(
                               key: const ValueKey('right-pane-switch-git-chip'),
                               label: strings.browserGitChangesLabel,
-                              icon: Icons.source_outlined,
+                              icon: FrameIcons.gitBranch,
                               isSelected: true,
                               tokens: tokens,
                               onTap: () {},
@@ -1142,7 +1142,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                             child: _buildSegmentButton(
                               key: const ValueKey('right-pane-switch-browser-chip'),
                               label: strings.browserWebBrowserLabel,
-                              icon: Icons.language_outlined,
+                              icon: FrameIcons.globe,
                               isSelected: false,
                               tokens: tokens,
                               onTap: () {
@@ -1155,7 +1155,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                     ),
                   )
                 else ...[
-                  Icon(Icons.source_outlined, size: FrameSize.icon, color: tokens.accent),
+                  Icon(FrameIcons.gitBranch.light, size: FrameSize.icon, color: tokens.accent),
                   const SizedBox(width: FrameSpace.x2),
                   Flexible(
                     child: Text(
@@ -1178,7 +1178,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   onPressed: _loading ? null : _refresh,
-                  icon: const Icon(Icons.refresh_outlined, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
                 ),
                 if (widget.onCollapse != null) ...[
                   const SizedBox(width: FrameSpace.x1),
@@ -1188,7 +1188,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                     constraints: const BoxConstraints(),
                     tooltip: strings.collapseGitPanelTooltip,
                     onPressed: widget.onCollapse,
-                    icon: const Icon(Icons.chevron_right_outlined, size: FrameSize.iconLg),
+                    icon: Icon(FrameIcons.chevronRight.light, size: FrameSize.iconLg),
                   ),
                 ],
               ],
@@ -1254,7 +1254,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
-                                            Icons.fork_right_outlined,
+                                            FrameIcons.gitBranch.light,
                                             size: 13,
                                             color: branchDisabled ? tokens.textMuted : tokens.accent,
                                           ),
@@ -1395,11 +1395,11 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                               child: files.isEmpty
                                   ? FrameEmptyState(
                                       keyPrefix: 'git-empty',
-                                      icon: Icons.check_circle_outline,
+                                      icon: FrameIcons.success.light,
                                       title: strings.gitCleanTitle,
                                       message: strings.gitCleanMessage(_status?['branch']?.toString() ?? '—'),
                                       actionLabel: strings.gitRefreshAction,
-                                      actionIcon: Icons.refresh_outlined,
+                                      actionIcon: FrameIcons.refresh.light,
                                       onAction: _loading ? null : () => _refresh(),
                                     )
                                   : Focus(
@@ -1443,11 +1443,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                                       ? Row(
                                           key: const ValueKey('git-writes-disabled'),
                                           children: [
-                                            Icon(
-                                              Icons.pause_circle_outline,
-                                              size: FrameSize.icon,
-                                              color: tokens.warning,
-                                            ),
+                                            Icon(FrameIcons.pause.light, size: FrameSize.icon, color: tokens.warning),
                                             const SizedBox(width: FrameSpace.x2),
                                             Expanded(
                                               child: Text(
@@ -1486,10 +1482,10 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                             child: Row(
                               children: [
                                 for (final spec in [
-                                  ('fetch', Icons.cloud_download_outlined, strings.gitFetchTooltip),
-                                  ('pull', Icons.arrow_downward_outlined, strings.gitPullTooltip),
-                                  ('push', Icons.arrow_upward_outlined, strings.gitPushTooltip),
-                                  ('sync', Icons.sync_outlined, strings.gitSyncTooltip),
+                                  ('fetch', FrameIcons.fetch.light, strings.gitFetchTooltip),
+                                  ('pull', FrameIcons.pull.light, strings.gitPullTooltip),
+                                  ('push', FrameIcons.push.light, strings.gitPushTooltip),
+                                  ('sync', FrameIcons.sync.light, strings.gitSyncTooltip),
                                 ]) ...[
                                   _remoteButton(
                                     action: spec.$1,
@@ -1529,7 +1525,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
   Widget _buildSegmentButton({
     required Key key,
     required String label,
-    required IconData icon,
+    required FrameIcon icon,
     required bool isSelected,
     required FrameTokens tokens,
     required VoidCallback onTap,
@@ -1549,7 +1545,11 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: FrameSize.iconSm, color: isSelected ? tokens.accent : tokens.textMuted),
+            Icon(
+              icon.resolve(selected: isSelected),
+              size: FrameSize.iconSm,
+              color: isSelected ? tokens.accent : tokens.textMuted,
+            ),
             const SizedBox(width: 5),
             Flexible(
               child: Text(

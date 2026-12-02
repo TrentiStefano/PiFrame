@@ -314,7 +314,7 @@ class _ExtensionUiDialogState extends ConsumerState<ExtensionUiDialog> {
         // Header
         Row(
           children: [
-            Icon(Icons.smart_toy_outlined, size: FrameSize.iconLg, color: tokens.accent),
+            Icon(FrameIcons.agent.light, size: FrameSize.iconLg, color: tokens.accent),
             const SizedBox(width: 8),
             Expanded(
               child: ConstrainedBox(
@@ -365,7 +365,7 @@ class _ExtensionUiDialogState extends ConsumerState<ExtensionUiDialog> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.lock_outlined, size: FrameSize.icon, color: tokens.textPrimary),
+                        Icon(FrameIcons.lock.light, size: FrameSize.icon, color: tokens.textPrimary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -414,10 +414,8 @@ class _ExtensionUiDialogState extends ConsumerState<ExtensionUiDialog> {
                               children: [
                                 Icon(
                                   _isMultiSelect
-                                      ? (isSelected ? Icons.check_box_outlined : Icons.check_box_outline_blank)
-                                      : (isSelected
-                                            ? Icons.radio_button_checked_outlined
-                                            : Icons.radio_button_unchecked_outlined),
+                                      ? FrameIcons.checkbox.resolve(selected: isSelected)
+                                      : (isSelected ? FrameIcons.radioChecked.fill : FrameIcons.radioUnchecked.light),
                                   size: FrameSize.iconLg,
                                   color: isSelected ? tokens.accent : tokens.textSecondary,
                                 ),

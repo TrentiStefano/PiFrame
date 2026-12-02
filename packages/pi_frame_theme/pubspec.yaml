@@ -24,6 +24,14 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  fonts:
+    # Phosphor icon fonts (MIT, see assets/fonts/Phosphor-MIT.txt), used by FrameIcons.
+    - family: PhosphorLight
+      fonts:
+        - asset: assets/fonts/Phosphor-Light.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
 
   # To add assets to your package, add an assets section, like this:
   # assets:
