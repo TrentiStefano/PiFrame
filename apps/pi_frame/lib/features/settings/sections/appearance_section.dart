@@ -250,7 +250,7 @@ class AppearanceSection extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x4),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
                       ),
-                      icon: Icon(Icons.palette_outlined, size: FrameSize.icon, color: tokens.accent),
+                      icon: Icon(FrameIcons.palette.light, size: FrameSize.icon, color: tokens.accent),
                       label: Text(strings.openThemeEditorBtn, style: text.label.copyWith(color: tokens.accent)),
                       onPressed: () {
                         unawaited(ThemeEditorDialog.show(context));
@@ -266,7 +266,7 @@ class AppearanceSection extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x4),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
                       ),
-                      icon: Icon(Icons.file_upload_outlined, size: FrameSize.icon, color: tokens.accent),
+                      icon: Icon(FrameIcons.uploadSimple.light, size: FrameSize.icon, color: tokens.accent),
                       label: Text(strings.importThemeBtn, style: text.label.copyWith(color: tokens.textPrimary)),
                       onPressed: () async {
                         try {

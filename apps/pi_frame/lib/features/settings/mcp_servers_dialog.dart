@@ -118,7 +118,7 @@ class McpServersDialog extends ConsumerStatefulWidget {
       // Refresh sits in the header; the body reloads on its own state.
       headerActions: [
         FrameIconAction(
-          icon: Icons.refresh_outlined,
+          icon: FrameIcons.refresh.light,
           tooltip: resolved.mcpRefreshListTooltip,
           onPressed: () => bodyKey.currentState?.reload(),
         ),
@@ -445,7 +445,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                 borderRadius: BorderRadius.circular(tokens.radiusSm),
                 border: Border.all(color: tokens.border),
               ),
-              child: Icon(Icons.hub_outlined, size: FrameSize.iconLg, color: tokens.textSecondary),
+              child: Icon(FrameIcons.network.light, size: FrameSize.iconLg, color: tokens.textSecondary),
             ),
             const SizedBox(width: FrameSpace.x3),
             Expanded(
@@ -496,11 +496,11 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
     if (_servers.isEmpty) {
       return FrameEmptyState(
         keyPrefix: 'mcp-empty',
-        icon: Icons.dns_outlined,
+        icon: FrameIcons.hardDrives.light,
         title: strings.mcpEmptyTitle,
         message: strings.mcpEmptySubtitle,
         actionLabel: strings.mcpOpenConfigBtn,
-        actionIcon: Icons.open_in_new_outlined,
+        actionIcon: FrameIcons.openExternal.light,
         onAction: _openConfigFile,
       );
     }
@@ -612,7 +612,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.build_outlined, size: FrameSize.icon, color: tokens.textSecondary),
+                            Icon(FrameIcons.tool.light, size: FrameSize.icon, color: tokens.textSecondary),
                             const SizedBox(width: FrameSpace.x1),
                             Text(
                               strings.mcpToolsCount(server.tools.length),
@@ -620,7 +620,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                             ),
                             const SizedBox(width: FrameSpace.x1 / 2),
                             Icon(
-                              isToolsExpanded ? Icons.keyboard_arrow_up_outlined : Icons.keyboard_arrow_down_outlined,
+                              isToolsExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
                               size: FrameSize.icon,
                               color: tokens.textMuted,
                             ),
@@ -662,7 +662,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                       ),
                     ),
                     FrameIconAction(
-                      icon: Icons.copy_outlined,
+                      icon: FrameIcons.copy.light,
                       tooltip: strings.mcpCopyCommandTooltip,
                       onPressed: () {
                         unawaited(Clipboard.setData(ClipboardData(text: server.transport)));
