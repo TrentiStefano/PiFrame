@@ -121,6 +121,22 @@
       }
     },
     {
+      "if": { "properties": { "type": { "const": "workspace.changed" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "seq": { "const": 0 },
+          "payload": {
+            "type": "object",
+            "required": ["rootPath"],
+            "properties": {
+              "rootPath": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
       "if": { "properties": { "type": { "const": "side.opened" } }, "required": ["type"] },
       "then": {
         "properties": {

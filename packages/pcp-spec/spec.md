@@ -249,6 +249,32 @@ Field semantics:
 - `disk`: Storage utilization of the filesystem volume containing `os.homedir()`. Paths are never exposed over the wire.
 - `gpu`: GPU utilization percentage and VRAM bytes. If unsupported or metrics unavailable, `percent` is `null` (displaying "n/d" on client). `source` indicates the probing mechanism (`nvidia-smi`, `typeperf`, `sysfs`, `ioreg`, or `null`).
 
+### 5.2 Workspace Changed Event (`workspace.changed`)
+
+Sent to the connections attached to a session when the Git status of the session's repository changes on disk,
+by the agent, the user or any other program. Like `system.metrics`, it has `seq: 0` and is never written to session
+journals or replays: it tells the client to re-read the status with `workspace.refresh`, and carries no status itself.
+
+```json
+{
+  "protocol": 1,
+  "kind": "event",
+  "id": "evt_01...",
+  "ts": 1726640000000,
+  "sessionId": "ses_01",
+  "seq": 0,
+  "type": "workspace.changed",
+  "payload": { "rootPath": "/repo" }
+}
+```
+
+- `rootPath`: the repository root whose status changed, as `workspace.refresh` reports it.
+
+The daemon watches a repository while at least one connection is attached to one of its sessions. It reads the status
+once per burst of file changes and sends the event only when the status, or a changed file's size or modification
+time, differs from the last read. Where the tree cannot be watched cheaply (Linux, WSL paths), it polls instead.
+See ADR 0028.
+
 ---
 
 ## 6. Attachment, Replay & Snapshots

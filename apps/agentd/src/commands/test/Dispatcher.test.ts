@@ -734,3 +734,38 @@ test('Dispatcher: session.create starts the Pi worker in the background so the f
     repo.cleanup();
   }
 });
+
+// Long enough for the default settle window plus a status read, or a poll on Linux.
+const WORKSPACE_EVENT_LIMIT_MS = 15_000;
+const WORKSPACE_EVENT_STEP_MS = 20;
+const WORKSPACE_BASELINE_MS = 1_000;
+
+test('Dispatcher: an attached client gets workspace.changed when a file changes on disk (#161)', async () => {
+  const repo = createGitRepo();
+  const setup = createTestSetup();
+  try {
+    const session = await setup.registry.createSession({ cwd: repo.root });
+    setup.manager.add(setup.conn);
+    setup.conn.attachedSessions.add(session.id);
+    setup.dispatcher.watchWorkspace(setup.conn, session.id);
+    const changed = () =>
+      setup.ws.sentMessages.map(parseSent).filter((m) => m.kind === 'event' && m.type === 'workspace.changed');
+    // The first status read is the baseline; give it time before the edit.
+    await new Promise((resolve) => setTimeout(resolve, WORKSPACE_BASELINE_MS));
+
+    fs.writeFileSync(path.join(repo.root, 'file.txt'), 'edited outside the agent\n');
+    const deadline = Date.now() + WORKSPACE_EVENT_LIMIT_MS;
+    while (changed().length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, WORKSPACE_EVENT_STEP_MS));
+    }
+    const [event] = changed();
+    assert.ok(event, 'no workspace.changed event arrived');
+    assert.equal(event.sessionId, session.id);
+    assert.equal(event.seq, 0);
+
+    setup.dispatcher.unwatchWorkspace(setup.conn, session.id);
+  } finally {
+    await setup.dispatcher.dispose();
+    repo.cleanup();
+  }
+});

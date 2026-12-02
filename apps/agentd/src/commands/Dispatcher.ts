@@ -10,6 +10,7 @@ import type { ConnectionManager } from '../server/wsServer.js';
 import { CommandDeduplicator } from './CommandRecord.js';
 import { getPiFrameBaseDir, loadConfig, patchConfig } from '../config/config.js';
 import { WorkspaceService } from '../workspace/WorkspaceService.js';
+import { WorkspaceWatcher, createWorkspaceWatchDeps } from '../workspace/WorkspaceWatcher.js';
 import { SessionIndex } from '../sessions/SessionIndex.js';
 import { applyContextPolicy, physicalModel } from '../pi/contextLimitExtension.js';
 import {
@@ -120,6 +121,7 @@ export class Dispatcher {
   private metricsService: SystemMetricsService;
   private agentsService: AgentsService;
   private sideManager: SideConversationManager;
+  private workspaceWatcher: WorkspaceWatcher;
 
   constructor(
     registry: SessionRegistry,
@@ -149,8 +151,28 @@ export class Dispatcher {
         sessionRegistry: registry
       });
 
+    // workspace.changed is a nudge to re-read the status, not history: it skips the journal, like system.metrics.
+    this.workspaceWatcher = new WorkspaceWatcher({
+      ...createWorkspaceWatchDeps(),
+      emit: (sessionIds, rootPath) => {
+        for (const sessionId of sessionIds) {
+          this.connectionManager.broadcast(sessionId, {
+            protocol: 1,
+            kind: 'event',
+            id: `evt_${ulid()}`,
+            ts: Date.now(),
+            sessionId,
+            seq: 0,
+            type: 'workspace.changed',
+            payload: { rootPath }
+          } as PcpEvent);
+        }
+      }
+    });
+
     this.connectionManager.onClose?.((conn) => {
       this.metricsService.handleConnectionClose(conn.id);
+      this.workspaceWatcher.dropConnection(conn.id);
     });
 
     if (this.remoteManager) {
@@ -182,8 +204,19 @@ export class Dispatcher {
     return this.sideManager;
   }
 
+  /** Watches the repository of a session a client attached to, so the client hears when its Git status changes. */
+  public watchWorkspace(conn: Connection, sessionId: string): void {
+    const cwd = this.registry.getSession(sessionId)?.cwd;
+    if (cwd) this.workspaceWatcher.watch(conn.id, sessionId, cwd);
+  }
+
+  public unwatchWorkspace(conn: Connection, sessionId: string): void {
+    this.workspaceWatcher.unwatch(conn.id, sessionId);
+  }
+
   public async dispose(): Promise<void> {
     this.metricsService.stop();
+    this.workspaceWatcher.dispose();
     await this.sideManager.dispose();
   }
 

@@ -1,0 +1,10 @@
+{
+  "protocol": 1,
+  "kind": "event",
+  "id": "evt_01JWORKSPACECHANGED00001",
+  "ts": 1726640000000,
+  "sessionId": "ses_01",
+  "seq": 12,
+  "type": "workspace.changed",
+  "payload": { "rootPath": "/repo", "changedFiles": [] }
+}

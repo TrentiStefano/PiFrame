@@ -182,6 +182,7 @@ async function main() {
         await dispatcher.getSideManager().handleAttach(sessionId, conn, lastSeq, commandId);
       } else {
         await registry.attachClient(sessionId, conn, lastSeq, commandId);
+        dispatcher.watchWorkspace(conn, sessionId);
       }
     },
     onDetach: async (conn, sessionId) => {
@@ -189,6 +190,7 @@ async function main() {
         dispatcher.getSideManager().handleDetach(sessionId, conn);
       } else {
         await registry.detachClient(sessionId, conn);
+        dispatcher.unwatchWorkspace(conn, sessionId);
       }
     }
   });
