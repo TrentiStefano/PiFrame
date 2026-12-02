@@ -881,7 +881,7 @@ class _AppShellState extends ConsumerState<AppShell>
                               IconButton(
                                 visualDensity: VisualDensity.compact,
                                 tooltip: strings.openSessionsTooltip,
-                                icon: const Icon(Icons.menu_outlined, size: FrameSize.icon),
+                                icon: Icon(FrameIcons.menu.light, size: FrameSize.icon),
                                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                               ),
                             Expanded(
@@ -927,7 +927,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                     foregroundColor: tokens.textSecondary,
                                   ),
-                                  icon: const Icon(Icons.search_outlined, size: FrameSize.icon),
+                                  icon: Icon(FrameIcons.search.light, size: FrameSize.icon),
                                   label: Text(strings.commandsButtonLabel, style: FrameText.of(context).label),
                                 ),
                               ),
@@ -942,7 +942,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                     PopupMenuButton<WorkspacePane>(
                                       key: const ValueKey('shell-layout-button'),
                                       tooltip: strings.togglePanelsTooltip,
-                                      icon: const Icon(Icons.view_column_outlined, size: FrameSize.icon),
+                                      icon: Icon(FrameIcons.columns.light, size: FrameSize.icon),
                                       padding: EdgeInsets.zero,
                                       onSelected: _togglePane,
                                       itemBuilder: (context) => [
@@ -952,9 +952,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                             child: Row(
                                               children: [
                                                 Icon(
-                                                  _paneVisibility[pane] == true
-                                                      ? Icons.check_box_outlined
-                                                      : Icons.check_box_outline_blank,
+                                                  FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
                                                   size: FrameSize.iconLg,
                                                 ),
                                                 const SizedBox(width: 8),
@@ -969,9 +967,9 @@ class _AppShellState extends ConsumerState<AppShell>
                                     tooltip: Theme.of(context).brightness == Brightness.light
                                         ? strings.darkThemeTooltip
                                         : strings.lightThemeTooltip,
-                                    icon: Theme.of(context).brightness == Brightness.light
-                                        ? Icons.dark_mode_outlined
-                                        : Icons.light_mode_outlined,
+                                    frameIcon: Theme.of(context).brightness == Brightness.light
+                                        ? FrameIcons.themeDark
+                                        : FrameIcons.themeLight,
                                     onPressed: () => ref
                                         .read(activeThemeSpecProvider.notifier)
                                         .setTheme(
@@ -1012,7 +1010,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                                 foregroundColor: tokens.textSecondary,
                                               ),
                                               onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
-                                              icon: const Icon(Icons.insights_outlined, size: FrameSize.icon),
+                                              icon: Icon(FrameIcons.insights.light, size: FrameSize.icon),
                                               label: Text(
                                                 strings.sessionDrawerLabel,
                                                 style: FrameText.of(context).label,
@@ -1021,7 +1019,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                           )
                                         : FrameIconAction(
                                             key: const ValueKey('shell-context-drawer-button'),
-                                            icon: Icons.insights_outlined,
+                                            frameIcon: FrameIcons.insights,
                                             tooltip: strings.sessionDrawerTooltip,
                                             onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
                                           ),
@@ -1030,7 +1028,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                     children: [
                                       FrameIconAction(
                                         key: const ValueKey('shell-settings-button'),
-                                        icon: Icons.settings_outlined,
+                                        frameIcon: FrameIcons.settings,
                                         tooltip: strings.settingsTooltip,
                                         shortcut: strings.settingsShortcutLabel,
                                         onPressed: () => ref.read(showSettingsProvider.notifier).state = !settings,
@@ -1080,7 +1078,7 @@ class _AppShellState extends ConsumerState<AppShell>
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         child: Row(
                           children: [
-                            Icon(Icons.link_off_outlined, size: FrameSize.icon, color: tokens.warning),
+                            Icon(FrameIcons.linkOff.light, size: FrameSize.icon, color: tokens.warning),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -1424,11 +1422,11 @@ class _AppShellState extends ConsumerState<AppShell>
         ref.watch(browserPaneSupportedProvider) &&
         ref.watch(rightPaneModeProvider) == RightPaneMode.browser;
     final iconData = switch (pane) {
-      WorkspacePane.repository => Icons.folder_outlined,
-      WorkspacePane.git => isBrowser ? Icons.language_outlined : Icons.source_outlined,
-      WorkspacePane.chat => Icons.chat_bubble_outline,
+      WorkspacePane.repository => FrameIcons.folder.light,
+      WorkspacePane.git => isBrowser ? FrameIcons.globe.light : FrameIcons.gitBranch.light,
+      WorkspacePane.chat => FrameIcons.chat.light,
     };
-    final expandIcon = isLeft ? Icons.chevron_right_outlined : Icons.chevron_left_outlined;
+    final expandIcon = isLeft ? FrameIcons.chevronRight.light : FrameIcons.caretLeft.light;
     final label = _paneLabel(pane).toUpperCase();
 
     return RepaintBoundary(
@@ -1586,7 +1584,7 @@ class _AppShellState extends ConsumerState<AppShell>
                 padding: const EdgeInsets.all(6),
                 constraints: const BoxConstraints(),
                 tooltip: strings.expandSessionsSidebarTooltip,
-                icon: Icon(Icons.chevron_right_outlined, size: FrameSize.iconLg, color: tokens.accent),
+                icon: Icon(FrameIcons.chevronRight.light, size: FrameSize.iconLg, color: tokens.accent),
                 onPressed: () {
                   setState(() => _sidebarCollapsed = false);
                   _persistLayout();
@@ -1595,7 +1593,7 @@ class _AppShellState extends ConsumerState<AppShell>
               const SizedBox(height: 8),
               const PiFrameMark(size: FrameSize.iconLg),
               const SizedBox(height: 12),
-              Icon(Icons.chat_bubble_outline, size: FrameSize.icon, color: tokens.textMuted),
+              Icon(FrameIcons.chat.light, size: FrameSize.icon, color: tokens.textMuted),
               const SizedBox(height: 12),
               Expanded(
                 child: RotatedBox(
@@ -1970,7 +1968,7 @@ class _AppShellState extends ConsumerState<AppShell>
                     child: Row(
                       children: [
                         Icon(
-                          _paneVisibility[pane] == true ? Icons.check_box_outlined : Icons.check_box_outline_blank,
+                          FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
                           size: FrameSize.iconLg,
                         ),
                         const SizedBox(width: 8),

@@ -114,7 +114,7 @@ class _CodeBlockState extends State<CodeBlock> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            _copied ? Icons.check_outlined : Icons.copy_outlined,
+                            _copied ? FrameIcons.check.light : FrameIcons.copy.light,
                             size: 12,
                             color: _copied ? tokens.success : tokens.textSecondary,
                           ),

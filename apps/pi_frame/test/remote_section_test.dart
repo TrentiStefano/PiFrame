@@ -167,7 +167,7 @@ void main() {
     final icon = tester.widget<Icon>(
       find.descendant(
         of: find.byKey(const ValueKey('remote-tailscale-missing')),
-        matching: find.byIcon(Icons.info_outlined),
+        matching: find.byIcon(FrameIcons.info.light),
       ),
     );
     expect(icon.color, FrameTokens.dark.info);
@@ -183,7 +183,7 @@ void main() {
     final icon = tester.widget<Icon>(
       find.descendant(
         of: find.byKey(const ValueKey('remote-tailscale-missing')),
-        matching: find.byIcon(Icons.warning_amber_outlined),
+        matching: find.byIcon(FrameIcons.warning.light),
       ),
     );
     expect(icon.color, FrameTokens.dark.warning);

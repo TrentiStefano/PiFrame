@@ -150,7 +150,7 @@ class _NewSessionDialogState extends ConsumerState<_NewSessionDialog> {
                   padding: const EdgeInsets.only(top: 8),
                   child: FrameIconAction(
                     key: const ValueKey('new-session-pick-folder'),
-                    icon: Icons.folder_open_outlined,
+                    frameIcon: FrameIcons.folderOpen,
                     tooltip: strings.chooseFolderAction,
                     onPressed: _pickDirectory,
                   ),
@@ -170,7 +170,7 @@ class _NewSessionDialogState extends ConsumerState<_NewSessionDialog> {
                 key: ValueKey('new-session-recent-$folder'),
                 name: folderNames[folder] ?? folder,
                 secondary: folder,
-                leading: Icon(Icons.folder_outlined, size: FrameSize.icon, color: tokens.textSecondary),
+                leading: Icon(FrameIcons.folder.light, size: FrameSize.icon, color: tokens.textSecondary),
                 selected: folder == _path,
                 onTap: () => _selectFolder(folder),
               ),

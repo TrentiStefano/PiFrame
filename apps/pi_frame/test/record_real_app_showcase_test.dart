@@ -361,14 +361,14 @@ void main() {
     }
 
     // SCENE 7: Theme Switcher - Catppuccin Latte light mode (2s)
-    final lightThemeBtn = find.byIcon(Icons.light_mode_outlined);
+    final lightThemeBtn = find.byIcon(FrameIcons.themeLight.light);
     if (lightThemeBtn.evaluate().isNotEmpty) {
       await tester.tap(lightThemeBtn.first);
       await _recordFrames(tester, boundaryKey, 30);
     }
 
     // SCENE 8: Switch back to Catppuccin dark mode (1.5s)
-    final darkThemeBtn = find.byIcon(Icons.dark_mode_outlined);
+    final darkThemeBtn = find.byIcon(FrameIcons.themeDark.light);
     if (darkThemeBtn.evaluate().isNotEmpty) {
       await tester.tap(darkThemeBtn.first);
       await _recordFrames(tester, boundaryKey, 25);

@@ -81,7 +81,7 @@ Future<void> deleteSessionWithConfirmation(
       return AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.delete_outline, color: tokens.danger, size: FrameSize.iconLg),
+            Icon(FrameIcons.delete.light, color: tokens.danger, size: FrameSize.iconLg),
             const SizedBox(width: 8),
             Expanded(child: Text(strings.deleteSessionDialogTitle)),
           ],
@@ -142,7 +142,7 @@ Future<void> removeRepoWithConfirmation(
       return AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.folder_delete_outlined, size: FrameSize.iconLg),
+            Icon(FrameIcons.folderDelete.light, size: FrameSize.iconLg),
             const SizedBox(width: 8),
             Expanded(child: Text(strings.removeRepoDialogTitle(repoName), overflow: TextOverflow.ellipsis)),
           ],
@@ -165,7 +165,7 @@ Future<void> removeRepoWithConfirmation(
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.visibility_off_outlined, color: tokens.accent),
+                    Icon(FrameIcons.hidden.light, color: tokens.accent),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -200,7 +200,7 @@ Future<void> removeRepoWithConfirmation(
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.delete_forever_outlined, color: tokens.danger),
+                    Icon(FrameIcons.delete.light, color: tokens.danger),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -322,7 +322,7 @@ class _DeleteRepoConfirmDialogState extends ConsumerState<_DeleteRepoConfirmDial
     return AlertDialog(
       title: Row(
         children: [
-          Icon(Icons.warning_amber_outlined, color: tokens.danger, size: FrameSize.iconLg),
+          Icon(FrameIcons.warning.light, color: tokens.danger, size: FrameSize.iconLg),
           const SizedBox(width: 8),
           Expanded(child: Text(strings.warningDeletionTitle)),
         ],
