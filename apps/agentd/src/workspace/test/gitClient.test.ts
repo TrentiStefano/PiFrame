@@ -217,6 +217,18 @@ test('gitClient: binary files report zero line counts and retain binary diff out
   assert.match(await getGitDiff(repo, 'binary.bin'), /Binary files .* differ/);
 });
 
+// Without --exec, wsl.exe joins the command into one line for the distro's shell, and bash
+// rejects the `(` of a `:(literal)` pathspec (issue #159). With --exec, Git gets each argument as is.
+test('gitClient: runs Git in WSL without a shell, so pathspecs reach Git unchanged', async () => {
+  const { wslGitArguments } = await import('../gitClient.js');
+  const gitArgs = ['-c', 'safe.directory=*', 'diff', 'HEAD', '--', ':(literal)packages/a b/c.dart'];
+  const args = wslGitArguments({ distro: 'Ubuntu', linuxPath: '/home/user/repo', uncPrefix: '' }, gitArgs);
+  const exec = args.indexOf('--exec');
+  assert.ok(exec >= 0, `wsl.exe must run Git with --exec, got: ${args.join(' ')}`);
+  assert.deepEqual(args.slice(exec + 1), ['git', ...gitArgs]);
+  assert.deepEqual(args.slice(0, exec), ['-d', 'Ubuntu', '--cd', '/home/user/repo']);
+});
+
 // Opt-in: set PIFRAME_TEST_WSL_REPO to the WSL UNC path of a Git repository
 // (for example \\wsl.localhost\Ubuntu\home\user\repo) to run this check.
 test('gitClient: detects WSL repository if WSL path exists', async () => {
@@ -230,5 +242,7 @@ test('gitClient: detects WSL repository if WSL path exists', async () => {
     const status = await getGitStatus(testWslPath);
     assert.equal(status.isRepository, true);
     assert.ok(status.branch);
+    // A per-file diff passes a `:(literal)` pathspec, which a shell would reject (issue #159).
+    assert.equal(typeof (await getGitDiff(testWslPath, 'README.md')), 'string');
   }
 });
