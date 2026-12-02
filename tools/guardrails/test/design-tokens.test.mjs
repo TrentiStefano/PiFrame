@@ -65,7 +65,7 @@ test('theme sources: theme JSON colors, radii, motion and fonts, and the theme p
     colors: { accent: '#5F9FC5', accentContrast: '#0b1118', textPrimary: '#f8fafc' },
     syntax: { keyword: '#5f9fc5' },
     typography: {
-      uiFontFamily: 'SchibstedGrotesk',
+      uiFontFamily: 'Inter',
       headingFontFamily: 'BarlowCondensed',
       monoFontFamily: 'SourceCodePro'
     },
@@ -111,8 +111,8 @@ test('theme sources: theme JSON colors, radii, motion and fonts, and the theme p
     'motion.micro.duration': '120ms',
     'motion.panel.duration': '240ms',
     'typography.brand-heading.fontFamily': 'BarlowCondensed',
-    'typography.caption.fontFamily': 'SchibstedGrotesk',
-    'typography.label.fontFamily': 'SchibstedGrotesk',
+    'typography.caption.fontFamily': 'Inter',
+    'typography.label.fontFamily': 'Inter',
     'typography.mono-body.fontFamily': 'SourceCodePro'
   });
   assert.deepEqual(byFile[TEXT], {

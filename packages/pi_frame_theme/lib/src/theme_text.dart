@@ -5,7 +5,7 @@ import 'theme_tokens.dart';
 /// Named text roles built from the active theme's font families.
 ///
 /// Read with `FrameText.of(context).label`. UI roles use `uiFontFamily`
-/// (Schibsted Grotesk), mono roles use `monoFontFamily` (Source Code Pro).
+/// (Inter), mono roles use `monoFontFamily` (Source Code Pro).
 /// Barlow Condensed (`headingFontFamily`) is brand and pane headings only and
 /// is deliberately not used here. Sizes are in logical pixels; the smallest
 /// role is 11 px. Colour is not set: callers apply it with `copyWith`.

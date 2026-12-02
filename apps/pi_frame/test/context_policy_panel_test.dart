@@ -99,7 +99,11 @@ class _PanelSession extends SessionStateNotifier {
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    for (final font in ['SchibstedGrotesk', 'SourceCodePro']) {
+    await (FontLoader('Inter')
+          ..addFont(rootBundle.load('assets/fonts/InterVariable.ttf'))
+          ..addFont(rootBundle.load('assets/fonts/InterVariable-Italic.ttf')))
+        .load();
+    for (final font in ['SourceCodePro']) {
       await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/$font.ttf'))).load();
     }
     await (FontLoader('BarlowCondensed')..addFont(rootBundle.load('assets/fonts/BarlowCondensed-Bold.ttf'))).load();
@@ -133,11 +137,7 @@ void main() {
           customContextModeProvider('policy-fixture').overrideWith((ref) => customMode),
         ],
         child: MaterialApp(
-          theme: ThemeData(
-            brightness: Brightness.dark,
-            fontFamily: 'SchibstedGrotesk',
-            extensions: const [FrameTokens.dark],
-          ),
+          theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Inter', extensions: const [FrameTokens.dark]),
           home: RepaintBoundary(
             key: capture,
             child: const Scaffold(

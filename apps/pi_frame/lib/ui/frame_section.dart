@@ -4,7 +4,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 /// A settings or dialog section: a [title], an optional [description] and
 /// the section's [child] content, inside one border level.
 ///
-/// The title uses the `title` text role (Schibsted Grotesk, not the Barlow
+/// The title uses the `title` text role (Inter, not the Barlow
 /// pane-heading face). Padding is `FrameSpace.x4` on every side.
 class FrameSection extends StatelessWidget {
   final String title;

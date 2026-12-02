@@ -64,7 +64,7 @@ void main() {
 
       final source = jsonDecode(File('../../themes/piframe-$variant.json').readAsStringSync());
       expect(source, jsonDecode(bundled), reason: 'Source and bundled themes must stay synchronized.');
-      expect(tokens.uiFontFamily, 'SchibstedGrotesk');
+      expect(tokens.uiFontFamily, 'Inter');
       expect(tokens.headingFontFamily, 'BarlowCondensed');
       expect(tokens.monoFontFamily, 'SourceCodePro');
     });
@@ -133,8 +133,8 @@ void main() {
     expect(text.caption.height! * text.caption.fontSize!, closeTo(16, 0.01));
     expect(text.body.height! * text.body.fontSize!, closeTo(20, 0.01));
     expect(text.display.height! * text.display.fontSize!, closeTo(32, 0.01));
-    expect(text.caption.fontFamily, 'SchibstedGrotesk');
-    expect(text.label.fontFamily, 'SchibstedGrotesk');
+    expect(text.caption.fontFamily, 'Inter');
+    expect(text.label.fontFamily, 'Inter');
     expect(text.mono.fontFamily, 'SourceCodePro');
     expect(text.monoBody.fontFamily, 'SourceCodePro');
   });

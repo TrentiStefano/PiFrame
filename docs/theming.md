@@ -59,5 +59,5 @@ These values do not depend on the theme. They are Dart constants in the `pi_fram
 
 The app adds a few motion constants of its own in `apps/pi_frame/lib/ui/motion.dart`: `textShimmerLoop`=2000 ms (the shimmer on a working step group header), `stepFadeIn`=240 ms, `stepFadeOut`=180 ms and `stepFadeCurve`=`Curves.easeInOut`.
 
-- **Typography:** UI roles use `uiFontFamily` (Schibsted Grotesk) and the `mono` roles use `monoFontFamily` (Source Code Pro). Barlow Condensed (`headingFontFamily`) is reserved for the brand and pane headers and does not appear in these roles. The minimum size is 11 px. `FrameText` is registered as a `ThemeExtension` in every `ThemeData` built from the theme.
+- **Typography:** UI roles use `uiFontFamily` (Inter) and the `mono` roles use `monoFontFamily` (Source Code Pro). Barlow Condensed (`headingFontFamily`) is reserved for the brand and pane headers and does not appear in these roles. The minimum size is 11 px. `FrameText` is registered as a `ThemeExtension` in every `ThemeData` built from the theme.
 - **Motion:** `FrameMotionTokens` is the single source. `FrameTokens.pressDuration`, `panelDuration`, `enterCurve` and `panelCurve` read the same constants as `FrameMotion`, so they cannot drift apart.

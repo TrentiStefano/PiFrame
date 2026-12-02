@@ -168,7 +168,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    for (final font in ['SchibstedGrotesk', 'SourceCodePro']) {
+    await (FontLoader('Inter')
+          ..addFont(rootBundle.load('assets/fonts/InterVariable.ttf'))
+          ..addFont(rootBundle.load('assets/fonts/InterVariable-Italic.ttf')))
+        .load();
+    for (final font in ['SourceCodePro']) {
       final loader = FontLoader(font)..addFont(rootBundle.load('assets/fonts/$font.ttf'));
       await loader.load();
     }

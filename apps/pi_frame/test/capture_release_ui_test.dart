@@ -107,7 +107,9 @@ class _MockPcpClient extends PcpClient {
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    final ui = FontLoader('SchibstedGrotesk')..addFont(rootBundle.load('assets/fonts/SchibstedGrotesk.ttf'));
+    final ui = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/InterVariable.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/InterVariable-Italic.ttf'));
     await ui.load();
     final mono = FontLoader('SourceCodePro')..addFont(rootBundle.load('assets/fonts/SourceCodePro.ttf'));
     await mono.load();

@@ -117,7 +117,7 @@ class FrameTokens extends ThemeExtension<FrameTokens> {
     this.radiusMd = 10.0,
     this.radiusLg = 14.0,
     this.radiusPill = 999.0,
-    this.uiFontFamily = 'SchibstedGrotesk',
+    this.uiFontFamily = 'Inter',
     this.monoFontFamily = 'SourceCodePro',
     this.headingFontFamily = 'BarlowCondensed',
     Color? chassis,
