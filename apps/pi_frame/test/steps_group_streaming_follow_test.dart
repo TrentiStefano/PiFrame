@@ -8,7 +8,7 @@
 // metrics notifications must not be read as the compact list's own: doing so
 // toggled the overflow state (and the "show all" button) on every streamed
 // line, so the whole transcript jumped up and down.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';

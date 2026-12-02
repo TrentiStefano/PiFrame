@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/features/composer/composer_status_line.dart';
 import 'package:pi_frame/ui/motion.dart';

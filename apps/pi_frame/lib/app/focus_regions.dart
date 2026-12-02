@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The regions of the app shell in keyboard order (plan task 6.2): Tab moves through
 /// them in this order, top to bottom inside each one. F6 and Ctrl/Cmd+1…4 move between

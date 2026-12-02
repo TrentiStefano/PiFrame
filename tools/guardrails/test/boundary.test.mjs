@@ -31,6 +31,17 @@ test('a domain file importing Flutter fails, naming the file, the import, the ru
   assert.match(problem.message, /domain\/ must stay pure Dart/);
 });
 
+test('a domain file importing the Material or Cupertino UI package fails as Flutter', () => {
+  const result = run([
+    file(lib('domain/a.dart'), "import 'package:material_ui/material_ui.dart';"),
+    file(lib('domain/b.dart'), "import 'package:cupertino_ui/cupertino_ui.dart';")
+  ]);
+  assert.deepEqual(rules(result), [
+    `${lib('domain/a.dart')} package:material_ui/material_ui.dart domain-flutter`,
+    `${lib('domain/b.dart')} package:cupertino_ui/cupertino_ui.dart domain-flutter`
+  ]);
+});
+
 test('a domain file importing dart:io fails as raw I/O', () => {
   const result = run([file(lib('domain/x.dart'), "import 'dart:io';")]);
   assert.deepEqual(rules(result), [`${lib('domain/x.dart')} dart:io raw-io`]);

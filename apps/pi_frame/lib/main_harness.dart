@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'data/runtime/harness_mode.dart';
 import 'harness/harness_extensions.dart';

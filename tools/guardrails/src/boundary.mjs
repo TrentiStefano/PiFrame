@@ -43,6 +43,9 @@ const FORBIDDEN_LAYERS = {
 /** Framework packages domain/ must not import: domain holds plain models, not Flutter widgets or Riverpod state. */
 const DOMAIN_FRAMEWORK_RULES = [
   { prefix: 'package:flutter/', rule: 'domain-flutter' },
+  // Flutter's Material and Cupertino libraries, split out of package:flutter in Flutter 3.47.
+  { prefix: 'package:material_ui/', rule: 'domain-flutter' },
+  { prefix: 'package:cupertino_ui/', rule: 'domain-flutter' },
   { prefix: 'package:flutter_riverpod/', rule: 'domain-riverpod' },
   { prefix: 'package:riverpod/', rule: 'domain-riverpod' }
 ];

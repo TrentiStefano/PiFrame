@@ -3,7 +3,7 @@ description: A new Flutter project.
 publish_to: none
 version: 1.6.0
 environment:
-  sdk: ^3.13.2
+  sdk: ^3.14.0
 dependencies:
   flutter:
     sdk: flutter
@@ -28,6 +28,7 @@ dependencies:
   meta: ^1.18.3
   webview_win_floating: ^3.0.3
   web: ^1.1.2
+  material_ui: 1.12.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

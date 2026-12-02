@@ -1,7 +1,7 @@
 // Expanded step groups show a compact list limited to half the window height,
 // scrollable, with a button that expands it to full height. Collapsing and
 // re-expanding returns to the compact list.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/domain/session/session_state.dart';

@@ -1,6 +1,6 @@
 // Half-width windows: pane headers keep their titles readable by moving their
 // actions to a second line, and wide panes keep the single-line layout.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/features/transcript/subagent_panel.dart';

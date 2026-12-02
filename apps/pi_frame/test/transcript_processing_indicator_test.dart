@@ -1,7 +1,7 @@
 // While the agent works on the first step of a turn, the running step group
 // already shows a shimmering "Working…" header. The live answer below it must
 // not add a second "Processing…" spinner.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
