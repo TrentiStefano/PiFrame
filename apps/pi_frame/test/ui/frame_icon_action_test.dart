@@ -15,7 +15,12 @@ void main() {
   testWidgets('target is 28 x 28 and the glyph is 16 px', (tester) async {
     await tester.pumpWidget(
       _host(
-        FrameIconAction(key: const ValueKey('refresh'), icon: FrameIcons.refresh, tooltip: 'Aggiorna', onPressed: () {}),
+        FrameIconAction(
+          key: const ValueKey('refresh'),
+          icon: FrameIcons.refresh,
+          tooltip: 'Aggiorna',
+          onPressed: () {},
+        ),
       ),
     );
 
@@ -49,7 +54,9 @@ void main() {
 
   testWidgets('tap fires onPressed; Enter fires it from the keyboard', (tester) async {
     var taps = 0;
-    await tester.pumpWidget(_host(FrameIconAction(icon: FrameIcons.refresh, tooltip: 'Aggiorna', onPressed: () => taps++)));
+    await tester.pumpWidget(
+      _host(FrameIconAction(icon: FrameIcons.refresh, tooltip: 'Aggiorna', onPressed: () => taps++)),
+    );
 
     await tester.tap(find.byType(IconButton));
     expect(taps, 1);
@@ -63,7 +70,9 @@ void main() {
 
   testWidgets('disabled when onPressed is null and selected uses the accent', (tester) async {
     final tokens = FrameTokens.dark;
-    await tester.pumpWidget(_host(const FrameIconAction(icon: FrameIcons.refresh, tooltip: 'Aggiorna', onPressed: null)));
+    await tester.pumpWidget(
+      _host(const FrameIconAction(icon: FrameIcons.refresh, tooltip: 'Aggiorna', onPressed: null)),
+    );
     expect(tester.widget<IconButton>(find.byType(IconButton)).onPressed, isNull);
     expect(tester.widget<Icon>(find.byType(Icon)).color, tokens.textMuted);
 
@@ -94,9 +103,7 @@ void main() {
     });
 
     testWidgets('disabled and not selected keeps the light glyph', (tester) async {
-      await tester.pumpWidget(
-        _host(const FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: null)),
-      );
+      await tester.pumpWidget(_host(const FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: null)));
       expect(glyph(tester), FrameIcons.close.light);
     });
 

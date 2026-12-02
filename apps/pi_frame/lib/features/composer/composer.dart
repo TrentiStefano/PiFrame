@@ -1111,7 +1111,11 @@ class _ComposerState extends ConsumerState<Composer> {
           height: 38,
           child: Row(
             children: [
-              Icon(FrameIcons.thinking.light, size: FrameSize.icon, color: isCurrent ? tokens.accent : tokens.textMuted),
+              Icon(
+                FrameIcons.thinking.light,
+                size: FrameSize.icon,
+                color: isCurrent ? tokens.accent : tokens.textMuted,
+              ),
               const SizedBox(width: FrameSpace.x2),
               Expanded(
                 child: Column(
@@ -2405,9 +2409,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                             // A 28 px target like the other row controls (the padded IconButton is 40).
                                             FrameIconAction(
                                               key: const ValueKey('composer-enlarge-toggle-btn'),
-                                              icon: _isInputEnlarged
-                                                  ? FrameIcons.collapseAll
-                                                  : FrameIcons.fullscreen,
+                                              icon: _isInputEnlarged ? FrameIcons.collapseAll : FrameIcons.fullscreen,
                                               tooltip: strings.composerEnlargeTooltip(_isInputEnlarged),
                                               selected: _isInputEnlarged || isLongPrompt,
                                               onPressed: () => setState(() => _isInputEnlarged = !_isInputEnlarged),
