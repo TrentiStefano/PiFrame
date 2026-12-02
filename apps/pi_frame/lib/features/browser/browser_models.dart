@@ -1,59 +1,59 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 enum RightPaneMode { git, browser }
 
 enum SearchEngine {
   google(
     label: 'Google',
-    icon: Icons.travel_explore_outlined,
+    icon: FrameIcons.webSearch,
     searchUrlTemplate: 'https://www.google.com/search?q={query}',
     homeUrl: 'https://www.google.com',
   ),
   youtube(
     label: 'YouTube',
-    icon: Icons.play_circle_outlined,
+    icon: FrameIcons.play,
     searchUrlTemplate: 'https://www.youtube.com/results?search_query={query}',
     homeUrl: 'https://www.youtube.com',
   ),
   duckDuckGo(
     label: 'DuckDuckGo',
-    icon: Icons.search_outlined,
+    icon: FrameIcons.search,
     searchUrlTemplate: 'https://duckduckgo.com/?q={query}',
     homeUrl: 'https://duckduckgo.com',
   ),
   pubDev(
     label: 'pub.dev',
-    icon: Icons.inventory_2_outlined,
+    icon: FrameIcons.package,
     searchUrlTemplate: 'https://pub.dev/packages?q={query}',
     homeUrl: 'https://pub.dev',
   ),
   github(
     label: 'GitHub',
-    icon: Icons.code_outlined,
+    icon: FrameIcons.code,
     searchUrlTemplate: 'https://github.com/search?q={query}',
     homeUrl: 'https://github.com',
   ),
   wikipedia(
     label: 'Wikipedia',
-    icon: Icons.menu_book_outlined,
+    icon: FrameIcons.docs,
     searchUrlTemplate: 'https://en.wikipedia.org/w/index.php?search={query}',
     homeUrl: 'https://en.wikipedia.org',
   ),
   stackOverflow(
     label: 'Stack Overflow',
-    icon: Icons.help_outlined,
+    icon: FrameIcons.help,
     searchUrlTemplate: 'https://stackoverflow.com/questions/tagged/{query}',
     homeUrl: 'https://stackoverflow.com',
   ),
   mdn(
     label: 'MDN Web Docs',
-    icon: Icons.menu_book_outlined,
+    icon: FrameIcons.docs,
     searchUrlTemplate: 'https://developer.mozilla.org/en-US/search?q={query}',
     homeUrl: 'https://developer.mozilla.org',
   );
 
   final String label;
-  final IconData icon;
+  final FrameIcon icon;
   final String searchUrlTemplate;
   final String homeUrl;
 
@@ -122,7 +122,7 @@ class WebContent {
 class WebBookmark {
   final String title;
   final String url;
-  final IconData? icon;
+  final FrameIcon? icon;
 
   const WebBookmark({required this.title, required this.url, this.icon});
 

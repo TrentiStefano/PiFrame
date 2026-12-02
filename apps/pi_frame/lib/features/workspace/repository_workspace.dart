@@ -320,7 +320,7 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
           workspacePaneHeader(
             context,
             strings.repositoryPaneLabel,
-            Icons.folder_outlined,
+            FrameIcons.folder.light,
             companionTabs: widget.companionTabs,
             companionTabLabels: workspaceCompanionTabLabels(strings),
             activeCompanionTab: widget.activeCompanionTab ?? WorkspacePane.repository,
@@ -353,14 +353,14 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                         _toggleTerminal();
                       }
                     },
-                    icon: _terminalOpen ? Icons.terminal_outlined : Icons.terminal_outlined,
+                    frameIcon: _terminalOpen ? FrameIcons.terminal : FrameIcons.terminal,
                   ),
                 // Collapse all and expand all are rarely needed, so they sit
                 // in the overflow menu next to the frequent actions.
                 PopupMenuButton<String>(
                   key: const ValueKey('repository-tree-more-btn'),
                   tooltip: strings.repositoryMoreActionsTooltip,
-                  icon: Icon(Icons.more_horiz_outlined, size: FrameSize.icon, color: tokens.textSecondary),
+                  icon: Icon(FrameIcons.more.light, size: FrameSize.icon, color: tokens.textSecondary),
                   iconSize: FrameSize.icon,
                   padding: EdgeInsets.zero,
                   onSelected: (choice) {
@@ -389,14 +389,14 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                   onPressed: repo.loading
                       ? null
                       : () => ref.read(repositoryStateProvider(widget.sessionId).notifier).loadFiles(),
-                  icon: Icons.refresh_outlined,
+                  frameIcon: FrameIcons.refresh,
                 ),
                 if (widget.onCollapse != null)
                   FrameIconAction(
                     key: const ValueKey('repository-collapse-panel-btn'),
                     tooltip: strings.collapseRepoPanelTooltip,
                     onPressed: widget.onCollapse,
-                    icon: Icons.chevron_left_outlined,
+                    frameIcon: FrameIcons.collapse,
                   ),
               ],
             ),
@@ -541,9 +541,9 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
         ),
         child: Row(
           children: [
-            Icon(Icons.keyboard_arrow_up_outlined, size: FrameSize.icon, color: tokens.accent),
+            Icon(FrameIcons.chevronUp.light, size: FrameSize.icon, color: tokens.accent),
             const SizedBox(width: 6),
-            Icon(Icons.terminal_outlined, size: 13, color: tokens.displayText),
+            Icon(FrameIcons.terminal.light, size: 13, color: tokens.displayText),
             const SizedBox(width: 6),
             Text(
               strings.terminalBadge,
@@ -554,13 +554,13 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
             FrameIconAction(
               key: const ValueKey('repository-terminal-expand-btn'),
               tooltip: strings.expandTerminalTooltip,
-              icon: Icons.unfold_more_outlined,
+              frameIcon: FrameIcons.expandAll,
               onPressed: () => setState(() => _terminalCollapsed = false),
             ),
             FrameIconAction(
               key: const ValueKey('repository-terminal-close-btn'),
               tooltip: strings.closeTerminalTooltip,
-              icon: Icons.close_outlined,
+              frameIcon: FrameIcons.close,
               onPressed: () => setState(() => _terminalOpen = false),
             ),
           ],
@@ -726,12 +726,12 @@ class _TreeRowState extends ConsumerState<_TreeRow> {
     final tokens = widget.tokens;
     final items = <PopupMenuEntry<String>>[
       if (!node.isDirectory && widget.onAddToChat != null)
-        _menuItem('chat', Icons.add_comment_outlined, tokens.accent, strings.addPathToChat),
+        _menuItem('chat', FrameIcons.addToChat.light, tokens.accent, strings.addPathToChat),
       if (node.isDirectory && widget.rootPath != null)
-        _menuItem('session', Icons.add_outlined, tokens.accent, strings.newSessionHere),
+        _menuItem('session', FrameIcons.add.light, tokens.accent, strings.newSessionHere),
       if (node.isDirectory && widget.onAddToChat != null)
-        _menuItem('chat-folder', Icons.create_new_folder_outlined, tokens.accent, strings.addFolderToChat),
-      _menuItem('copy', Icons.copy_outlined, tokens.textMuted, strings.copyPath),
+        _menuItem('chat-folder', FrameIcons.newFolder.light, tokens.accent, strings.addFolderToChat),
+      _menuItem('copy', FrameIcons.copy.light, tokens.textMuted, strings.copyPath),
     ];
     unawaited(
       showMenu<String>(context: context, position: menuPositionFor(context, anchor), items: items).then((choice) {
@@ -798,7 +798,7 @@ class _TreeRowState extends ConsumerState<_TreeRow> {
                       children: [
                         if (node.isDirectory) ...[
                           Icon(
-                            widget.isExpanded ? Icons.expand_more_outlined : Icons.chevron_right_outlined,
+                            widget.isExpanded ? FrameIcons.chevronDown.light : FrameIcons.chevronRight.light,
                             size: FrameSize.icon,
                             color: tokens.textMuted,
                           ),
@@ -835,7 +835,7 @@ class _TreeRowState extends ConsumerState<_TreeRow> {
                               ignoring: !reveal,
                               child: FrameIconAction(
                                 key: ValueKey('tree-add-to-chat-${node.path}'),
-                                icon: Icons.add_comment_outlined,
+                                frameIcon: FrameIcons.addToChat,
                                 tooltip: strings.addPathToChat,
                                 selected: widget.selected,
                                 onPressed: () => widget.onAddToChat!(node.path),

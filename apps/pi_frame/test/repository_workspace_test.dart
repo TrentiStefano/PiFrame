@@ -927,7 +927,7 @@ void main() {
     await pumpCommitPane(tester, _StagedCommitClient(), size: const Size(420, 700), textScale: 1.4);
     expect(tester.takeException(), isNull);
     final chip = find.byKey(const ValueKey('right-pane-switch-browser-chip'));
-    final refresh = find.byIcon(Icons.refresh_outlined);
+    final refresh = find.byIcon(FrameIcons.refresh.light);
     expect(chip, findsOneWidget);
     expect(find.byKey(const ValueKey('git-switch-to-browser-btn')), findsNothing);
     // The chip shrinks or ellipsizes; it never runs under the trailing button.

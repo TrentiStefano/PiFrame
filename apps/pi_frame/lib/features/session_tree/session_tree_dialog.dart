@@ -122,13 +122,13 @@ class _SessionTreeDialogState extends ConsumerState<SessionTreeDialog> {
               ),
               FrameIconAction(
                 key: const ValueKey('session-tree-copy-id'),
-                icon: Icons.copy_outlined,
+                frameIcon: FrameIcons.copy,
                 tooltip: strings.sessionTreeCopyIdTooltip,
                 onPressed: () => Clipboard.setData(ClipboardData(text: widget.sessionId)),
               ),
               FrameIconAction(
                 key: const ValueKey('session-tree-refresh'),
-                icon: Icons.refresh_outlined,
+                frameIcon: FrameIcons.refresh,
                 tooltip: strings.sessionTreeReload,
                 onPressed: _loading ? null : _loadTree,
               ),
@@ -156,7 +156,7 @@ class _SessionTreeDialogState extends ConsumerState<SessionTreeDialog> {
         constraints: const BoxConstraints(minHeight: _minBodyHeight),
         child: FrameEmptyState(
           keyPrefix: 'session-tree-error',
-          icon: Icons.error_outlined,
+          icon: FrameIcons.error.light,
           title: strings.sessionTreeLoadFailed,
           message: strings.sessionTreeError(_error!),
           actionLabel: strings.sessionTreeEmptyAction,
@@ -183,7 +183,7 @@ class _SessionTreeDialogState extends ConsumerState<SessionTreeDialog> {
         constraints: const BoxConstraints(minHeight: _minBodyHeight),
         child: FrameEmptyState(
           keyPrefix: 'session-tree-empty',
-          icon: Icons.device_hub_outlined,
+          icon: FrameIcons.tree.light,
           title: strings.sessionTreeNoBranches,
           message: strings.sessionTreeAllMessagesMainBranch,
           actionLabel: strings.sessionTreeEmptyAction,
@@ -284,7 +284,7 @@ class _TreeNodeTile extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            isActive ? Icons.radio_button_checked_outlined : (isLeaf ? Icons.nature_outlined : Icons.commit_outlined),
+            isActive ? FrameIcons.current.fill : (isLeaf ? FrameIcons.leaf.light : FrameIcons.commit.light),
             color: isActive ? tokens.accent : tokens.textMuted,
             size: FrameSize.icon,
           ),

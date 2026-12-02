@@ -101,4 +101,249 @@ abstract final class FrameIcons {
     light: IconData(0xe1fe, fontFamily: _lightFamily, fontPackage: _fontPackage),
     fill: IconData(0xe1fe, fontFamily: _fillFamily, fontPackage: _fontPackage),
   );
+  // #152 workspace area
+  static const chevronUp = FrameIcon(
+    light: IconData(0xe13c, fontFamily: _lightFamily, fontPackage: _fontPackage), // CaretUp
+    fill: IconData(0xe13c, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const back = FrameIcon(
+    light: IconData(0xe058, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowLeft
+    fill: IconData(0xe058, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const forward = FrameIcon(
+    light: IconData(0xe06c, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowRight
+    fill: IconData(0xe06c, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const pull = FrameIcon(
+    light: IconData(0xe03e, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowDown
+    fill: IconData(0xe03e, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const push = FrameIcon(
+    light: IconData(0xe08e, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowUp
+    fill: IconData(0xe08e, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const sync = FrameIcon(
+    light: IconData(0xe094, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowsClockwise
+    fill: IconData(0xe094, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fetch = FrameIcon(
+    light: IconData(0xe1ac, fontFamily: _lightFamily, fontPackage: _fontPackage), // CloudArrowDown
+    fill: IconData(0xe1ac, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const undo = FrameIcon(
+    light: IconData(0xe038, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowCounterClockwise
+    fill: IconData(0xe038, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const wrapText = FrameIcon(
+    light: IconData(0xe960, fontFamily: _lightFamily, fontPackage: _fontPackage), // Paragraph
+    fill: IconData(0xe960, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const textFields = FrameIcon(
+    light: IconData(0xe6ee, fontFamily: _lightFamily, fontPackage: _fontPackage), // TextAa
+    fill: IconData(0xe6ee, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const addToChat = FrameIcon(
+    light: IconData(0xe16e, fontFamily: _lightFamily, fontPackage: _fontPackage), // ChatCircleText
+    fill: IconData(0xe16e, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const preview = FrameIcon(
+    light: IconData(0xe220, fontFamily: _lightFamily, fontPackage: _fontPackage), // Eye
+    fill: IconData(0xe220, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const unstage = FrameIcon(
+    light: IconData(0xe32c, fontFamily: _lightFamily, fontPackage: _fontPackage), // MinusCircle
+    fill: IconData(0xe32c, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const article = FrameIcon(
+    light: IconData(0xe0a8, fontFamily: _lightFamily, fontPackage: _fontPackage), // Article
+    fill: IconData(0xe0a8, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const branch = FrameIcon(
+    light: IconData(0xe278, fontFamily: _lightFamily, fontPackage: _fontPackage), // GitBranch
+    fill: IconData(0xe278, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const commit = FrameIcon(
+    light: IconData(0xe27a, fontFamily: _lightFamily, fontPackage: _fontPackage), // GitCommit
+    fill: IconData(0xe27a, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const merge = FrameIcon(
+    light: IconData(0xe280, fontFamily: _lightFamily, fontPackage: _fontPackage), // GitMerge
+    fill: IconData(0xe280, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const web = FrameIcon(
+    light: IconData(0xe288, fontFamily: _lightFamily, fontPackage: _fontPackage), // Globe
+    fill: IconData(0xe288, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const openExternal = FrameIcon(
+    light: IconData(0xe5de, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowSquareOut
+    fill: IconData(0xe5de, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const expandAll = FrameIcon(
+    light: IconData(0xe536, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowsOutLineVertical
+    fill: IconData(0xe536, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const newFolder = FrameIcon(
+    light: IconData(0xe258, fontFamily: _lightFamily, fontPackage: _fontPackage), // FolderPlus
+    fill: IconData(0xe258, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const review = FrameIcon(
+    light: IconData(0xe198, fontFamily: _lightFamily, fontPackage: _fontPackage), // ClipboardText
+    fill: IconData(0xe198, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const chat = FrameIcon(
+    light: IconData(0xe168, fontFamily: _lightFamily, fontPackage: _fontPackage), // ChatCircle
+    fill: IconData(0xe168, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const viewColumns = FrameIcon(
+    light: IconData(0xe546, fontFamily: _lightFamily, fontPackage: _fontPackage), // Columns
+    fill: IconData(0xe546, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const viewRows = FrameIcon(
+    light: IconData(0xe5a2, fontFamily: _lightFamily, fontPackage: _fontPackage), // Rows
+    fill: IconData(0xe5a2, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const terminal = FrameIcon(
+    light: IconData(0xe47e, fontFamily: _lightFamily, fontPackage: _fontPackage), // Terminal
+    fill: IconData(0xe47e, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fileCode = FrameIcon(
+    light: IconData(0xe914, fontFamily: _lightFamily, fontPackage: _fontPackage), // FileCode
+    fill: IconData(0xe914, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fileData = FrameIcon(
+    light: IconData(0xe860, fontFamily: _lightFamily, fontPackage: _fontPackage), // BracketsCurly
+    fill: IconData(0xe860, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fileJs = FrameIcon(
+    light: IconData(0xeb24, fontFamily: _lightFamily, fontPackage: _fontPackage), // FileJs
+    fill: IconData(0xeb24, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fileTs = FrameIcon(
+    light: IconData(0xeb26, fontFamily: _lightFamily, fontPackage: _fontPackage), // FileTs
+    fill: IconData(0xeb26, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fileHtml = FrameIcon(
+    light: IconData(0xeb38, fontFamily: _lightFamily, fontPackage: _fontPackage), // FileHtml
+    fill: IconData(0xeb38, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fileCss = FrameIcon(
+    light: IconData(0xeb34, fontFamily: _lightFamily, fontPackage: _fontPackage), // FileCss
+    fill: IconData(0xeb34, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const fileImage = FrameIcon(
+    light: IconData(0xea24, fontFamily: _lightFamily, fontPackage: _fontPackage), // FileImage
+    fill: IconData(0xea24, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const lock = FrameIcon(
+    light: IconData(0xe2fa, fontFamily: _lightFamily, fontPackage: _fontPackage), // Lock
+    fill: IconData(0xe2fa, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const star = FrameIcon(
+    light: IconData(0xe46a, fontFamily: _lightFamily, fontPackage: _fontPackage), // Star
+    fill: IconData(0xe46a, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const bookmark = FrameIcon(
+    light: IconData(0xe0ea, fontFamily: _lightFamily, fontPackage: _fontPackage), // BookmarkSimple
+    fill: IconData(0xe0ea, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const home = FrameIcon(
+    light: IconData(0xe2c2, fontFamily: _lightFamily, fontPackage: _fontPackage), // House
+    fill: IconData(0xe2c2, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const offline = FrameIcon(
+    light: IconData(0xe4f2, fontFamily: _lightFamily, fontPackage: _fontPackage), // WifiSlash
+    fill: IconData(0xe4f2, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const send = FrameIcon(
+    light: IconData(0xe398, fontFamily: _lightFamily, fontPackage: _fontPackage), // PaperPlaneTilt
+    fill: IconData(0xe398, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const link = FrameIcon(
+    light: IconData(0xe2e2, fontFamily: _lightFamily, fontPackage: _fontPackage), // Link
+    fill: IconData(0xe2e2, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const history = FrameIcon(
+    light: IconData(0xe1a0, fontFamily: _lightFamily, fontPackage: _fontPackage), // ClockCounterClockwise
+    fill: IconData(0xe1a0, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const webSearch = FrameIcon(
+    light: IconData(0xe28c, fontFamily: _lightFamily, fontPackage: _fontPackage), // GlobeHemisphereWest
+    fill: IconData(0xe28c, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const play = FrameIcon(
+    light: IconData(0xe3d2, fontFamily: _lightFamily, fontPackage: _fontPackage), // PlayCircle
+    fill: IconData(0xe3d2, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const package = FrameIcon(
+    light: IconData(0xe390, fontFamily: _lightFamily, fontPackage: _fontPackage), // Package
+    fill: IconData(0xe390, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const docs = FrameIcon(
+    light: IconData(0xe0e6, fontFamily: _lightFamily, fontPackage: _fontPackage), // BookOpen
+    fill: IconData(0xe0e6, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const help = FrameIcon(
+    light: IconData(0xe3e8, fontFamily: _lightFamily, fontPackage: _fontPackage), // Question
+    fill: IconData(0xe3e8, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const devTools = FrameIcon(
+    light: IconData(0xe5d4, fontFamily: _lightFamily, fontPackage: _fontPackage), // Wrench
+    fill: IconData(0xe5d4, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const leaf = FrameIcon(
+    light: IconData(0xe2da, fontFamily: _lightFamily, fontPackage: _fontPackage), // Leaf
+    fill: IconData(0xe2da, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const current = FrameIcon(
+    light: IconData(0xeb08, fontFamily: _lightFamily, fontPackage: _fontPackage), // RadioButton
+    fill: IconData(0xeb08, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const pause = FrameIcon(
+    light: IconData(0xe3a0, fontFamily: _lightFamily, fontPackage: _fontPackage), // PauseCircle
+    fill: IconData(0xe3a0, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const stop = FrameIcon(
+    light: IconData(0xe46e, fontFamily: _lightFamily, fontPackage: _fontPackage), // StopCircle
+    fill: IconData(0xe46e, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const block = FrameIcon(
+    light: IconData(0xe3de, fontFamily: _lightFamily, fontPackage: _fontPackage), // Prohibit
+    fill: IconData(0xe3de, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const error = FrameIcon(
+    light: IconData(0xe4e2, fontFamily: _lightFamily, fontPackage: _fontPackage), // WarningCircle
+    fill: IconData(0xe4e2, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const info = FrameIcon(
+    light: IconData(0xe2ce, fontFamily: _lightFamily, fontPackage: _fontPackage), // Info
+    fill: IconData(0xe2ce, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const done = FrameIcon(
+    light: IconData(0xe184, fontFamily: _lightFamily, fontPackage: _fontPackage), // CheckCircle
+    fill: IconData(0xe184, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const check = FrameIcon(
+    light: IconData(0xe182, fontFamily: _lightFamily, fontPackage: _fontPackage), // Check
+    fill: IconData(0xe182, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const cloud = FrameIcon(
+    light: IconData(0xe1aa, fontFamily: _lightFamily, fontPackage: _fontPackage), // Cloud
+    fill: IconData(0xe1aa, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const user = FrameIcon(
+    light: IconData(0xe4c2, fontFamily: _lightFamily, fontPackage: _fontPackage), // User
+    fill: IconData(0xe4c2, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const agent = FrameIcon(
+    light: IconData(0xe762, fontFamily: _lightFamily, fontPackage: _fontPackage), // Robot
+    fill: IconData(0xe762, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const code = FrameIcon(
+    light: IconData(0xe1bc, fontFamily: _lightFamily, fontPackage: _fontPackage), // Code
+    fill: IconData(0xe1bc, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
+  static const diff = FrameIcon(
+    light: IconData(0xe27c, fontFamily: _lightFamily, fontPackage: _fontPackage), // GitDiff
+    fill: IconData(0xe27c, fontFamily: _fillFamily, fontPackage: _fontPackage),
+  );
 }
