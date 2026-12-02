@@ -59,6 +59,14 @@ export function toWslUncPath(linuxPath: string, uncPrefix: string): string {
   return path.normalize(rel ? `${uncPrefix}\\${rel}` : uncPrefix);
 }
 
+/**
+ * The `wsl.exe` arguments that run Git with `gitArgs` in the distro's `linuxPath`. `--exec` starts Git
+ * without the distro's shell, which would otherwise re-parse `(`, `*` and spaces in the arguments.
+ */
+export function wslGitArguments(wslInfo: WslPathInfo, gitArgs: string[]): string[] {
+  return ['-d', wslInfo.distro, '--cd', wslInfo.linuxPath, '--exec', 'git', ...gitArgs];
+}
+
 async function executeGit(
   args: string[],
   cwd: string,
@@ -86,7 +94,7 @@ async function executeGit(
 
   if (wslInfo) {
     try {
-      return await run('wsl.exe', ['-d', wslInfo.distro, '--cd', wslInfo.linuxPath, 'git', ...gitArgs], {
+      return await run('wsl.exe', wslGitArguments(wslInfo, gitArgs), {
         timeout: timeoutMs,
         windowsHide: true,
         maxBuffer: 10 * 1024 * 1024,
