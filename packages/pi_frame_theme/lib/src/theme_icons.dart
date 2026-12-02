@@ -16,14 +16,15 @@ class FrameIcon {
   IconData resolve({required bool selected}) => selected ? fill : light;
 }
 
-// The Phosphor fonts ship with the app through the phosphor_flutter package
-// (pinned in apps/pi_frame/pubspec.yaml; MIT). phosphor_flutter 2.1.0 cannot
-// compile on the Flutter SDK in use, because it subclasses IconData, so the
-// glyphs are referenced here by codepoint. Codepoints are the same in every
+// The Phosphor fonts (MIT, Phosphor Icons 2.1) are bundled in this package, in
+// assets/fonts/, and declared in its pubspec like the app's other fonts (ADR
+// 0027). The package they come from, phosphor_flutter, is not a dependency: its
+// 2.1.0 release does not compile on current Flutter, because it subclasses
+// IconData. The glyphs are referenced by codepoint, which is the same in every
 // weight of the font.
 const _lightFamily = 'PhosphorLight';
 const _fillFamily = 'PhosphorFill';
-const _fontPackage = 'phosphor_flutter';
+const _fontPackage = 'pi_frame_theme';
 
 /// The app's icon list, named by meaning. Every icon in the app comes from
 /// here, so changing a glyph is a change to one line.

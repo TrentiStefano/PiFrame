@@ -16,8 +16,8 @@ Future<void> loadAppFonts() async {
   // The Phosphor glyphs of FrameIcons, under the family name their IconData uses.
   for (final weight in ['Light', 'Fill']) {
     await (FontLoader(
-      'packages/phosphor_flutter/Phosphor$weight',
-    )..addFont(rootBundle.load('packages/phosphor_flutter/lib/fonts/Phosphor-$weight.ttf'))).load();
+      'packages/pi_frame_theme/Phosphor$weight',
+    )..addFont(rootBundle.load('packages/pi_frame_theme/assets/fonts/Phosphor-$weight.ttf'))).load();
   }
 }
 
