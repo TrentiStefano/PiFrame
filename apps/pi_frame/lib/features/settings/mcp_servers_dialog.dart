@@ -118,7 +118,7 @@ class McpServersDialog extends ConsumerStatefulWidget {
       // Refresh sits in the header; the body reloads on its own state.
       headerActions: [
         FrameIconAction(
-          icon: FrameIcons.refresh.light,
+          icon: FrameIcons.refresh,
           tooltip: resolved.mcpRefreshListTooltip,
           onPressed: () => bodyKey.currentState?.reload(),
         ),
@@ -662,7 +662,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                       ),
                     ),
                     FrameIconAction(
-                      icon: FrameIcons.copy.light,
+                      icon: FrameIcons.copy,
                       tooltip: strings.mcpCopyCommandTooltip,
                       onPressed: () {
                         unawaited(Clipboard.setData(ClipboardData(text: server.transport)));

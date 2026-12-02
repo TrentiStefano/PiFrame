@@ -323,7 +323,7 @@ class AttachmentChip extends ConsumerWidget {
   Widget _removeAction(AppStrings strings) {
     return FrameIconAction(
       key: ValueKey('attachment-remove-${attachment.id}'),
-      icon: FrameIcons.close.light,
+      icon: FrameIcons.close,
       tooltip: strings.composerRemoveAttachmentTooltip,
       onPressed: onRemove,
     );

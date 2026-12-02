@@ -12,11 +12,9 @@ import 'frame_focus.dart';
 /// hover, pressed and focus states come from Material. Passing a null
 /// [onPressed] disables it.
 ///
-/// The glyph is either [frameIcon], which takes its weight from [selected]
-/// (Light at rest, Fill when selected), or a plain [icon]. Give exactly one.
+/// [icon] takes its weight from [selected]: Light at rest, Fill when selected.
 class FrameIconAction extends StatelessWidget {
-  final IconData? icon;
-  final FrameIcon? frameIcon;
+  final FrameIcon icon;
   final String tooltip;
   final VoidCallback? onPressed;
   final String? shortcut;
@@ -24,13 +22,12 @@ class FrameIconAction extends StatelessWidget {
 
   const FrameIconAction({
     super.key,
-    this.icon,
-    this.frameIcon,
+    required this.icon,
     required this.tooltip,
     required this.onPressed,
     this.shortcut,
     this.selected = false,
-  }) : assert((icon == null) != (frameIcon == null), 'Give exactly one of icon or frameIcon.');
+  });
 
   /// The tooltip text, with the shortcut in parentheses when there is one.
   String get message => shortcut == null ? tooltip : '$tooltip ($shortcut)';
@@ -57,7 +54,7 @@ class FrameIconAction extends StatelessWidget {
           onPressed: onPressed,
           tooltip: message,
           icon: Icon(
-            frameIcon?.resolve(selected: selected) ?? icon,
+            icon.resolve(selected: selected),
             size: glyph,
             color: color,
           ),

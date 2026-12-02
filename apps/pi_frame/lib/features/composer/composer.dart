@@ -2406,8 +2406,8 @@ class _ComposerState extends ConsumerState<Composer> {
                                             FrameIconAction(
                                               key: const ValueKey('composer-enlarge-toggle-btn'),
                                               icon: _isInputEnlarged
-                                                  ? FrameIcons.collapseAll.light
-                                                  : FrameIcons.fullscreen.light,
+                                                  ? FrameIcons.collapseAll
+                                                  : FrameIcons.fullscreen,
                                               tooltip: strings.composerEnlargeTooltip(_isInputEnlarged),
                                               selected: _isInputEnlarged || isLongPrompt,
                                               onPressed: () => setState(() => _isInputEnlarged = !_isInputEnlarged),

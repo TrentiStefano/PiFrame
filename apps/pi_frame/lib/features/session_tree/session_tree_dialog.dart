@@ -122,13 +122,13 @@ class _SessionTreeDialogState extends ConsumerState<SessionTreeDialog> {
               ),
               FrameIconAction(
                 key: const ValueKey('session-tree-copy-id'),
-                frameIcon: FrameIcons.copy,
+                icon: FrameIcons.copy,
                 tooltip: strings.sessionTreeCopyIdTooltip,
                 onPressed: () => Clipboard.setData(ClipboardData(text: widget.sessionId)),
               ),
               FrameIconAction(
                 key: const ValueKey('session-tree-refresh'),
-                frameIcon: FrameIcons.refresh,
+                icon: FrameIcons.refresh,
                 tooltip: strings.sessionTreeReload,
                 onPressed: _loading ? null : _loadTree,
               ),

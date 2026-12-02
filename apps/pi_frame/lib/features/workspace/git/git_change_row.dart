@@ -184,7 +184,7 @@ class GitChangeRow extends StatelessWidget {
         ExcludeFocus(
           child: FrameIconAction(
             key: ValueKey('git-$section-toggle-$path'),
-            frameIcon: isStaged ? FrameIcons.unstage : FrameIcons.add,
+            icon: isStaged ? FrameIcons.unstage : FrameIcons.add,
             tooltip: isStaged ? strings.unstageFileTooltip(path) : strings.stageFileTooltip(path),
             onPressed: actionsBlocked ? null : () => isStaged ? onUnstage(path) : onStage(path),
           ),
@@ -194,7 +194,7 @@ class GitChangeRow extends StatelessWidget {
         ExcludeFocus(
           child: FrameIconAction(
             key: ValueKey('git-$section-discard-$path'),
-            frameIcon: FrameIcons.undo,
+            icon: FrameIcons.undo,
             tooltip: strings.discardFileTooltip(path),
             onPressed: actionsBlocked ? null : () => onDiscard(path),
           ),

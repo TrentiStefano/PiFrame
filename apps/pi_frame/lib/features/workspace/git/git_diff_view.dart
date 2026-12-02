@@ -201,19 +201,19 @@ class _GitDiffPaneState extends ConsumerState<GitDiffPane> {
             actions: [
               FrameIconAction(
                 key: const ValueKey('git-diff-prev-btn'),
-                frameIcon: FrameIcons.chevronUp,
+                icon: FrameIcons.chevronUp,
                 tooltip: strings.gitDiffPreviousFile,
                 onPressed: index > 0 ? () => _step(-1, keyboard: false) : null,
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-next-btn'),
-                frameIcon: FrameIcons.chevronDown,
+                icon: FrameIcons.chevronDown,
                 tooltip: strings.gitDiffNextFile,
                 onPressed: index < widget.targets.length - 1 ? () => _step(1, keyboard: false) : null,
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-stage-btn'),
-                frameIcon: target.stagedOnly ? FrameIcons.unstage : FrameIcons.add,
+                icon: target.stagedOnly ? FrameIcons.unstage : FrameIcons.add,
                 tooltip: target.stagedOnly
                     ? strings.unstageFileTooltip(target.path)
                     : strings.stageFileTooltip(target.path),
@@ -221,13 +221,13 @@ class _GitDiffPaneState extends ConsumerState<GitDiffPane> {
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-discard-btn'),
-                frameIcon: FrameIcons.undo,
+                icon: FrameIcons.undo,
                 tooltip: strings.discardFileTooltip(target.path),
                 onPressed: widget.writesOff ? null : () => widget.onDiscard(target.path),
               ),
               FrameIconAction(
                 key: const ValueKey('git-diff-window-btn'),
-                frameIcon: FrameIcons.openExternal,
+                icon: FrameIcons.openExternal,
                 tooltip: strings.gitDiffOpenWindow,
                 onPressed: () =>
                     showGitDiffWindowDialog(context: context, ref: ref, sessionId: widget.sessionId, path: target.path),

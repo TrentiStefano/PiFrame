@@ -967,7 +967,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                     tooltip: Theme.of(context).brightness == Brightness.light
                                         ? strings.darkThemeTooltip
                                         : strings.lightThemeTooltip,
-                                    frameIcon: Theme.of(context).brightness == Brightness.light
+                                    icon: Theme.of(context).brightness == Brightness.light
                                         ? FrameIcons.themeDark
                                         : FrameIcons.themeLight,
                                     onPressed: () => ref
@@ -1019,7 +1019,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                           )
                                         : FrameIconAction(
                                             key: const ValueKey('shell-context-drawer-button'),
-                                            frameIcon: FrameIcons.insights,
+                                            icon: FrameIcons.insights,
                                             tooltip: strings.sessionDrawerTooltip,
                                             onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
                                           ),
@@ -1028,7 +1028,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                     children: [
                                       FrameIconAction(
                                         key: const ValueKey('shell-settings-button'),
-                                        frameIcon: FrameIcons.settings,
+                                        icon: FrameIcons.settings,
                                         tooltip: strings.settingsTooltip,
                                         shortcut: strings.settingsShortcutLabel,
                                         onPressed: () => ref.read(showSettingsProvider.notifier).state = !settings,

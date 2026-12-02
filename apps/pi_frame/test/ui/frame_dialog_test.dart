@@ -212,7 +212,7 @@ void main() {
           headerActions: [
             FrameIconAction(
               key: const ValueKey('frame-dialog-refresh'),
-              icon: Icons.refresh,
+              icon: FrameIcons.refresh,
               tooltip: 'Aggiorna',
               onPressed: () => refreshed++,
             ),

@@ -874,7 +874,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                   children: [
                                     FrameIconAction(
                                       key: ValueKey('repo-new-session-btn-$folder'),
-                                      frameIcon: FrameIcons.add,
+                                      icon: FrameIcons.add,
                                       tooltip: strings.newSessionInFolderTooltip,
                                       onPressed: () async {
                                         _setFolderExpanded(folder, true);

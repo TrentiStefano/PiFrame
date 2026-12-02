@@ -407,7 +407,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
               if (compact)
                 FrameIconAction(
                   key: const ValueKey('repository-editor-back-btn'),
-                  frameIcon: FrameIcons.back,
+                  icon: FrameIcons.back,
                   tooltip: strings.backToFilesTooltip,
                   onPressed: _closeEditor,
                 ),
@@ -457,13 +457,13 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
               const SizedBox(width: FrameSpace.x1),
               FrameIconAction(
                 key: const ValueKey('repository-editor-wrap-btn'),
-                frameIcon: FrameIcons.wrapText,
+                icon: FrameIcons.wrapText,
                 tooltip: strings.wrapLinesTooltip,
                 selected: _wrapLines,
                 onPressed: () => setState(() => _wrapLines = !_wrapLines),
               ),
               FrameIconAction(
-                frameIcon: FrameIcons.addToChat,
+                icon: FrameIcons.addToChat,
                 tooltip: strings.addFileToChatTooltip,
                 onPressed: () {
                   appendFileMentionToComposer(ref, widget.sessionId, path);
@@ -473,7 +473,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
               if (isMarkdown)
                 FrameIconAction(
                   key: const ValueKey('repository-markdown-toggle-btn'),
-                  frameIcon: _previewMarkdown ? FrameIcons.edit : FrameIcons.preview,
+                  icon: _previewMarkdown ? FrameIcons.edit : FrameIcons.preview,
                   tooltip: _previewMarkdown ? strings.editMarkdownSourceTooltip : strings.viewMarkdownPreviewTooltip,
                   selected: _previewMarkdown,
                   onPressed: () {
@@ -484,12 +484,12 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
                 ),
               FrameIconAction(
                 key: const ValueKey('repository-editor-search-btn'),
-                frameIcon: FrameIcons.search,
+                icon: FrameIcons.search,
                 tooltip: strings.searchInFileTooltip,
                 selected: _showFileSearch,
                 onPressed: _openFileSearch,
               ),
-              FrameIconAction(frameIcon: FrameIcons.close, tooltip: strings.closeFileTooltip, onPressed: _closeEditor),
+              FrameIconAction(icon: FrameIcons.close, tooltip: strings.closeFileTooltip, onPressed: _closeEditor),
             ],
           ),
         ),
@@ -805,19 +805,19 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
             const SizedBox(width: FrameSpace.x1),
             FrameIconAction(
               key: const ValueKey('repository-file-search-prev'),
-              frameIcon: FrameIcons.chevronUp,
+              icon: FrameIcons.chevronUp,
               tooltip: strings.previousMatchTooltip,
               onPressed: _fileSearchMatches.isEmpty ? null : _prevFileSearchMatch,
             ),
             FrameIconAction(
               key: const ValueKey('repository-file-search-next'),
-              frameIcon: FrameIcons.chevronDown,
+              icon: FrameIcons.chevronDown,
               tooltip: strings.nextMatchTooltip,
               onPressed: _fileSearchMatches.isEmpty ? null : _nextFileSearchMatch,
             ),
             FrameIconAction(
               key: const ValueKey('repository-file-search-case'),
-              frameIcon: FrameIcons.textFields,
+              icon: FrameIcons.textFields,
               tooltip: strings.matchCaseTooltip,
               selected: _fileSearchCaseSensitive,
               onPressed: () {
@@ -829,7 +829,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
             ),
             FrameIconAction(
               key: const ValueKey('repository-file-search-close'),
-              frameIcon: FrameIcons.close,
+              icon: FrameIcons.close,
               tooltip: strings.closeFileSearchTooltip,
               onPressed: _closeFileSearch,
             ),

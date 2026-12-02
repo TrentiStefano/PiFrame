@@ -449,7 +449,6 @@ abstract final class FrameIcons {
     light: IconData(0xe428, fontFamily: _lightFamily, fontPackage: _fontPackage),
     fill: IconData(0xe428, fontFamily: _fillFamily, fontPackage: _fontPackage),
   );
-  );
   // #152 workspace area
   static const forward = FrameIcon(
     light: IconData(0xe06c, fontFamily: _lightFamily, fontPackage: _fontPackage), // ArrowRight

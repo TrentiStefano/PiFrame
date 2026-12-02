@@ -150,7 +150,7 @@ class _NewSessionDialogState extends ConsumerState<_NewSessionDialog> {
                   padding: const EdgeInsets.only(top: 8),
                   child: FrameIconAction(
                     key: const ValueKey('new-session-pick-folder'),
-                    frameIcon: FrameIcons.folderOpen,
+                    icon: FrameIcons.folderOpen,
                     tooltip: strings.chooseFolderAction,
                     onPressed: _pickDirectory,
                   ),

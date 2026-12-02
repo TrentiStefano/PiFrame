@@ -44,7 +44,7 @@ FrameListRow _row({
     leading: const Icon(Icons.description, size: 16),
     trailing: const Text('M'),
     actions: withAction
-        ? [FrameIconAction(key: _actionKey, icon: Icons.close, tooltip: 'Chiudi', onPressed: () {})]
+        ? [FrameIconAction(key: _actionKey, icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: () {})]
         : const [],
   );
 }

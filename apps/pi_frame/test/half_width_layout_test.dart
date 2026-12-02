@@ -31,12 +31,12 @@ Widget _repositoryHeader() => Builder(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final icon in [
-          Icons.terminal_outlined,
-          Icons.more_horiz_outlined,
-          Icons.refresh_outlined,
-          Icons.chevron_left_outlined,
+          FrameIcons.terminal,
+          FrameIcons.more,
+          FrameIcons.refresh,
+          FrameIcons.collapse,
         ])
-          FrameIconAction(icon: icon, tooltip: icon.codePoint.toString(), onPressed: () {}),
+          FrameIconAction(icon: icon, tooltip: icon.light.codePoint.toString(), onPressed: () {}),
       ],
     ),
   ),

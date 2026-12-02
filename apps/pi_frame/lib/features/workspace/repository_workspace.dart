@@ -353,7 +353,7 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                         _toggleTerminal();
                       }
                     },
-                    frameIcon: _terminalOpen ? FrameIcons.terminal : FrameIcons.terminal,
+                    icon: _terminalOpen ? FrameIcons.terminal : FrameIcons.terminal,
                   ),
                 // Collapse all and expand all are rarely needed, so they sit
                 // in the overflow menu next to the frequent actions.
@@ -389,14 +389,14 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                   onPressed: repo.loading
                       ? null
                       : () => ref.read(repositoryStateProvider(widget.sessionId).notifier).loadFiles(),
-                  frameIcon: FrameIcons.refresh,
+                  icon: FrameIcons.refresh,
                 ),
                 if (widget.onCollapse != null)
                   FrameIconAction(
                     key: const ValueKey('repository-collapse-panel-btn'),
                     tooltip: strings.collapseRepoPanelTooltip,
                     onPressed: widget.onCollapse,
-                    frameIcon: FrameIcons.collapse,
+                    icon: FrameIcons.collapse,
                   ),
               ],
             ),
@@ -554,13 +554,13 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
             FrameIconAction(
               key: const ValueKey('repository-terminal-expand-btn'),
               tooltip: strings.expandTerminalTooltip,
-              frameIcon: FrameIcons.expandAll,
+              icon: FrameIcons.expandAll,
               onPressed: () => setState(() => _terminalCollapsed = false),
             ),
             FrameIconAction(
               key: const ValueKey('repository-terminal-close-btn'),
               tooltip: strings.closeTerminalTooltip,
-              frameIcon: FrameIcons.close,
+              icon: FrameIcons.close,
               onPressed: () => setState(() => _terminalOpen = false),
             ),
           ],
@@ -835,7 +835,7 @@ class _TreeRowState extends ConsumerState<_TreeRow> {
                               ignoring: !reveal,
                               child: FrameIconAction(
                                 key: ValueKey('tree-add-to-chat-${node.path}'),
-                                frameIcon: FrameIcons.addToChat,
+                                icon: FrameIcons.addToChat,
                                 tooltip: strings.addPathToChat,
                                 selected: widget.selected,
                                 onPressed: () => widget.onAddToChat!(node.path),

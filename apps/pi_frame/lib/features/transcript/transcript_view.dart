@@ -1021,7 +1021,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                 headerActions: [
                   FrameIconAction(
                     key: const ValueKey('cost-breakdown-close-btn'),
-                    icon: FrameIcons.close.light,
+                    icon: FrameIcons.close,
                     tooltip: _currentStrings.close,
                     onPressed: () => Navigator.of(dialogCtx).pop(),
                   ),
@@ -1035,7 +1035,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                         alignment: Alignment.centerLeft,
                         child: FrameIconAction(
                           key: const ValueKey('cost-breakdown-back-btn'),
-                          icon: FrameIcons.back.light,
+                          icon: FrameIcons.back,
                           tooltip: _currentStrings.transcriptCancelTooltip,
                           onPressed: () => setDialogState(() => level = 0),
                         ),

@@ -143,7 +143,7 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
               // A focusable 28 px control (plan 6.1, 2.6): reachable by Tab and Enter.
               FrameIconAction(
                 key: const ValueKey('composer-command-chip-remove'),
-                icon: FrameIcons.close.light,
+                icon: FrameIcons.close,
                 tooltip: widget.removeTooltip,
                 onPressed: widget.running ? null : widget.onRemove,
               ),

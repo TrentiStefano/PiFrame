@@ -1036,7 +1036,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                   child: FrameIconAction(
                     key: const ValueKey('git-unstage-all-btn'),
                     tooltip: strings.unstageAllTooltip,
-                    frameIcon: FrameIcons.unstage,
+                    icon: FrameIcons.unstage,
                     onPressed: () => _action('unstage', stagedFiles.map((f) => f['path'].toString()).toList()),
                   ),
                 ),
@@ -1067,7 +1067,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                   child: FrameIconAction(
                     key: const ValueKey('git-stage-all-btn'),
                     tooltip: strings.stageAllTooltip,
-                    frameIcon: FrameIcons.add,
+                    icon: FrameIcons.add,
                     onPressed: () => _action('stage', unstagedFiles.map((f) => f['path'].toString()).toList()),
                   ),
                 ),
