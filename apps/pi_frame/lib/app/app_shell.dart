@@ -26,6 +26,7 @@ import '../data/theme/theme_providers.dart';
 import '../features/sessions_sidebar/session_actions.dart';
 import '../features/sessions_sidebar/sessions_sidebar.dart';
 import '../features/sessions_sidebar/unread_sessions_provider.dart';
+import '../features/workspace/workspace_pane_header.dart';
 import '../features/transcript/transcript_view.dart';
 import '../features/transcript/subagent_panel.dart';
 import '../features/transcript/chat_drop_target.dart';
@@ -878,10 +879,9 @@ class _AppShellState extends ConsumerState<AppShell>
                             if (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS && nativeChrome)
                               const SizedBox(width: 76),
                             if (!showSessionRail)
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
+                              FrameIconAction(
                                 tooltip: strings.openSessionsTooltip,
-                                icon: Icon(FrameIcons.menu.light, size: FrameSize.icon),
+                                icon: FrameIcons.menu,
                                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                               ),
                             Expanded(
@@ -927,7 +927,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                     foregroundColor: tokens.textSecondary,
                                   ),
-                                  icon: Icon(FrameIcons.search.light, size: FrameSize.icon),
+                                  icon: Icon(FrameIcons.search.regular, size: FrameSize.icon),
                                   label: Text(strings.commandsButtonLabel, style: FrameText.of(context).label),
                                 ),
                               ),
@@ -939,11 +939,10 @@ class _AppShellState extends ConsumerState<AppShell>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (width >= 900 && activeId != null && !settings)
-                                    PopupMenuButton<WorkspacePane>(
+                                    FrameIconMenu<WorkspacePane>(
                                       key: const ValueKey('shell-layout-button'),
                                       tooltip: strings.togglePanelsTooltip,
-                                      icon: Icon(FrameIcons.columns.light, size: FrameSize.icon),
-                                      padding: EdgeInsets.zero,
+                                      icon: FrameIcons.columns,
                                       onSelected: _togglePane,
                                       itemBuilder: (context) => [
                                         for (final pane in WorkspacePane.values)
@@ -1010,7 +1009,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                                 foregroundColor: tokens.textSecondary,
                                               ),
                                               onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
-                                              icon: Icon(FrameIcons.insights.light, size: FrameSize.icon),
+                                              icon: Icon(FrameIcons.insights.regular, size: FrameSize.icon),
                                               label: Text(
                                                 strings.sessionDrawerLabel,
                                                 style: FrameText.of(context).label,
@@ -1078,7 +1077,7 @@ class _AppShellState extends ConsumerState<AppShell>
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         child: Row(
                           children: [
-                            Icon(FrameIcons.linkOff.light, size: FrameSize.icon, color: tokens.warning),
+                            Icon(FrameIcons.linkOff.regular, size: FrameSize.icon, color: tokens.warning),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
@@ -1422,11 +1421,11 @@ class _AppShellState extends ConsumerState<AppShell>
         ref.watch(browserPaneSupportedProvider) &&
         ref.watch(rightPaneModeProvider) == RightPaneMode.browser;
     final iconData = switch (pane) {
-      WorkspacePane.repository => FrameIcons.folder.light,
-      WorkspacePane.git => isBrowser ? FrameIcons.globe.light : FrameIcons.gitBranch.light,
-      WorkspacePane.chat => FrameIcons.chat.light,
+      WorkspacePane.repository => FrameIcons.folder.regular,
+      WorkspacePane.git => isBrowser ? FrameIcons.globe.regular : FrameIcons.gitBranch.regular,
+      WorkspacePane.chat => FrameIcons.chat.regular,
     };
-    final expandIcon = isLeft ? FrameIcons.chevronRight.light : FrameIcons.caretLeft.light;
+    final expandIcon = isLeft ? FrameIcons.chevronRight : FrameIcons.caretLeft;
     final label = _paneLabel(pane).toUpperCase();
 
     return RepaintBoundary(
@@ -1442,12 +1441,10 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
           child: Column(
             children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(),
+              const SizedBox(height: workspacePaneHeaderActionTop),
+              FrameIconAction(
                 tooltip: strings.expandPaneTooltip(_paneLabel(pane)),
-                icon: Icon(expandIcon, size: FrameSize.iconLg, color: tokens.accent),
+                icon: expandIcon,
                 onPressed: () => _expandStripPane(pane),
               ),
               const SizedBox(height: 6),
@@ -1579,12 +1576,10 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
           child: Column(
             children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.all(6),
-                constraints: const BoxConstraints(),
+              const SizedBox(height: sessionsHeaderActionTop),
+              FrameIconAction(
                 tooltip: strings.expandSessionsSidebarTooltip,
-                icon: Icon(FrameIcons.chevronRight.light, size: FrameSize.iconLg, color: tokens.accent),
+                icon: FrameIcons.chevronRight,
                 onPressed: () {
                   setState(() => _sidebarCollapsed = false);
                   _persistLayout();
@@ -1593,7 +1588,7 @@ class _AppShellState extends ConsumerState<AppShell>
               const SizedBox(height: 8),
               const PiFrameMark(size: FrameSize.iconLg),
               const SizedBox(height: 12),
-              Icon(FrameIcons.chat.light, size: FrameSize.icon, color: tokens.textMuted),
+              Icon(FrameIcons.chat.regular, size: FrameSize.icon, color: tokens.textMuted),
               const SizedBox(height: 12),
               Expanded(
                 child: RotatedBox(
@@ -1958,8 +1953,9 @@ class _AppShellState extends ConsumerState<AppShell>
               ),
             ),
           if (showLayoutMenu)
-            PopupMenuButton<WorkspacePane>(
+            FrameIconMenu<WorkspacePane>(
               tooltip: strings.togglePanelsTooltip,
+              icon: FrameIcons.columns,
               onSelected: _togglePane,
               itemBuilder: (context) => [
                 for (final pane in WorkspacePane.values)

@@ -149,7 +149,7 @@ void main() {
 
     testWidgets('renders light when not selected and fill when selected', (tester) async {
       await tester.pumpWidget(leadingRow());
-      expect(leadingGlyph(tester), FrameIcons.file.light);
+      expect(leadingGlyph(tester), FrameIcons.file.regular);
 
       await tester.pumpWidget(leadingRow(selected: true));
       expect(leadingGlyph(tester), FrameIcons.file.fill);

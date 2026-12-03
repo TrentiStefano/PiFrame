@@ -16,6 +16,7 @@ import '../../data/platform/host_environment_service.dart';
 import '../../data/platform/process_service.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/frame_snack_bar.dart';
+import '../../ui/frame_icon_action.dart';
 
 class InstructionFileDialog extends ConsumerStatefulWidget {
   final String folder;
@@ -472,7 +473,7 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
                       color: tokens.accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
                     ),
-                    child: Icon(FrameIcons.scroll.light, size: FrameSize.iconLg, color: tokens.accent),
+                    child: Icon(FrameIcons.scroll.regular, size: FrameSize.iconLg, color: tokens.accent),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -521,8 +522,8 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(FrameIcons.close.light, size: FrameSize.iconLg, color: tokens.textMuted),
+                  FrameIconAction(
+                    icon: FrameIcons.close,
                     tooltip: strings.close,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -554,7 +555,7 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
                 color: tokens.danger.withValues(alpha: 0.15),
                 child: Row(
                   children: [
-                    Icon(FrameIcons.error.light, size: FrameSize.icon, color: tokens.danger),
+                    Icon(FrameIcons.error.regular, size: FrameSize.icon, color: tokens.danger),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(_errorMessage!, style: FrameText.of(context).label.copyWith(color: tokens.danger)),
@@ -572,7 +573,7 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
               ),
               child: Row(
                 children: [
-                  Icon(FrameIcons.file.light, size: FrameSize.icon, color: tokens.accent),
+                  Icon(FrameIcons.file.regular, size: FrameSize.icon, color: tokens.accent),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -687,7 +688,7 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
                               ? Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(FrameIcons.success.light, size: FrameSize.icon, color: tokens.agentSettled),
+                                    Icon(FrameIcons.success.regular, size: FrameSize.icon, color: tokens.agentSettled),
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
@@ -724,7 +725,7 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
                               height: 14,
                               child: FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accent),
                             )
-                          : Icon(FrameIcons.sparkle.light, size: FrameSize.icon, color: tokens.accent),
+                          : Icon(FrameIcons.sparkle.regular, size: FrameSize.icon, color: tokens.accent),
                       label: Text(
                         _generating ? strings.generatingStatus : strings.generateWithPiAction,
                         style: FrameText.of(context).label.copyWith(color: tokens.accent, fontWeight: FontWeight.bold),
@@ -751,7 +752,7 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
                               color: tokens.accentContrast,
                             ),
                           )
-                        : Icon(FrameIcons.save.light, size: FrameSize.icon),
+                        : Icon(FrameIcons.save.regular, size: FrameSize.icon),
                     label: Text(
                       exists ? strings.saveChangesAction : strings.createAndSaveFileAction,
                       style: FrameText.of(context).label.copyWith(fontWeight: FontWeight.bold),

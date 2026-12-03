@@ -11,6 +11,7 @@ import '../../../ui/frame_linear_progress.dart';
 import '../../../ui/frame_section.dart';
 import '../package_load_states.dart';
 import '../../../ui/precision.dart';
+import '../../../ui/frame_icon_action.dart';
 
 /// Pi packages tab: installed packages list, update, pin and remove actions.
 /// Loading and error state live in SettingsView and are passed in.
@@ -85,7 +86,7 @@ class PackagesSection extends ConsumerWidget {
                     key: const ValueKey('update-all-pi-packages'),
                     style: FilledButton.styleFrom(minimumSize: const Size(0, FrameSize.rowForm)),
                     onPressed: isWorking || !packages.any(hasAvailablePiPackageUpdate) ? null : onUpdateAll,
-                    icon: Icon(FrameIcons.arrowCircleDown.light, size: FrameSize.icon),
+                    icon: Icon(FrameIcons.arrowCircleDown.regular, size: FrameSize.icon),
                     label: Text(updateProgress == null ? strings.updateAllPackages : strings.updatingPackages),
                   ),
                 ),
@@ -144,7 +145,7 @@ class PackagesSection extends ConsumerWidget {
             ),
             alignment: Alignment.center,
             child: Icon(
-              FrameIcons.extension.light,
+              FrameIcons.extension.regular,
               color: hasUpdate ? tokens.accent : tokens.textSecondary,
               size: FrameSize.icon,
             ),
@@ -176,7 +177,7 @@ class PackagesSection extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(FrameIcons.pin.light, size: 11, color: tokens.accent),
+                            Icon(FrameIcons.pin.regular, size: 11, color: tokens.accent),
                             const SizedBox(width: 2),
                             Text(
                               pin,
@@ -219,28 +220,23 @@ class PackagesSection extends ConsumerWidget {
                 ),
                 const SizedBox(width: FrameSpace.x2),
               ],
-              IconButton(
-                visualDensity: VisualDensity.compact,
+              FrameIconAction(
+                icon: FrameIcons.arrowCircleDown,
+                color: hasUpdate ? tokens.accent : null,
                 tooltip: strings.updatePackageTooltip(name),
                 onPressed: isWorking || !hasUpdate ? null : () => onUpdatePackage(package),
-                icon: Icon(
-                  FrameIcons.arrowCircleDown.light,
-                  size: FrameSize.iconLg,
-                  color: hasUpdate ? tokens.accent : null,
-                ),
               ),
               if (supportsPin)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
+                FrameIconAction(
+                  icon: FrameIcons.pin,
                   tooltip: strings.pinPackageTooltip(name),
                   onPressed: isWorking ? null : () => onPinPackage(package),
-                  icon: Icon(FrameIcons.pin.light, size: FrameSize.iconLg),
                 ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
+              FrameIconAction(
+                icon: FrameIcons.delete,
+                color: tokens.danger,
                 tooltip: strings.removePackageTooltip(name),
                 onPressed: isWorking ? null : () => onRemovePackage(package),
-                icon: Icon(FrameIcons.delete.light, size: FrameSize.iconLg, color: tokens.danger),
               ),
             ],
           ),

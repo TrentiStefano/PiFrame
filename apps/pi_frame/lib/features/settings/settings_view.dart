@@ -29,6 +29,7 @@ import 'updates_section.dart';
 import 'agents_section.dart';
 import 'package_load_states.dart';
 import '../../ui/frame_snack_bar.dart';
+import '../../ui/frame_icon_action.dart';
 
 /// Stable id for [SettingsView.initialSection] that opens Diagnostica (the
 /// title-bar connection dot uses it). Callers name a section by id, so the
@@ -682,11 +683,11 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             ),
             child: Row(
               children: [
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('settings-back-button'),
-                  icon: Icon(FrameIcons.back.light),
-                  tooltip: strings.backToWorkspaceTooltip,
+                  icon: FrameIcons.back,
                   color: tokens.displayText,
+                  tooltip: strings.backToWorkspaceTooltip,
                   onPressed: widget.onClose,
                 ),
                 const SizedBox(width: FrameSpace.x2),

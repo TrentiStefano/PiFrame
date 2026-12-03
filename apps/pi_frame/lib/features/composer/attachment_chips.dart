@@ -93,7 +93,7 @@ class _WebLinkInputDialogState extends ConsumerState<WebLinkInputDialog> {
                       color: tokens.accent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
                     ),
-                    child: Icon(FrameIcons.link.light, size: FrameSize.iconLg, color: tokens.accent),
+                    child: Icon(FrameIcons.link.regular, size: FrameSize.iconLg, color: tokens.accent),
                   ),
                   const SizedBox(width: 10),
                   Text(
@@ -117,7 +117,7 @@ class _WebLinkInputDialogState extends ConsumerState<WebLinkInputDialog> {
                   labelText: strings.attUrlFieldLabel,
                   hintText: 'https://example.com/docs',
                   errorText: _error,
-                  prefixIcon: Icon(FrameIcons.globe.light, size: FrameSize.icon),
+                  prefixIcon: Icon(FrameIcons.globe.regular, size: FrameSize.icon),
                   filled: true,
                   fillColor: tokens.background,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
@@ -132,7 +132,7 @@ class _WebLinkInputDialogState extends ConsumerState<WebLinkInputDialog> {
                 decoration: InputDecoration(
                   labelText: strings.attTitleOptional,
                   hintText: strings.attTitleHint,
-                  prefixIcon: Icon(FrameIcons.tag.light, size: FrameSize.icon),
+                  prefixIcon: Icon(FrameIcons.tag.regular, size: FrameSize.icon),
                   filled: true,
                   fillColor: tokens.background,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
@@ -212,7 +212,7 @@ class ImagePreviewDialog extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(FrameIcons.image.light, size: FrameSize.iconLg, color: tokens.accent),
+                    Icon(FrameIcons.image.regular, size: FrameSize.iconLg, color: tokens.accent),
                     const SizedBox(width: FrameSpace.x2),
                     Expanded(
                       child: Column(
@@ -235,8 +235,8 @@ class ImagePreviewDialog extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(FrameIcons.close.light, size: FrameSize.iconLg, color: tokens.textMuted),
+                    FrameIconAction(
+                      icon: FrameIcons.close,
                       tooltip: strings.attClosePreviewTooltip,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
@@ -278,7 +278,7 @@ class ImagePreviewDialog extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(FrameIcons.imageBroken.light, size: 48, color: tokens.danger),
+        Icon(FrameIcons.imageBroken.regular, size: 48, color: tokens.danger),
         const SizedBox(height: FrameSpace.x2),
         Text(strings.attImageLoadError, style: FrameText.of(context).body.copyWith(color: tokens.textSecondary)),
       ],
@@ -343,7 +343,7 @@ class AttachmentChip extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            attachment.type == AttachmentType.repoFile ? FrameIcons.folder.light : FrameIcons.file.light,
+            attachment.type == AttachmentType.repoFile ? FrameIcons.folder.regular : FrameIcons.file.regular,
             size: FrameSize.iconSm,
             color: tokens.accent,
           ),
@@ -385,7 +385,7 @@ class AttachmentChip extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(FrameIcons.link.light, size: FrameSize.iconSm, color: tokens.syntaxKeyword),
+            Icon(FrameIcons.link.regular, size: FrameSize.iconSm, color: tokens.syntaxKeyword),
             const SizedBox(width: 6),
             Tooltip(
               message: attachment.pathOrUrl,
@@ -444,7 +444,7 @@ class AttachmentChip extends ConsumerWidget {
                       key: ValueKey('attachment-image-invalid-${attachment.id}'),
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(FrameIcons.imageSquare.light, size: FrameSize.icon, color: tokens.textMuted),
+                        Icon(FrameIcons.imageSquare.regular, size: FrameSize.icon, color: tokens.textMuted),
                         const SizedBox(height: 2),
                         Text(
                           strings.attImageInvalid,

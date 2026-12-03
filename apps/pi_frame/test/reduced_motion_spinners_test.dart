@@ -22,8 +22,8 @@ void main() {
       _reduced(const FrameActivityIndicator(size: 14, color: Colors.white, semanticLabel: 'Working')),
     );
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byIcon(FrameIcons.sync.light), findsOneWidget);
-    expect(tester.getSize(find.byIcon(FrameIcons.sync.light)), const Size(14, 14));
+    expect(find.byIcon(FrameIcons.sync.regular), findsOneWidget);
+    expect(tester.getSize(find.byIcon(FrameIcons.sync.regular)), const Size(14, 14));
     expect(find.bySemanticsLabel('Working'), findsOneWidget);
   });
 

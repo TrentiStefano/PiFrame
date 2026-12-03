@@ -320,7 +320,7 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
           workspacePaneHeader(
             context,
             strings.repositoryPaneLabel,
-            FrameIcons.folder.light,
+            FrameIcons.folder.regular,
             companionTabs: widget.companionTabs,
             companionTabLabels: workspaceCompanionTabLabels(strings),
             activeCompanionTab: widget.activeCompanionTab ?? WorkspacePane.repository,
@@ -357,12 +357,10 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                   ),
                 // Collapse all and expand all are rarely needed, so they sit
                 // in the overflow menu next to the frequent actions.
-                PopupMenuButton<String>(
+                FrameIconMenu<String>(
                   key: const ValueKey('repository-tree-more-btn'),
                   tooltip: strings.repositoryMoreActionsTooltip,
-                  icon: Icon(FrameIcons.more.light, size: FrameSize.icon, color: tokens.textSecondary),
-                  iconSize: FrameSize.icon,
-                  padding: EdgeInsets.zero,
+                  icon: FrameIcons.more,
                   onSelected: (choice) {
                     if (choice == 'collapse') {
                       _collapseAll();
@@ -541,9 +539,9 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
         ),
         child: Row(
           children: [
-            Icon(FrameIcons.chevronUp.light, size: FrameSize.icon, color: tokens.accent),
+            Icon(FrameIcons.chevronUp.regular, size: FrameSize.icon, color: tokens.accent),
             const SizedBox(width: 6),
-            Icon(FrameIcons.terminal.light, size: 13, color: tokens.displayText),
+            Icon(FrameIcons.terminal.regular, size: 13, color: tokens.displayText),
             const SizedBox(width: 6),
             Text(
               strings.terminalBadge,
@@ -726,12 +724,12 @@ class _TreeRowState extends ConsumerState<_TreeRow> {
     final tokens = widget.tokens;
     final items = <PopupMenuEntry<String>>[
       if (!node.isDirectory && widget.onAddToChat != null)
-        _menuItem('chat', FrameIcons.addToChat.light, tokens.accent, strings.addPathToChat),
+        _menuItem('chat', FrameIcons.addToChat.regular, tokens.accent, strings.addPathToChat),
       if (node.isDirectory && widget.rootPath != null)
-        _menuItem('session', FrameIcons.add.light, tokens.accent, strings.newSessionHere),
+        _menuItem('session', FrameIcons.add.regular, tokens.accent, strings.newSessionHere),
       if (node.isDirectory && widget.onAddToChat != null)
-        _menuItem('chat-folder', FrameIcons.newFolder.light, tokens.accent, strings.addFolderToChat),
-      _menuItem('copy', FrameIcons.copy.light, tokens.textMuted, strings.copyPath),
+        _menuItem('chat-folder', FrameIcons.newFolder.regular, tokens.accent, strings.addFolderToChat),
+      _menuItem('copy', FrameIcons.copy.regular, tokens.textMuted, strings.copyPath),
     ];
     unawaited(
       showMenu<String>(context: context, position: menuPositionFor(context, anchor), items: items).then((choice) {
@@ -798,7 +796,7 @@ class _TreeRowState extends ConsumerState<_TreeRow> {
                       children: [
                         if (node.isDirectory) ...[
                           Icon(
-                            widget.isExpanded ? FrameIcons.chevronDown.light : FrameIcons.chevronRight.light,
+                            widget.isExpanded ? FrameIcons.chevronDown.regular : FrameIcons.chevronRight.regular,
                             size: FrameSize.icon,
                             color: tokens.textMuted,
                           ),

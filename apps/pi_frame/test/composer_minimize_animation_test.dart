@@ -242,7 +242,7 @@ void main() {
       final interruptIcon = tester.widget<Icon>(
         find.descendant(
           of: find.byKey(const ValueKey('composer-minimized-interrupt')),
-          matching: find.byIcon(FrameIcons.stopCircle.light),
+          matching: find.byIcon(FrameIcons.stopCircle.regular),
         ),
       );
       final interruptText = tester.widget<Text>(

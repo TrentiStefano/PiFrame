@@ -13,6 +13,7 @@ import '../../ui/frame_search_field.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../../ui/frame_status_tag.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 class ThemeEditorDialog extends ConsumerStatefulWidget {
   final ThemeSpec? initialTheme;
@@ -319,7 +320,7 @@ class _ThemeEditorDialogState extends ConsumerState<ThemeEditorDialog> {
               style: TextStyle(color: tokens.textMuted, fontFamily: tokens.monoFontFamily),
             ),
             const SizedBox(width: 6),
-            Icon(FrameIcons.eyedropper.light, size: FrameSize.icon, color: tokens.textMuted),
+            Icon(FrameIcons.eyedropper.regular, size: FrameSize.icon, color: tokens.textMuted),
           ],
         ),
       ),
@@ -359,7 +360,7 @@ class _ThemeEditorDialogState extends ConsumerState<ThemeEditorDialog> {
                   name: strings.themeEditorPreviewGitFile,
                   secondary: strings.themeEditorPreviewGitStatus,
                   selected: true,
-                  leading: Icon(FrameIcons.file.light, size: FrameSize.icon, color: tokens.textSecondary),
+                  leading: Icon(FrameIcons.file.regular, size: FrameSize.icon, color: tokens.textSecondary),
                   trailing: FrameStatusTag(label: strings.themeEditorPreviewGitBadge, tone: FrameStatusTone.warning),
                 ),
                 // Chat turn: a user message above the assistant reply.
@@ -481,7 +482,7 @@ class _ThemeEditorDialogState extends ConsumerState<ThemeEditorDialog> {
               // Header
               Row(
                 children: [
-                  Icon(FrameIcons.sliders.light, color: tokens.accent, size: FrameSize.iconLg),
+                  Icon(FrameIcons.sliders.regular, color: tokens.accent, size: FrameSize.iconLg),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -503,8 +504,9 @@ class _ThemeEditorDialogState extends ConsumerState<ThemeEditorDialog> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(FrameIcons.close.light, color: tokens.textMuted),
+                  FrameIconAction(
+                    icon: FrameIcons.close,
+                    tooltip: strings.close,
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -838,7 +840,7 @@ class _ThemeEditorDialogState extends ConsumerState<ThemeEditorDialog> {
                       onPressed: _isSaving ? null : _saveAndApplyTheme,
                       icon: _isSaving
                           ? FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accentContrast)
-                          : Icon(FrameIcons.check.light, size: FrameSize.icon),
+                          : Icon(FrameIcons.check.regular, size: FrameSize.icon),
                       label: Text(strings.saveThemeAction),
                     ),
                   ),

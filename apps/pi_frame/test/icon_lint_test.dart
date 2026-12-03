@@ -37,7 +37,7 @@ void main() {
     expect(_forbidden.hasMatch('CupertinoIcons.add'), isTrue);
     expect(_forbidden.hasMatch('PhosphorIconsLight.x'), isTrue);
     expect(_forbidden.hasMatch('const IconData(0xe036)'), isTrue);
-    expect(_forbidden.hasMatch('FrameIcons.close.light'), isFalse);
+    expect(_forbidden.hasMatch('FrameIcons.close.regular'), isFalse);
     expect(_forbidden.hasMatch('final IconData icon;'), isFalse);
   });
 }

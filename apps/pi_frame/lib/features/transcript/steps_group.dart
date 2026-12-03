@@ -383,7 +383,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                icon: Icon(FrameIcons.scrollDown.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.scrollDown.regular, size: FrameSize.icon),
                 label: Text(strings.stepGroupShowAllSteps(widget.block.steps.length)),
               ),
             ),
@@ -434,10 +434,10 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
       final cleanLabel = rawLabel.replaceAll(RegExp(r'[\.…]+$'), '').trimRight();
       headerLabel = '$cleanLabel...';
     } else if (aborted) {
-      statusIcon = Icon(FrameIcons.stopCircle.light, size: FrameSize.icon, color: tokens.textMuted);
+      statusIcon = Icon(FrameIcons.stopCircle.regular, size: FrameSize.icon, color: tokens.textMuted);
       headerLabel = strings.stepGroupStopped(stepCount);
     } else if (failed) {
-      statusIcon = Icon(FrameIcons.error.light, size: FrameSize.icon, color: tokens.danger);
+      statusIcon = Icon(FrameIcons.error.regular, size: FrameSize.icon, color: tokens.danger);
       headerLabel = strings.stepGroupStoppedWithErrors(stepCount);
     } else {
       // The turn completed. Failed tool calls along the way are flagged with
@@ -446,13 +446,13 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
           ? Tooltip(
               message: strings.stepGroupSomeStepsFailed,
               child: Icon(
-                FrameIcons.error.light,
+                FrameIcons.error.regular,
                 key: const ValueKey('step_group_steps_failed_icon'),
                 size: FrameSize.icon,
                 color: tokens.warning,
               ),
             )
-          : Icon(FrameIcons.success.light, size: FrameSize.icon, color: tokens.agentSettled);
+          : Icon(FrameIcons.success.regular, size: FrameSize.icon, color: tokens.agentSettled);
       if (widget.block.elapsed != null) {
         headerLabel = strings.stepGroupCompletedIn(stepCount, formatDuration(widget.block.elapsed!));
       } else if (stepCount > 0) {
@@ -519,7 +519,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                 ),
                 const SizedBox(width: 8),
                 Icon(
-                  expanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                  expanded ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                   size: FrameSize.icon,
                   color: tokens.textSecondary,
                 ),
@@ -618,7 +618,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Icon(FrameIcons.thinking.light, size: FrameSize.icon, color: tokens.thinking),
+                    Icon(FrameIcons.thinking.regular, size: FrameSize.icon, color: tokens.thinking),
                     const SizedBox(width: 6),
                     Text(
                       strings.transcriptReasoning,
@@ -643,7 +643,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                     ],
                     const SizedBox(width: 4),
                     Icon(
-                      effectiveExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                      effectiveExpanded ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                       size: FrameSize.icon,
                       color: tokens.textSecondary,
                     ),
@@ -791,7 +791,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (isRunning) ...[
-                              Icon(FrameIcons.timer.light, size: 10, color: tokens.agentWorking),
+                              Icon(FrameIcons.timer.regular, size: 10, color: tokens.agentWorking),
                               const SizedBox(width: 3),
                             ],
                             Text(
@@ -815,12 +815,12 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                         child: FrameActivityIndicator(size: 12, strokeWidth: 1.5, color: tokens.agentWorking),
                       )
                     else if (isError)
-                      Icon(FrameIcons.error.light, size: FrameSize.icon, color: tokens.agentError)
+                      Icon(FrameIcons.error.regular, size: FrameSize.icon, color: tokens.agentError)
                     else
-                      Icon(FrameIcons.success.light, size: FrameSize.icon, color: tokens.agentSettled),
+                      Icon(FrameIcons.success.regular, size: FrameSize.icon, color: tokens.agentSettled),
                     const SizedBox(width: 4),
                     Icon(
-                      isExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                      isExpanded ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                       size: FrameSize.icon,
                       color: tokens.textMuted,
                     ),
@@ -911,7 +911,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
                 child: Row(
                   children: [
-                    Icon(FrameIcons.agent.light, size: FrameSize.icon, color: tokens.accent),
+                    Icon(FrameIcons.agent.regular, size: FrameSize.icon, color: tokens.accent),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -948,10 +948,10 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                     ],
                     Icon(
                       isError
-                          ? FrameIcons.error.light
+                          ? FrameIcons.error.regular
                           : isWrappedUp
-                          ? FrameIcons.warning.light
-                          : FrameIcons.success.light,
+                          ? FrameIcons.warning.regular
+                          : FrameIcons.success.regular,
                       size: FrameSize.icon,
                       color: isError
                           ? tokens.agentError
@@ -961,7 +961,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
                     ),
                     const SizedBox(width: 4),
                     Icon(
-                      isExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                      isExpanded ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                       size: FrameSize.icon,
                       color: tokens.textMuted,
                     ),
@@ -1096,7 +1096,7 @@ class _ToolStepExpandedViewState extends State<_ToolStepExpandedView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(FrameIcons.copy.light, size: 11, color: tokens.textMuted),
+                        Icon(FrameIcons.copy.regular, size: 11, color: tokens.textMuted),
                         const SizedBox(width: 3),
                         Text(
                           strings.stepsGroupCopy,
@@ -1182,7 +1182,7 @@ class _ToolStepExpandedViewState extends State<_ToolStepExpandedView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(FrameIcons.copy.light, size: 11, color: tokens.textMuted),
+                        Icon(FrameIcons.copy.regular, size: 11, color: tokens.textMuted),
                         const SizedBox(width: 3),
                         Text(
                           strings.stepsGroupCopy,

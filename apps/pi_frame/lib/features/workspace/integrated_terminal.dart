@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/frame_icon_action.dart';
 import '../../ui/precision.dart';
 
 import 'package:flutter/services.dart';
@@ -471,7 +472,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: tokens.accent, foregroundColor: tokens.surface),
                   onPressed: () => _createNewTab(),
-                  icon: Icon(FrameIcons.add.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.add.regular, size: FrameSize.icon),
                   label: Text(strings.terminalOpenNew),
                 ),
               ),
@@ -528,7 +529,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                FrameIcons.terminal.light,
+                                FrameIcons.terminal.regular,
                                 size: FrameSize.icon,
                                 color: isSelected ? tokens.accent : tokens.textMuted,
                               ),
@@ -546,7 +547,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                                 borderRadius: BorderRadius.circular(tokens.radiusSm),
                                 child: Padding(
                                   padding: const EdgeInsets.all(2.0),
-                                  child: Icon(FrameIcons.close.light, size: 13, color: tokens.textMuted),
+                                  child: Icon(FrameIcons.close.regular, size: 13, color: tokens.textMuted),
                                 ),
                               ),
                             ],
@@ -558,11 +559,9 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                 ),
 
                 // "+" Add Tab Button
-                PopupMenuButton<String>(
+                FrameIconMenu<String>(
                   tooltip: strings.terminalNewTabTooltip,
-                  icon: Icon(FrameIcons.add.light, size: FrameSize.icon, color: tokens.displayText),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  icon: FrameIcons.add,
                   onSelected: (val) {
                     if (val == 'default') {
                       _createNewTab();
@@ -578,7 +577,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                           value: 'wsl',
                           child: Row(
                             children: [
-                              Icon(FrameIcons.terminal.light, size: FrameSize.icon),
+                              Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
                               const SizedBox(width: 8),
                               Text(strings.terminalNewWslTab(wslInfo['distro']!)),
                             ],
@@ -588,7 +587,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                         value: 'default',
                         child: Row(
                           children: [
-                            Icon(FrameIcons.terminal.light, size: FrameSize.icon),
+                            Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
                             const SizedBox(width: 8),
                             Text(isWindowsHost ? strings.terminalNewPowerShellTab : strings.terminalNewTabTooltip),
                           ],
@@ -599,7 +598,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                           value: 'cmd',
                           child: Row(
                             children: [
-                              Icon(FrameIcons.terminal.light, size: FrameSize.icon),
+                              Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
                               SizedBox(width: 8),
                               Text(strings.terminalNewCmdTab),
                             ],
@@ -609,63 +608,35 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                   },
                 ),
 
-                const SizedBox(width: 4),
-
                 // Interrupt button (Ctrl+C)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalInterruptTooltip,
-                  icon: Icon(FrameIcons.stop.light, size: FrameSize.icon, color: tokens.danger),
+                  icon: FrameIcons.stop,
+                  color: tokens.danger,
                   onPressed: _sendInterrupt,
                 ),
 
-                const SizedBox(width: 4),
-
                 // Clear screen action
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
-                  tooltip: strings.terminalClearTooltip,
-                  icon: Icon(FrameIcons.block.light, size: FrameSize.icon),
-                  onPressed: _clearScreen,
-                ),
-
-                const SizedBox(width: 4),
+                FrameIconAction(tooltip: strings.terminalClearTooltip, icon: FrameIcons.block, onPressed: _clearScreen),
 
                 // Open in Native Terminal action
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalNativeAppTooltip,
-                  icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+                  icon: FrameIcons.openExternal,
                   onPressed: _openInNativeTerminal,
                 ),
 
-                const SizedBox(width: 4),
-
                 // Collapse Downward Button
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalCollapseTooltip,
-                  icon: Icon(FrameIcons.chevronDown.light, size: FrameSize.iconLg),
+                  icon: FrameIcons.chevronDown,
                   onPressed: widget.onCollapseDownward,
                 ),
 
-                const SizedBox(width: 4),
-
                 // Close Button
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalCloseTooltip,
-                  icon: Icon(FrameIcons.close.light, size: FrameSize.icon),
+                  icon: FrameIcons.close,
                   onPressed: widget.onClose,
                 ),
                 const SizedBox(width: 4),

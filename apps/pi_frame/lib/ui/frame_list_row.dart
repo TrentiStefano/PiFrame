@@ -35,7 +35,7 @@ class FrameListRow extends StatefulWidget {
   final String? secondary;
   final Widget? leading;
 
-  /// A leading icon by meaning. It renders Light, and Fill when [selected],
+  /// A leading icon by meaning. It renders Regular, and Fill when [selected],
   /// including when the row is also disabled. Use [leading] for other content.
   final FrameIcon? leadingIcon;
   final Widget? trailing;

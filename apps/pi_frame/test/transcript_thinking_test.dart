@@ -48,7 +48,7 @@ void main() {
     expect(find.text('Reasoning'), findsOneWidget);
     // Initially collapsed: SelectableText body should not be rendered
     expect(find.byType(SelectableText), findsNothing);
-    expect(_thinkingChevron(FrameIcons.chevronDown.light), findsOneWidget);
+    expect(_thinkingChevron(FrameIcons.chevronDown.regular), findsOneWidget);
 
     // Tap the thinking block header to expand
     await tester.tap(find.text('Reasoning'));
@@ -56,7 +56,7 @@ void main() {
 
     // Now SelectableText body should be visible with thinking details
     expect(find.byType(SelectableText), findsOneWidget);
-    expect(find.byIcon(FrameIcons.chevronUp.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.chevronUp.regular), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(SelectableText),
@@ -82,7 +82,7 @@ void main() {
 
     // Crucial check: thinking block of entry_asst_1 MUST REMAIN EXPANDED!
     expect(find.byType(SelectableText), findsOneWidget);
-    expect(find.byIcon(FrameIcons.chevronUp.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.chevronUp.regular), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(SelectableText),
@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SelectableText), findsNothing);
-    expect(_thinkingChevron(FrameIcons.chevronDown.light), findsOneWidget);
+    expect(_thinkingChevron(FrameIcons.chevronDown.regular), findsOneWidget);
   });
 }
 

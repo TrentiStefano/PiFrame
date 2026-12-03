@@ -6,6 +6,7 @@ import '../../data/daemon/daemon_providers.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/update/startup_updates_provider.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 /// Startup notice about available Pi and package updates.
 ///
@@ -49,7 +50,7 @@ class StartupUpdateBanner extends ConsumerWidget {
         color: tokens.signalWarning.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(tokens.radiusSm),
       ),
-      child: Icon(FrameIcons.update.light, color: tokens.signalWarning, size: FrameSize.iconLg),
+      child: Icon(FrameIcons.update.regular, color: tokens.signalWarning, size: FrameSize.iconLg),
     );
 
     final title = Text(
@@ -83,11 +84,10 @@ class StartupUpdateBanner extends ConsumerWidget {
       ),
     );
 
-    final dismissButton = IconButton(
+    final dismissButton = FrameIconAction(
       key: const ValueKey('startup-update-dismiss-btn'),
-      visualDensity: VisualDensity.compact,
+      icon: FrameIcons.close,
       tooltip: strings.updateNoticeDismiss,
-      icon: Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.textMuted),
       onPressed: () {
         ref.read(startupUpdatesProvider.notifier).dismiss();
       },

@@ -187,4 +187,14 @@ void main() {
     expect(spec.toTokens().background, const Color(0xFFFFFFFF));
     expect(spec.toTokens().textPrimary, const Color(0xFF24292E));
   });
+
+  // #168: Light strokes look faded at 16 px on a 1x display, so icons at rest
+  // use the Regular weight; Fill stays for the selected state (ADR 0027).
+  test('icons at rest use Phosphor Regular, selected icons use Fill', () {
+    for (final icon in [FrameIcons.folder, FrameIcons.file, FrameIcons.refresh, FrameIcons.close]) {
+      expect(icon.resolve(selected: false).fontFamily, 'PhosphorRegular');
+      expect(icon.resolve(selected: true).fontFamily, 'PhosphorFill');
+      expect(icon.resolve(selected: false).fontPackage, 'pi_frame_theme');
+    }
+  });
 }

@@ -663,7 +663,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                                   Expanded(
                                     child: Row(
                                       children: [
-                                        Icon(FrameIcons.model.light, size: 13, color: tokens.syntaxKeyword),
+                                        Icon(FrameIcons.model.regular, size: 13, color: tokens.syntaxKeyword),
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Column(
@@ -821,7 +821,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                                         const SizedBox(height: 2),
                                         Row(
                                           children: [
-                                            Icon(FrameIcons.model.light, size: 10, color: tokens.syntaxFunction),
+                                            Icon(FrameIcons.model.regular, size: 10, color: tokens.syntaxFunction),
                                             const SizedBox(width: 3),
                                             Text(
                                               subModel,
@@ -913,7 +913,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                         ),
                         child: Row(
                           children: [
-                            Icon(FrameIcons.agent.light, size: FrameSize.icon, color: tokens.accent),
+                            Icon(FrameIcons.agent.regular, size: FrameSize.icon, color: tokens.accent),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Column(
@@ -948,7 +948,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(FrameIcons.chevronRight.light, size: FrameSize.icon, color: tokens.textMuted),
+                            Icon(FrameIcons.chevronRight.regular, size: FrameSize.icon, color: tokens.textMuted),
                           ],
                         ),
                       ),
@@ -969,7 +969,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                         ),
                         child: Row(
                           children: [
-                            Icon(FrameIcons.hub.light, size: FrameSize.icon, color: tokens.syntaxFunction),
+                            Icon(FrameIcons.hub.regular, size: FrameSize.icon, color: tokens.syntaxFunction),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Column(
@@ -1004,7 +1004,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(FrameIcons.chevronRight.light, size: FrameSize.icon, color: tokens.textMuted),
+                            Icon(FrameIcons.chevronRight.regular, size: FrameSize.icon, color: tokens.textMuted),
                           ],
                         ),
                       ),
@@ -1298,7 +1298,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                                         borderRadius: BorderRadius.circular(tokens.radiusSm),
                                       ),
                                     ),
-                                    icon: Icon(FrameIcons.history.light, size: FrameSize.icon),
+                                    icon: Icon(FrameIcons.history.regular, size: FrameSize.icon),
                                     label: Text(
                                       label,
                                       style: TextStyle(fontSize: FrameText.of(context).caption.fontSize),
@@ -1627,7 +1627,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                         _userScrolledUp = false;
                         _scrollToBottom(animate: true);
                       },
-                      child: Icon(FrameIcons.arrowDown.light, size: FrameSize.iconLg),
+                      child: Icon(FrameIcons.arrowDown.regular, size: FrameSize.iconLg),
                     ),
                   );
                 },
@@ -1678,7 +1678,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
             children: [
               Row(
                 children: [
-                  Icon(FrameIcons.extension.light, size: 14, color: tokens.syntaxKeyword),
+                  Icon(FrameIcons.extension.regular, size: 14, color: tokens.syntaxKeyword),
                   const SizedBox(width: 6),
                   Text(
                     'Plugins (${extensionStatuses.length})',
@@ -1696,7 +1696,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                       tokens,
                       status.key,
                       _cleanStatusValue(status.value as String),
-                      leadingIcon: FrameIcons.extension.light,
+                      leadingIcon: FrameIcons.extension.regular,
                       iconColor: tokens.syntaxKeyword,
                     ),
                 ],
@@ -1818,19 +1818,16 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('session-name-rename-submit'),
-                  icon: Icon(FrameIcons.check.light, size: FrameSize.icon, color: tokens.syntaxFunction),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  icon: FrameIcons.check,
+                  color: tokens.syntaxFunction,
                   tooltip: _currentStrings.transcriptSaveTooltip,
                   onPressed: _submitRename,
                 ),
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('session-name-rename-cancel'),
-                  icon: Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.textMuted),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  icon: FrameIcons.close,
                   tooltip: _currentStrings.transcriptCancelTooltip,
                   onPressed: _cancelRename,
                 ),
@@ -1884,7 +1881,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                       ),
                       const SizedBox(width: 6),
                       Icon(
-                        FrameIcons.edit.light,
+                        FrameIcons.edit.regular,
                         size: isCompact ? 13 : 15,
                         color: tokens.textMuted.withValues(alpha: 0.45),
                       ),
@@ -1898,7 +1895,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
         final subtitleWidget = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(FrameIcons.folder.light, size: 13, color: tokens.textMuted),
+            Icon(FrameIcons.folder.regular, size: 13, color: tokens.textMuted),
             const SizedBox(width: 4),
             Flexible(
               child: FrameMiddleEllipsis(
@@ -1935,8 +1932,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                               'Plugins',
                               '${extensionStatuses.length}',
                               key: const ValueKey('session-header-plugin-chip'),
-                              leadingIcon: FrameIcons.extension.light,
-                              trailingIcon: FrameIcons.chevronDown.light,
+                              leadingIcon: FrameIcons.extension.regular,
+                              trailingIcon: FrameIcons.chevronDown.regular,
                               iconColor: tokens.syntaxKeyword,
                               onTap: (ctx) => _showPluginsPopup(ctx, tokens, extensionStatuses),
                             ),
@@ -1948,7 +1945,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                             _currentStrings.transcriptContext,
                             contextLabel,
                             key: const ValueKey('session-header-context-chip'),
-                            leadingIcon: FrameIcons.usage.light,
+                            leadingIcon: FrameIcons.usage.regular,
                             iconColor: contextIconColor,
                             onTap: (ctx) => Scaffold.maybeOf(ctx)?.openEndDrawer(),
                           ),
@@ -1958,10 +1955,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                             _currentStrings.transcriptCost,
                             cost == null ? '—' : '\$${cost.toStringAsFixed(4)}',
                             key: const ValueKey('session-header-cost-chip'),
-                            leadingIcon: FrameIcons.cost.light,
+                            leadingIcon: FrameIcons.cost.regular,
                             iconColor: tokens.syntaxString,
                             valueColor: tokens.syntaxString,
-                            trailingIcon: FrameIcons.chevronDown.light,
+                            trailingIcon: FrameIcons.chevronDown.regular,
                             onTap: (ctx) => _showCostBreakdownDialog(ctx, mainAgentCost, sessionState),
                           ),
                         ],
@@ -2131,7 +2128,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(FrameIcons.person.light, size: 13, color: tokens.accent),
+                      Icon(FrameIcons.person.regular, size: 13, color: tokens.accent),
                       const SizedBox(width: 4),
                       Text(
                         _currentStrings.transcriptYou,
@@ -2155,7 +2152,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(FrameIcons.split.light, size: 12, color: tokens.textSecondary),
+                              Icon(FrameIcons.split.regular, size: 12, color: tokens.textSecondary),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
@@ -2236,13 +2233,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                 ),
               ),
             ),
-            IconButton(
+            FrameIconAction(
               key: ValueKey('retry-user-message-${entry.id}'),
+              icon: FrameIcons.refresh,
+              color: tokens.danger,
               tooltip: _currentStrings.transcriptRetrySend,
               onPressed: () =>
                   unawaited(ref.read(sessionStateFamily(widget.sessionId).notifier).retryFailedPrompt(entry.id)),
-              icon: Icon(FrameIcons.refresh.light),
-              color: tokens.danger,
             ),
           ],
         ),
@@ -2328,7 +2325,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
     final elapsedChip = elapsedSeconds != null && elapsedSeconds >= 5
         ? AssistantMetaChip(
             chipKey: ValueKey('entry_timer_${entry.id}'),
-            icon: FrameIcons.timer.light,
+            icon: FrameIcons.timer.regular,
             label: '${elapsedSeconds}s',
           )
         : null;
@@ -2415,7 +2412,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
             ),
             child: Row(
               children: [
-                Icon(FrameIcons.terminal.light, size: FrameSize.icon, color: tokens.accent),
+                Icon(FrameIcons.terminal.regular, size: FrameSize.icon, color: tokens.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -2471,11 +2468,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                   ),
                 ],
                 const SizedBox(width: 6),
-                IconButton(
-                  icon: Icon(FrameIcons.copy.light, size: 13),
+                FrameIconAction(
+                  icon: FrameIcons.copy,
                   tooltip: _currentStrings.transcriptCopyOutput,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                   onPressed: () {
                     unawaited(Clipboard.setData(ClipboardData(text: output)));
                     FrameSnackBar.show(
@@ -2530,7 +2525,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       ),
       child: Row(
         children: [
-          Icon(FrameIcons.split.light, size: FrameSize.icon, color: tokens.accent),
+          Icon(FrameIcons.split.regular, size: FrameSize.icon, color: tokens.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -2569,7 +2564,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       ),
       child: Row(
         children: [
-          Icon(FrameIcons.compact.light, size: FrameSize.icon, color: tokens.accent),
+          Icon(FrameIcons.compact.regular, size: FrameSize.icon, color: tokens.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -2628,7 +2623,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
             ),
             child: Row(
               children: [
-                Icon(FrameIcons.extension.light, size: 13, color: tokens.accent),
+                Icon(FrameIcons.extension.regular, size: 13, color: tokens.accent),
                 const SizedBox(width: 6),
                 Text(
                   customType,
@@ -2717,7 +2712,7 @@ class _LiveTurnTimerWidgetState extends State<_LiveTurnTimerWidget> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(FrameIcons.timer.light, size: 12, color: tokens.agentWorking),
+          Icon(FrameIcons.timer.regular, size: 12, color: tokens.agentWorking),
           const SizedBox(width: 4),
           Text(
             '${liveElapsedSec}s',

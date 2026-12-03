@@ -5,8 +5,10 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_composer.dart';
+import '../../data/language/strings_workspace.dart';
 import '../../ui/frame_dialog.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 enum CopilotFileActionType { mention, attach }
 
@@ -91,17 +93,17 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
 
   IconData _getFileIcon(String path) {
     final lower = path.toLowerCase();
-    if (lower.endsWith('.dart')) return FrameIcons.code.light;
+    if (lower.endsWith('.dart')) return FrameIcons.code.regular;
     if (lower.endsWith('.js') || lower.endsWith('.ts') || lower.endsWith('.tsx') || lower.endsWith('.jsx')) {
-      return FrameIcons.fileJs.light;
+      return FrameIcons.fileJs.regular;
     }
     if (lower.endsWith('.json') || lower.endsWith('.yaml') || lower.endsWith('.yml')) {
-      return FrameIcons.json.light;
+      return FrameIcons.json.regular;
     }
     if (lower.endsWith('.md') || lower.endsWith('.txt')) {
-      return FrameIcons.article.light;
+      return FrameIcons.article.regular;
     }
-    return FrameIcons.file.light;
+    return FrameIcons.file.regular;
   }
 
   String _formatBytes(dynamic size) {
@@ -181,7 +183,7 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                       color: tokens.accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
                     ),
-                    child: Icon(FrameIcons.link.light, size: FrameSize.icon, color: tokens.accent),
+                    child: Icon(FrameIcons.link.regular, size: FrameSize.icon, color: tokens.accent),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -200,8 +202,8 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(FrameIcons.close.light, size: FrameSize.iconLg, color: tokens.textMuted),
+                  FrameIconAction(
+                    icon: FrameIcons.close,
                     tooltip: strings.copilotCloseEscTooltip,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -218,10 +220,11 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                 decoration: InputDecoration(
                   hintText: strings.copilotSearchHint,
                   hintStyle: FrameText.of(context).body.copyWith(color: tokens.textMuted),
-                  prefixIcon: Icon(FrameIcons.search.light, size: FrameSize.iconLg, color: tokens.textMuted),
+                  prefixIcon: Icon(FrameIcons.search.regular, size: FrameSize.iconLg, color: tokens.textMuted),
                   suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(FrameIcons.clear.light, size: FrameSize.icon, color: tokens.textMuted),
+                      ? FrameIconAction(
+                          icon: FrameIcons.clear,
+                          tooltip: strings.clearSearchTooltip,
                           onPressed: () => _searchController.clear(),
                         )
                       : null,

@@ -120,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     final menuItems = find.byType(PopupMenuItem<Map<String, dynamic>>);
     expect(menuItems, findsNWidgets(2));
-    expect(find.descendant(of: menuItems, matching: find.byIcon(FrameIcons.check.light)), findsOneWidget);
+    expect(find.descendant(of: menuItems, matching: find.byIcon(FrameIcons.check.regular)), findsOneWidget);
 
     await tester.tap(find.text('github-copilot'));
     await tester.pumpAndSettle();

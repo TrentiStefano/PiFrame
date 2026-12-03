@@ -623,10 +623,10 @@ Corners are soft but small: `sm` 6 px for buttons, chips, inputs and list highli
 blocks and dialogs; `lg` 14 px for panes and message bubbles; `pill` 999 px for segmented controls, status pills and
 toggles. Nested shapes step down one level (a code block inside a message card uses `sm` or `md`, never `lg`).
 Icons are 16 px line icons (14 px in dense chips and toolbars, 20 px for the few large ones) inside a 28 × 28 px hit
-target. They are Phosphor icons in the Light weight (ADR 0027), taken from the `FrameIcons` list in the theme package
+target. They are Phosphor icons in the Regular weight (ADR 0027), taken from the `FrameIcons` list in the theme package
 by meaning, never from another icon set. The one exception is the selected state: a control that is the current choice
 (a selected row, the active tab, a toggle that is on) shows the Fill weight of the same glyph, even when it is also
-disabled. Status icons and icons that are not controls always stay Light, and the weight changes by an instant glyph
+disabled. Status icons and icons that are not controls always stay Regular, and the weight changes by an instant glyph
 swap.
 
 ## Motion
@@ -696,7 +696,11 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
 - **Panes** (`pane`, `window`, `chassis`) — a rounded `surface` card with a 40 px header: an uppercase or condensed
   title, then 16 px icon actions on the right. `FramePaneHeader`.
 - **Buttons** (`button-primary`) — one primary button per area, filled with the accent; secondary buttons are outlined
-  with `border`; tertiary actions are text or 16 px icons (`FrameIconAction`, tooltip required).
+  with `border`; tertiary actions are text or 16 px icons (`FrameIconAction`, tooltip required). Every icon-only
+  button is a `FrameIconAction`, or a `FrameIconMenu` when it opens a menu: a 16 px glyph in a 28 × 28 px target with
+  `sm` corners and a translucent `text-primary` tint on hover and press, so the tint shows on any surface and
+  neighbouring buttons match. A pane collapses with a caret pointing to the pane's edge; its collapsed rail expands it
+  with the opposite caret, in the same style and at the same height.
 - **Composer** — the chat pane's input card. Idle: the text field, then the model and thinking-level pickers, expand,
   attach and the send button. During a run it collapses to a one-line strip ("Agent is responding… Hover or click to
   type", timer, Stop) with an animated border; expanded during a run it offers Stop, steer and follow-up instead of

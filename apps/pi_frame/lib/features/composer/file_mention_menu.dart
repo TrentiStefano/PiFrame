@@ -23,17 +23,17 @@ class FileMentionMenu extends StatelessWidget {
 
   IconData _getFileIcon(String path) {
     final lower = path.toLowerCase();
-    if (lower.endsWith('.dart')) return FrameIcons.code.light;
+    if (lower.endsWith('.dart')) return FrameIcons.code.regular;
     if (lower.endsWith('.js') || lower.endsWith('.ts') || lower.endsWith('.tsx') || lower.endsWith('.jsx')) {
-      return FrameIcons.fileJs.light;
+      return FrameIcons.fileJs.regular;
     }
     if (lower.endsWith('.json') || lower.endsWith('.yaml') || lower.endsWith('.yml')) {
-      return FrameIcons.json.light;
+      return FrameIcons.json.regular;
     }
     if (lower.endsWith('.md') || lower.endsWith('.txt')) {
-      return FrameIcons.article.light;
+      return FrameIcons.article.regular;
     }
-    return FrameIcons.file.light;
+    return FrameIcons.file.regular;
   }
 
   String _formatBytes(dynamic size) {
@@ -81,7 +81,7 @@ class FileMentionMenu extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(FrameIcons.at.light, size: FrameSize.icon, color: tokens.accent),
+                  Icon(FrameIcons.at.regular, size: FrameSize.icon, color: tokens.accent),
                   const SizedBox(width: FrameSpace.x1),
                   Text(
                     appStrings.mentionLinkFileHeader,

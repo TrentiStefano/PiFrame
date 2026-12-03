@@ -87,7 +87,7 @@ void main() {
 
     testWidgets('light glyph at rest, fill glyph when selected', (tester) async {
       await tester.pumpWidget(_host(FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: () {})));
-      expect(glyph(tester), FrameIcons.close.light);
+      expect(glyph(tester), FrameIcons.close.regular);
 
       await tester.pumpWidget(
         _host(FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', selected: true, onPressed: () {})),
@@ -104,7 +104,21 @@ void main() {
 
     testWidgets('disabled and not selected keeps the light glyph', (tester) async {
       await tester.pumpWidget(_host(const FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: null)));
-      expect(glyph(tester), FrameIcons.close.light);
+      expect(glyph(tester), FrameIcons.close.regular);
     });
+  });
+
+  // #167: the hover tint was surfaceElevated, the same colour as the
+  // workspace pane header, so hovering a header button showed nothing.
+  testWidgets('the hover tint shows on the pane header and on the pane', (tester) async {
+    await tester.pumpWidget(_host(FrameIconAction(icon: FrameIcons.refresh, tooltip: 'Aggiorna', onPressed: () {})));
+
+    const tokens = FrameTokens.dark;
+    final button = tester.widget<IconButton>(find.byType(IconButton));
+    final hover = button.style?.overlayColor?.resolve({WidgetState.hovered}) ?? button.hoverColor;
+    expect(hover, isNotNull);
+    for (final background in [tokens.surfaceElevated, tokens.surface]) {
+      expect(Color.alphaBlend(hover!, background), isNot(background));
+    }
   });
 }

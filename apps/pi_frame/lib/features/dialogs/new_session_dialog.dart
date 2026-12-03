@@ -170,7 +170,7 @@ class _NewSessionDialogState extends ConsumerState<_NewSessionDialog> {
                 key: ValueKey('new-session-recent-$folder'),
                 name: folderNames[folder] ?? folder,
                 secondary: folder,
-                leading: Icon(FrameIcons.folder.light, size: FrameSize.icon, color: tokens.textSecondary),
+                leading: Icon(FrameIcons.folder.regular, size: FrameSize.icon, color: tokens.textSecondary),
                 selected: folder == _path,
                 onTap: () => _selectFolder(folder),
               ),

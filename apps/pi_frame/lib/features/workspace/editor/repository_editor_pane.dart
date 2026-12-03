@@ -770,7 +770,7 @@ class _RepositoryEditorPaneState extends ConsumerState<RepositoryEditorPane> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(FrameIcons.search.light, size: FrameSize.icon - 2, color: tokens.textMuted),
+            Icon(FrameIcons.search.regular, size: FrameSize.icon - 2, color: tokens.textMuted),
             const SizedBox(width: FrameSpace.x1 + 2),
             SizedBox(
               width: 170,

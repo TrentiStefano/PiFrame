@@ -1,8 +1,15 @@
-# ADR 0027: Phosphor Light Icon Set
+# ADR 0027: Phosphor Icon Set
 
 - **Status:** Accepted
 - **Confirmation Date:** 2026-12-02
-- **Stakeholder Decision Reference:** Spec #149 (grilling session, 2026-12-02)
+- **Stakeholder Decision Reference:** Spec #149 (grilling session, 2026-12-02); amended by #168 (2026-12-03)
+
+## Amendment: Regular replaces Light (#168)
+
+On a 1x display, such as a 24 inch Full HD monitor, the Light weight's thin strokes look faded at 16 px. Icons at rest
+now use the **Regular** weight; Fill still marks the selected state. Read "Light" in the sections below as "Regular":
+the font is `Phosphor-Regular.ttf`, the family `PhosphorRegular`, and the `FrameIcon` field `regular`. The Light font
+is no longer bundled.
 
 ## Context
 

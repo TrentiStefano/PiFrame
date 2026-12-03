@@ -14,6 +14,7 @@ import 'review_file_diff_viewer.dart';
 import 'session_changes_provider.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/motion.dart';
+import '../../ui/frame_icon_action.dart';
 
 /// Below this width for the companion tab row, inactive tabs show only their icon
 /// (the active tab keeps its label, ellipsised). Labels stay in semantics and tooltips.
@@ -255,7 +256,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                     ),
                   )
                 else ...[
-                  Icon(FrameIcons.review.light, size: FrameSize.icon, color: tokens.accent),
+                  Icon(FrameIcons.review.regular, size: FrameSize.icon, color: tokens.accent),
                   const SizedBox(width: 8),
                   Text(
                     strings.companionReviewTab,
@@ -311,8 +312,8 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                         children: [
                           Icon(
                             diffMode == DiffViewMode.singleColumn
-                                ? FrameIcons.columns.light
-                                : FrameIcons.viewRows.light,
+                                ? FrameIcons.columns.regular
+                                : FrameIcons.viewRows.regular,
                             size: FrameSize.icon,
                             color: tokens.accent,
                           ),
@@ -333,12 +334,9 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                 ),
                 const SizedBox(width: 6),
                 // Refresh Button
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('refresh-session-changes-btn'),
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                  icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+                  icon: FrameIcons.refresh,
                   tooltip: strings.refreshSessionChangesTooltip,
                   onPressed: () {
                     unawaited(ref.read(sessionChangesProvider(widget.sessionId).notifier).refresh());
@@ -347,12 +345,9 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                 // Close Button
                 if (widget.onClose != null) ...[
                   const SizedBox(width: 4),
-                  IconButton(
+                  FrameIconAction(
                     key: const ValueKey('close-session-changes-btn'),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                    icon: Icon(FrameIcons.close.light, size: FrameSize.icon),
+                    icon: FrameIcons.close,
                     tooltip: strings.closeReviewTooltip,
                     onPressed: widget.onClose,
                   ),
@@ -374,7 +369,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(FrameIcons.success.light, size: 36, color: tokens.textMuted),
+                          Icon(FrameIcons.success.regular, size: 36, color: tokens.textMuted),
                           const SizedBox(height: 10),
                           Text(
                             strings.noModifiedFilesInSession,
@@ -461,7 +456,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
             const SizedBox(width: 8),
             // Expand or minimize icon
             Icon(
-              isExpanded ? FrameIcons.chevronDown.light : FrameIcons.chevronRight.light,
+              isExpanded ? FrameIcons.chevronDown.regular : FrameIcons.chevronRight.regular,
               size: FrameSize.icon,
               color: tokens.textMuted,
             ),
@@ -498,7 +493,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
       case 'html':
         return _textBadge('<>', tokens.syntaxPunctuation, tokens, textColor: tokens.accentContrast);
       default:
-        return Icon(FrameIcons.file.light, size: FrameSize.icon, color: tokens.textMuted);
+        return Icon(FrameIcons.file.regular, size: FrameSize.icon, color: tokens.textMuted);
     }
   }
 
@@ -526,7 +521,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
       height: 18,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: tokens.accent, borderRadius: BorderRadius.circular(3)),
-      child: Icon(FrameIcons.fileCode.light, size: 13, color: tokens.accentContrast),
+      child: Icon(FrameIcons.fileCode.regular, size: 13, color: tokens.accentContrast),
     );
   }
 }

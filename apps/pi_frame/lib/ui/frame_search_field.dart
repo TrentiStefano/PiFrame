@@ -4,6 +4,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../data/language/language_settings.dart';
 import '../data/language/strings_workspace.dart';
+import 'frame_icon_action.dart';
 
 /// A compact search input: one border (`FrameTokens.inputBorder`), 32 px minimum height,
 /// a leading search glyph and a clear button shown while there is text.
@@ -123,19 +124,18 @@ class _FrameSearchFieldState extends State<FrameSearchField> {
                   hintText: widget.hintText,
                   hintStyle: text.body.copyWith(color: tokens.textMuted),
                   contentPadding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2, vertical: 0),
-                  prefixIcon: Icon(FrameIcons.search.light, size: FrameSize.icon, color: tokens.textMuted),
+                  prefixIcon: Icon(FrameIcons.search.regular, size: FrameSize.icon, color: tokens.textMuted),
                   prefixIconConstraints: const BoxConstraints.tightFor(
                     width: FrameSize.hitMin,
                     height: FrameSize.hitMin,
                   ),
                   suffixIcon: showClear
-                      ? IconButton(
+                      ? FrameIconAction(
                           key: ValueKey('$prefix-clear'),
+                          icon: FrameIcons.close,
+                          color: tokens.textSecondary,
                           tooltip: widget.strings.clearSearchTooltip,
                           onPressed: _clear,
-                          icon: Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.textSecondary),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(width: FrameSize.hitMin, height: FrameSize.hitMin),
                         )
                       : null,
                   suffixIconConstraints: const BoxConstraints.tightFor(
