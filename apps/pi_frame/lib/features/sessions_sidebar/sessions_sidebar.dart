@@ -125,6 +125,8 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
   String? _defaultFolder;
   // Keyboard position in the rail, as a row key ('folder:<f>' or 'session:<id>').
   String? _cursorKey;
+  // True after a key moved or used the cursor in the rail, false after a click.
+  bool _keyboardCursor = false;
   // Context menus of the rows, opened by Shift+F10 or the Menu key on the cursor.
   final RowMenuRegistry _rowMenus = RowMenuRegistry();
   final Map<String, GlobalKey> _folderRowKeys = {};
@@ -140,26 +142,27 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
       });
     });
     _railFocus.addListener(_onRailFocusChanged);
-    FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
   }
 
   void _onRailFocusChanged() {
     if (mounted) setState(() {});
   }
 
-  void _onHighlightModeChanged(FocusHighlightMode mode) {
-    if (mounted) setState(() {});
-  }
-
   /// The cursor ring is a keyboard cue: after a click it would sit on the
   /// clicked card while the selection (and a cancelled switch) sat elsewhere.
-  bool _showsCursor(String key) =>
-      _railFocus.hasFocus && FocusManager.instance.highlightMode == FocusHighlightMode.traditional && _cursorKey == key;
+  /// It follows keys pressed in the rail, not the focus highlight mode, which
+  /// stays traditional on desktop after mouse clicks (#171).
+  bool _showsCursor(String key) => _railFocus.hasFocus && _keyboardCursor && _cursorKey == key;
+
+  /// A click focuses the rail for the keys that follow, without a cursor ring.
+  void _focusRailByPointer() {
+    _railFocus.requestFocus();
+    if (_keyboardCursor) setState(() => _keyboardCursor = false);
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
-    FocusManager.instance.removeHighlightModeListener(_onHighlightModeChanged);
     _railFocus.removeListener(_onRailFocusChanged);
     _railFocus.dispose();
     super.dispose();
@@ -194,6 +197,14 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
   }
 
   KeyEventResult _onRailKey(FocusNode node, KeyEvent event) {
+    final result = _handleRailKey(event);
+    if (result == KeyEventResult.handled && !_keyboardCursor) {
+      setState(() => _keyboardCursor = true);
+    }
+    return result;
+  }
+
+  KeyEventResult _handleRailKey(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
@@ -755,7 +766,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                   onMenuOpener: (open) => _rowMenus.register('session:$id', open),
                                   isCursor: _showsCursor('session:$id'),
                                   onTap: () {
-                                    _railFocus.requestFocus();
+                                    _focusRailByPointer();
                                     unawaited(_openSession(id));
                                   },
                                   onPinToggle: () => ref.read(pinnedSessionsProvider.notifier).togglePin(id),
@@ -896,7 +907,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                                   ],
                                 ),
                                 onTap: () {
-                                  _railFocus.requestFocus();
+                                  _focusRailByPointer();
                                   setState(() => _cursorKey = 'folder:$folder');
                                   _setFolderExpanded(folder, !expanded);
                                 },
@@ -1045,7 +1056,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                               onMenuOpener: (open) => _rowMenus.register('session:$id', open),
                               isCursor: _showsCursor('session:$id'),
                               onTap: () {
-                                _railFocus.requestFocus();
+                                _focusRailByPointer();
                                 unawaited(_openSession(id));
                               },
                               onPinToggle: () => ref.read(pinnedSessionsProvider.notifier).togglePin(id),
@@ -1250,6 +1261,9 @@ class _SessionTile extends ConsumerWidget {
   /// Inset of a session under its repository row: 20 px, so it reads as a child.
   static const double _nestedIndent = 20;
 
+  /// Width of the keyboard cursor ring, thicker than the 1 px selected outline.
+  static const double _cursorRingWidth = 2;
+
   const _SessionTile({
     required this.session,
     required this.isPinned,
@@ -1452,13 +1466,13 @@ class _SessionTile extends ConsumerWidget {
       unawaited(_showContextMenu(context, rowAnchorRect(context), tokens, strings, id, chosenName));
     });
 
-    // The keyboard cursor and a working agent used the same colour (accent is
-    // the focus ring colour), so a clicked card looked like a working one.
-    // The cursor ring now shows only while navigating with the keyboard, and
-    // a working card uses the agent-working colour.
+    // Only the open session is outlined (#171); a working session shows its
+    // spinner alone. The keyboard cursor ring shares the accent colour, so it
+    // is drawn thicker, and only while navigating with the keyboard.
     final borderColor = isCursor
         ? tokens.focusRing
-        : (isWorking ? tokens.agentWorking.withValues(alpha: 0.7) : tokens.surface.withValues(alpha: 0));
+        : (isSelected ? tokens.accent : tokens.surface.withValues(alpha: 0));
+    final borderWidth = isCursor ? _cursorRingWidth : 1.0;
 
     // Foreground: the selected and hovered row fills are opaque and hid a
     // border painted behind them.
@@ -1466,7 +1480,7 @@ class _SessionTile extends ConsumerWidget {
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(tokens.radiusSm),
-        border: Border.all(color: borderColor, width: 1.0),
+        border: Border.all(color: borderColor, width: borderWidth),
       ),
       child: row,
     );
