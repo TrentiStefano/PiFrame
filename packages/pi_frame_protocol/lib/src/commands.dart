@@ -51,11 +51,21 @@ class PcpCommand extends PcpEnvelope {
     );
   }
 
-  static PcpCommand workspaceListBranches({required String commandId, required String sessionId}) {
+  static PcpCommand workspaceListBranches({required String commandId, required String sessionId, String? folder}) {
     return PcpCommand.create(
       commandId: commandId,
       sessionId: sessionId,
       type: 'workspace.listBranches',
+      payload: {'folder': ?folder},
+    );
+  }
+
+  /// The session folder and the other worktrees of its repository.
+  static PcpCommand workspaceListWorktrees({required String commandId, required String sessionId}) {
+    return PcpCommand.create(
+      commandId: commandId,
+      sessionId: sessionId,
+      type: 'workspace.listWorktrees',
       payload: const {},
     );
   }
@@ -66,12 +76,18 @@ class PcpCommand extends PcpEnvelope {
     required String branch,
     String onDirty = 'block',
     bool pruneMissingWorktree = false,
+    String? folder,
   }) {
     return PcpCommand.create(
       commandId: commandId,
       sessionId: sessionId,
       type: 'workspace.switchBranch',
-      payload: {'branch': branch, 'onDirty': onDirty, if (pruneMissingWorktree) 'pruneMissingWorktree': true},
+      payload: {
+        'branch': branch,
+        'onDirty': onDirty,
+        if (pruneMissingWorktree) 'pruneMissingWorktree': true,
+        'folder': ?folder,
+      },
     );
   }
 

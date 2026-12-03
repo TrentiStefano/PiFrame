@@ -14,7 +14,7 @@ class _TreeFakeClient extends PcpClient {
   _TreeFakeClient() : super(port: 1, token: 'test');
 
   @override
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) async => {
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async => {
     'data': {
       'rootPath': '/repo',
       'files': [

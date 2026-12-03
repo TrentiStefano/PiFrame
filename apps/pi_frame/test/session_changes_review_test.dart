@@ -23,7 +23,7 @@ class _ReviewWorkspaceClient extends PcpClient {
   _ReviewWorkspaceClient(this.refreshResult) : super(port: 0, token: 'test');
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) => refreshResult();
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) => refreshResult();
 }
 
 class _TestSessionChangesNotifier extends StateNotifier<SessionChangesState> implements SessionChangesNotifier {

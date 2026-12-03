@@ -30,7 +30,7 @@ class _FakeWorkspaceClient extends PcpClient {
   final gitActions = <Map<String, dynamic>>[];
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': '/repo',
@@ -45,7 +45,7 @@ class _FakeWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath}) async {
+  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath, String? folder}) async {
     requestedDiff = filePath;
     return {
       'data': {'diff': 'diff --git a/$filePath b/$filePath\\n+updated\\n'},
@@ -53,7 +53,11 @@ class _FakeWorkspaceClient extends PcpClient {
   }
 
   @override
-  Future<Map<String, dynamic>> workspaceGitAction(String sessionId, Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> workspaceGitAction(
+    String sessionId,
+    Map<String, dynamic> payload, {
+    String? folder,
+  }) async {
     gitActions.add(payload);
     return {
       'data': {'status': <String, dynamic>{}},
@@ -61,7 +65,7 @@ class _FakeWorkspaceClient extends PcpClient {
   }
 
   @override
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) async {
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async {
     if (unsupportedList) {
       throw StateError('Unsupported command type: workspace.listFiles');
     }
@@ -78,7 +82,7 @@ class _FakeWorkspaceClient extends PcpClient {
   }
 
   @override
-  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path) async => {
+  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path, {String? folder}) async => {
     'data': {
       'rootPath': '/repo',
       'path': path,
@@ -89,7 +93,11 @@ class _FakeWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> saveWorkspaceFile(String sessionId, Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> saveWorkspaceFile(
+    String sessionId,
+    Map<String, dynamic> payload, {
+    String? folder,
+  }) async {
     if (payload['revision'] != diskRevision) {
       throw StateError('File changed on disk; reload before saving.');
     }
@@ -104,7 +112,7 @@ class _FakeWorkspaceClient extends PcpClient {
 /// Long Git list: one staged file and 200 unstaged files, enough to scroll.
 class _ManyFilesWorkspaceClient extends _FakeWorkspaceClient {
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async {
     final files = <Map<String, dynamic>>[
       {'path': 'staged-change.dart', 'status': 'modified', 'staged': true, 'unstaged': false},
       for (var i = 1; i <= 200; i++)
@@ -133,7 +141,7 @@ class _CleanWorkspaceClient extends _FakeWorkspaceClient {
   int refreshCalls = 0;
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async {
     refreshCalls++;
     return {
       'data': {
@@ -155,7 +163,7 @@ class _SlowWorkspaceClient extends _FakeWorkspaceClient {
   void release() => _gate.complete();
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async {
     await _gate.future;
     return {
       'data': {
@@ -177,7 +185,7 @@ class _LongNameWorkspaceClient extends _FakeWorkspaceClient {
   static const longName = 'git_row_check.dart';
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async {
     return {
       'data': {
         'isRepository': true,
@@ -206,7 +214,7 @@ class _StagedCommitClient extends _FakeWorkspaceClient {
   final commitMessages = <String>[];
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': '/repo',
@@ -220,7 +228,11 @@ class _StagedCommitClient extends _FakeWorkspaceClient {
   };
 
   @override
-  Future<Map<String, dynamic>> workspaceGitAction(String sessionId, Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> workspaceGitAction(
+    String sessionId,
+    Map<String, dynamic> payload, {
+    String? folder,
+  }) async {
     if (payload['action'] != 'commit') {
       return super.workspaceGitAction(sessionId, payload);
     }
@@ -233,7 +245,7 @@ class _StagedCommitClient extends _FakeWorkspaceClient {
 
   /// The short hash of the new HEAD comes from the branch listing.
   @override
-  Future<WorkspaceListBranchesResult> listBranches(String sessionId) async =>
+  Future<WorkspaceListBranchesResult> listBranches(String sessionId, {String? folder}) async =>
       const WorkspaceListBranchesResult(branches: [], headShortSha: 'a1b2c3d');
 }
 

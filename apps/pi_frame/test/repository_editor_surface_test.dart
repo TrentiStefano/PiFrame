@@ -22,7 +22,7 @@ class _EditorFakeClient extends PcpClient {
   int saveCount = 0;
 
   @override
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) async => {
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async => {
     'data': {
       'rootPath': '/repo',
       'files': [
@@ -34,7 +34,7 @@ class _EditorFakeClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path) async => {
+  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path, {String? folder}) async => {
     'data': {
       'rootPath': '/repo',
       'path': path,
@@ -45,7 +45,11 @@ class _EditorFakeClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> saveWorkspaceFile(String sessionId, Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> saveWorkspaceFile(
+    String sessionId,
+    Map<String, dynamic> payload, {
+    String? folder,
+  }) async {
     saveCount++;
     diskContent = payload['content'] as String;
     diskRevision = 'revision-$saveCount';

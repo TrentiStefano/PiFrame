@@ -314,5 +314,28 @@ void main() {
       expect(agentsUpdate.type, 'pi.agents.update');
       expect(agentsUpdate.payload['changes'], isA<List<dynamic>>());
     });
+
+    test('workspace commands carry a worktree folder only when one is given (#178)', () {
+      final worktrees = PcpCommand.workspaceListWorktrees(commandId: 'cmd_lw_01', sessionId: 's_workspace_01');
+      expect(worktrees.type, 'workspace.listWorktrees');
+      expect(worktrees.payload, isEmpty);
+
+      final listHere = PcpCommand.workspaceListBranches(commandId: 'cmd_lb_02', sessionId: 's_workspace_01');
+      expect(listHere.payload.containsKey('folder'), isFalse);
+      final listThere = PcpCommand.workspaceListBranches(
+        commandId: 'cmd_lb_03',
+        sessionId: 's_workspace_01',
+        folder: '/repo-side',
+      );
+      expect(listThere.payload['folder'], '/repo-side');
+
+      final switchThere = PcpCommand.workspaceSwitchBranch(
+        commandId: 'cmd_sb_03',
+        sessionId: 's_workspace_01',
+        branch: 'main',
+        folder: '/repo-side',
+      );
+      expect(switchThere.payload['folder'], '/repo-side');
+    });
   });
 }

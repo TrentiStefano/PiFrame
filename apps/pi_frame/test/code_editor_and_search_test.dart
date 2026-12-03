@@ -12,7 +12,7 @@ class MockWorkspaceSearchClient extends PcpClient {
   MockWorkspaceSearchClient() : super(port: 1, token: 'test');
 
   @override
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) async {
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async {
     return {
       'data': {
         'rootPath': '/projects/test',
@@ -24,7 +24,7 @@ class MockWorkspaceSearchClient extends PcpClient {
   }
 
   @override
-  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path) async {
+  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path, {String? folder}) async {
     return {
       'data': {
         'content': 'void main() {\n  final message = "Hello PiFrame";\n  print(message);\n}',

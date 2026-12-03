@@ -77,7 +77,7 @@ class _VisualWorkspaceClient extends PcpClient {
   _VisualWorkspaceClient() : super(port: 1, token: 'fixture');
 
   @override
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) async => {
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async => {
     'data': {
       'rootPath': 'C:/Projects/pi-frame',
       'truncated': false,
@@ -92,7 +92,7 @@ class _VisualWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path) async => {
+  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path, {String? folder}) async => {
     'data': {
       'rootPath': 'C:/Projects/pi-frame',
       'path': path,
@@ -114,7 +114,7 @@ class ThemeTokensController {
   };
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': 'C:/Projects/pi-frame',
@@ -149,7 +149,7 @@ class ThemeTokensController {
   };
 
   @override
-  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath}) async => {
+  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath, String? folder}) async => {
     'data': {
       'filePath': filePath ?? 'apps/pi_frame/lib/app/app_shell.dart',
       'diff': '''--- a/apps/pi_frame/lib/app/app_shell.dart

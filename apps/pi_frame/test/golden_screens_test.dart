@@ -115,7 +115,7 @@ class _GoldenWorkspaceClient extends PcpClient {
   _GoldenWorkspaceClient() : super(port: 1, token: 'fixture');
 
   @override
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) async => {
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async => {
     'data': {
       'rootPath': 'C:/Projects/pi-frame',
       'truncated': false,
@@ -133,7 +133,7 @@ class _GoldenWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': 'C:/Projects/pi-frame',

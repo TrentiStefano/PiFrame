@@ -25,7 +25,7 @@ class _LiveClient extends PcpClient {
   void send(PcpEvent event) => _events.add(event);
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async {
     refreshes++;
     return {
       'data': {
@@ -42,7 +42,7 @@ class _LiveClient extends PcpClient {
   }
 
   @override
-  Future<WorkspaceListBranchesResult> listBranches(String sessionId) async =>
+  Future<WorkspaceListBranchesResult> listBranches(String sessionId, {String? folder}) async =>
       const WorkspaceListBranchesResult(branches: [], headShortSha: 'a1b2c3d');
 }
 
