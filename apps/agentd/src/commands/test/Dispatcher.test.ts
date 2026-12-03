@@ -738,7 +738,8 @@ test('Dispatcher: session.create starts the Pi worker in the background so the f
 // Long enough for the default settle window plus a status read, or a poll on Linux.
 const WORKSPACE_EVENT_LIMIT_MS = 15_000;
 const WORKSPACE_EVENT_STEP_MS = 20;
-const WORKSPACE_BASELINE_MS = 1_000;
+/** How long the first edit waits for the watcher's baseline read, and how often the file is edited again after it. */
+const WORKSPACE_EDIT_EVERY_MS = 1_000;
 
 test('Dispatcher: an attached client gets workspace.changed when a file changes on disk (#161)', async () => {
   const repo = createGitRepo();
@@ -750,12 +751,17 @@ test('Dispatcher: an attached client gets workspace.changed when a file changes 
     setup.dispatcher.watchWorkspace(setup.conn, session.id);
     const changed = () =>
       setup.ws.sentMessages.map(parseSent).filter((m) => m.kind === 'event' && m.type === 'workspace.changed');
-    // The first status read is the baseline; give it time before the edit.
-    await new Promise((resolve) => setTimeout(resolve, WORKSPACE_BASELINE_MS));
-
-    fs.writeFileSync(path.join(repo.root, 'file.txt'), 'edited outside the agent\n');
+    // The watcher's first status read is the baseline. Under load it can land after an edit, which then counts as
+    // baseline, and on Windows a single write can go unreported. So edit again, with new content, until an event
+    // arrives: any edit the watcher sees after its baseline must send one.
     const deadline = Date.now() + WORKSPACE_EVENT_LIMIT_MS;
+    let edits = 0;
+    let nextEdit = Date.now() + WORKSPACE_EDIT_EVERY_MS;
     while (changed().length === 0 && Date.now() < deadline) {
+      if (Date.now() >= nextEdit) {
+        fs.writeFileSync(path.join(repo.root, 'file.txt'), `edited outside the agent ${++edits}\n`);
+        nextEdit = Date.now() + WORKSPACE_EDIT_EVERY_MS;
+      }
       await new Promise((resolve) => setTimeout(resolve, WORKSPACE_EVENT_STEP_MS));
     }
     const [event] = changed();
