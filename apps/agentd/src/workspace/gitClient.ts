@@ -540,6 +540,11 @@ export function sameFolder(a: string, b: string): boolean {
  * pruned; one whose folder is gone is `missing`.
  */
 export async function listLinkedWorktrees(rootPath: string): Promise<LinkedWorktree[]> {
+  return (await listAllWorktrees(rootPath)).filter((worktree) => !sameFolder(worktree.path, rootPath));
+}
+
+/** Every worktree of the repository, `rootPath` included, in the order Git lists them (#176). */
+export async function listAllWorktrees(rootPath: string): Promise<LinkedWorktree[]> {
   const output = (await runGit(['worktree', 'list', '--porcelain'], rootPath, false, 30000)) ?? '';
   const wslInfo = parseWslPath(rootPath);
   const worktrees: LinkedWorktree[] = [];
@@ -548,7 +553,6 @@ export async function listLinkedWorktrees(rootPath: string): Promise<LinkedWorkt
     const gitPath = lines.find((line) => line.startsWith('worktree '))?.slice('worktree '.length);
     if (!gitPath) continue;
     const displayPath = worktreeDisplayPath(gitPath, wslInfo);
-    if (sameFolder(displayPath, rootPath)) continue;
     const branchLine = lines.find((line) => line.startsWith('branch refs/heads/'));
     const prunable = lines.some((line) => line.startsWith('prunable'));
     worktrees.push({

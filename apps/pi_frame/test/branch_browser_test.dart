@@ -54,7 +54,7 @@ class _MockBranchClient extends PcpClient {
   WorkspaceSwitchBranchResult Function(String branch, String onDirty)? onSwitchBranch;
 
   @override
-  Future<WorkspaceListBranchesResult> listBranches(String sessionId) async {
+  Future<WorkspaceListBranchesResult> listBranches(String sessionId, {String? folder}) async {
     return WorkspaceListBranchesResult(
       branches: mockBranches,
       currentBranch: currentBranch,
@@ -67,6 +67,7 @@ class _MockBranchClient extends PcpClient {
   Future<WorkspaceSwitchBranchResult> switchBranch(
     String sessionId,
     String branch, {
+    String? folder,
     String onDirty = 'block',
     bool pruneMissingWorktree = false,
   }) async {
@@ -99,7 +100,7 @@ class _MockBranchClient extends PcpClient {
   }
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async {
     refreshCount++;
     return {
       'data': {

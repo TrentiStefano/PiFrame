@@ -321,7 +321,7 @@ class _GitClient extends PcpClient {
   _GitClient() : super(port: 1, token: 'test');
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': '/repo',
@@ -335,6 +335,6 @@ class _GitClient extends PcpClient {
   };
 
   @override
-  Future<WorkspaceListBranchesResult> listBranches(String sessionId) async =>
+  Future<WorkspaceListBranchesResult> listBranches(String sessionId, {String? folder}) async =>
       const WorkspaceListBranchesResult(branches: [], headShortSha: 'a1b2c3d');
 }

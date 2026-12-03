@@ -460,6 +460,15 @@ export class Dispatcher {
     return session;
   }
 
+  /** The folder a workspace command acts on: the session folder, or the worktree `payload.folder` names (#176). */
+  private workspaceFolder(
+    session: NonNullable<ReturnType<SessionRegistry['getSession']>>,
+    payload: unknown
+  ): Promise<string> {
+    const folder = typeof payload === 'object' && payload !== null ? Reflect.get(payload, 'folder') : undefined;
+    return this.workspaceService.resolveFolder(session.cwd, folder);
+  }
+
   private assertWorkspaceWritable(session: NonNullable<ReturnType<SessionRegistry['getSession']>>): void {
     if (session.readOnly) {
       throw Object.assign(new Error('Repository writes are disabled for read-only sessions.'), {
@@ -541,6 +550,7 @@ export class Dispatcher {
         'workspace.listFiles',
         'workspace.readFile',
         'workspace.listBranches',
+        'workspace.listWorktrees',
         'side.abort',
         'side.close'
       ]);
@@ -1483,30 +1493,33 @@ export class Dispatcher {
 
       case 'workspace.refresh': {
         const session = await this.requireWorkspaceSession(sessionId);
-        return this.workspaceService.getStatus(session.cwd, true);
+        return this.workspaceService.getStatus(await this.workspaceFolder(session, payload), true);
       }
 
       case 'workspace.getDiff': {
         const session = await this.requireWorkspaceSession(sessionId);
-        const diff = await this.workspaceService.getDiff(session.cwd, payload?.filePath);
+        const diff = await this.workspaceService.getDiff(
+          await this.workspaceFolder(session, payload),
+          payload?.filePath
+        );
         return { diff };
       }
 
       case 'workspace.listFiles': {
         const session = await this.requireWorkspaceSession(sessionId);
-        return this.workspaceService.listFiles(session.cwd);
+        return this.workspaceService.listFiles(await this.workspaceFolder(session, payload));
       }
 
       case 'workspace.readFile': {
         const session = await this.requireWorkspaceSession(sessionId);
-        return this.workspaceService.readFile(session.cwd, payload.path);
+        return this.workspaceService.readFile(await this.workspaceFolder(session, payload), payload.path);
       }
 
       case 'workspace.saveFile': {
         const session = await this.requireWorkspaceSession(sessionId);
         const assertCanWrite = () => this.assertWorkspaceWritable(session);
         return this.workspaceService.saveFile(
-          session.cwd,
+          await this.workspaceFolder(session, payload),
           payload.path,
           payload.content,
           payload.revision,
@@ -1518,7 +1531,7 @@ export class Dispatcher {
         const session = await this.requireWorkspaceSession(sessionId);
         const assertCanWrite = () => this.assertWorkspaceWritable(session);
         return this.workspaceService.gitAction(
-          session.cwd,
+          await this.workspaceFolder(session, payload),
           payload.action,
           payload.paths,
           payload.expectedStagedPaths,
@@ -1529,20 +1542,25 @@ export class Dispatcher {
 
       case 'workspace.listBranches': {
         const session = await this.requireWorkspaceSession(sessionId);
-        return this.workspaceService.listBranches(session.cwd);
+        return this.workspaceService.listBranches(await this.workspaceFolder(session, payload));
       }
 
       case 'workspace.switchBranch': {
         const session = await this.requireWorkspaceSession(sessionId);
         const assertCanWrite = () => this.assertWorkspaceWritable(session);
         return this.workspaceService.switchBranch(
-          session.cwd,
+          await this.workspaceFolder(session, payload),
           payload.branch,
           payload.onDirty,
           assertCanWrite,
           undefined,
           payload.pruneMissingWorktree
         );
+      }
+
+      case 'workspace.listWorktrees': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        return this.workspaceService.listWorktrees(session.cwd);
       }
 
       case 'workspace.repairWorktree': {

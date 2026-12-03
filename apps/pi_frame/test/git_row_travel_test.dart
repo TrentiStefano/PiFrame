@@ -17,7 +17,7 @@ class _TravelClient extends PcpClient {
   final Map<String, bool> stagedByPath = {'notes.txt': false};
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': '/repo',
@@ -32,7 +32,11 @@ class _TravelClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> workspaceGitAction(String sessionId, Map<String, dynamic> payload) async {
+  Future<Map<String, dynamic>> workspaceGitAction(
+    String sessionId,
+    Map<String, dynamic> payload, {
+    String? folder,
+  }) async {
     final paths = (payload['paths'] as List).cast<String>();
     if (payload['action'] == 'stage') {
       for (final path in paths) {
@@ -49,7 +53,7 @@ class _TravelClient extends PcpClient {
   }
 
   @override
-  Future<WorkspaceListBranchesResult> listBranches(String sessionId) async =>
+  Future<WorkspaceListBranchesResult> listBranches(String sessionId, {String? folder}) async =>
       const WorkspaceListBranchesResult(branches: [], headShortSha: 'a1b2c3d');
 }
 

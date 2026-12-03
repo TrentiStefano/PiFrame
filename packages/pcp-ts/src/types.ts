@@ -136,6 +136,7 @@ export type PcpCommandType =
   | 'workspace.listBranches'
   | 'workspace.switchBranch'
   | 'workspace.repairWorktree'
+  | 'workspace.listWorktrees'
   | 'remote.getStatus'
   | 'remote.start'
   | 'remote.stop'
@@ -186,7 +187,7 @@ export interface WorkspaceReadFileResult {
   sizeBytes: number;
 }
 
-export interface WorkspaceSaveFileRequest {
+export interface WorkspaceSaveFileRequest extends WorkspaceFolderPayload {
   path: string;
   content: string;
   revision: string;
@@ -194,7 +195,7 @@ export interface WorkspaceSaveFileRequest {
 
 export type WorkspaceGitAction = 'stage' | 'unstage' | 'commit' | 'discard' | 'fetch' | 'pull' | 'push' | 'sync';
 
-export interface WorkspaceGitActionRequest {
+export interface WorkspaceGitActionRequest extends WorkspaceFolderPayload {
   action: WorkspaceGitAction;
   paths: string[];
   expectedStagedPaths?: string[];
@@ -221,6 +222,29 @@ export interface WorkspaceWorktreeInfo {
   state: 'ok' | 'brokenLinks' | 'missing';
 }
 
+/**
+ * A folder the workspace commands can act on (#176): the session folder, or another worktree of its repository.
+ * `branch` is null for a detached HEAD.
+ */
+export interface WorkspaceFolderInfo {
+  path: string;
+  branch: string | null;
+  state: 'ok' | 'brokenLinks' | 'missing';
+  isSessionFolder: boolean;
+}
+
+export interface WorkspaceListWorktreesResult {
+  folders: WorkspaceFolderInfo[];
+}
+
+/**
+ * Optional on every workspace command: the folder to act on, the session folder or one of its repository's worktrees
+ * in state `ok`. Absent means the session folder.
+ */
+export interface WorkspaceFolderPayload {
+  folder?: string;
+}
+
 export interface WorkspaceListBranchesResult {
   branches: WorkspaceBranchInfo[];
   currentBranch: string | null;
@@ -228,7 +252,7 @@ export interface WorkspaceListBranchesResult {
   headShortSha: string | null;
 }
 
-export interface WorkspaceSwitchBranchPayload {
+export interface WorkspaceSwitchBranchPayload extends WorkspaceFolderPayload {
   branch: string;
   onDirty?: 'block' | 'stash';
   /** Prune the stale record of a worktree whose folder is gone, when it holds the branch. */

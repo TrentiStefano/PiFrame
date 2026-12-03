@@ -88,7 +88,7 @@ class _VisualWorkspaceClient extends PcpClient {
   _VisualWorkspaceClient() : super(port: 1, token: 'fixture');
 
   @override
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) async => {
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async => {
     'data': {
       'rootPath': 'C:/Projects/pi-frame',
       'truncated': false,
@@ -100,7 +100,7 @@ class _VisualWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path) async => {
+  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path, {String? folder}) async => {
     'data': {
       'rootPath': 'C:/Projects/pi-frame',
       'path': path,
@@ -117,7 +117,7 @@ class _VisualWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': 'C:/Projects/pi-frame',
@@ -146,17 +146,25 @@ class _VisualWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath}) async => {
+  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath, String? folder}) async => {
     'data': {'diff': 'diff --git a/$filePath b/$filePath\\n+selected-session workspace\\n'},
   };
 
   @override
-  Future<Map<String, dynamic>> saveWorkspaceFile(String sessionId, Map<String, dynamic> payload) async => {
+  Future<Map<String, dynamic>> saveWorkspaceFile(
+    String sessionId,
+    Map<String, dynamic> payload, {
+    String? folder,
+  }) async => {
     'data': {'path': payload['path'], 'revision': List.filled(64, 'b').join()},
   };
 
   @override
-  Future<Map<String, dynamic>> workspaceGitAction(String sessionId, Map<String, dynamic> payload) async => {
+  Future<Map<String, dynamic>> workspaceGitAction(
+    String sessionId,
+    Map<String, dynamic> payload, {
+    String? folder,
+  }) async => {
     'data': {'status': <String, dynamic>{}},
   };
 }

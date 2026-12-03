@@ -886,17 +886,30 @@ class PcpClient {
     return sendCommand(cmd);
   }
 
-  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId) =>
-      _workspaceCommand(sessionId, 'workspace.listFiles', {});
+  // Every workspace call takes an optional `folder`: another worktree of the session's repository to act on
+  // instead of the session folder (#176).
 
-  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path) =>
-      _workspaceCommand(sessionId, 'workspace.readFile', {'path': path});
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) =>
+      _workspaceCommand(sessionId, 'workspace.listFiles', {'folder': ?folder});
 
-  Future<Map<String, dynamic>> saveWorkspaceFile(String sessionId, Map<String, dynamic> payload) =>
-      _workspaceCommand(sessionId, 'workspace.saveFile', payload);
+  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path, {String? folder}) =>
+      _workspaceCommand(sessionId, 'workspace.readFile', {'path': path, 'folder': ?folder});
 
-  Future<Map<String, dynamic>> workspaceGitAction(String sessionId, Map<String, dynamic> payload) =>
-      _workspaceCommand(sessionId, 'workspace.gitAction', payload);
+  Future<Map<String, dynamic>> saveWorkspaceFile(String sessionId, Map<String, dynamic> payload, {String? folder}) =>
+      _workspaceCommand(sessionId, 'workspace.saveFile', {...payload, 'folder': ?folder});
+
+  Future<Map<String, dynamic>> workspaceGitAction(String sessionId, Map<String, dynamic> payload, {String? folder}) =>
+      _workspaceCommand(sessionId, 'workspace.gitAction', {...payload, 'folder': ?folder});
+
+  /// The session folder and the other worktrees of its repository, session folder first.
+  Future<List<WorkspaceFolderInfo>> listWorktrees(String sessionId) async {
+    final cmd = PcpCommand.workspaceListWorktrees(commandId: newCommandId('wlw'), sessionId: sessionId);
+    final response = await sendCommand(cmd);
+    final data = (response['data'] as Map<String, dynamic>?) ?? response;
+    final folders = data['folders'];
+    if (folders is! List) return const [];
+    return [for (final folder in folders) ?WorkspaceFolderInfo.fromJson(folder)];
+  }
 
   Future<Map<String, dynamic>> _workspaceCommand(String sessionId, String type, Map<String, dynamic> payload) {
     final command = PcpCommand(
@@ -911,7 +924,7 @@ class PcpClient {
     return sendCommand(command);
   }
 
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) {
     final cmd = PcpCommand(
       protocol: 1,
       id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
@@ -919,13 +932,13 @@ class PcpClient {
       sessionId: sessionId,
       commandId: newCommandId('wkr'),
       type: 'workspace.refresh',
-      payload: {'cwd': ?cwd},
+      payload: {'folder': ?folder},
     );
     return sendCommand(cmd);
   }
 
-  Future<WorkspaceListBranchesResult> listBranches(String sessionId) async {
-    final cmd = PcpCommand.workspaceListBranches(commandId: newCommandId('wlb'), sessionId: sessionId);
+  Future<WorkspaceListBranchesResult> listBranches(String sessionId, {String? folder}) async {
+    final cmd = PcpCommand.workspaceListBranches(commandId: newCommandId('wlb'), sessionId: sessionId, folder: folder);
     final response = await sendCommand(cmd);
     final data = (response['data'] as Map<String, dynamic>?) ?? response;
     return WorkspaceListBranchesResult.fromJson(data);
@@ -936,6 +949,7 @@ class PcpClient {
     String branch, {
     String onDirty = 'block',
     bool pruneMissingWorktree = false,
+    String? folder,
   }) async {
     final cmd = PcpCommand.workspaceSwitchBranch(
       commandId: newCommandId('wsb'),
@@ -943,6 +957,7 @@ class PcpClient {
       branch: branch,
       onDirty: onDirty,
       pruneMissingWorktree: pruneMissingWorktree,
+      folder: folder,
     );
     final response = await sendCommand(cmd);
     final data = (response['data'] as Map<String, dynamic>?) ?? response;
@@ -957,7 +972,7 @@ class PcpClient {
     return WorkspaceWorktreeInfo.fromJson(data) ?? WorkspaceWorktreeInfo(path: path, state: WorktreeState.missing);
   }
 
-  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath}) {
+  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath, String? folder}) {
     final cmd = PcpCommand(
       protocol: 1,
       id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
@@ -965,7 +980,7 @@ class PcpClient {
       sessionId: sessionId,
       commandId: newCommandId('wkd'),
       type: 'workspace.getDiff',
-      payload: {'filePath': ?filePath},
+      payload: {'filePath': ?filePath, 'folder': ?folder},
     );
     return sendCommand(cmd);
   }
@@ -1166,6 +1181,36 @@ class WorkspaceWorktreeInfo {
   }
 
   Map<String, dynamic> toJson() => {'path': path, 'state': state.name};
+}
+
+/// A folder the workspace panes can show (#176): the session folder, or another worktree of its repository.
+class WorkspaceFolderInfo {
+  final String path;
+
+  /// The checked-out branch, or null for a detached HEAD.
+  final String? branch;
+  final WorktreeState state;
+  final bool isSessionFolder;
+
+  const WorkspaceFolderInfo({
+    required this.path,
+    this.branch,
+    this.state = WorktreeState.ok,
+    this.isSessionFolder = false,
+  });
+
+  static WorkspaceFolderInfo? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final path = json['path'];
+    if (path is! String || path.isEmpty) return null;
+    final branch = json['branch'];
+    return WorkspaceFolderInfo(
+      path: path,
+      branch: branch is String && branch.isNotEmpty ? branch : null,
+      state: WorktreeState.parse(json['state']),
+      isSessionFolder: json['isSessionFolder'] == true,
+    );
+  }
 }
 
 class WorkspaceBranchInfo {

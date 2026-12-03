@@ -48,7 +48,7 @@ class _FakeWorkspaceClient extends PcpClient {
   _FakeWorkspaceClient() : super(port: 1, token: 'test');
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async => {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async => {
     'data': {
       'isRepository': true,
       'rootPath': '/repo',
@@ -62,7 +62,7 @@ class _FakeWorkspaceClient extends PcpClient {
   };
 
   @override
-  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath}) async => {
+  Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath, String? folder}) async => {
     'data': {'diff': 'diff --git a/file b/file\n+test\n'},
   };
 }

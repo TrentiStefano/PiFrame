@@ -18,7 +18,7 @@ class _SlowStatusClient extends PcpClient {
   final List<Completer<List<String>>> pending = [];
 
   @override
-  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? cwd}) async {
+  Future<Map<String, dynamic>> refreshWorkspace(String sessionId, {String? folder}) async {
     final reply = Completer<List<String>>();
     pending.add(reply);
     final paths = await reply.future;
@@ -40,7 +40,7 @@ class _SlowStatusClient extends PcpClient {
   void answer(List<String> paths) => pending.removeAt(0).complete(paths);
 
   @override
-  Future<WorkspaceListBranchesResult> listBranches(String sessionId) async =>
+  Future<WorkspaceListBranchesResult> listBranches(String sessionId, {String? folder}) async =>
       const WorkspaceListBranchesResult(branches: [], headShortSha: 'a1b2c3d');
 }
 

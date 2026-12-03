@@ -70,6 +70,7 @@
         "workspace.listBranches",
         "workspace.switchBranch",
         "workspace.repairWorktree",
+        "workspace.listWorktrees",
         "remote.getStatus",
         "remote.start",
         "remote.stop",
@@ -177,23 +178,23 @@
     },
     {
       "if": { "properties": { "type": { "const": "workspace.listFiles" } }, "required": ["type"] },
-      "then": { "properties": { "payload": { "type": "object", "additionalProperties": false } } }
+      "then": { "properties": { "payload": { "type": "object", "properties": { "folder": { "type": "string", "minLength": 1, "maxLength": 4096 } }, "additionalProperties": false } } }
     },
     {
       "if": { "properties": { "type": { "const": "workspace.readFile" } }, "required": ["type"] },
-      "then": { "properties": { "payload": { "type": "object", "required": ["path"], "properties": { "path": { "type": "string", "minLength": 1 } }, "additionalProperties": false } } }
+      "then": { "properties": { "payload": { "type": "object", "required": ["path"], "properties": { "path": { "type": "string", "minLength": 1 }, "folder": { "type": "string", "minLength": 1, "maxLength": 4096 } }, "additionalProperties": false } } }
     },
     {
       "if": { "properties": { "type": { "const": "workspace.saveFile" } }, "required": ["type"] },
-      "then": { "properties": { "payload": { "type": "object", "required": ["path", "content", "revision"], "properties": { "path": { "type": "string", "minLength": 1 }, "content": { "type": "string", "maxLength": 1048576 }, "revision": { "type": "string", "pattern": "^[a-f0-9]{64}$" } }, "additionalProperties": false } } }
+      "then": { "properties": { "payload": { "type": "object", "required": ["path", "content", "revision"], "properties": { "path": { "type": "string", "minLength": 1 }, "content": { "type": "string", "maxLength": 1048576 }, "revision": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "folder": { "type": "string", "minLength": 1, "maxLength": 4096 } }, "additionalProperties": false } } }
     },
     {
       "if": { "properties": { "type": { "const": "workspace.gitAction" } }, "required": ["type"] },
-      "then": { "properties": { "payload": { "type": "object", "required": ["action", "paths"], "properties": { "action": { "enum": ["stage", "unstage", "commit", "discard", "fetch", "pull", "push", "sync"] }, "paths": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "expectedStagedPaths": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "message": { "type": "string", "minLength": 1 } }, "additionalProperties": false } } }
+      "then": { "properties": { "payload": { "type": "object", "required": ["action", "paths"], "properties": { "action": { "enum": ["stage", "unstage", "commit", "discard", "fetch", "pull", "push", "sync"] }, "paths": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "expectedStagedPaths": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "message": { "type": "string", "minLength": 1 }, "folder": { "type": "string", "minLength": 1, "maxLength": 4096 } }, "additionalProperties": false } } }
     },
     {
       "if": { "properties": { "type": { "const": "workspace.listBranches" } }, "required": ["type"] },
-      "then": { "properties": { "payload": { "type": "object", "additionalProperties": false } } }
+      "then": { "properties": { "payload": { "type": "object", "properties": { "folder": { "type": "string", "minLength": 1, "maxLength": 4096 } }, "additionalProperties": false } } }
     },
     {
       "if": { "properties": { "type": { "const": "workspace.switchBranch" } }, "required": ["type"] },
@@ -205,7 +206,8 @@
             "properties": {
               "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
               "onDirty": { "type": "string", "enum": ["block", "stash"] },
-              "pruneMissingWorktree": { "type": "boolean" }
+              "pruneMissingWorktree": { "type": "boolean" },
+              "folder": { "type": "string", "minLength": 1, "maxLength": 4096 }
             },
             "additionalProperties": false
           }
@@ -224,6 +226,10 @@
           }
         }
       }
+    },
+    {
+      "if": { "properties": { "type": { "const": "workspace.listWorktrees" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "type": "object", "additionalProperties": false } } }
     },
     {
       "if": { "properties": { "type": { "enum": ["system.metrics.subscribe", "system.metrics.unsubscribe"] } }, "required": ["type"] },

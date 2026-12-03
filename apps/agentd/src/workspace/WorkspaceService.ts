@@ -1,17 +1,25 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import type { WorkspaceListBranchesResult, WorkspaceSwitchBranchResult, WorkspaceWorktreeInfo } from '@piframe/pcp-ts';
+import type {
+  WorkspaceListBranchesResult,
+  WorkspaceListWorktreesResult,
+  WorkspaceSwitchBranchResult,
+  WorkspaceWorktreeInfo
+} from '@piframe/pcp-ts';
 import {
   checkIsGitRepo,
   getGitDiff,
   getGitStatus,
   getStagedPaths,
+  listAllWorktrees,
   listGitBranches,
+  listLinkedWorktrees,
   REMOTE_ACTIONS,
   repairGitWorktree,
   runGitStrict,
   runRemoteGitAction,
+  sameFolder,
   switchGitBranch,
   validateBranchName,
   verifyBranchExists,
@@ -161,6 +169,46 @@ export class WorkspaceService {
       // Note: No unsolicited workspace event is broadcast by the daemon;
       // the client Git Changes panel refreshes status explicitly after mutating operations.
     });
+  }
+
+  /** The session folder's worktree first, then the repository's other worktrees (#176). */
+  async listWorktrees(cwd: string): Promise<WorkspaceListWorktreesResult> {
+    const root = await this.resolveRepositoryRoot(cwd);
+    const all = await listAllWorktrees(root);
+    const own = all.find((worktree) => sameFolder(worktree.path, root));
+    return {
+      folders: [
+        { path: root, branch: own?.branch ?? null, state: 'ok', isSessionFolder: true },
+        ...all
+          .filter((worktree) => worktree !== own)
+          .map((worktree) => ({
+            path: worktree.path,
+            branch: worktree.branch,
+            state: worktree.state,
+            isSessionFolder: false
+          }))
+      ]
+    };
+  }
+
+  /**
+   * The folder a workspace command acts on (#176): the session folder when `folder` is absent or names it, else a
+   * worktree of the session's repository whose links are `ok`. Anything else is rejected, so a client cannot reach
+   * folders outside the repository.
+   */
+  async resolveFolder(cwd: string, folder: unknown): Promise<string> {
+    if (folder === undefined || folder === null) return cwd;
+    if (typeof folder !== 'string' || folder.trim().length === 0) {
+      throw workspaceError('folder must be a non-empty worktree path.', 'COMMAND_REJECTED');
+    }
+    if (sameFolder(folder, cwd)) return cwd;
+    const root = await this.resolveRepositoryRoot(cwd);
+    if (sameFolder(folder, root)) return cwd;
+    const target = (await listLinkedWorktrees(root)).find((worktree) => sameFolder(worktree.path, folder));
+    if (!target || target.state !== 'ok') {
+      throw workspaceError(`'${folder}' is not a worktree of this session's repository.`, 'COMMAND_REJECTED');
+    }
+    return target.path;
   }
 
   /** Repairs the links of one of the repository's linked worktrees (#175). */
