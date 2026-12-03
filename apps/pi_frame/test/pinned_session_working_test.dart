@@ -60,26 +60,27 @@ void main() {
     // Sessions cards should never have ShimmerBorder
     expect(find.byType(ShimmerBorder), findsNothing);
 
-    bool hasWorkingBorder() {
-      final boxes = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox));
+    bool hasRowBorder() {
+      final tiles = find.byWidgetPredicate((w) => '${w.key}'.contains('session-tile-'));
+      final boxes = tester.widgetList<DecoratedBox>(find.descendant(of: tiles, matching: find.byType(DecoratedBox)));
       return boxes.any((b) {
         final dec = b.decoration;
         if (dec is BoxDecoration && dec.border != null) {
-          return dec.border!.top.color == FrameTokens.dark.agentWorking.withValues(alpha: 0.7);
+          return dec.border!.top.color.a > 0 && dec.border!.top.color != FrameTokens.dark.accent;
         }
         return false;
       });
     }
 
     // Initial non-working state: no working border
-    expect(hasWorkingBorder(), isFalse);
+    expect(hasRowBorder(), isFalse);
 
     // Set working to true on the pinned session
     sessionNotifier.state = sessionNotifier.state.copyWith(agentStatus: AgentStatus.working);
     await tester.pump();
 
-    // Now the working border and spinner are shown on session rows, with no shimmering
-    expect(hasWorkingBorder(), isTrue);
+    // Now the spinner is shown on the session row, with no border (#171) and no shimmering
+    expect(hasRowBorder(), isFalse);
     expect(find.byKey(const ValueKey('session-working-spinner')), findsWidgets);
     expect(find.byType(ShimmerBorder), findsNothing);
 
@@ -95,6 +96,6 @@ void main() {
     await tester.pump();
 
     // Working border disappears
-    expect(hasWorkingBorder(), isFalse);
+    expect(hasRowBorder(), isFalse);
   });
 }

@@ -24,7 +24,7 @@ class _TestRemovedNotifier extends RemovedReposNotifier {
 
 void main() {
   testWidgets(
-    'working border and spinner clear after the answer, and the notification dot lights until the session is opened',
+    'a working session shows a spinner but no border, the spinner clears after the answer, and the notification dot lights until the session is opened',
     (tester) async {
       final mockSessions = [
         {
@@ -67,12 +67,13 @@ void main() {
       expect(find.text('myrepo'), findsOneWidget);
       expect(find.text('Open Idle Session'), findsOneWidget);
 
-      bool hasWorkingBorder() {
-        final boxes = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox));
+      bool hasRowBorder() {
+        final tiles = find.byWidgetPredicate((w) => '${w.key}'.contains('session-tile-'));
+        final boxes = tester.widgetList<DecoratedBox>(find.descendant(of: tiles, matching: find.byType(DecoratedBox)));
         return boxes.any((b) {
           final dec = b.decoration;
           if (dec is BoxDecoration && dec.border != null) {
-            return dec.border!.top.color == FrameTokens.dark.agentWorking.withValues(alpha: 0.7);
+            return dec.border!.top.color.a > 0;
           }
           return false;
         });
@@ -83,23 +84,23 @@ void main() {
       final spinner = find.byKey(const ValueKey('session-working-spinner'));
 
       // Idle with nothing new: no working border, and the dot is dark.
-      expect(hasWorkingBorder(), isFalse);
+      expect(hasRowBorder(), isFalse);
       expect(find.byType(ShimmerBorder), findsNothing, reason: 'Cards in Sessions tab must not shimmer');
       expect(darkDot, findsOneWidget);
       expect(litDot, findsNothing);
       expect(find.byKey(const ValueKey('folder-unread-dot:C:/projects/myrepo')), findsNothing);
 
-      // The agent works: spinner and working border, no shimmer.
+      // The agent works: a spinner only. The border marks the open session (#171).
       sessionNotifier.state = sessionNotifier.state.copyWith(agentStatus: AgentStatus.working);
       await tester.pump();
-      expect(hasWorkingBorder(), isTrue);
+      expect(hasRowBorder(), isFalse);
       expect(spinner, findsOneWidget);
       expect(find.byType(ShimmerBorder), findsNothing, reason: 'Cards in Sessions tab must not shimmer');
 
       // It answers while another session is open: the dot lights up.
       sessionNotifier.state = sessionNotifier.state.copyWith(agentStatus: AgentStatus.settled);
       await tester.pumpAndSettle();
-      expect(hasWorkingBorder(), isFalse);
+      expect(hasRowBorder(), isFalse);
       expect(spinner, findsNothing);
       expect(litDot, findsOneWidget);
       expect(find.byKey(const ValueKey('folder-unread-dot:C:/projects/myrepo')), findsOneWidget);
@@ -152,18 +153,18 @@ void main() {
     expect(find.byKey(const ValueKey('folder-working-dot:C:/projects/myrepo')), findsOneWidget);
     expect(tester.getTopLeft(folderName).dx, nameX);
 
-    // The working border is painted over the row, so a selected or
-    // hovered row's opaque fill cannot hide it.
+    // The open session's border is painted over the row, so the selected
+    // row's opaque fill cannot hide it.
     final border = tester
         .widgetList<DecoratedBox>(
           find.descendant(
-            of: find.byKey(const ValueKey('session-tile-C:/projects/myrepo-run')),
+            of: find.byKey(const ValueKey('session-tile-C:/projects/myrepo-other')),
             matching: find.byType(DecoratedBox),
           ),
         )
         .firstWhere((box) {
           final dec = box.decoration;
-          return dec is BoxDecoration && dec.border?.top.color == FrameTokens.dark.agentWorking.withValues(alpha: 0.7);
+          return dec is BoxDecoration && dec.border?.top.color == FrameTokens.dark.accent;
         });
     expect(border.position, DecorationPosition.foreground);
 

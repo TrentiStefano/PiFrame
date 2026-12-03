@@ -743,7 +743,9 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   search icon for search fields (`FrameSearchField`).
 - **Sessions rail** — sessions grouped by repository (or folder), each group with "New session in this folder";
   pinned sessions on top; subagent `worker#` sessions are hidden. A working session shows a small spinner; an idle one
-  with activity the user has not opened shows an accent dot.
+  with activity the user has not opened shows an accent dot. Only the open session has a border (1 px `accent`); no
+  other row, repository rows included, has a border or fill of its own. The keyboard cursor is a 2 px `focus-ring`
+  outline, shown only after a key moves it.
 
 Shared widgets in `apps/pi_frame/lib/ui/` to reuse before writing a new one:
 

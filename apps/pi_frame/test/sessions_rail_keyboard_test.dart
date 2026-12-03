@@ -127,7 +127,11 @@ void main() {
     bool hasRing() =>
         tester.widgetList<DecoratedBox>(find.descendant(of: alphaTile, matching: find.byType(DecoratedBox))).any((box) {
           final dec = box.decoration;
-          return dec is BoxDecoration && dec.border != null && dec.border!.top.color == FrameTokens.dark.focusRing;
+          // The open session's outline is 1 px; the keyboard ring is 2 px.
+          return dec is BoxDecoration &&
+              dec.border != null &&
+              dec.border!.top.color == FrameTokens.dark.focusRing &&
+              dec.border!.top.width == 2;
         });
 
     // Clicking a card focuses the rail but shows no keyboard ring.
@@ -141,5 +145,36 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(hasRing(), isTrue);
+  });
+
+  testWidgets('on desktop a click leaves no ring on a repository or a session (#171)', (tester) async {
+    // Desktop: mouse clicks keep the focus highlight mode traditional.
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
+    await _pumpRail(tester);
+
+    Iterable<Border> ringsIn(Finder row) => tester
+        .widgetList<DecoratedBox>(find.ancestor(of: row, matching: find.byType(DecoratedBox)))
+        .followedBy(tester.widgetList<DecoratedBox>(find.descendant(of: row, matching: find.byType(DecoratedBox))))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((dec) => dec.border)
+        .whereType<Border>()
+        .where((border) => border.top.color == FrameTokens.dark.focusRing);
+
+    final beta = find.byKey(const ValueKey('session-folder:/repos/beta'));
+    await tester.tap(beta);
+    await tester.pumpAndSettle();
+    expect(ringsIn(beta), isEmpty, reason: 'a clicked repository row has no border');
+
+    final alpha = find.byKey(const ValueKey('session-tile-/repos/alpha-a1'));
+    await tester.tap(find.text('Alpha one'));
+    await tester.pumpAndSettle();
+    expect(ringsIn(alpha).where((border) => border.top.width == 2), isEmpty, reason: 'a click shows no keyboard ring');
+
+    // The keyboard still shows where the cursor is.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(ringsIn(find.byKey(const ValueKey('session-folder:/repos/alpha'))), isNotEmpty);
   });
 }
