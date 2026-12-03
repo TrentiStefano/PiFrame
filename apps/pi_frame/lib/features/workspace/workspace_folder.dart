@@ -7,6 +7,7 @@ import '../../data/daemon/pcp_client.dart';
 import '../../data/language/language_settings.dart';
 import '../../ui/frame_icon_action.dart';
 import 'branch_picker_dialog.dart' show worktreeFolderName;
+import 'workspace_change_paths.dart';
 
 /// The folder the repository and Git Changes panes show for a session (#176): null for the session folder, else
 /// another worktree of its repository, by the path `workspace.listWorktrees` reports. Kept for the app's lifetime,
@@ -28,6 +29,82 @@ final workspaceFoldersProvider = FutureProvider.autoDispose.family<List<Workspac
   }
 });
 
+/// The worktrees of the session's repository the agent wrote to in this session, by path, the most recent first.
+final agentWorktreePathsProvider = Provider.autoDispose.family<List<String>, String>((ref, sessionId) {
+  final folders = ref.watch(workspaceFoldersProvider(sessionId)).value ?? const <WorkspaceFolderInfo>[];
+  final joined = ref.watch(
+    sessionStateFamily(sessionId)
+        .select((session) => agentWorktrees(session, folders).map((folder) => folder.path).join('\x00')),
+  );
+  return joined.isEmpty ? const [] : joined.split('\x00');
+});
+
+/// The agent worktree whose notice the user closed, per session; a later worktree brings the notice back.
+final dismissedAgentWorktreeProvider = StateProvider.family<String?, String>((ref, sessionId) => null);
+
+/// "Agent is working in `folder`" above the Git Changes list, when the agent's latest worktree is not the folder
+/// shown (#176). **Show** switches both panes to it; the pane never switches by itself.
+class AgentWorktreeNotice extends ConsumerWidget {
+  const AgentWorktreeNotice({super.key, required this.sessionId, this.switchBlockedReason});
+
+  final String sessionId;
+  final String? switchBlockedReason;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final latest = ref.watch(agentWorktreePathsProvider(sessionId)).firstOrNull;
+    final shown = ref.watch(shownFolderProvider(sessionId));
+    final dismissed = ref.watch(dismissedAgentWorktreeProvider(sessionId));
+    if (latest == null || latest == shown || latest == dismissed) return const SizedBox.shrink();
+
+    final tokens = context.tokens;
+    final text = FrameText.of(context);
+    final strings = ref.watch(appStringsProvider);
+    final blocked = switchBlockedReason != null;
+    return Container(
+      key: const ValueKey('agent-worktree-notice'),
+      margin: const EdgeInsets.fromLTRB(FrameSpace.x3, 0, FrameSpace.x3, FrameSpace.x2),
+      padding: const EdgeInsets.only(left: FrameSpace.x2),
+      decoration: BoxDecoration(
+        color: tokens.surfaceElevated,
+        border: Border.all(color: tokens.info),
+        borderRadius: BorderRadius.circular(tokens.radiusSm),
+      ),
+      child: Row(
+        children: [
+          Icon(FrameIcons.agent.regular, size: FrameSize.icon, color: tokens.info),
+          const SizedBox(width: FrameSpace.x2),
+          Expanded(
+            child: Tooltip(
+              message: latest,
+              child: Text(
+                strings.agentWorkingInWorktree(worktreeFolderName(latest)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.body.copyWith(color: tokens.textPrimary),
+              ),
+            ),
+          ),
+          Tooltip(
+            message: switchBlockedReason ?? latest,
+            child: TextButton(
+              key: const ValueKey('agent-worktree-show'),
+              onPressed: blocked ? null : () => ref.read(shownFolderProvider(sessionId).notifier).state = latest,
+              child: Text(strings.agentWorktreeShowAction),
+            ),
+          ),
+          FrameIconAction(
+            key: const ValueKey('agent-worktree-dismiss'),
+            tooltip: strings.agentWorktreeDismissTooltip,
+            onPressed: () => ref.read(dismissedAgentWorktreeProvider(sessionId).notifier).state = latest,
+            icon: FrameIcons.close,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The path row above a workspace pane's content, with the worktree picker beside it (#176).
 ///
 /// [path] is the pane's own rendering of the shown folder's path. With no other worktree in the repository and the
@@ -48,6 +125,7 @@ class WorkspaceFolderBar extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final folders = ref.watch(workspaceFoldersProvider(sessionId)).value ?? const <WorkspaceFolderInfo>[];
     final shown = ref.watch(shownFolderProvider(sessionId));
+    final agentPaths = ref.watch(agentWorktreePathsProvider(sessionId));
     final hasOthers = folders.any((folder) => !folder.isSessionFolder);
     if (!hasOthers && shown == null) return path;
 
@@ -91,6 +169,7 @@ class WorkspaceFolderBar extends ConsumerWidget {
                 child: _FolderMenuItem(
                   folder: folder,
                   shown: folder.isSessionFolder ? shown == null : shown == folder.path,
+                  agent: agentPaths.contains(folder.path),
                 ),
               ),
           ],
@@ -108,10 +187,13 @@ class WorkspaceFolderBar extends ConsumerWidget {
 }
 
 class _FolderMenuItem extends ConsumerWidget {
-  const _FolderMenuItem({required this.folder, required this.shown});
+  const _FolderMenuItem({required this.folder, required this.shown, required this.agent});
 
   final WorkspaceFolderInfo folder;
   final bool shown;
+
+  /// The agent wrote to this worktree in this session.
+  final bool agent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -143,6 +225,18 @@ class _FolderMenuItem extends ConsumerWidget {
               style: text.body.copyWith(color: shown ? tokens.accent : tokens.textPrimary),
             ),
           ),
+          if (agent) ...[
+            const SizedBox(width: FrameSpace.x2),
+            Tooltip(
+              message: strings.agentWorktreeMark,
+              child: Icon(
+                FrameIcons.agent.regular,
+                key: ValueKey('workspace-folder-agent-${worktreeFolderName(folder.path)}'),
+                size: FrameSize.icon,
+                color: tokens.info,
+              ),
+            ),
+          ],
           const SizedBox(width: FrameSpace.x2),
           Text(
             detail,

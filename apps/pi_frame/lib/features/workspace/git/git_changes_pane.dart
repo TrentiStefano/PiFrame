@@ -84,7 +84,7 @@ final gitUnstagedExpandedProvider = StateProvider.family<bool?, String>((ref, se
 /// collapsed and opened again shows this list at once and updates it in place (#160).
 final gitLastStatusProvider = StateProvider.family<Map<String, dynamic>?, String>((ref, sessionId) => null);
 
-Set<String> _piTouchedPaths(SessionState session) => piTouchedPaths(session);
+Set<String> _piTouchedPaths(SessionState session, String? folder) => piTouchedPaths(session, root: folder);
 
 class GitChangesPane extends ConsumerStatefulWidget {
   const GitChangesPane({
@@ -1038,9 +1038,12 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
     final tokens = context.tokens;
     final text = FrameText.of(context);
     final strings = ref.watch(appStringsProvider);
+    // The agent's paths relative to the folder shown, so its badges also mark files in a worktree (#176).
+    final shownFolder = ref.watch(shownFolderProvider(widget.sessionId));
     final (readOnly, readOnlyReason, agentStatus, cwd, touchedKey) = ref.watch(
-      sessionStateFamily(widget.sessionId)
-          .select((s) => (s.readOnly, s.readOnlyReason, s.agentStatus, s.cwd, _piTouchedPaths(s).join('\x00'))),
+      sessionStateFamily(widget.sessionId).select(
+        (s) => (s.readOnly, s.readOnlyReason, s.agentStatus, s.cwd, _piTouchedPaths(s, shownFolder).join('\x00')),
+      ),
     );
     final repository = ref.watch(repositoryStateProvider(widget.sessionId));
 
@@ -1050,14 +1053,14 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
       }
     });
 
-    ref.listen<String>(sessionStateFamily(widget.sessionId).select((s) => _piTouchedPaths(s).join('\x00')), (
-      prev,
-      next,
-    ) {
-      if (prev != null && prev != next) {
-        unawaited(_refresh());
-      }
-    });
+    ref.listen<String>(
+      sessionStateFamily(widget.sessionId).select((s) => _piTouchedPaths(s, shownFolder).join('\x00')),
+      (prev, next) {
+        if (prev != null && prev != next) {
+          unawaited(_refresh());
+        }
+      },
+    );
 
     // Another folder shown (#176): its status replaces this one, and an open diff belonged to the old folder.
     ref.listen<String?>(shownFolderProvider(widget.sessionId), (prev, next) {
@@ -1438,6 +1441,10 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                               );
                             },
                           ),
+                        ),
+                        AgentWorktreeNotice(
+                          sessionId: widget.sessionId,
+                          switchBlockedReason: repository.dirty ? strings.worktreeSwitchUnsaved : null,
                         ),
                         if (!repo)
                           Builder(
