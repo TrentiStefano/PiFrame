@@ -383,6 +383,12 @@ class AppStrings {
   String get worktreeSwitchUnsaved => isItalian
       ? 'Salva o annulla le modifiche prima di cambiare cartella'
       : 'Save or discard your edits before showing another folder';
+  String agentWorkingInWorktree(String folder) =>
+      isItalian ? "L'agente sta lavorando in $folder" : 'Agent is working in $folder';
+  String get agentWorktreeShowAction => isItalian ? 'Mostra' : 'Show';
+  String get agentWorktreeDismissTooltip => isItalian ? 'Chiudi avviso' : 'Dismiss';
+  String get agentWorktreeMark =>
+      isItalian ? "L'agente ha scritto in questo worktree" : 'The agent wrote to this worktree';
   String get worktreeGone => isItalian
       ? 'Il worktree mostrato non è più disponibile: torno alla cartella della sessione'
       : 'The worktree shown is no longer available: back to the session folder';

@@ -87,7 +87,11 @@ class _WorktreeClient extends PcpClient {
 }
 
 void main() {
-  Future<ProviderContainer> pumpPanes(WidgetTester tester, _WorktreeClient client) async {
+  Future<ProviderContainer> pumpPanes(
+    WidgetTester tester,
+    _WorktreeClient client, {
+    SessionState session = const SessionState(sessionId: 'session-a', cwd: '/repo'),
+  }) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -96,11 +100,8 @@ void main() {
       ProviderScope(
         overrides: [
           pcpClientProvider.overrideWithValue(client),
-          sessionStateFamily('session-a').overrideWith(
-            (ref) =>
-                SessionStateNotifier('session-a', null)
-                  ..state = const SessionState(sessionId: 'session-a', cwd: '/repo'),
-          ),
+          sessionStateFamily('session-a')
+              .overrideWith((ref) => SessionStateNotifier('session-a', null)..state = session),
         ],
         child: MaterialApp(
           theme: ThemeData.light().copyWith(extensions: const [FrameTokens.light]),
@@ -196,5 +197,60 @@ void main() {
     await tester.tap(picker('git'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('workspace-folder-repo-side')), findsNothing, reason: 'the picker stays shut');
+  });
+
+  // #180: the agent's writes in a worktree bring a notice that offers to show it.
+  const agentInSide = SessionState(
+    sessionId: 'session-a',
+    cwd: '/repo',
+    entries: [
+      SessionEntry(
+        id: 'agent-write',
+        role: 'assistant',
+        text: '',
+        timestamp: 1,
+        toolCalls: [
+          ToolExecutionState(toolCallId: 'w1', toolName: 'write', args: {'path': '/repo-side/side.txt'}),
+        ],
+      ),
+    ],
+  );
+
+  testWidgets('no notice while the agent writes only in the session folder', (tester) async {
+    await pumpPanes(tester, _WorktreeClient());
+    expect(find.byKey(const ValueKey('agent-worktree-notice')), findsNothing);
+  });
+
+  testWidgets('a write in a worktree shows the notice, and Show switches both panes', (tester) async {
+    final client = _WorktreeClient();
+    await pumpPanes(tester, client, session: agentInSide);
+    expect(find.byKey(const ValueKey('agent-worktree-notice')), findsOneWidget);
+    expect(find.text('Agent is working in repo-side'), findsOneWidget);
+    expect(find.text('main.txt'), findsOneWidget, reason: 'the pane does not switch by itself');
+
+    await tester.tap(find.byKey(const ValueKey('agent-worktree-show')));
+    await tester.pumpAndSettle();
+
+    expect(client.calls['refresh']!.last, '/repo-side');
+    expect(client.calls['listFiles']!.last, '/repo-side');
+    expect(find.text('side.txt'), findsOneWidget);
+    expect(find.byKey(const ValueKey('agent-worktree-notice')), findsNothing, reason: 'the worktree is shown now');
+  });
+
+  testWidgets('the picker marks the worktree the agent wrote to', (tester) async {
+    await pumpPanes(tester, _WorktreeClient(), session: agentInSide);
+    await tester.tap(picker('git'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('workspace-folder-agent-repo-side')), findsOneWidget);
+    expect(find.byKey(const ValueKey('workspace-folder-agent-repo-gone')), findsNothing);
+  });
+
+  testWidgets('dismissing the notice hides it without switching', (tester) async {
+    final client = _WorktreeClient();
+    await pumpPanes(tester, client, session: agentInSide);
+    await tester.tap(find.byKey(const ValueKey('agent-worktree-dismiss')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agent-worktree-notice')), findsNothing);
+    expect(client.calls['refresh']!.every((folder) => folder == null), isTrue);
   });
 }
