@@ -4,6 +4,12 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 const execFileAsync = promisify(execFile);
+
+/**
+ * How long the Windows scan may run. It starts PowerShell and compiles a helper: about 1.5 s on an idle machine,
+ * more than 5 s on a busy one. A scan that times out answers "unknown", which makes the session read-only (#184).
+ */
+const WINDOWS_SCAN_TIMEOUT_MS = 15_000;
 const PI_CLI = /(?:@earendil-works[\\\\/]pi-coding-agent|pi-coding-agent[\\\\/]dist[\\\\/](?:bundle[\\\\/])?cli\.js)/i;
 
 interface PiProcessInfo {
@@ -89,7 +95,7 @@ ConvertTo-Json -InputObject $items -Compress
     const { stdout } = await execFileAsync(
       'powershell.exe',
       ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encodedScript],
-      { timeout: 5000, windowsHide: true, maxBuffer: 1024 * 1024 }
+      { timeout: WINDOWS_SCAN_TIMEOUT_MS, windowsHide: true, maxBuffer: 1024 * 1024 }
     );
     const parsed = JSON.parse(stdout.trim() || '[]');
     const processes = Array.isArray(parsed) ? parsed : [parsed];
@@ -164,40 +170,64 @@ async function macPiProcesses(): Promise<PiProcessInfo[] | null> {
   }
 }
 
-let processScan: Promise<PiProcessInfo[] | null> | null = null;
-let lastScan: { at: number; result: PiProcessInfo[] | null } | null = null;
 const SCAN_REUSE_MS = 2000;
 
+/** A process scan shared by the checks that run close together, with a way to drop the remembered result. */
+export interface SharedProcessScan<T> {
+  scan(): Promise<T | null>;
+  forget(): void;
+}
+
 /**
- * Checks that run while a scan is in flight share it, and a scan finished less than SCAN_REUSE_MS ago is
+ * Checks that run while a scan is in flight share it, and a scan finished less than `reuseMs` ago is
  * reused. On Windows each scan starts PowerShell and compiles a helper, and opening one session checks
  * ownership up to three times in a row (open, attach, worker start).
- * shortcut: a terminal started on the same session within SCAN_REUSE_MS of a check is missed by that check.
+ * shortcut: a terminal started on the same session within `reuseMs` of a check is missed by that check.
  */
+export function sharedProcessScan<T>(
+  run: () => Promise<T | null>,
+  reuseMs = SCAN_REUSE_MS,
+  now: () => number = Date.now
+): SharedProcessScan<T> {
+  let inFlight: Promise<T | null> | null = null;
+  let last: { at: number; result: T | null } | null = null;
+  return {
+    scan() {
+      if (inFlight) return inFlight;
+      if (last && now() - last.at < reuseMs) return Promise.resolve(last.result);
+      inFlight = run()
+        .then((value) => {
+          // A failed scan means "unknown", not "no terminal": the next check scans again (#184).
+          last = value === null ? null : { at: now(), result: value };
+          return value;
+        })
+        .finally(() => {
+          inFlight = null;
+        });
+      return inFlight;
+    },
+    forget() {
+      last = null;
+    }
+  };
+}
+
+const piProcessScan = sharedProcessScan<PiProcessInfo[]>(() =>
+  process.platform === 'win32'
+    ? windowsPiProcesses()
+    : process.platform === 'darwin'
+      ? macPiProcesses()
+      : process.platform === 'linux'
+        ? linuxPiProcesses()
+        : Promise.resolve(null)
+);
+
 export function forgetLastPiProcessScanForTesting(): void {
-  lastScan = null;
+  piProcessScan.forget();
 }
 
 function scanPiProcesses(): Promise<PiProcessInfo[] | null> {
-  if (processScan) return processScan;
-  if (lastScan && Date.now() - lastScan.at < SCAN_REUSE_MS) return Promise.resolve(lastScan.result);
-  const result =
-    process.platform === 'win32'
-      ? windowsPiProcesses()
-      : process.platform === 'darwin'
-        ? macPiProcesses()
-        : process.platform === 'linux'
-          ? linuxPiProcesses()
-          : Promise.resolve(null);
-  processScan = result
-    .then((value) => {
-      lastScan = { at: Date.now(), result: value };
-      return value;
-    })
-    .finally(() => {
-      processScan = null;
-    });
-  return processScan;
+  return piProcessScan.scan();
 }
 
 /** True means this session is explicitly open. Null means Pi is open in this project, but session identity is unknown. */
