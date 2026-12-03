@@ -37,9 +37,11 @@ abstract final class FrameIcons {
     regular: IconData(0xe3d4, fontFamily: _regularFamily, fontPackage: _fontPackage),
     fill: IconData(0xe3d4, fontFamily: _fillFamily, fontPackage: _fontPackage),
   );
+  // Collapsing a pane points to its edge; the collapsed rail expands it with
+  // the opposite caret (#169).
   static const collapse = FrameIcon(
-    regular: IconData(0xec24, fontFamily: _regularFamily, fontPackage: _fontPackage),
-    fill: IconData(0xec24, fontFamily: _fillFamily, fontPackage: _fontPackage),
+    regular: IconData(0xe138, fontFamily: _regularFamily, fontPackage: _fontPackage),
+    fill: IconData(0xe138, fontFamily: _fillFamily, fontPackage: _fontPackage),
   );
   static const search = FrameIcon(
     regular: IconData(0xe30c, fontFamily: _regularFamily, fontPackage: _fontPackage),

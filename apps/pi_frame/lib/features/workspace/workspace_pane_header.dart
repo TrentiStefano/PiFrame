@@ -6,6 +6,17 @@ import '../../data/language/strings_workspace.dart';
 import '../../ui/motion.dart';
 import 'workspace_pane.dart';
 
+// The header card's top margin, border and vertical padding, above its 28 px
+// action row.
+const double _headerMarginTop = 6;
+const double _headerBorder = 1;
+const double _headerPaddingVertical = 4;
+
+/// The distance from the top of a workspace pane to the top of its header's
+/// action row. A collapsed pane's rail puts its expand button here, at the
+/// height of the collapse button it replaces (#169).
+const double workspacePaneHeaderActionTop = _headerMarginTop + _headerBorder + _headerPaddingVertical;
+
 /// Localized labels for the companion tabs shown in a workspace pane header.
 Map<WorkspacePane, String> workspaceCompanionTabLabels(AppStrings strings) => {
   WorkspacePane.repository: strings.filePaneLabel,
@@ -44,8 +55,8 @@ Widget workspacePaneHeader(
     return Container(
       key: const ValueKey('workspace-pane-header'),
       constraints: const BoxConstraints(minHeight: 38),
-      margin: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.fromLTRB(8, _headerMarginTop, 8, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: _headerPaddingVertical),
       decoration: decoration,
       child: LayoutBuilder(
         builder: (context, constraints) => Wrap(
@@ -90,8 +101,8 @@ Widget workspacePaneHeader(
 
   return Container(
     height: 38,
-    margin: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    margin: const EdgeInsets.fromLTRB(8, _headerMarginTop, 8, 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: _headerPaddingVertical),
     decoration: BoxDecoration(
       color: tokens.surfaceElevated,
       borderRadius: BorderRadius.circular(tokens.radiusMd),

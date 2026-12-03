@@ -26,6 +26,7 @@ import '../data/theme/theme_providers.dart';
 import '../features/sessions_sidebar/session_actions.dart';
 import '../features/sessions_sidebar/sessions_sidebar.dart';
 import '../features/sessions_sidebar/unread_sessions_provider.dart';
+import '../features/workspace/workspace_pane_header.dart';
 import '../features/transcript/transcript_view.dart';
 import '../features/transcript/subagent_panel.dart';
 import '../features/transcript/chat_drop_target.dart';
@@ -1440,10 +1441,10 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
           child: Column(
             children: [
+              const SizedBox(height: workspacePaneHeaderActionTop),
               FrameIconAction(
                 tooltip: strings.expandPaneTooltip(_paneLabel(pane)),
                 icon: expandIcon,
-                color: tokens.accent,
                 onPressed: () => _expandStripPane(pane),
               ),
               const SizedBox(height: 6),
@@ -1575,10 +1576,10 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
           child: Column(
             children: [
+              const SizedBox(height: sessionsHeaderActionTop),
               FrameIconAction(
                 tooltip: strings.expandSessionsSidebarTooltip,
                 icon: FrameIcons.chevronRight,
-                color: tokens.accent,
                 onPressed: () {
                   setState(() => _sidebarCollapsed = false);
                   _persistLayout();

@@ -87,6 +87,11 @@ String _folderName(String path, [String fallback = 'Sessions']) {
   return segments.isEmpty ? fallback : segments.last;
 }
 
+/// The distance from the top of the sessions sidebar to the top of its
+/// header's action row. The collapsed sessions rail puts its expand button
+/// here, at the height of the collapse button it replaces (#169).
+const double sessionsHeaderActionTop = 10;
+
 class SessionsSidebar extends ConsumerStatefulWidget {
   final VoidCallback? onSessionSelected;
   final VoidCallback? onCollapse;
@@ -392,7 +397,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: sessionsHeaderActionTop),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: tokens.border, width: 1)),
             ),
