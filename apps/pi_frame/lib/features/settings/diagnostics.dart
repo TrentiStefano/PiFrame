@@ -178,7 +178,7 @@ class _DiagnosticsSectionState extends ConsumerState<DiagnosticsSection> {
                   ),
                   icon: _isExporting
                       ? FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accentContrast)
-                      : Icon(FrameIcons.copy.light, size: FrameSize.icon),
+                      : Icon(FrameIcons.copy.regular, size: FrameSize.icon),
                   label: Text(_isExporting ? strings.diagGenerating : strings.diagCopyBundleBtn),
                   onPressed: _isExporting ? null : _exportBundle,
                 ),
@@ -187,7 +187,7 @@ class _DiagnosticsSectionState extends ConsumerState<DiagnosticsSection> {
                 const SizedBox(height: FrameSpace.x2 + 2),
                 Row(
                   children: [
-                    Icon(FrameIcons.success.light, size: FrameSize.icon, color: tokens.agentSettled),
+                    Icon(FrameIcons.success.regular, size: FrameSize.icon, color: tokens.agentSettled),
                     const SizedBox(width: FrameSpace.x2),
                     Expanded(
                       child: Text(_exportSuccess!, style: text.caption.copyWith(color: tokens.textPrimary)),

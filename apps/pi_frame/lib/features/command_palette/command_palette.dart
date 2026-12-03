@@ -193,7 +193,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: '',
           title: name,
           subtitle: (session['cwd'] ?? '').toString(),
-          icon: FrameIcons.chat.light,
+          icon: FrameIcons.chat.regular,
           onExecute: () async {
             final host = widget.hostContext;
             final hostRef = widget.hostRef;
@@ -234,7 +234,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
         group: sessionGroup,
         title: strings.paletteNewSessionTitle,
         subtitle: strings.paletteNewSessionSubtitle,
-        icon: FrameIcons.addCircle.light,
+        icon: FrameIcons.addCircle.regular,
         onExecute: () async {
           final client = hostRef.read(pcpClientProvider);
           if (client == null) return;
@@ -248,7 +248,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
         group: sessionGroup,
         title: strings.paletteGoToSessionTitle,
         subtitle: strings.paletteGoToSessionSubtitle,
-        icon: FrameIcons.search.light,
+        icon: FrameIcons.search.regular,
         opensSessionPicker: true,
         onExecute: () async {},
       ),
@@ -258,7 +258,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: sessionGroup,
           title: strings.paletteCompactTitle,
           subtitle: strings.paletteCompactSubtitle,
-          icon: FrameIcons.collapseAll.light,
+          icon: FrameIcons.collapseAll.regular,
           onExecute: () async {
             await hostRef.read(sessionStateFamily(activeSessionId).notifier).compact();
           },
@@ -268,7 +268,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: sessionGroup,
           title: strings.paletteClearQueueTitle,
           subtitle: strings.paletteClearQueueSubtitle,
-          icon: FrameIcons.clearAll.light,
+          icon: FrameIcons.clearAll.regular,
           onExecute: () async {
             await hostRef.read(sessionStateFamily(activeSessionId).notifier).clearQueue();
           },
@@ -281,7 +281,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: sessionGroup,
           title: strings.paletteInterruptTitle,
           subtitle: strings.paletteInterruptSubtitle,
-          icon: FrameIcons.stop.light,
+          icon: FrameIcons.stop.regular,
           onExecute: () async {
             await hostRef.read(sessionStateFamily(activeSessionId).notifier).interrupt();
           },
@@ -292,7 +292,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: sessionGroup,
           title: strings.paletteNewTerminalTitle,
           subtitle: strings.paletteNewTerminalSubtitle,
-          icon: FrameIcons.terminal.light,
+          icon: FrameIcons.terminal.regular,
           onExecute: () async {
             final terminal = hostRef.read(terminalSettingsProvider);
             final cwd = hostRef.read(sessionStateFamily(activeSessionId)).cwd;
@@ -315,7 +315,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: viewGroup,
           title: strings.sideToggleActionTitle,
           subtitle: strings.sideToggleActionSubtitle,
-          icon: FrameIcons.branchAction.light,
+          icon: FrameIcons.branchAction.regular,
           keys: [modifier, shift, 'B'],
           onExecute: () async {
             hostRef.read(sideThreadFamily(activeSessionId).notifier).togglePanel();
@@ -330,7 +330,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
         group: viewGroup,
         title: isLight ? strings.darkThemeTooltip : strings.lightThemeTooltip,
         subtitle: strings.paletteThemeSubtitle,
-        icon: isLight ? FrameIcons.themeDark.light : FrameIcons.themeLight.light,
+        icon: isLight ? FrameIcons.themeDark.regular : FrameIcons.themeLight.regular,
         onExecute: () async {
           hostRef.read(activeThemeSpecProvider.notifier).setTheme(isLight ? 'piframe-dark' : 'piframe-light');
         },
@@ -341,7 +341,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: viewGroup,
           title: strings.paletteSwitchBrowserTitle,
           subtitle: strings.paletteSwitchBrowserSubtitle,
-          icon: FrameIcons.globe.light,
+          icon: FrameIcons.globe.regular,
           onExecute: () async {
             hostRef.read(rightPaneModeProvider.notifier).state = RightPaneMode.browser;
           },
@@ -352,7 +352,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: viewGroup,
           title: strings.paletteSwitchGitTitle,
           subtitle: strings.paletteSwitchGitSubtitle,
-          icon: FrameIcons.gitBranch.light,
+          icon: FrameIcons.gitBranch.regular,
           onExecute: () async {
             hostRef.read(rightPaneModeProvider.notifier).state = RightPaneMode.git;
           },
@@ -363,16 +363,16 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: gitGroup,
           title: strings.paletteReviewChangesTitle,
           subtitle: strings.paletteReviewChangesSubtitle,
-          icon: FrameIcons.review.light,
+          icon: FrameIcons.review.regular,
           onExecute: () async {
             hostRef.read(isReviewingChangesProvider.notifier).state = true;
           },
         ),
       if (canWrite && activeSessionId != null) ...[
         for (final (id, title, subtitle, icon) in [
-          ('git_fetch', strings.paletteGitFetchTitle, strings.paletteGitFetchSubtitle, FrameIcons.fetch.light),
-          ('git_pull', strings.paletteGitPullTitle, strings.paletteGitPullSubtitle, FrameIcons.pull.light),
-          ('git_push', strings.paletteGitPushTitle, strings.paletteGitPushSubtitle, FrameIcons.push.light),
+          ('git_fetch', strings.paletteGitFetchTitle, strings.paletteGitFetchSubtitle, FrameIcons.fetch.regular),
+          ('git_pull', strings.paletteGitPullTitle, strings.paletteGitPullSubtitle, FrameIcons.pull.regular),
+          ('git_push', strings.paletteGitPushTitle, strings.paletteGitPushSubtitle, FrameIcons.push.regular),
         ])
           PaletteAction(
             id: id,
@@ -396,7 +396,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           group: settingsGroup,
           title: strings.paletteSettingsTitle,
           subtitle: strings.paletteSettingsSubtitle,
-          icon: FrameIcons.settings.light,
+          icon: FrameIcons.settings.regular,
           onExecute: () async {
             widget.onOpenSettings?.call();
           },
@@ -417,9 +417,9 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
       title: visible ? strings.paletteHidePaneTitle(name) : strings.paletteShowPaneTitle(name),
       subtitle: strings.paletteTogglePaneSubtitle(name),
       icon: switch (pane) {
-        WorkspacePane.chat => FrameIcons.chat.light,
-        WorkspacePane.repository => FrameIcons.folder.light,
-        WorkspacePane.git => FrameIcons.gitBranch.light,
+        WorkspacePane.chat => FrameIcons.chat.regular,
+        WorkspacePane.repository => FrameIcons.folder.regular,
+        WorkspacePane.git => FrameIcons.gitBranch.regular,
       },
       onExecute: () async => widget.onTogglePane!(pane),
     );
@@ -493,7 +493,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
                     padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x4, vertical: FrameSpace.x3),
                     child: Row(
                       children: [
-                        Icon(FrameIcons.search.light, size: FrameSize.iconLg, color: tokens.textMuted),
+                        Icon(FrameIcons.search.regular, size: FrameSize.iconLg, color: tokens.textMuted),
                         const SizedBox(width: FrameSpace.x3),
                         Expanded(
                           // Standard keyboard focus ring. The field draws no

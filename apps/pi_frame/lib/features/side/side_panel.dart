@@ -238,7 +238,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                   key: const ValueKey('side-back-btn'),
                   visualDensity: VisualDensity.compact,
                   tooltip: strings.sideBackTooltip,
-                  icon: Icon(FrameIcons.back.light, size: FrameSize.iconLg, color: tokens.textSecondary),
+                  icon: Icon(FrameIcons.back.regular, size: FrameSize.iconLg, color: tokens.textSecondary),
                   onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).closePanel(),
                 ),
                 const SizedBox(width: FrameSpace.x1),
@@ -257,7 +257,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(FrameIcons.split.light, size: 13, color: tokens.textSecondary),
+                      Icon(FrameIcons.split.regular, size: 13, color: tokens.textSecondary),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
@@ -307,7 +307,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 padding: EdgeInsets.zero,
                 tooltip: strings.sideNewConversationTooltip,
-                icon: Icon(FrameIcons.add.light, size: FrameSize.iconLg, color: tokens.accent),
+                icon: Icon(FrameIcons.add.regular, size: FrameSize.iconLg, color: tokens.accent),
                 onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).newConversation(),
               ),
 
@@ -319,7 +319,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                   constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                   padding: EdgeInsets.zero,
                   tooltip: strings.sideStopTooltip,
-                  icon: Icon(FrameIcons.stopCircle.light, size: FrameSize.iconLg, color: tokens.danger),
+                  icon: Icon(FrameIcons.stopCircle.regular, size: FrameSize.iconLg, color: tokens.danger),
                   onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).abort(),
                 ),
 
@@ -331,7 +331,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                   constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                   padding: EdgeInsets.zero,
                   tooltip: strings.sideCloseTooltip,
-                  icon: Icon(FrameIcons.close.light, size: FrameSize.iconLg, color: tokens.textSecondary),
+                  icon: Icon(FrameIcons.close.regular, size: FrameSize.iconLg, color: tokens.textSecondary),
                   onPressed: () => _requestClose(context),
                 ),
             ],
@@ -406,7 +406,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                       key: ValueKey('side-conv-delete-${conv.id}'),
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
                       onTap: () => ref.read(sideThreadFamily(widget.sessionId).notifier).deleteConversation(conv.id),
-                      child: Icon(FrameIcons.close.light, size: 12, color: tokens.textMuted),
+                      child: Icon(FrameIcons.close.regular, size: 12, color: tokens.textMuted),
                     ),
                   ],
                 ],
@@ -430,7 +430,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
       ),
       child: Row(
         children: [
-          Icon(FrameIcons.error.light, size: FrameSize.icon, color: tokens.danger),
+          Icon(FrameIcons.error.regular, size: FrameSize.icon, color: tokens.danger),
           const SizedBox(width: FrameSpace.x2),
           Expanded(
             child: Text(error, style: FrameText.of(context).caption.copyWith(color: tokens.danger)),
@@ -449,23 +449,23 @@ class _SidePanelState extends ConsumerState<SidePanel> {
     switch (reason) {
       case 'idle':
         noticeText = strings.sideClosedNoticeIdle;
-        noticeIcon = FrameIcons.timer.light;
+        noticeIcon = FrameIcons.timer.regular;
         noticeColor = tokens.textSecondary;
         break;
       case 'parentClosed':
         noticeText = strings.sideClosedNoticeParentClosed;
-        noticeIcon = FrameIcons.cancelled.light;
+        noticeIcon = FrameIcons.cancelled.regular;
         noticeColor = tokens.textMuted;
         break;
       case 'error':
         noticeText = strings.sideClosedNoticeError;
-        noticeIcon = FrameIcons.error.light;
+        noticeIcon = FrameIcons.error.regular;
         noticeColor = tokens.danger;
         break;
       case 'user':
       default:
         noticeText = strings.sideClosedNoticeUser;
-        noticeIcon = FrameIcons.info.light;
+        noticeIcon = FrameIcons.info.regular;
         noticeColor = tokens.syntaxFunction;
         break;
     }
@@ -513,7 +513,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FrameIcons.conversation.light, size: 36, color: tokens.textMuted.withValues(alpha: 0.5)),
+              Icon(FrameIcons.conversation.regular, size: 36, color: tokens.textMuted.withValues(alpha: 0.5)),
               const SizedBox(height: FrameSpace.x2),
               Text(
                 strings.sideConversationTitle,
@@ -643,7 +643,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                       side: BorderSide(color: tokens.border),
                     ),
                   ),
-                  icon: Icon(FrameIcons.input.light, size: 13, color: tokens.accent),
+                  icon: Icon(FrameIcons.input.regular, size: 13, color: tokens.accent),
                   label: Text(
                     strings.sideInsertIntoComposer,
                     style: FrameText.of(context).caption.copyWith(color: tokens.accent, fontWeight: FontWeight.w500),
@@ -727,7 +727,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                 key: const ValueKey('side-mini-abort-button'),
                 style: IconButton.styleFrom(backgroundColor: tokens.danger, foregroundColor: tokens.textPrimary),
                 tooltip: strings.sideStopTooltip,
-                icon: Icon(FrameIcons.stop.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.stop.regular, size: FrameSize.icon),
                 onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).abort(),
               )
             else
@@ -735,7 +735,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                 key: const ValueKey('side-mini-composer-send'),
                 style: IconButton.styleFrom(backgroundColor: tokens.accent, foregroundColor: tokens.textPrimary),
                 tooltip: strings.sideSendTooltip(sendWithEnter: sendWithEnter),
-                icon: Icon(FrameIcons.send.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.send.regular, size: FrameSize.icon),
                 onPressed: _send,
               ),
           ],

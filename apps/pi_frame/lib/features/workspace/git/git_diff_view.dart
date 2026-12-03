@@ -240,7 +240,7 @@ class _GitDiffPaneState extends ConsumerState<GitDiffPane> {
                   TextButton.icon(
                     key: const ValueKey('git-diff-back-btn'),
                     onPressed: widget.onBack,
-                    icon: Icon(FrameIcons.back.light, size: FrameSize.icon),
+                    icon: Icon(FrameIcons.back.regular, size: FrameSize.icon),
                     label: Text(strings.gitBackToChanges, style: text.label),
                   ),
                   const Spacer(),

@@ -180,7 +180,7 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
                       ),
                       child: Row(
                         children: [
-                          Icon(FrameIcons.search.light, size: FrameSize.icon, color: tokens.textMuted),
+                          Icon(FrameIcons.search.regular, size: FrameSize.icon, color: tokens.textMuted),
                           const SizedBox(width: FrameSpace.x2),
                           Expanded(
                             child: TextField(
@@ -276,7 +276,7 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(FrameIcons.error.light, color: tokens.danger, size: _errorIconSize),
+                                  Icon(FrameIcons.error.regular, color: tokens.danger, size: _errorIconSize),
                                   const SizedBox(height: FrameSpace.x2),
                                   Text(
                                     strings.branchPickerError,
@@ -368,7 +368,7 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
                                         Row(
                                           children: [
                                             Icon(
-                                              isCurrent ? FrameIcons.check.light : FrameIcons.gitBranch.light,
+                                              isCurrent ? FrameIcons.check.regular : FrameIcons.gitBranch.regular,
                                               key: isCurrent ? const ValueKey('branch-picker-current-check') : null,
                                               size: FrameSize.icon,
                                               color: isCurrent ? tokens.accent : tokens.textMuted,
@@ -428,7 +428,7 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
                                             padding: const EdgeInsets.only(left: FrameSize.icon + _rowIconGap, top: 2),
                                             child: Row(
                                               children: [
-                                                Icon(FrameIcons.cloud.light, size: 11, color: tokens.textMuted),
+                                                Icon(FrameIcons.cloud.regular, size: 11, color: tokens.textMuted),
                                                 const SizedBox(width: 4),
                                                 Expanded(
                                                   child: SizedBox(

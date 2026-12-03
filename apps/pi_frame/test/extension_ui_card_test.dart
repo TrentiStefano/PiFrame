@@ -141,7 +141,7 @@ void main() {
     });
 
     final row = find.ancestor(of: find.text('2. Type something.'), matching: find.byType(InkWell));
-    await tester.tap(find.descendant(of: row, matching: find.byIcon(FrameIcons.radioUnchecked.light)));
+    await tester.tap(find.descendant(of: row, matching: find.byIcon(FrameIcons.radioUnchecked.regular)));
     await tester.pump();
     expect(find.byKey(const ValueKey('extension-ui-custom-answer')), findsOneWidget);
     expect(client.responses, isEmpty);

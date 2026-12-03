@@ -91,7 +91,7 @@ class UpdatesSection extends ConsumerWidget {
               },
         icon: updateState.isChecking
             ? FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.textPrimary)
-            : Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+            : Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
         label: Text(updateState.isChecking ? strings.updatesChecking : strings.updatesCheckBtn),
       ),
     );
@@ -134,7 +134,7 @@ class UpdatesSection extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   key: const ValueKey('view_changelog_button'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, FrameSize.rowForm)),
-                  icon: Icon(FrameIcons.article.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.article.regular, size: FrameSize.icon),
                   label: Text(strings.viewChangelog),
                   onPressed: () async {
                     final service = ref.read(changelogServiceProvider);
@@ -240,7 +240,7 @@ class UpdatesSection extends ConsumerWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(FrameIcons.shieldCheck.light, size: FrameSize.iconLg, color: tokens.accent),
+            Icon(FrameIcons.shieldCheck.regular, size: FrameSize.iconLg, color: tokens.accent),
             const SizedBox(width: FrameSpace.x3),
             Expanded(
               child: Text(
@@ -287,7 +287,7 @@ class UpdatesSection extends ConsumerWidget {
                 onPressed: () {
                   unawaited(ref.read(updateControllerProvider.notifier).openReleasePage());
                 },
-                icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
                 label: Text(strings.updatesNotesOnGithub),
               ),
             ),
@@ -345,7 +345,7 @@ class UpdatesSection extends ConsumerWidget {
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size(0, FrameSize.rowForm)),
                     onPressed: () => _confirmAndInstall(context, ref, asset?.name),
-                    icon: Icon(FrameIcons.desktop.light, size: FrameSize.icon),
+                    icon: Icon(FrameIcons.desktop.regular, size: FrameSize.icon),
                     label: Text(strings.installAndRestartBtn),
                   ),
                 ),
@@ -368,7 +368,7 @@ class UpdatesSection extends ConsumerWidget {
                   onPressed: () {
                     unawaited(ref.read(updateControllerProvider.notifier).downloadUpdate(assetOverride: asset));
                   },
-                  icon: Icon(FrameIcons.download.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.download.regular, size: FrameSize.icon),
                   label: Text(strings.updatesDownloadBtn),
                 ),
               )
@@ -379,7 +379,7 @@ class UpdatesSection extends ConsumerWidget {
                   onPressed: () {
                     unawaited(ref.read(updateControllerProvider.notifier).openReleasePage());
                   },
-                  icon: Icon(FrameIcons.browser.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.browser.regular, size: FrameSize.icon),
                   label: Text(strings.updatesDownloadManuallyBtn),
                 ),
               ),

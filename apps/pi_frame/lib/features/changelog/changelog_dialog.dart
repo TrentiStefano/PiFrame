@@ -53,7 +53,7 @@ class ChangelogDialog extends ConsumerWidget {
               _buildSectionHeader(
                 context: context,
                 tokens: tokens,
-                icon: FrameIcons.sparkle.light,
+                icon: FrameIcons.sparkle.regular,
                 title: strings.changelogFeaturesTitle,
                 color: tokens.accent,
                 count: release.features.length,
@@ -76,7 +76,7 @@ class ChangelogDialog extends ConsumerWidget {
               _buildSectionHeader(
                 context: context,
                 tokens: tokens,
-                icon: FrameIcons.bug.light,
+                icon: FrameIcons.bug.regular,
                 title: strings.changelogFixesTitle,
                 color: tokens.textPrimary,
                 count: release.fixes.length,

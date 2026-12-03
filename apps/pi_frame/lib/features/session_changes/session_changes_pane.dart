@@ -255,7 +255,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                     ),
                   )
                 else ...[
-                  Icon(FrameIcons.review.light, size: FrameSize.icon, color: tokens.accent),
+                  Icon(FrameIcons.review.regular, size: FrameSize.icon, color: tokens.accent),
                   const SizedBox(width: 8),
                   Text(
                     strings.companionReviewTab,
@@ -311,8 +311,8 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                         children: [
                           Icon(
                             diffMode == DiffViewMode.singleColumn
-                                ? FrameIcons.columns.light
-                                : FrameIcons.viewRows.light,
+                                ? FrameIcons.columns.regular
+                                : FrameIcons.viewRows.regular,
                             size: FrameSize.icon,
                             color: tokens.accent,
                           ),
@@ -338,7 +338,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                  icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
                   tooltip: strings.refreshSessionChangesTooltip,
                   onPressed: () {
                     unawaited(ref.read(sessionChangesProvider(widget.sessionId).notifier).refresh());
@@ -352,7 +352,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                    icon: Icon(FrameIcons.close.light, size: FrameSize.icon),
+                    icon: Icon(FrameIcons.close.regular, size: FrameSize.icon),
                     tooltip: strings.closeReviewTooltip,
                     onPressed: widget.onClose,
                   ),
@@ -374,7 +374,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(FrameIcons.success.light, size: 36, color: tokens.textMuted),
+                          Icon(FrameIcons.success.regular, size: 36, color: tokens.textMuted),
                           const SizedBox(height: 10),
                           Text(
                             strings.noModifiedFilesInSession,
@@ -461,7 +461,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
             const SizedBox(width: 8),
             // Expand or minimize icon
             Icon(
-              isExpanded ? FrameIcons.chevronDown.light : FrameIcons.chevronRight.light,
+              isExpanded ? FrameIcons.chevronDown.regular : FrameIcons.chevronRight.regular,
               size: FrameSize.icon,
               color: tokens.textMuted,
             ),
@@ -498,7 +498,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
       case 'html':
         return _textBadge('<>', tokens.syntaxPunctuation, tokens, textColor: tokens.accentContrast);
       default:
-        return Icon(FrameIcons.file.light, size: FrameSize.icon, color: tokens.textMuted);
+        return Icon(FrameIcons.file.regular, size: FrameSize.icon, color: tokens.textMuted);
     }
   }
 
@@ -526,7 +526,7 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
       height: 18,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: tokens.accent, borderRadius: BorderRadius.circular(3)),
-      child: Icon(FrameIcons.fileCode.light, size: 13, color: tokens.accentContrast),
+      child: Icon(FrameIcons.fileCode.regular, size: 13, color: tokens.accentContrast),
     );
   }
 }

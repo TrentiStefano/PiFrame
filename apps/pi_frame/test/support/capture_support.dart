@@ -18,7 +18,7 @@ Future<void> loadAppFonts() async {
       .load();
   await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   // The Phosphor glyphs of FrameIcons, under the family name their IconData uses.
-  for (final weight in ['Light', 'Fill']) {
+  for (final weight in ['Regular', 'Fill']) {
     await (FontLoader(
       'packages/pi_frame_theme/Phosphor$weight',
     )..addFont(rootBundle.load('packages/pi_frame_theme/assets/fonts/Phosphor-$weight.ttf'))).load();

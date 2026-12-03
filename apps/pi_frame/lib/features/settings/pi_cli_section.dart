@@ -53,7 +53,7 @@ List<PiCommandItem> getBuiltinPiCommands(AppStrings strings) => [
     command: 'pi update',
     args: ['update'],
     description: strings.piCmdUpdateCliDesc,
-    icon: FrameIcons.arrowCircleDown.light,
+    icon: FrameIcons.arrowCircleDown.regular,
     isRecommended: true,
   ),
   PiCommandItem(
@@ -61,49 +61,49 @@ List<PiCommandItem> getBuiltinPiCommands(AppStrings strings) => [
     command: 'pi update --extensions',
     args: ['update', '--extensions'],
     description: strings.piCmdUpdateExtDesc,
-    icon: FrameIcons.extension.light,
+    icon: FrameIcons.extension.regular,
   ),
   PiCommandItem(
     label: strings.piCmdUpdateModelsLabel,
     command: 'pi update --models',
     args: ['update', '--models'],
     description: strings.piCmdUpdateModelsDesc,
-    icon: FrameIcons.thinking.light,
+    icon: FrameIcons.thinking.regular,
   ),
   PiCommandItem(
     label: strings.piCmdUpdateAllLabel,
     command: 'pi update --all',
     args: ['update', '--all'],
     description: strings.piCmdUpdateAllDesc,
-    icon: FrameIcons.sparkle.light,
+    icon: FrameIcons.sparkle.regular,
   ),
   PiCommandItem(
     label: strings.piCmdListLabel,
     command: 'pi list',
     args: ['list'],
     description: strings.piCmdListDesc,
-    icon: FrameIcons.listDashes.light,
+    icon: FrameIcons.listDashes.regular,
   ),
   PiCommandItem(
     label: strings.piCmdMcpListLabel,
     command: 'pi mcp list',
     args: ['mcp', 'list'],
     description: strings.piCmdMcpListDesc,
-    icon: FrameIcons.network.light,
+    icon: FrameIcons.network.regular,
   ),
   PiCommandItem(
     label: strings.piCmdModelsLabel,
     command: 'pi --list-models',
     args: ['--list-models'],
     description: strings.piCmdModelsDesc,
-    icon: FrameIcons.viewRows.light,
+    icon: FrameIcons.viewRows.regular,
   ),
   PiCommandItem(
     label: strings.piCmdVersionLabel,
     command: 'pi --version',
     args: ['--version'],
     description: strings.piCmdVersionDesc,
-    icon: FrameIcons.info.light,
+    icon: FrameIcons.info.regular,
   ),
 ];
 
@@ -306,7 +306,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
 
     final title = Row(
       children: [
-        Icon(FrameIcons.terminalWindow.light, color: tokens.accent, size: FrameSize.iconLg),
+        Icon(FrameIcons.terminalWindow.regular, color: tokens.accent, size: FrameSize.iconLg),
         const SizedBox(width: FrameSpace.x3),
         Text(strings.piCliTitle, style: text.title.copyWith(color: tokens.textPrimary)),
       ],
@@ -367,7 +367,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
               key: const ValueKey('pi-cli-custom-run-btn'),
               style: _outlinedRunStyle(tokens),
               onPressed: _isExecuting ? null : _runCustomCommand,
-              icon: Icon(FrameIcons.play.light, size: FrameSize.icon),
+              icon: Icon(FrameIcons.play.regular, size: FrameSize.icon),
               label: Text(strings.piCliRunBtn),
             ),
           ),
@@ -418,7 +418,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
     // System verification footer: flat, no second border level.
     final footer = Row(
       children: [
-        Icon(FrameIcons.success.light, size: FrameSize.icon, color: tokens.success),
+        Icon(FrameIcons.success.regular, size: FrameSize.icon, color: tokens.success),
         const SizedBox(width: FrameSpace.x3),
         Expanded(
           child: Text(strings.piCliSystemPathNotice, style: text.caption.copyWith(color: tokens.textMuted)),
@@ -509,7 +509,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: tokens.danger),
             onPressed: _cancelActiveProcess,
-            icon: Icon(FrameIcons.stop.light, size: FrameSize.icon),
+            icon: Icon(FrameIcons.stop.regular, size: FrameSize.icon),
             label: Text(strings.piCliStopBtn),
           ),
         ] else ...[
@@ -532,13 +532,13 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: strings.piCliCopyOutputTooltip,
-            icon: Icon(FrameIcons.copy.light, size: FrameSize.icon),
+            icon: Icon(FrameIcons.copy.regular, size: FrameSize.icon),
             onPressed: _copyConsoleOutput,
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: strings.piCliClearOutputTooltip,
-            icon: Icon(FrameIcons.clearAll.light, size: FrameSize.iconLg),
+            icon: Icon(FrameIcons.clearAll.regular, size: FrameSize.iconLg),
             onPressed: _clearConsoleOutput,
           ),
         ],
@@ -597,7 +597,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
           onPressed: _isExecuting ? null : () => _executeCommand(item.command, item.args),
           icon: isRunning
               ? FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accent)
-              : Icon(FrameIcons.play.light, size: FrameSize.icon),
+              : Icon(FrameIcons.play.regular, size: FrameSize.icon),
           label: Text(isRunning ? strings.piCliInProgress : strings.piCliRunBtn),
         ),
       ),

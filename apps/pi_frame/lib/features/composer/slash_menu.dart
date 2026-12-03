@@ -91,7 +91,7 @@ class SlashMenu extends StatelessWidget {
                   child: Row(
                     children: [
                       Icon(
-                        FrameIcons.terminalWindow.light,
+                        FrameIcons.terminalWindow.regular,
                         size: 13,
                         color: selected ? tokens.accent : tokens.textMuted,
                       ),

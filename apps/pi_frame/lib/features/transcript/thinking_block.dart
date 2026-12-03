@@ -90,7 +90,7 @@ class _ThinkingBlockState extends State<ThinkingBlock> {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
               child: Row(
                 children: [
-                  Icon(FrameIcons.thinking.light, size: FrameSize.icon, color: tokens.thinking),
+                  Icon(FrameIcons.thinking.regular, size: FrameSize.icon, color: tokens.thinking),
                   const SizedBox(width: 6),
                   Text(
                     strings.transcriptReasoning,
@@ -114,7 +114,7 @@ class _ThinkingBlockState extends State<ThinkingBlock> {
                   ] else
                     const Spacer(),
                   Icon(
-                    _effectiveExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                    _effectiveExpanded ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                     size: 15,
                     color: tokens.textSecondary,
                   ),

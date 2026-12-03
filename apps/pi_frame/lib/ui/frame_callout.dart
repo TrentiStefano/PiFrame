@@ -56,9 +56,9 @@ class _FrameCalloutState extends State<FrameCallout> {
   };
 
   IconData get _toneIcon => switch (widget.tone) {
-    FrameCalloutTone.info => FrameIcons.info.light,
-    FrameCalloutTone.warning => FrameIcons.warning.light,
-    FrameCalloutTone.danger => FrameIcons.error.light,
+    FrameCalloutTone.info => FrameIcons.info.regular,
+    FrameCalloutTone.warning => FrameIcons.warning.regular,
+    FrameCalloutTone.danger => FrameIcons.error.regular,
   };
 
   @override
@@ -117,7 +117,7 @@ class _FrameCalloutState extends State<FrameCallout> {
                     key: ValueKey('$prefix-details-toggle'),
                     onPressed: () => setState(() => _showDetails = !_showDetails),
                     icon: Icon(
-                      _showDetails ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                      _showDetails ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                       size: FrameSize.icon,
                     ),
                     label: Text(widget.strings.detailsAction),

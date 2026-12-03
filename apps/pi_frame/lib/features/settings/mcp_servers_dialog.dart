@@ -445,7 +445,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                 borderRadius: BorderRadius.circular(tokens.radiusSm),
                 border: Border.all(color: tokens.border),
               ),
-              child: Icon(FrameIcons.network.light, size: FrameSize.iconLg, color: tokens.textSecondary),
+              child: Icon(FrameIcons.network.regular, size: FrameSize.iconLg, color: tokens.textSecondary),
             ),
             const SizedBox(width: FrameSpace.x3),
             Expanded(
@@ -496,11 +496,11 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
     if (_servers.isEmpty) {
       return FrameEmptyState(
         keyPrefix: 'mcp-empty',
-        icon: FrameIcons.hardDrives.light,
+        icon: FrameIcons.hardDrives.regular,
         title: strings.mcpEmptyTitle,
         message: strings.mcpEmptySubtitle,
         actionLabel: strings.mcpOpenConfigBtn,
-        actionIcon: FrameIcons.openExternal.light,
+        actionIcon: FrameIcons.openExternal.regular,
         onAction: _openConfigFile,
       );
     }
@@ -612,7 +612,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(FrameIcons.tool.light, size: FrameSize.icon, color: tokens.textSecondary),
+                            Icon(FrameIcons.tool.regular, size: FrameSize.icon, color: tokens.textSecondary),
                             const SizedBox(width: FrameSpace.x1),
                             Text(
                               strings.mcpToolsCount(server.tools.length),
@@ -620,7 +620,7 @@ class _McpServersBodyState extends ConsumerState<_McpServersBody> {
                             ),
                             const SizedBox(width: FrameSpace.x1 / 2),
                             Icon(
-                              isToolsExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                              isToolsExpanded ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                               size: FrameSize.icon,
                               color: tokens.textMuted,
                             ),

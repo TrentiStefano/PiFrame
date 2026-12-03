@@ -68,21 +68,21 @@ void main() {
       await tester.pump();
       final reasoningIcon = find.descendant(
         of: find.byType(ThinkingBlock),
-        matching: find.byIcon(FrameIcons.chevronDown.light),
+        matching: find.byIcon(FrameIcons.chevronDown.regular),
       );
       final reasoningX = tester.getCenter(reasoningIcon).dx;
       for (final id in ['short', 'long', 'running']) {
         final card = find.byKey(ValueKey(id));
-        final icon = find.descendant(of: card, matching: find.byIcon(FrameIcons.chevronDown.light));
+        final icon = find.descendant(of: card, matching: find.byIcon(FrameIcons.chevronDown.regular));
         expect(tester.getCenter(icon).dx, closeTo(reasoningX, 0.01));
       }
       final completed = find.descendant(
         of: find.byKey(const ValueKey('short')),
-        matching: find.byIcon(FrameIcons.success.light),
+        matching: find.byIcon(FrameIcons.success.regular),
       );
       final failed = find.descendant(
         of: find.byKey(const ValueKey('no-output')),
-        matching: find.byIcon(FrameIcons.error.light),
+        matching: find.byIcon(FrameIcons.error.regular),
       );
       expect(tester.getCenter(failed).dx, closeTo(tester.getCenter(completed).dx, 0.01));
       final running = find.descendant(
@@ -94,7 +94,7 @@ void main() {
       await tester.pump();
       final expandedIcon = find.descendant(
         of: find.byKey(const ValueKey('short')),
-        matching: find.byIcon(FrameIcons.chevronUp.light),
+        matching: find.byIcon(FrameIcons.chevronUp.regular),
       );
       expect(tester.getCenter(expandedIcon).dx, closeTo(reasoningX, 0.01));
       await tester.tap(find.text('read'));
@@ -119,7 +119,7 @@ void main() {
     expect(find.text('read_file'), findsOneWidget);
     expect(find.text('lib/main.dart'), findsOneWidget);
     expect(find.text('45ms'), findsOneWidget);
-    expect(find.byIcon(FrameIcons.success.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.success.regular), findsOneWidget);
   });
 
   testWidgets('ToolTimeline renders multiple tool calls in sequence', (tester) async {
@@ -160,7 +160,7 @@ void main() {
     // Collapsed by default: header shows toolName and command preview
     expect(find.text('bash'), findsOneWidget);
     expect(find.text('git status'), findsOneWidget);
-    expect(find.byIcon(FrameIcons.chevronDown.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.chevronDown.regular), findsOneWidget);
     // Body is NOT expanded
     expect(find.byKey(const ValueKey('tool-card-expanded-command')), findsNothing);
 
@@ -168,7 +168,7 @@ void main() {
     await tester.tap(find.byType(TextButton));
     await tester.pump();
 
-    expect(find.byIcon(FrameIcons.chevronUp.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.chevronUp.regular), findsOneWidget);
     expect(find.byKey(const ValueKey('tool-card-expanded-command')), findsOneWidget);
   });
 
@@ -182,7 +182,7 @@ void main() {
 
     await tester.pumpWidget(wrapWithTheme(const ToolCard(tool: tool)));
 
-    final icon = tester.widget<Icon>(find.byIcon(FrameIcons.file.light));
+    final icon = tester.widget<Icon>(find.byIcon(FrameIcons.file.regular));
     expect(icon.color, FrameTokens.dark.info);
     expect(icon.color, isNot(FrameTokens.dark.agentError));
   });
@@ -198,7 +198,7 @@ void main() {
 
     await tester.pumpWidget(wrapWithTheme(const ToolCard(tool: tool)));
 
-    final icon = tester.widget<Icon>(find.byIcon(FrameIcons.file.light));
+    final icon = tester.widget<Icon>(find.byIcon(FrameIcons.file.regular));
     expect(icon.color, FrameTokens.dark.agentError);
   });
 }

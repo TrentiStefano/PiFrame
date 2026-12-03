@@ -117,7 +117,7 @@ class _DiffBlockState extends State<DiffBlock> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(FrameIcons.diff.light, size: 14, color: tokens.textSecondary),
+                        Icon(FrameIcons.diff.regular, size: 14, color: tokens.textSecondary),
                         const SizedBox(width: 6),
                         // A long file name is cut, so the copy button stays on
                         // screen in a narrow pane.
@@ -168,7 +168,7 @@ class _DiffBlockState extends State<DiffBlock> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            _copied ? FrameIcons.check.light : FrameIcons.copy.light,
+                            _copied ? FrameIcons.check.regular : FrameIcons.copy.regular,
                             size: 12,
                             color: _copied ? tokens.success : tokens.textSecondary,
                           ),

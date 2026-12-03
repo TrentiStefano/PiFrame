@@ -38,7 +38,7 @@ class ComposerReviewButton extends StatelessWidget {
         : tokens.textSecondary;
 
     final icon = Icon(
-      reviewing ? FrameIcons.review.light : FrameIcons.review.light,
+      reviewing ? FrameIcons.review.regular : FrameIcons.review.regular,
       size: FrameSize.icon,
       color: color,
     );

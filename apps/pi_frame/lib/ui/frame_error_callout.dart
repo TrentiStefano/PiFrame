@@ -64,7 +64,7 @@ class FrameErrorCallout extends StatelessWidget {
               child: OutlinedButton.icon(
                 key: ValueKey('$keyPrefix-retry'),
                 onPressed: onRetry,
-                icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
                 label: Text(strings.retryAction),
               ),
             )

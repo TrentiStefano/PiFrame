@@ -254,13 +254,13 @@ void main() {
       // 1. File box is present with icon and filename
       final fileChipFinder = find.byKey(const ValueKey('attachment-file-user_att_file'));
       expect(fileChipFinder, findsOneWidget);
-      expect(find.descendant(of: fileChipFinder, matching: find.byIcon(FrameIcons.folder.light)), findsOneWidget);
+      expect(find.descendant(of: fileChipFinder, matching: find.byIcon(FrameIcons.folder.regular)), findsOneWidget);
       expect(find.descendant(of: fileChipFinder, matching: find.text('database.sql')), findsOneWidget);
 
       // 2. Clickable Web link is present with link icon
       final linkChipFinder = find.byKey(const ValueKey('attachment-link-user_att_link'));
       expect(linkChipFinder, findsOneWidget);
-      expect(find.descendant(of: linkChipFinder, matching: find.byIcon(FrameIcons.link.light)), findsOneWidget);
+      expect(find.descendant(of: linkChipFinder, matching: find.byIcon(FrameIcons.link.regular)), findsOneWidget);
       expect(find.descendant(of: linkChipFinder, matching: find.text('Dashboard URL')), findsOneWidget);
 
       // 3. User message text is clean

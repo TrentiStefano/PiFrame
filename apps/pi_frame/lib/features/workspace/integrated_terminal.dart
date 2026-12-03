@@ -471,7 +471,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: tokens.accent, foregroundColor: tokens.surface),
                   onPressed: () => _createNewTab(),
-                  icon: Icon(FrameIcons.add.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.add.regular, size: FrameSize.icon),
                   label: Text(strings.terminalOpenNew),
                 ),
               ),
@@ -528,7 +528,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                FrameIcons.terminal.light,
+                                FrameIcons.terminal.regular,
                                 size: FrameSize.icon,
                                 color: isSelected ? tokens.accent : tokens.textMuted,
                               ),
@@ -546,7 +546,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                                 borderRadius: BorderRadius.circular(tokens.radiusSm),
                                 child: Padding(
                                   padding: const EdgeInsets.all(2.0),
-                                  child: Icon(FrameIcons.close.light, size: 13, color: tokens.textMuted),
+                                  child: Icon(FrameIcons.close.regular, size: 13, color: tokens.textMuted),
                                 ),
                               ),
                             ],
@@ -560,7 +560,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                 // "+" Add Tab Button
                 PopupMenuButton<String>(
                   tooltip: strings.terminalNewTabTooltip,
-                  icon: Icon(FrameIcons.add.light, size: FrameSize.icon, color: tokens.displayText),
+                  icon: Icon(FrameIcons.add.regular, size: FrameSize.icon, color: tokens.displayText),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                   onSelected: (val) {
@@ -578,7 +578,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                           value: 'wsl',
                           child: Row(
                             children: [
-                              Icon(FrameIcons.terminal.light, size: FrameSize.icon),
+                              Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
                               const SizedBox(width: 8),
                               Text(strings.terminalNewWslTab(wslInfo['distro']!)),
                             ],
@@ -588,7 +588,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                         value: 'default',
                         child: Row(
                           children: [
-                            Icon(FrameIcons.terminal.light, size: FrameSize.icon),
+                            Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
                             const SizedBox(width: 8),
                             Text(isWindowsHost ? strings.terminalNewPowerShellTab : strings.terminalNewTabTooltip),
                           ],
@@ -599,7 +599,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                           value: 'cmd',
                           child: Row(
                             children: [
-                              Icon(FrameIcons.terminal.light, size: FrameSize.icon),
+                              Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
                               SizedBox(width: 8),
                               Text(strings.terminalNewCmdTab),
                             ],
@@ -617,7 +617,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(),
                   tooltip: strings.terminalInterruptTooltip,
-                  icon: Icon(FrameIcons.stop.light, size: FrameSize.icon, color: tokens.danger),
+                  icon: Icon(FrameIcons.stop.regular, size: FrameSize.icon, color: tokens.danger),
                   onPressed: _sendInterrupt,
                 ),
 
@@ -629,7 +629,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(),
                   tooltip: strings.terminalClearTooltip,
-                  icon: Icon(FrameIcons.block.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.block.regular, size: FrameSize.icon),
                   onPressed: _clearScreen,
                 ),
 
@@ -641,7 +641,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(),
                   tooltip: strings.terminalNativeAppTooltip,
-                  icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
                   onPressed: _openInNativeTerminal,
                 ),
 
@@ -653,7 +653,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(),
                   tooltip: strings.terminalCollapseTooltip,
-                  icon: Icon(FrameIcons.chevronDown.light, size: FrameSize.iconLg),
+                  icon: Icon(FrameIcons.chevronDown.regular, size: FrameSize.iconLg),
                   onPressed: widget.onCollapseDownward,
                 ),
 
@@ -665,7 +665,7 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(),
                   tooltip: strings.terminalCloseTooltip,
-                  icon: Icon(FrameIcons.close.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.close.regular, size: FrameSize.icon),
                   onPressed: widget.onClose,
                 ),
                 const SizedBox(width: 4),

@@ -93,7 +93,7 @@ class _ChatDropTargetState extends ConsumerState<ChatDropTarget> {
                                     color: tokens.accent.withValues(alpha: 0.15),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: Icon(FrameIcons.download.light, size: 36, color: tokens.accent),
+                                  child: Icon(FrameIcons.download.regular, size: 36, color: tokens.accent),
                                 ),
                                 const SizedBox(height: 14),
                                 Text(

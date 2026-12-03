@@ -38,7 +38,7 @@ class PackageLoadingView extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(FrameIcons.hourglass.light, color: tokens.textMuted, size: FrameSize.icon),
+            Icon(FrameIcons.hourglass.regular, color: tokens.textMuted, size: FrameSize.icon),
             const SizedBox(width: FrameSpace.x2),
             Text(
               strings.packagesLoading,
@@ -62,7 +62,7 @@ class PackageLoadingView extends StatelessWidget {
               key: const ValueKey('packages-load-retry'),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, FrameSize.rowForm)),
               onPressed: onRetry,
-              icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+              icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
               label: Text(strings.retryAction),
             ),
           ),

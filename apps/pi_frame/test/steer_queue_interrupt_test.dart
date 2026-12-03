@@ -110,7 +110,7 @@ void main() {
     expect(find.byKey(const ValueKey('composer-input-area')), findsOneWidget);
 
     // Verify stop button is visible
-    final stopBtn = find.byIcon(FrameIcons.stopCircle.light);
+    final stopBtn = find.byIcon(FrameIcons.stopCircle.regular);
     expect(stopBtn, findsOneWidget);
 
     // Trigger interrupt
@@ -131,7 +131,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Fresh new prompt');
     await tester.pumpAndSettle();
 
-    final sendBtn = find.byIcon(FrameIcons.send.light);
+    final sendBtn = find.byIcon(FrameIcons.send.regular);
     expect(sendBtn, findsOneWidget);
     await tester.tap(sendBtn);
     await tester.pumpAndSettle();

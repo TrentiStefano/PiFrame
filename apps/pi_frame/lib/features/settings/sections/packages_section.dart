@@ -85,7 +85,7 @@ class PackagesSection extends ConsumerWidget {
                     key: const ValueKey('update-all-pi-packages'),
                     style: FilledButton.styleFrom(minimumSize: const Size(0, FrameSize.rowForm)),
                     onPressed: isWorking || !packages.any(hasAvailablePiPackageUpdate) ? null : onUpdateAll,
-                    icon: Icon(FrameIcons.arrowCircleDown.light, size: FrameSize.icon),
+                    icon: Icon(FrameIcons.arrowCircleDown.regular, size: FrameSize.icon),
                     label: Text(updateProgress == null ? strings.updateAllPackages : strings.updatingPackages),
                   ),
                 ),
@@ -144,7 +144,7 @@ class PackagesSection extends ConsumerWidget {
             ),
             alignment: Alignment.center,
             child: Icon(
-              FrameIcons.extension.light,
+              FrameIcons.extension.regular,
               color: hasUpdate ? tokens.accent : tokens.textSecondary,
               size: FrameSize.icon,
             ),
@@ -176,7 +176,7 @@ class PackagesSection extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(FrameIcons.pin.light, size: 11, color: tokens.accent),
+                            Icon(FrameIcons.pin.regular, size: 11, color: tokens.accent),
                             const SizedBox(width: 2),
                             Text(
                               pin,
@@ -224,7 +224,7 @@ class PackagesSection extends ConsumerWidget {
                 tooltip: strings.updatePackageTooltip(name),
                 onPressed: isWorking || !hasUpdate ? null : () => onUpdatePackage(package),
                 icon: Icon(
-                  FrameIcons.arrowCircleDown.light,
+                  FrameIcons.arrowCircleDown.regular,
                   size: FrameSize.iconLg,
                   color: hasUpdate ? tokens.accent : null,
                 ),
@@ -234,13 +234,13 @@ class PackagesSection extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   tooltip: strings.pinPackageTooltip(name),
                   onPressed: isWorking ? null : () => onPinPackage(package),
-                  icon: Icon(FrameIcons.pin.light, size: FrameSize.iconLg),
+                  icon: Icon(FrameIcons.pin.regular, size: FrameSize.iconLg),
                 ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: strings.removePackageTooltip(name),
                 onPressed: isWorking ? null : () => onRemovePackage(package),
-                icon: Icon(FrameIcons.delete.light, size: FrameSize.iconLg, color: tokens.danger),
+                icon: Icon(FrameIcons.delete.regular, size: FrameSize.iconLg, color: tokens.danger),
               ),
             ],
           ),

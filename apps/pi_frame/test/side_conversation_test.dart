@@ -173,7 +173,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Submit via icon button
-      final sendBtn = find.byIcon(FrameIcons.send.light);
+      final sendBtn = find.byIcon(FrameIcons.send.regular);
       expect(sendBtn, findsOneWidget);
       await tester.tap(sendBtn);
       await tester.pumpAndSettle();
@@ -204,7 +204,7 @@ void main() {
       await tester.enterText(textField, '/btw can you explain this test?');
       await tester.pumpAndSettle();
 
-      final sendBtn = find.byIcon(FrameIcons.send.light);
+      final sendBtn = find.byIcon(FrameIcons.send.regular);
       await tester.tap(sendBtn);
       await tester.pumpAndSettle();
 

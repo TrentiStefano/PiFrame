@@ -1112,7 +1112,7 @@ class _ComposerState extends ConsumerState<Composer> {
           child: Row(
             children: [
               Icon(
-                FrameIcons.thinking.light,
+                FrameIcons.thinking.regular,
                 size: FrameSize.icon,
                 color: isCurrent ? tokens.accent : tokens.textMuted,
               ),
@@ -1139,7 +1139,7 @@ class _ComposerState extends ConsumerState<Composer> {
                   ],
                 ),
               ),
-              if (isCurrent) Icon(FrameIcons.check.light, size: FrameSize.icon, color: tokens.accent),
+              if (isCurrent) Icon(FrameIcons.check.regular, size: FrameSize.icon, color: tokens.accent),
             ],
           ),
         );
@@ -1199,7 +1199,7 @@ class _ComposerState extends ConsumerState<Composer> {
                   ),
                 ),
               ),
-              if (isCurrent) Icon(FrameIcons.check.light, size: FrameSize.icon, color: tokens.thinking),
+              if (isCurrent) Icon(FrameIcons.check.regular, size: FrameSize.icon, color: tokens.thinking),
             ],
           ),
         );
@@ -1253,7 +1253,7 @@ class _ComposerState extends ConsumerState<Composer> {
     return PopupMenuButton<String>(
       key: const ValueKey('composer-attach-popup-btn'),
       tooltip: strings.composerAttachTooltip,
-      icon: Icon(FrameIcons.paperclip.light, size: FrameSize.icon, color: tokens.textSecondary),
+      icon: Icon(FrameIcons.paperclip.regular, size: FrameSize.icon, color: tokens.textSecondary),
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
       color: tokens.surfaceElevated,
@@ -1272,7 +1272,7 @@ class _ComposerState extends ConsumerState<Composer> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FrameIcons.folderOpen.light, size: FrameSize.icon, color: tokens.accent),
+              Icon(FrameIcons.folderOpen.regular, size: FrameSize.icon, color: tokens.accent),
               const SizedBox(width: FrameSpace.x2),
               Flexible(
                 child: Text(
@@ -1293,7 +1293,7 @@ class _ComposerState extends ConsumerState<Composer> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FrameIcons.uploadSimple.light, size: FrameSize.icon, color: tokens.syntaxFunction),
+              Icon(FrameIcons.uploadSimple.regular, size: FrameSize.icon, color: tokens.syntaxFunction),
               const SizedBox(width: FrameSpace.x2),
               Flexible(
                 child: Text(
@@ -1314,7 +1314,7 @@ class _ComposerState extends ConsumerState<Composer> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FrameIcons.link.light, size: FrameSize.icon, color: tokens.syntaxKeyword),
+              Icon(FrameIcons.link.regular, size: FrameSize.icon, color: tokens.syntaxKeyword),
               const SizedBox(width: FrameSpace.x2),
               Flexible(
                 child: Text(
@@ -1335,7 +1335,7 @@ class _ComposerState extends ConsumerState<Composer> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FrameIcons.image.light, size: FrameSize.icon, color: tokens.syntaxType),
+              Icon(FrameIcons.image.regular, size: FrameSize.icon, color: tokens.syntaxType),
               const SizedBox(width: FrameSpace.x2),
               Flexible(
                 child: Text(
@@ -1445,14 +1445,14 @@ class _ComposerState extends ConsumerState<Composer> {
               children: [
                 if (readOnlyReason == 'unknown') ...[
                   TextButton.icon(
-                    icon: Icon(FrameIcons.play.light),
+                    icon: Icon(FrameIcons.play.regular),
                     label: Text(strings.composerContinueHereAction),
                     onPressed: _continueAmbiguousSession,
                   ),
                   const SizedBox(width: FrameSpace.x2),
                 ],
                 TextButton.icon(
-                  icon: Icon(FrameIcons.copy.light),
+                  icon: Icon(FrameIcons.copy.regular),
                   label: Text(strings.composerCloneAndContinueAction),
                   onPressed: () async {
                     try {
@@ -1718,7 +1718,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                     children: [
                                       Row(
                                         children: [
-                                          Icon(FrameIcons.queue.light, size: FrameSize.icon, color: tokens.accent),
+                                          Icon(FrameIcons.queue.regular, size: FrameSize.icon, color: tokens.accent),
                                           const SizedBox(width: FrameSpace.x2),
                                           Expanded(
                                             child: Text(
@@ -1736,8 +1736,8 @@ class _ComposerState extends ConsumerState<Composer> {
                                               tooltip: strings.composerToggleQueueTooltip(_queueExpanded),
                                               icon: Icon(
                                                 _queueExpanded
-                                                    ? FrameIcons.chevronUp.light
-                                                    : FrameIcons.chevronDown.light,
+                                                    ? FrameIcons.chevronUp.regular
+                                                    : FrameIcons.chevronDown.regular,
                                                 size: FrameSize.icon,
                                                 color: tokens.textSecondary,
                                               ),
@@ -1749,7 +1749,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                               minimumSize: Size.zero,
                                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                             ),
-                                            icon: Icon(FrameIcons.clearAll.light, size: 14, color: tokens.textMuted),
+                                            icon: Icon(FrameIcons.clearAll.regular, size: 14, color: tokens.textMuted),
                                             label: Text(
                                               strings.composerClearQueueAction,
                                               style: FrameText.of(context).caption.copyWith(color: tokens.textMuted),
@@ -1799,7 +1799,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                 IconButton(
                                                   key: ValueKey('edit-steer-btn-$i'),
                                                   tooltip: strings.composerEditSteerTooltip,
-                                                  icon: Icon(FrameIcons.edit.light, size: 14, color: tokens.accent),
+                                                  icon: Icon(FrameIcons.edit.regular, size: 14, color: tokens.accent),
                                                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                                                   padding: EdgeInsets.zero,
                                                   onPressed: () => _showEditSteerDialog(context, i, steeringQueue[i]),
@@ -1807,7 +1807,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                 IconButton(
                                                   key: ValueKey('delete-steer-btn-$i'),
                                                   tooltip: strings.composerDeleteFromQueueTooltip,
-                                                  icon: Icon(FrameIcons.close.light, size: 14, color: tokens.textMuted),
+                                                  icon: Icon(FrameIcons.close.regular, size: 14, color: tokens.textMuted),
                                                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                                                   padding: EdgeInsets.zero,
                                                   onPressed: () => sessionNotifier.removeSteerMessage(i),
@@ -1829,7 +1829,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                   color: tokens.danger.withValues(alpha: 0.15),
                                   child: Row(
                                     children: [
-                                      Icon(FrameIcons.warning.light, size: FrameSize.iconLg, color: tokens.danger),
+                                      Icon(FrameIcons.warning.regular, size: FrameSize.iconLg, color: tokens.danger),
                                       const SizedBox(width: FrameSpace.x2),
                                       Expanded(
                                         child: Text(
@@ -1846,7 +1846,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                           minimumSize: Size.zero,
                                         ),
-                                        icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+                                        icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
                                         label: Text(
                                           strings.composerRecoverSessionAction,
                                           style: FrameText.of(context).label.copyWith(fontWeight: FontWeight.bold),
@@ -2155,8 +2155,8 @@ class _ComposerState extends ConsumerState<Composer> {
                                                       children: [
                                                         Icon(
                                                           _isInputEnlarged
-                                                              ? FrameIcons.collapseAll.light
-                                                              : FrameIcons.fullscreen.light,
+                                                              ? FrameIcons.collapseAll.regular
+                                                              : FrameIcons.fullscreen.regular,
                                                           size: 11,
                                                           color: _isInputEnlarged
                                                               ? tokens.accent
@@ -2245,7 +2245,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                                     mainAxisSize: MainAxisSize.min,
                                                                     children: [
                                                                       Icon(
-                                                                        FrameIcons.agent.light,
+                                                                        FrameIcons.agent.regular,
                                                                         size: 13,
                                                                         color: tokens.accent,
                                                                       ),
@@ -2265,7 +2265,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                                       ),
                                                                       const SizedBox(width: 2),
                                                                       Icon(
-                                                                        FrameIcons.chevronDown.light,
+                                                                        FrameIcons.chevronDown.regular,
                                                                         size: 13,
                                                                         color: tokens.textMuted,
                                                                       ),
@@ -2320,7 +2320,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                                     if (!compact) ...[
                                                                       const SizedBox(width: 2),
                                                                       Icon(
-                                                                        FrameIcons.chevronDown.light,
+                                                                        FrameIcons.chevronDown.regular,
                                                                         size: 13,
                                                                         color: tokens.textMuted,
                                                                       ),
@@ -2370,7 +2370,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                                         )
                                                                       else
                                                                         Icon(
-                                                                          FrameIcons.sliders.light,
+                                                                          FrameIcons.sliders.regular,
                                                                           size: 12,
                                                                           color: tokens.accent,
                                                                         ),
@@ -2388,7 +2388,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                                       if (!compact) ...[
                                                                         const SizedBox(width: 2),
                                                                         Icon(
-                                                                          FrameIcons.chevronDown.light,
+                                                                          FrameIcons.chevronDown.regular,
                                                                           size: 12,
                                                                           color: tokens.textMuted,
                                                                         ),
@@ -2432,7 +2432,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                         ),
                                                       )
                                                     : Icon(
-                                                        FrameIcons.stopCircle.light,
+                                                        FrameIcons.stopCircle.regular,
                                                         color: tokens.signalDanger,
                                                         size: FrameSize.iconLg,
                                                       ),
@@ -2465,7 +2465,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                       alignment: Alignment.center,
                                                       children: [
                                                         Icon(
-                                                          FrameIcons.bolt.light,
+                                                          FrameIcons.bolt.regular,
                                                           size: FrameSize.icon,
                                                           color: tokens.accentContrast,
                                                         ),
@@ -2510,7 +2510,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                       alignment: Alignment.center,
                                                       children: [
                                                         Icon(
-                                                          FrameIcons.timer.light,
+                                                          FrameIcons.timer.regular,
                                                           size: FrameSize.icon,
                                                           color: tokens.textPrimary,
                                                         ),
@@ -2582,7 +2582,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                           )
                                                         else
                                                           Icon(
-                                                            FrameIcons.send.light,
+                                                            FrameIcons.send.regular,
                                                             size: FrameSize.icon,
                                                             color: tokens.accentContrast,
                                                           ),
@@ -2600,7 +2600,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                           SizedBox(
                                                             width: 0,
                                                             height: 0,
-                                                            child: Icon(FrameIcons.send.light, size: 0),
+                                                            child: Icon(FrameIcons.send.regular, size: 0),
                                                           ),
                                                       ],
                                                     ),
@@ -2647,7 +2647,7 @@ class _ComposerState extends ConsumerState<Composer> {
               width: 14,
               height: 14,
               child: isTest
-                  ? Icon(FrameIcons.sync.light, size: 14, color: tokens.agentWorking)
+                  ? Icon(FrameIcons.sync.regular, size: 14, color: tokens.agentWorking)
                   : FrameActivityIndicator(size: 14, strokeWidth: 1.5, color: tokens.agentWorking),
             ),
             const SizedBox(width: 10),
@@ -2671,7 +2671,7 @@ class _ComposerState extends ConsumerState<Composer> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(FrameIcons.stopCircle.light, size: 13, color: tokens.signalDanger),
+                      Icon(FrameIcons.stopCircle.regular, size: 13, color: tokens.signalDanger),
                       const SizedBox(width: 4),
                       Text(
                         strings.composerStopAction,
@@ -2684,7 +2684,7 @@ class _ComposerState extends ConsumerState<Composer> {
               ),
             ],
             const SizedBox(width: 8),
-            Icon(FrameIcons.unfold.light, size: 16, color: tokens.textMuted),
+            Icon(FrameIcons.unfold.regular, size: 16, color: tokens.textMuted),
           ],
         ),
       ),

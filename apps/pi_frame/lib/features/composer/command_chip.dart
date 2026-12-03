@@ -111,7 +111,7 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
                         child: FrameActivityIndicator(size: 13, strokeWidth: 1.8, color: tokens.accent),
                       )
                     : Icon(
-                        FrameIcons.terminalWindow.light,
+                        FrameIcons.terminalWindow.regular,
                         key: const ValueKey('idle'),
                         size: FrameSize.iconSm,
                         color: tokens.accent,

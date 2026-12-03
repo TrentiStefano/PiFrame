@@ -49,7 +49,7 @@ class StartupUpdateBanner extends ConsumerWidget {
         color: tokens.signalWarning.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(tokens.radiusSm),
       ),
-      child: Icon(FrameIcons.update.light, color: tokens.signalWarning, size: FrameSize.iconLg),
+      child: Icon(FrameIcons.update.regular, color: tokens.signalWarning, size: FrameSize.iconLg),
     );
 
     final title = Text(
@@ -87,7 +87,7 @@ class StartupUpdateBanner extends ConsumerWidget {
       key: const ValueKey('startup-update-dismiss-btn'),
       visualDensity: VisualDensity.compact,
       tooltip: strings.updateNoticeDismiss,
-      icon: Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.textMuted),
+      icon: Icon(FrameIcons.close.regular, size: FrameSize.icon, color: tokens.textMuted),
       onPressed: () {
         ref.read(startupUpdatesProvider.notifier).dismiss();
       },

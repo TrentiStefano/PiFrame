@@ -5,7 +5,7 @@ import 'motion.dart';
 
 /// Indeterminate "working" spinner for the composer, transcript and tool
 /// timeline. Under reduced motion (`FrameMotion.reduced`) it is a static
-/// `FrameIcons.sync.light` glyph in the same square, so nothing loops on screen.
+/// `FrameIcons.sync.regular` glyph in the same square, so nothing loops on screen.
 class FrameActivityIndicator extends StatelessWidget {
   /// Width and height of the square the indicator occupies.
   final double size;
@@ -36,7 +36,7 @@ class FrameActivityIndicator extends StatelessWidget {
           width: size,
           height: size,
           child: ExcludeSemantics(
-            child: Icon(FrameIcons.sync.light, size: size, color: color),
+            child: Icon(FrameIcons.sync.regular, size: size, color: color),
           ),
         ),
       );

@@ -378,7 +378,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Error icon is shown in header
-      expect(find.byIcon(FrameIcons.error.light), findsOneWidget);
+      expect(find.byIcon(FrameIcons.error.regular), findsOneWidget);
 
       // Header shows stopped with errors
       final errorTextEn = find.textContaining('Stopped with errors');

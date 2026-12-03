@@ -12,7 +12,7 @@ import 'frame_focus.dart';
 /// hover, pressed and focus states come from Material. Passing a null
 /// [onPressed] disables it.
 ///
-/// [icon] takes its weight from [selected]: Light at rest, Fill when selected.
+/// [icon] takes its weight from [selected]: Regular at rest, Fill when selected.
 class FrameIconAction extends StatelessWidget {
   final FrameIcon icon;
   final String tooltip;

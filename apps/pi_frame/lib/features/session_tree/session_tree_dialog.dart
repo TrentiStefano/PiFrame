@@ -156,7 +156,7 @@ class _SessionTreeDialogState extends ConsumerState<SessionTreeDialog> {
         constraints: const BoxConstraints(minHeight: _minBodyHeight),
         child: FrameEmptyState(
           keyPrefix: 'session-tree-error',
-          icon: FrameIcons.error.light,
+          icon: FrameIcons.error.regular,
           title: strings.sessionTreeLoadFailed,
           message: strings.sessionTreeError(_error!),
           actionLabel: strings.sessionTreeEmptyAction,
@@ -183,7 +183,7 @@ class _SessionTreeDialogState extends ConsumerState<SessionTreeDialog> {
         constraints: const BoxConstraints(minHeight: _minBodyHeight),
         child: FrameEmptyState(
           keyPrefix: 'session-tree-empty',
-          icon: FrameIcons.tree.light,
+          icon: FrameIcons.tree.regular,
           title: strings.sessionTreeNoBranches,
           message: strings.sessionTreeAllMessagesMainBranch,
           actionLabel: strings.sessionTreeEmptyAction,
@@ -284,7 +284,7 @@ class _TreeNodeTile extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            isActive ? FrameIcons.radioChecked.fill : (isLeaf ? FrameIcons.leaf.light : FrameIcons.commit.light),
+            isActive ? FrameIcons.radioChecked.fill : (isLeaf ? FrameIcons.leaf.regular : FrameIcons.commit.regular),
             color: isActive ? tokens.accent : tokens.textMuted,
             size: FrameSize.icon,
           ),

@@ -146,7 +146,7 @@ class TerminalSection extends ConsumerWidget {
                                     const SizedBox(width: FrameSpace.x2),
                                     PressFeedback(
                                       child: OutlinedButton.icon(
-                                        icon: Icon(FrameIcons.folderOpen.light, size: FrameSize.icon),
+                                        icon: Icon(FrameIcons.folderOpen.regular, size: FrameSize.icon),
                                         label: Text(strings.terminalBrowseBtn),
                                         onPressed: () async {
                                           final picked = await ref
@@ -185,7 +185,7 @@ class TerminalSection extends ConsumerWidget {
                 foregroundColor: tokens.surface,
                 minimumSize: const Size(0, FrameSize.rowForm),
               ),
-              icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+              icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
               label: Text(strings.terminalTestBtn),
               onPressed: () async {
                 final launched = await launchNativeTerminal(

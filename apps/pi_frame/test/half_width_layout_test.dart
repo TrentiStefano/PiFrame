@@ -31,7 +31,7 @@ Widget _repositoryHeader() => Builder(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final icon in [FrameIcons.terminal, FrameIcons.more, FrameIcons.refresh, FrameIcons.collapse])
-          FrameIconAction(icon: icon, tooltip: icon.light.codePoint.toString(), onPressed: () {}),
+          FrameIconAction(icon: icon, tooltip: icon.regular.codePoint.toString(), onPressed: () {}),
       ],
     ),
   ),

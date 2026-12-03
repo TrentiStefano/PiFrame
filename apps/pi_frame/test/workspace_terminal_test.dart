@@ -111,7 +111,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify first terminal tab and TerminalView exist
-    expect(find.byIcon(FrameIcons.terminal.light), findsWidgets);
+    expect(find.byIcon(FrameIcons.terminal.regular), findsWidgets);
     expect(find.byType(TerminalView), findsOneWidget); // Direct in-terminal view
     expect(find.byTooltip('Open in native terminal (OS)'), findsOneWidget);
     expect(find.byTooltip('Stop process (Ctrl+C)'), findsOneWidget);
@@ -133,7 +133,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Now there should be 2 close buttons (one for each tab)
-    expect(find.byIcon(FrameIcons.close.light), findsWidgets);
+    expect(find.byIcon(FrameIcons.close.regular), findsWidgets);
 
     // Test collapse downward button
     final collapseBtn = find.byTooltip('Collapse down');
@@ -192,7 +192,7 @@ void main() {
 
     // Now the collapsed terminal bar should be visible with expand arrow
     expect(find.text('TERMINAL'), findsOneWidget);
-    expect(find.byIcon(FrameIcons.chevronUp.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.chevronUp.regular), findsOneWidget);
 
     // Tap the collapsed bar to expand it back
     await tester.tap(find.text('TERMINAL'));

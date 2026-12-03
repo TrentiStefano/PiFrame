@@ -75,25 +75,25 @@ void main() {
 
     await tester.tap(find.text('/settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pumpAndSettle();
     expect(container.read(showSettingsProvider), isTrue);
     expect(session.state.entries, isEmpty);
 
     // Typed and sent, a command first becomes a chip; the second send runs it.
     await tester.enterText(find.byType(TextField), '/login');
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('composer-command-chip')), findsOneWidget);
     expect(session.loginCalls, 0);
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pumpAndSettle();
     expect(session.loginCalls, 1);
     expect(session.state.entries, isEmpty);
 
     await tester.enterText(find.byType(TextField), '/logout ');
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pumpAndSettle();
     expect(session.logoutCalls, 1);
     expect(session.state.entries, isEmpty);
@@ -123,7 +123,7 @@ void main() {
     );
     final container = ProviderScope.containerOf(tester.element(find.byType(Composer)));
     await tester.enterText(find.byType(TextField), 'Pending draft');
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pump();
     expect(find.text('Pending draft'), findsNothing);
     expect(container.read(composerDraftProvider('pending')), isEmpty);
@@ -132,7 +132,7 @@ void main() {
     container.read(activeSessionIdProvider.notifier).state = 'pending';
     await tester.pump();
     final sendButton = tester.widget<FilledButton>(
-      find.ancestor(of: find.byIcon(FrameIcons.send.light), matching: find.byType(FilledButton)).first,
+      find.ancestor(of: find.byIcon(FrameIcons.send.regular), matching: find.byType(FilledButton)).first,
     );
     expect(sendButton.onPressed, isNull);
     expect(session.calls, 1);
@@ -143,7 +143,7 @@ void main() {
 
     session.completion = Completer<void>();
     await tester.enterText(find.byType(TextField), 'Second draft');
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pump();
     await tester.enterText(find.byType(TextField), 'Newer edit');
     container.read(activeSessionIdProvider.notifier).state = 'B';
@@ -168,7 +168,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'Keep this draft');
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pump();
     expect(find.text('Keep this draft'), findsNothing);
     expect(session.state.entries.single.text, 'Keep this draft');
@@ -199,7 +199,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'Session A draft');
-    await tester.tap(find.byIcon(FrameIcons.send.light));
+    await tester.tap(find.byIcon(FrameIcons.send.regular));
     await tester.pump();
     expect(session.state.entries.single.text, 'Session A draft');
     expect(session.state.entries.single.metadata?['sendError'], contains('Daemon not connected'));
@@ -235,7 +235,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     // Verify arrow_upward icon (Invia) is present
-    expect(find.byIcon(FrameIcons.send.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.send.regular), findsOneWidget);
     // Verify Steer and Follow-up buttons are NOT present when idle
     expect(find.text('Steer'), findsNothing);
     expect(find.text('Follow-up'), findsNothing);
@@ -275,7 +275,7 @@ void main() {
     expect(find.text('Steer'), findsOneWidget);
     expect(find.text('Follow-up'), findsOneWidget);
     // Stop button should be visible
-    expect(find.byIcon(FrameIcons.stopCircle.light), findsOneWidget);
+    expect(find.byIcon(FrameIcons.stopCircle.regular), findsOneWidget);
   });
 
   testWidgets('Composer displays pending queue bar when queue is non-empty', (tester) async {
@@ -335,7 +335,7 @@ void main() {
 
     // No run is active: no status line, and no stop, steer or follow-up.
     expect(find.byKey(const ValueKey('composer-status-line')), findsNothing);
-    expect(find.byIcon(FrameIcons.stopCircle.light), findsNothing);
+    expect(find.byIcon(FrameIcons.stopCircle.regular), findsNothing);
     expect(find.byKey(const ValueKey('composer-steer-btn')), findsNothing);
     expect(find.byKey(const ValueKey('composer-followup-btn')), findsNothing);
 

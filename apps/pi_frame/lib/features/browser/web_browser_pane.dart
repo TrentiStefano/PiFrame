@@ -381,35 +381,35 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                               _browserMenuItem(
                                 key: const ValueKey('browser-menu-devtools'),
                                 value: _BrowserMenuAction.devTools,
-                                icon: FrameIcons.bug.light,
+                                icon: FrameIcons.bug.regular,
                                 label: strings.openChromiumDevToolsTooltip,
                                 tokens: tokens,
                               ),
                             _browserMenuItem(
                               key: const ValueKey('browser-menu-send-to-chat'),
                               value: _BrowserMenuAction.sendToChat,
-                              icon: FrameIcons.chat.light,
+                              icon: FrameIcons.chat.regular,
                               label: strings.sendToChatComposerTooltip,
                               tokens: tokens,
                             ),
                             _browserMenuItem(
                               key: const ValueKey('browser-menu-copy-url'),
                               value: _BrowserMenuAction.copyUrl,
-                              icon: FrameIcons.copy.light,
+                              icon: FrameIcons.copy.regular,
                               label: strings.copyUrlTooltip,
                               tokens: tokens,
                             ),
                             _browserMenuItem(
                               key: const ValueKey('browser-menu-open-external'),
                               value: _BrowserMenuAction.openExternal,
-                              icon: FrameIcons.openExternal.light,
+                              icon: FrameIcons.openExternal.regular,
                               label: strings.openInSystemBrowserTooltip,
                               tokens: tokens,
                             ),
                           ],
                           child: Padding(
                             padding: const EdgeInsets.all(4),
-                            child: Icon(FrameIcons.more.light, size: FrameSize.icon, color: tokens.textMuted),
+                            child: Icon(FrameIcons.more.regular, size: FrameSize.icon, color: tokens.textMuted),
                           ),
                         )
                       else ...[
@@ -421,7 +421,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                             padding: const EdgeInsets.all(4),
                             constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                             onPressed: _openDevTools,
-                            icon: Icon(FrameIcons.bug.light, size: FrameSize.icon),
+                            icon: Icon(FrameIcons.bug.regular, size: FrameSize.icon),
                           ),
                         IconButton(
                           key: const ValueKey('browser-send-to-chat-btn'),
@@ -430,7 +430,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                           padding: const EdgeInsets.all(4),
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           onPressed: _sendActiveTabToComposer,
-                          icon: Icon(FrameIcons.chat.light, size: FrameSize.icon),
+                          icon: Icon(FrameIcons.chat.regular, size: FrameSize.icon),
                         ),
                         IconButton(
                           key: const ValueKey('browser-copy-url-btn'),
@@ -439,7 +439,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                           padding: const EdgeInsets.all(4),
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           onPressed: _copyActiveUrl,
-                          icon: Icon(FrameIcons.copy.light, size: FrameSize.icon),
+                          icon: Icon(FrameIcons.copy.regular, size: FrameSize.icon),
                         ),
                         IconButton(
                           key: const ValueKey('browser-open-external-btn'),
@@ -448,7 +448,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                           padding: const EdgeInsets.all(4),
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           onPressed: _openActiveExternal,
-                          icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+                          icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
                         ),
                       ],
                       if (widget.onCollapse != null) ...[
@@ -463,7 +463,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                             unawaited(_webView?.setVisibility(false));
                             widget.onCollapse?.call();
                           },
-                          icon: Icon(FrameIcons.chevronRight.light, size: FrameSize.icon),
+                          icon: Icon(FrameIcons.chevronRight.regular, size: FrameSize.icon),
                         ),
                       ],
                     ],
@@ -583,7 +583,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                           borderRadius: BorderRadius.circular(tokens.radiusMd),
                           child: Padding(
                             padding: const EdgeInsets.all(2),
-                            child: Icon(FrameIcons.close.light, size: FrameSize.icon, color: tokens.textMuted),
+                            child: Icon(FrameIcons.close.regular, size: FrameSize.icon, color: tokens.textMuted),
                           ),
                         ),
                       ],
@@ -600,7 +600,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
             padding: const EdgeInsets.all(4),
             constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
             onPressed: _newTab,
-            icon: Icon(FrameIcons.add.light, size: FrameSize.icon),
+            icon: Icon(FrameIcons.add.regular, size: FrameSize.icon),
           ),
         ],
       ),
@@ -634,7 +634,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                         unawaited(ref.read(webBrowserProvider.notifier).goBack());
                       }
                     : null,
-                icon: Icon(FrameIcons.back.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.back.regular, size: FrameSize.icon),
               ),
               IconButton(
                 key: const ValueKey('browser-forward-btn'),
@@ -650,7 +650,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                         unawaited(ref.read(webBrowserProvider.notifier).goForward());
                       }
                     : null,
-                icon: Icon(FrameIcons.forward.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.forward.regular, size: FrameSize.icon),
               ),
               IconButton(
                 key: const ValueKey('browser-reload-btn'),
@@ -664,7 +664,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                   }
                   unawaited(ref.read(webBrowserProvider.notifier).reload());
                 },
-                icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+                icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
               ),
               if (!compact)
                 IconButton(
@@ -674,7 +674,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   onPressed: _goHome,
-                  icon: Icon(FrameIcons.home.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.home.regular, size: FrameSize.icon),
                 ),
               const SizedBox(width: FrameSpace.x1),
               // Omnibox Input
@@ -691,7 +691,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 6),
                         child: Icon(
-                          activeTab.url.startsWith('https://') ? FrameIcons.lock.light : FrameIcons.search.light,
+                          activeTab.url.startsWith('https://') ? FrameIcons.lock.regular : FrameIcons.search.regular,
                           size: FrameSize.iconSm,
                           color: activeTab.url.startsWith('https://') ? tokens.accent : tokens.textMuted,
                         ),
@@ -723,7 +723,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                             _urlController.clear();
                             setState(() {});
                           },
-                          icon: Icon(FrameIcons.close.light, size: FrameSize.icon),
+                          icon: Icon(FrameIcons.close.regular, size: FrameSize.icon),
                         ),
                       if (!compact)
                         IconButton(
@@ -748,7 +748,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                         onPressed: _submitUrl,
-                        icon: Icon(FrameIcons.chevronRight.light, size: FrameSize.icon),
+                        icon: Icon(FrameIcons.chevronRight.regular, size: FrameSize.icon),
                       ),
                     ],
                   ),
@@ -769,7 +769,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                       height: 32,
                       child: Row(
                         children: [
-                          Icon(engine.icon.light, size: FrameSize.icon, color: tokens.accent),
+                          Icon(engine.icon.regular, size: FrameSize.icon, color: tokens.accent),
                           const SizedBox(width: FrameSpace.x2),
                           Text(engine.label, style: FrameText.of(context).label),
                         ],
@@ -787,9 +787,9 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(browserState.searchEngine.icon.light, size: FrameSize.iconSm, color: tokens.accent),
+                      Icon(browserState.searchEngine.icon.regular, size: FrameSize.iconSm, color: tokens.accent),
                       const SizedBox(width: FrameSpace.x1),
-                      Icon(FrameIcons.chevronDown.light, size: FrameSize.icon, color: tokens.textMuted),
+                      Icon(FrameIcons.chevronDown.regular, size: FrameSize.icon, color: tokens.textMuted),
                     ],
                   ),
                 ),
@@ -806,7 +806,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                     _browserMenuItem(
                       key: const ValueKey('browser-menu-home'),
                       value: _BrowserMenuAction.home,
-                      icon: FrameIcons.home.light,
+                      icon: FrameIcons.home.regular,
                       label: strings.browserHomeTooltip,
                       tokens: tokens,
                     ),
@@ -821,7 +821,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                   ],
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: Icon(FrameIcons.more.light, size: FrameSize.icon, color: tokens.textMuted),
+                    child: Icon(FrameIcons.more.regular, size: FrameSize.icon, color: tokens.textMuted),
                   ),
                 ),
               ],
@@ -968,7 +968,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FrameIcons.offline.light, size: 36, color: tokens.warning),
+              Icon(FrameIcons.offline.regular, size: 36, color: tokens.warning),
               const SizedBox(height: FrameSpace.x3),
               Text(
                 strings.unableToLoadPageTitle,
@@ -990,14 +990,14 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                     child: FilledButton.tonalIcon(
                       key: const ValueKey('browser-retry-btn'),
                       onPressed: () => ref.read(webBrowserProvider.notifier).reload(),
-                      icon: Icon(FrameIcons.refresh.light, size: FrameSize.icon),
+                      icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
                       label: Text(strings.retryBtn),
                     ),
                   ),
                   PressFeedback(
                     child: OutlinedButton.icon(
                       onPressed: () => _openExternal(activeTab.url),
-                      icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+                      icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
                       label: Text(strings.openExternallyBtn),
                     ),
                   ),
@@ -1024,7 +1024,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FrameIcons.article.light, size: 36, color: tokens.textMuted),
+              Icon(FrameIcons.article.regular, size: 36, color: tokens.textMuted),
               const SizedBox(height: FrameSpace.x3),
               Text(
                 strings.noMainTextDetectedTitle,
@@ -1040,7 +1040,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
               PressFeedback(
                 child: OutlinedButton.icon(
                   onPressed: () => _openExternal(activeTab.url),
-                  icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
                   label: Text(strings.openInSystemBrowserBtn),
                 ),
               ),
@@ -1111,12 +1111,12 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                 IconButton(
                   tooltip: strings.openInSystemBrowserTooltip,
                   onPressed: () => _openExternal(content.url),
-                  icon: Icon(FrameIcons.openExternal.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
                 ),
                 IconButton(
                   tooltip: strings.sendToChatComposerTooltip,
                   onPressed: () => _sendToComposer(activeTab),
-                  icon: Icon(FrameIcons.send.light, size: FrameSize.icon),
+                  icon: Icon(FrameIcons.send.regular, size: FrameSize.icon),
                 ),
               ],
             ),
@@ -1198,7 +1198,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                             duration: const Duration(seconds: 1),
                           );
                         },
-                        icon: Icon(FrameIcons.copy.light, size: FrameSize.icon),
+                        icon: Icon(FrameIcons.copy.regular, size: FrameSize.icon),
                       ),
                     ],
                   ),
@@ -1221,7 +1221,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       backgroundColor: tokens.surfaceElevated,
                       side: BorderSide(color: tokens.border, width: 0.5),
-                      avatar: Icon(FrameIcons.link.light, size: FrameSize.icon, color: tokens.accent),
+                      avatar: Icon(FrameIcons.link.regular, size: FrameSize.icon, color: tokens.accent),
                       label: Text(
                         link.text,
                         maxLines: 1,
@@ -1309,7 +1309,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 20),
-              Icon(FrameIcons.webSearch.light, size: 48, color: tokens.accent),
+              Icon(FrameIcons.webSearch.regular, size: 48, color: tokens.accent),
               const SizedBox(height: FrameSpace.x3),
               Text('PiFrame Web Browser', style: FrameText.of(context).heading.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
@@ -1326,10 +1326,10 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                 controller: _homeSearchController,
                 decoration: InputDecoration(
                   hintText: strings.browserHomeSearchHint(browserState.searchEngine.label),
-                  prefixIcon: Icon(browserState.searchEngine.icon.light, size: FrameSize.icon, color: tokens.accent),
+                  prefixIcon: Icon(browserState.searchEngine.icon.regular, size: FrameSize.icon, color: tokens.accent),
                   suffixIcon: IconButton(
                     key: const ValueKey('browser-home-search-btn'),
-                    icon: Icon(FrameIcons.forward.light),
+                    icon: Icon(FrameIcons.forward.regular),
                     onPressed: _submitHomeSearch,
                   ),
                   filled: true,
@@ -1368,7 +1368,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                         ),
                       ),
                       onPressed: () => _navigateTo(bm.url),
-                      icon: Icon((bm.icon ?? FrameIcons.bookmark).light, size: FrameSize.iconSm, color: tokens.accent),
+                      icon: Icon((bm.icon ?? FrameIcons.bookmark).regular, size: FrameSize.iconSm, color: tokens.accent),
                       label: Text(bm.title, style: FrameText.of(context).caption),
                     ),
                 ],
@@ -1393,7 +1393,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
                         visualDensity: VisualDensity.compact,
                         backgroundColor: tokens.surfaceElevated,
                         side: BorderSide(color: tokens.border, width: 0.5),
-                        avatar: Icon(FrameIcons.history.light, size: FrameSize.icon, color: tokens.textMuted),
+                        avatar: Icon(FrameIcons.history.regular, size: FrameSize.icon, color: tokens.textMuted),
                         label: Text(query, style: FrameText.of(context).caption),
                         onPressed: () => _navigateTo(query),
                       ),

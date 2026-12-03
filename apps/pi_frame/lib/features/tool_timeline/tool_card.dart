@@ -32,13 +32,13 @@ IconData getToolIcon(String name) {
   switch (name.toLowerCase()) {
     case 'read':
     case 'read_file':
-      return FrameIcons.file.light;
+      return FrameIcons.file.regular;
     case 'write':
     case 'write_file':
-      return FrameIcons.save.light;
+      return FrameIcons.save.regular;
     case 'edit':
     case 'edit_file':
-      return FrameIcons.edit.light;
+      return FrameIcons.edit.regular;
     case 'bash':
     case 'terminal':
     case 'exec':
@@ -47,13 +47,13 @@ IconData getToolIcon(String name) {
     case 'shell':
     case 'cmd':
     case 'powershell':
-      return FrameIcons.terminal.light;
+      return FrameIcons.terminal.regular;
     case 'grep':
     case 'find':
     case 'search':
-      return FrameIcons.search.light;
+      return FrameIcons.search.regular;
     default:
-      return FrameIcons.tool.light;
+      return FrameIcons.tool.regular;
   }
 }
 
@@ -394,7 +394,7 @@ class _ToolCardState extends State<ToolCard> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              FrameIcons.timer.light,
+                              FrameIcons.timer.regular,
                               size: 11,
                               color: tool.isRunning ? tokens.agentWorking : tokens.textMuted,
                             ),
@@ -475,13 +475,13 @@ class _ToolCardState extends State<ToolCard> {
                         ),
                       )
                     else if (tool.isError)
-                      Icon(FrameIcons.error.light, size: FrameSize.iconSm, color: tokens.agentError)
+                      Icon(FrameIcons.error.regular, size: FrameSize.iconSm, color: tokens.agentError)
                     else
-                      Icon(FrameIcons.success.light, size: FrameSize.iconSm, color: tokens.agentSettled),
+                      Icon(FrameIcons.success.regular, size: FrameSize.iconSm, color: tokens.agentSettled),
                     const SizedBox(width: 4),
                     if (canExpand)
                       Icon(
-                        _isExpanded ? FrameIcons.chevronUp.light : FrameIcons.chevronDown.light,
+                        _isExpanded ? FrameIcons.chevronUp.regular : FrameIcons.chevronDown.regular,
                         size: 15,
                         color: tokens.textMuted,
                       )
@@ -520,7 +520,7 @@ class _ToolCardState extends State<ToolCard> {
                         children: [
                           Row(
                             children: [
-                              Icon(FrameIcons.terminal.light, size: 13, color: tokens.syntaxNumber),
+                              Icon(FrameIcons.terminal.regular, size: 13, color: tokens.syntaxNumber),
                               const SizedBox(width: 6),
                               Text(
                                 isTerminal ? strings.toolCardExecutedCommand : strings.toolCardCommandParams,
@@ -543,7 +543,7 @@ class _ToolCardState extends State<ToolCard> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(FrameIcons.timer.light, size: 10, color: tokens.textMuted),
+                                      Icon(FrameIcons.timer.regular, size: 10, color: tokens.textMuted),
                                       const SizedBox(width: 3),
                                       Text(
                                         strings.toolCardRequestedTimeout(timeoutLabel),
@@ -573,7 +573,7 @@ class _ToolCardState extends State<ToolCard> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(FrameIcons.copy.light, size: 11, color: tokens.textMuted),
+                                      Icon(FrameIcons.copy.regular, size: 11, color: tokens.textMuted),
                                       const SizedBox(width: 3),
                                       Text(
                                         strings.toolCardCopyCommand,
@@ -624,7 +624,7 @@ class _ToolCardState extends State<ToolCard> {
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Row(
                                 children: [
-                                  Icon(FrameIcons.check.light, size: 13, color: tokens.syntaxString),
+                                  Icon(FrameIcons.check.regular, size: 13, color: tokens.syntaxString),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(

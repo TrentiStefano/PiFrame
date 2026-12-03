@@ -623,10 +623,10 @@ Corners are soft but small: `sm` 6 px for buttons, chips, inputs and list highli
 blocks and dialogs; `lg` 14 px for panes and message bubbles; `pill` 999 px for segmented controls, status pills and
 toggles. Nested shapes step down one level (a code block inside a message card uses `sm` or `md`, never `lg`).
 Icons are 16 px line icons (14 px in dense chips and toolbars, 20 px for the few large ones) inside a 28 × 28 px hit
-target. They are Phosphor icons in the Light weight (ADR 0027), taken from the `FrameIcons` list in the theme package
+target. They are Phosphor icons in the Regular weight (ADR 0027), taken from the `FrameIcons` list in the theme package
 by meaning, never from another icon set. The one exception is the selected state: a control that is the current choice
 (a selected row, the active tab, a toggle that is on) shows the Fill weight of the same glyph, even when it is also
-disabled. Status icons and icons that are not controls always stay Light, and the weight changes by an instant glyph
+disabled. Status icons and icons that are not controls always stay Regular, and the weight changes by an instant glyph
 swap.
 
 ## Motion

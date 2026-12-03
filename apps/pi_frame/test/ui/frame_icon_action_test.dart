@@ -87,7 +87,7 @@ void main() {
 
     testWidgets('light glyph at rest, fill glyph when selected', (tester) async {
       await tester.pumpWidget(_host(FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: () {})));
-      expect(glyph(tester), FrameIcons.close.light);
+      expect(glyph(tester), FrameIcons.close.regular);
 
       await tester.pumpWidget(
         _host(FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', selected: true, onPressed: () {})),
@@ -104,7 +104,7 @@ void main() {
 
     testWidgets('disabled and not selected keeps the light glyph', (tester) async {
       await tester.pumpWidget(_host(const FrameIconAction(icon: FrameIcons.close, tooltip: 'Chiudi', onPressed: null)));
-      expect(glyph(tester), FrameIcons.close.light);
+      expect(glyph(tester), FrameIcons.close.regular);
     });
   });
 }

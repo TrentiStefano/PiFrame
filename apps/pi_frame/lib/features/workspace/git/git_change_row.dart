@@ -159,7 +159,7 @@ class GitChangeRow extends StatelessWidget {
               message: _originLabel(origin, strings),
               child: Icon(
                 key: ValueKey('git-origin-$section-$path'),
-                origin == _ChangeOrigin.manual ? FrameIcons.user.light : FrameIcons.agent.light,
+                origin == _ChangeOrigin.manual ? FrameIcons.user.regular : FrameIcons.agent.regular,
                 size: FrameSize.icon,
                 color: tokens.textMuted,
               ),
