@@ -570,6 +570,7 @@ export class Dispatcher {
         'workspace.saveFile',
         'workspace.gitAction',
         'workspace.switchBranch',
+        'workspace.repairWorktree',
         'side.open',
         'side.prompt'
       ]);
@@ -1534,7 +1535,20 @@ export class Dispatcher {
       case 'workspace.switchBranch': {
         const session = await this.requireWorkspaceSession(sessionId);
         const assertCanWrite = () => this.assertWorkspaceWritable(session);
-        return this.workspaceService.switchBranch(session.cwd, payload.branch, payload.onDirty, assertCanWrite);
+        return this.workspaceService.switchBranch(
+          session.cwd,
+          payload.branch,
+          payload.onDirty,
+          assertCanWrite,
+          undefined,
+          payload.pruneMissingWorktree
+        );
+      }
+
+      case 'workspace.repairWorktree': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        const assertCanWrite = () => this.assertWorkspaceWritable(session);
+        return this.workspaceService.repairWorktree(session.cwd, payload.path, assertCanWrite);
       }
 
       case 'session.rename': {

@@ -353,6 +353,23 @@ class AppStrings {
       : 'Cannot switch branch while the agent is working';
   String get branchNotFound => isItalian ? 'Ramo non trovato' : 'Branch not found';
   String get branchInvalidName => isItalian ? 'Nome del ramo non valido' : 'Invalid branch name';
+  // A branch checked out in another worktree of the repository (#175).
+  String branchPickerInWorktree(String folder) => isItalian ? 'Nel worktree $folder' : 'In worktree $folder';
+  String get branchInWorktreeTitle => isItalian ? 'Ramo in un altro worktree' : 'Branch in another worktree';
+  String branchInWorktreeMessage(String branch, String folder) => isItalian
+      ? '$branch è già attivo in un altro worktree, in $folder. Git permette di attivare un ramo in una sola cartella alla volta: apri quella cartella in una nuova sessione per lavorarci.'
+      : '$branch is checked out in another worktree, at $folder. Git lets a branch be checked out in only one folder at a time: open that folder in a new session to work on it.';
+  String branchInWorktreeBrokenMessage(String branch, String folder) => isItalian
+      ? '$branch è attivo nel worktree in $folder, ma Git non riesce a seguirne i collegamenti, per esempio perché li ha scritti Git di un altro sistema. Riparali per usarlo di nuovo; i file nella cartella restano come sono.'
+      : "$branch is checked out in the worktree at $folder, but Git cannot follow that worktree's links, for example because Git on another system wrote them. Repair them to use it again; the files in the folder stay as they are.";
+  String branchInWorktreeMissingMessage(String branch, String folder) => isItalian
+      ? '$branch era attivo in un worktree in $folder, che non esiste più. Rimuovi il suo riferimento rimasto per passare al ramo qui.'
+      : '$branch was checked out in a worktree at $folder, which no longer exists. Remove its leftover record to switch to the branch here.';
+  String get branchWorktreeOpenAction => isItalian ? 'Apri in una nuova sessione' : 'Open in new session';
+  String get branchWorktreeRepairAction => isItalian ? 'Ripara worktree' : 'Repair worktree';
+  String get branchWorktreePruneAction => isItalian ? 'Rimuovi e cambia ramo' : 'Remove and switch';
+  String get branchWorktreeRepairFailed =>
+      isItalian ? 'Riparazione del worktree non riuscita' : 'Worktree repair failed';
 
   // Step Grouping settings & transcript headers
   String get stepGroupingSectionTitle => isItalian ? 'Raggruppamento passaggi' : 'Step grouping';
