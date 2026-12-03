@@ -594,7 +594,9 @@ The work panes adapt to the window width (ADR 0022):
   rail is a drawer.
 
 Hiding or switching a pane keeps its state: scroll position, selected file and unsaved editor text. The repository
-and Git Changes panes always show the active session's working folder; selecting another session switches them too.
+and Git Changes panes show the active session's working folder, or another worktree of its repository picked from the
+worktree button at the end of their path row: a "Worktree" tag then starts the row and a back button returns to the
+session folder. Both panes always show the same folder; selecting another session switches them too.
 
 Spacing uses a 4 px base: `x1` 4, `x2` 8, `x3` 12, `x4` 16, `x6` 24, `x8` 32, and `x12` 48 for the page gutter of
 wide layouts such as the welcome view. Lists use 28 px rows; form rows are 40 px; pane headers are 40 px. Content

@@ -29,6 +29,7 @@ import 'workspace_pane.dart';
 import 'workspace_pane_header.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/frame_middle_ellipsis.dart';
+import 'workspace_folder.dart';
 
 export 'editor/repository_file_save.dart';
 export 'git/git_changes_pane.dart';
@@ -402,12 +403,17 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
           if (repo.rootPath != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(FrameSpace.x3, FrameSpace.x1, FrameSpace.x3, FrameSpace.x2),
-              child: Tooltip(
-                message: repo.rootPath!,
-                child: FrameMiddleEllipsis(
-                  text: repo.rootPath!,
-                  style: FrameText.of(context).caption
-                      .copyWith(color: tokens.textSecondary, fontFamily: tokens.monoFontFamily),
+              child: WorkspaceFolderBar(
+                key: const ValueKey('repository-folder-bar'),
+                sessionId: widget.sessionId,
+                switchBlockedReason: repo.dirty ? strings.worktreeSwitchUnsaved : null,
+                path: Tooltip(
+                  message: repo.rootPath!,
+                  child: FrameMiddleEllipsis(
+                    text: repo.rootPath!,
+                    style: FrameText.of(context).caption
+                        .copyWith(color: tokens.textSecondary, fontFamily: tokens.monoFontFamily),
+                  ),
                 ),
               ),
             ),

@@ -370,6 +370,22 @@ class AppStrings {
   String get branchWorktreePruneAction => isItalian ? 'Rimuovi e cambia ramo' : 'Remove and switch';
   String get branchWorktreeRepairFailed =>
       isItalian ? 'Riparazione del worktree non riuscita' : 'Worktree repair failed';
+  // The worktree the repository and Git Changes panes show (#176).
+  String get worktreePickerTooltip =>
+      isItalian ? 'Mostra un altro worktree di questo repository' : 'Show another worktree of this repository';
+  String get worktreeSessionFolder => isItalian ? 'Cartella della sessione' : 'Session folder';
+  String get worktreeShownTag => 'Worktree';
+  String get worktreeBackToSessionFolder =>
+      isItalian ? 'Torna alla cartella della sessione' : 'Back to the session folder';
+  String get worktreeDetached => isItalian ? 'HEAD distaccato' : 'detached HEAD';
+  String get worktreeBrokenLinks => isItalian ? 'collegamenti interrotti' : 'links broken';
+  String get worktreeMissing => isItalian ? 'cartella mancante' : 'folder missing';
+  String get worktreeSwitchUnsaved => isItalian
+      ? 'Salva o annulla le modifiche prima di cambiare cartella'
+      : 'Save or discard your edits before showing another folder';
+  String get worktreeGone => isItalian
+      ? 'Il worktree mostrato non è più disponibile: torno alla cartella della sessione'
+      : 'The worktree shown is no longer available: back to the session folder';
 
   // Step Grouping settings & transcript headers
   String get stepGroupingSectionTitle => isItalian ? 'Raggruppamento passaggi' : 'Step grouping';

@@ -25,19 +25,24 @@ class BranchPickerDialog extends ConsumerStatefulWidget {
   final PcpClient client;
   final String? currentBranch;
 
-  const BranchPickerDialog({super.key, required this.sessionId, required this.client, this.currentBranch});
+  /// The worktree the Git Changes pane shows, or null for the session folder (#176).
+  final String? folder;
+
+  const BranchPickerDialog({super.key, required this.sessionId, required this.client, this.currentBranch, this.folder});
 
   static Future<String?> show(
     BuildContext context, {
     required String sessionId,
     required PcpClient client,
     String? currentBranch,
+    String? folder,
   }) {
     return showDialog<String>(
       context: context,
       animationStyle: AnimationStyle.noAnimation,
       barrierColor: context.tokens.overlay,
-      builder: (_) => BranchPickerDialog(sessionId: sessionId, client: client, currentBranch: currentBranch),
+      builder: (_) =>
+          BranchPickerDialog(sessionId: sessionId, client: client, currentBranch: currentBranch, folder: folder),
     );
   }
 
@@ -72,7 +77,7 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
     });
 
     try {
-      final result = await widget.client.listBranches(widget.sessionId);
+      final result = await widget.client.listBranches(widget.sessionId, folder: widget.folder);
       if (!mounted) return;
       setState(() {
         _branches = result.branches;
