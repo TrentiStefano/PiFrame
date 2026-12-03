@@ -90,7 +90,7 @@ export class StdioPiTransport implements PiTransport {
 
   public async start(opts: { cwd: string; args?: string[]; env?: Record<string, string> }): Promise<void> {
     const launch = resolvePiLaunch(this.executablePath, opts.args ?? []);
-    const env = getAugmentedEnv({ ...opts.env, PI_FRAME: '1' });
+    const env = getAugmentedEnv({ ...opts.env, PI_FRAME: '1' }, launch.pathPrefix);
     await wakeWslWorkspace(opts.cwd);
     this.startedAt = Date.now();
     this.lastSeenMs = this.startedAt;

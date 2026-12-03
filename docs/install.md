@@ -19,7 +19,7 @@ PiFrame has two parts, plus the Pi coding agent it drives:
   - macOS 12+ (Apple Silicon `arm64` and Intel `x64`)
   - Windows 10/11 (`x64`)
   - Linux x64 (Debian/Ubuntu distributions with GTK 3)
-- **Node.js**: the installers include the Node runtime and the daemon; you do not need to install Node separately. Building from source needs Node.js ≥ 22.19.0.
+- **Node.js**: the installers include the Node runtime that runs the daemon; you do not need to install Node separately for it. Pi, its packages and npm run on the Node that Pi was installed with: the `node` beside Pi's launcher (or in its npm folder), otherwise the first `node` on your `PATH`, and only if there is none the bundled one. To give a Pi package a newer Node, update the Node you installed Pi with. Building from source needs Node.js ≥ 22.19.0.
 - **Pi coding agent** (not included in the installer): minimum version **v0.85.0** ([ADR 0015](adr/0015-minimum-supported-pi-version.md)), installed and on `PATH`. You can install it from PiFrame's first-run screen or with the official commands:
     - macOS / Linux: `curl -fsSL https://pi.dev/install.sh | sh`
     - Windows: `powershell -c "irm https://pi.dev/install.ps1 | iex"`

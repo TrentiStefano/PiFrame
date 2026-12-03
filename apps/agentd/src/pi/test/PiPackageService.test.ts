@@ -155,9 +155,10 @@ test('update checking follows configured sources, skips pins and excludes projec
 test('npm launch uses the npm entrypoint beside Pi, without a Windows shim or shell', async (context) => {
   const fixture = await packageFixture(context, []);
   const args = ['view', 'package@>=1.0.0 <2.0.0', 'version', '--json'];
-  assert.deepEqual(resolveNpmLaunch(fixture.piCli, args), {
+  assert.deepEqual(resolveNpmLaunch(fixture.piCli, args, process.execPath), {
     file: process.execPath,
-    args: [fixture.npmCli, ...args]
+    args: [fixture.npmCli, ...args],
+    pathPrefix: path.dirname(process.execPath)
   });
 });
 

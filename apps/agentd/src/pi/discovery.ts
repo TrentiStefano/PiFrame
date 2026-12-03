@@ -101,7 +101,7 @@ export async function discoverPi(customPath?: string): Promise<PiInstallation> {
     const { stdout } = await execFileAsync(launch.file, launch.args, {
       timeout: 5000,
       windowsHide: true,
-      env: getAugmentedEnv()
+      env: getAugmentedEnv(undefined, launch.pathPrefix)
     });
 
     const rawVersion = stdout.trim().match(/\d+\.\d+\.\d+/)?.[0];
