@@ -174,7 +174,7 @@ test('StdioPiTransport does not correlate late explicit IDs to another command',
 
 test('resolvePiLaunch handles JS module paths and Windows npm .cmd shims without a shell', () => {
   for (const extension of ['js', 'cjs', 'mjs']) {
-    const result = resolvePiLaunch(`/tmp/pi.${extension}`, ['--version'], 'win32');
+    const result = resolvePiLaunch(`/tmp/pi.${extension}`, ['--version'], 'win32', process.execPath);
     assert.equal(result.file, process.execPath);
     assert.deepEqual(result.args, [`/tmp/pi.${extension}`, '--version']);
   }
@@ -185,7 +185,7 @@ test('resolvePiLaunch handles JS module paths and Windows npm .cmd shims without
   const cli = path.join(directory, 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
   fs.mkdirSync(path.dirname(cli), { recursive: true });
   fs.writeFileSync(cli, '');
-  const result = resolvePiLaunch(shim, ['--mode', 'rpc'], 'win32');
+  const result = resolvePiLaunch(shim, ['--mode', 'rpc'], 'win32', process.execPath);
   assert.equal(result.file, process.execPath);
   assert.deepEqual(result.args, [cli, '--mode', 'rpc']);
 });

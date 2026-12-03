@@ -129,6 +129,14 @@ flutter build web --no-web-resources-cdn
 
 See [PiFrame on your phone](user-guide.md#14-piframe-on-your-phone-remote-access) for how the web app behaves.
 
+### A Pi package says the Node version is too old
+
+**What you see:** a Pi package or extension fails with a message that it needs a newer Node.js (for example "Node 24.15 or later"), although `node --version` in a terminal shows a newer one.
+
+**Why:** PiFrame runs Pi on the Node that Pi was installed with: the `node` beside Pi's launcher or in its npm folder, otherwise the first `node` on `PATH`. Versions of PiFrame before the fix for #173 ran Pi on the Node bundled with PiFrame instead. A version manager such as nvm can also install Pi under a different Node than the one your terminal uses now.
+
+**What to do:** update PiFrame, then update the Node that Pi is installed with (`where pi` on Windows, `which pi` elsewhere shows its folder), or reinstall Pi with the Node you want. Start a new session. If the new Node is in a different folder on `PATH`, quit and reopen PiFrame, then use **Settings → Daemon → Restart daemon**: the daemon keeps the `PATH` it was started with.
+
 ### An extension update fails with `EBADPLATFORM`
 
 **What you see:** on the **Packages** page an extension update is not offered, with a platform-incompatibility reason.

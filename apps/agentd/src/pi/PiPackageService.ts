@@ -129,7 +129,7 @@ export class PiPackageService implements PiPackageOperations {
         maxBuffer: 2 * 1024 * 1024,
         windowsHide: true,
         encoding: 'utf8',
-        env: getAugmentedEnv({ npm_config_prefer_online: 'true' })
+        env: getAugmentedEnv({ npm_config_prefer_online: 'true' }, launch.pathPrefix)
       });
       return stdout.trim();
     } catch (cause) {
