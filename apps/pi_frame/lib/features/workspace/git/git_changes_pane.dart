@@ -18,6 +18,7 @@ import '../../../data/language/strings_errors.dart';
 import '../../../data/errors/user_facing_error_mapping.dart';
 import '../../../domain/session/agent_status.dart';
 import '../../../domain/session/session_state.dart';
+import '../../../ui/frame_dialog.dart';
 import '../../../ui/frame_empty_state.dart';
 import '../../../ui/frame_error_callout.dart';
 import '../../../ui/frame_icon_action.dart';
@@ -28,6 +29,7 @@ import '../../browser/browser_controller.dart';
 import '../../browser/browser_models.dart';
 import '../../composer/composer_draft.dart';
 import '../../session_changes/session_changes_provider.dart';
+import '../../sessions_sidebar/session_actions.dart';
 import '../workspace_change_paths.dart';
 import '../workspace_pane.dart';
 import '../workspace_pane_header.dart';
@@ -397,13 +399,18 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
     }
   }
 
-  Future<void> _handleSwitchBranch(String branch, {bool stash = false}) async {
+  Future<void> _handleSwitchBranch(String branch, {bool stash = false, bool pruneMissingWorktree = false}) async {
     final client = ref.read(pcpClientProvider);
     if (client == null) return;
     final strings = ref.read(appStringsProvider);
     setState(() => _loading = true);
     try {
-      final result = await client.switchBranch(widget.sessionId, branch, onDirty: stash ? 'stash' : 'block');
+      final result = await client.switchBranch(
+        widget.sessionId,
+        branch,
+        onDirty: stash ? 'stash' : 'block',
+        pruneMissingWorktree: pruneMissingWorktree,
+      );
       await _refresh();
       try {
         await ref.read(sessionChangesProvider(widget.sessionId).notifier).refresh();
@@ -426,8 +433,11 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
             untrackedFiles: error.untrackedFiles,
           );
           if (shouldStash == true && mounted) {
-            await _handleSwitchBranch(branch, stash: true);
+            await _handleSwitchBranch(branch, stash: true, pruneMissingWorktree: pruneMissingWorktree);
           }
+          return;
+        } else if (error.code == 'BRANCH_IN_WORKTREE' && error.worktreePath != null) {
+          await _resolveBranchInWorktree(branch, error.worktreePath!, error.worktreeState);
           return;
         } else if (error.code == 'BRANCH_SWITCH_FAILED') {
           await _showBranchSwitchFailedDialog(
@@ -470,6 +480,76 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
       }
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Git checks a branch out in one folder at a time (#175): offer the way to reach a branch another worktree
+  /// holds instead of Git's raw "already checked out" error. Repair reopens the dialog with the repaired state.
+  Future<void> _resolveBranchInWorktree(String branch, String folder, WorktreeState state) async {
+    final strings = ref.read(appStringsProvider);
+    final text = FrameText.of(context);
+    final tokens = context.tokens;
+    final message = switch (state) {
+      WorktreeState.ok => strings.branchInWorktreeMessage(branch, folder),
+      WorktreeState.brokenLinks => strings.branchInWorktreeBrokenMessage(branch, folder),
+      WorktreeState.missing => strings.branchInWorktreeMissingMessage(branch, folder),
+    };
+    final choice = await showFrameDialog<WorktreeState>(
+      context: context,
+      dialog: FrameDialog<WorktreeState>(
+        title: strings.branchInWorktreeTitle,
+        body: Text(message, style: text.body.copyWith(color: tokens.textPrimary)),
+        actions: [
+          FrameDialogAction(label: strings.cancel, role: FrameDialogActionRole.cancel),
+          switch (state) {
+            WorktreeState.ok => FrameDialogAction(
+              key: const ValueKey('branch-worktree-open'),
+              label: strings.branchWorktreeOpenAction,
+              role: FrameDialogActionRole.primary,
+              value: state,
+            ),
+            WorktreeState.brokenLinks => FrameDialogAction(
+              key: const ValueKey('branch-worktree-repair'),
+              label: strings.branchWorktreeRepairAction,
+              role: FrameDialogActionRole.primary,
+              value: state,
+            ),
+            WorktreeState.missing => FrameDialogAction(
+              key: const ValueKey('branch-worktree-prune'),
+              label: strings.branchWorktreePruneAction,
+              role: FrameDialogActionRole.primary,
+              value: state,
+            ),
+          },
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case WorktreeState.ok:
+        await createSession(context, ref, cwd: folder);
+      case WorktreeState.missing:
+        await _handleSwitchBranch(branch, pruneMissingWorktree: true);
+      case WorktreeState.brokenLinks:
+        final client = ref.read(pcpClientProvider);
+        if (client == null) return;
+        try {
+          final repaired = await client.repairWorktree(widget.sessionId, folder);
+          if (!mounted) return;
+          if (repaired.state == WorktreeState.brokenLinks) {
+            FrameSnackBar.show(context, message: strings.branchWorktreeRepairFailed, isError: true);
+            return;
+          }
+          await _resolveBranchInWorktree(branch, folder, repaired.state);
+        } catch (error) {
+          if (mounted) {
+            FrameSnackBar.show(
+              context,
+              message: failureText(strings, strings.branchWorktreeRepairFailed, error),
+              isError: true,
+            );
+          }
+        }
     }
   }
 

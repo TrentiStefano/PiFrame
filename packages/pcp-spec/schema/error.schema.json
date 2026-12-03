@@ -41,6 +41,7 @@
             "BRANCH_NOT_FOUND",
             "WORKSPACE_DIRTY",
             "BRANCH_SWITCH_FAILED",
+            "BRANCH_IN_WORKTREE",
             "AGENTS_VALIDATION_FAILED",
             "AGENTS_CONFIG_UNREADABLE",
             "AGENTS_CONFIG_LOCKED",

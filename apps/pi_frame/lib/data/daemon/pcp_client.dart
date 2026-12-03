@@ -931,16 +931,30 @@ class PcpClient {
     return WorkspaceListBranchesResult.fromJson(data);
   }
 
-  Future<WorkspaceSwitchBranchResult> switchBranch(String sessionId, String branch, {String onDirty = 'block'}) async {
+  Future<WorkspaceSwitchBranchResult> switchBranch(
+    String sessionId,
+    String branch, {
+    String onDirty = 'block',
+    bool pruneMissingWorktree = false,
+  }) async {
     final cmd = PcpCommand.workspaceSwitchBranch(
       commandId: newCommandId('wsb'),
       sessionId: sessionId,
       branch: branch,
       onDirty: onDirty,
+      pruneMissingWorktree: pruneMissingWorktree,
     );
     final response = await sendCommand(cmd);
     final data = (response['data'] as Map<String, dynamic>?) ?? response;
     return WorkspaceSwitchBranchResult.fromJson(data);
+  }
+
+  /// Repairs the Git links of another worktree of the session's repository.
+  Future<WorkspaceWorktreeInfo> repairWorktree(String sessionId, String path) async {
+    final cmd = PcpCommand.workspaceRepairWorktree(commandId: newCommandId('wrw'), sessionId: sessionId, path: path);
+    final response = await sendCommand(cmd);
+    final data = (response['data'] as Map<String, dynamic>?) ?? response;
+    return WorkspaceWorktreeInfo.fromJson(data) ?? WorkspaceWorktreeInfo(path: path, state: WorktreeState.missing);
   }
 
   Future<Map<String, dynamic>> getWorkspaceDiff(String sessionId, {String? filePath}) {
@@ -1113,11 +1127,45 @@ class PcpException extends StateError implements Exception {
   int get changedFiles => (detailsMap['changedFiles'] as num?)?.toInt() ?? 0;
   int get untrackedFiles => (detailsMap['untrackedFiles'] as num?)?.toInt() ?? 0;
   String? get stderr => detailsMap['stderr']?.toString();
+  // BRANCH_IN_WORKTREE: the other worktree that has the branch checked out.
+  String? get worktreePath => detailsMap['worktreePath']?.toString();
+  WorktreeState get worktreeState => WorktreeState.parse(detailsMap['worktreeState']);
   bool get stashRetained => detailsMap['stashRetained'] == true;
   String? get stashMessage => detailsMap['stashMessage']?.toString();
 
   @override
   String toString() => 'Bad state: $message';
+}
+
+/// How usable another worktree is: [brokenLinks] when its folder exists but Git cannot follow its links,
+/// [missing] when its folder is gone.
+enum WorktreeState {
+  ok,
+  brokenLinks,
+  missing;
+
+  static WorktreeState parse(Object? value) => switch (value) {
+    'brokenLinks' => brokenLinks,
+    'missing' => missing,
+    _ => ok,
+  };
+}
+
+/// Another worktree of the repository, holding a branch.
+class WorkspaceWorktreeInfo {
+  final String path;
+  final WorktreeState state;
+
+  const WorkspaceWorktreeInfo({required this.path, this.state = WorktreeState.ok});
+
+  static WorkspaceWorktreeInfo? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final path = json['path'];
+    if (path is! String || path.isEmpty) return null;
+    return WorkspaceWorktreeInfo(path: path, state: WorktreeState.parse(json['state']));
+  }
+
+  Map<String, dynamic> toJson() => {'path': path, 'state': state.name};
 }
 
 class WorkspaceBranchInfo {
@@ -1128,6 +1176,9 @@ class WorkspaceBranchInfo {
   final int? behind;
   final int? lastCommitUnix;
 
+  /// The other worktree that has this branch checked out, if any.
+  final WorkspaceWorktreeInfo? worktree;
+
   const WorkspaceBranchInfo({
     required this.name,
     required this.isCurrent,
@@ -1135,6 +1186,7 @@ class WorkspaceBranchInfo {
     this.ahead,
     this.behind,
     this.lastCommitUnix,
+    this.worktree,
   });
 
   factory WorkspaceBranchInfo.fromJson(Map<String, dynamic> json) {
@@ -1145,6 +1197,7 @@ class WorkspaceBranchInfo {
       ahead: (json['ahead'] as num?)?.toInt(),
       behind: (json['behind'] as num?)?.toInt(),
       lastCommitUnix: (json['lastCommitUnix'] as num?)?.toInt(),
+      worktree: WorkspaceWorktreeInfo.fromJson(json['worktree']),
     );
   }
 
@@ -1155,6 +1208,7 @@ class WorkspaceBranchInfo {
     if (ahead != null) 'ahead': ahead,
     if (behind != null) 'behind': behind,
     if (lastCommitUnix != null) 'lastCommitUnix': lastCommitUnix,
+    if (worktree != null) 'worktree': worktree!.toJson(),
   };
 }
 

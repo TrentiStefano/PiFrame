@@ -65,12 +65,26 @@ class PcpCommand extends PcpEnvelope {
     required String sessionId,
     required String branch,
     String onDirty = 'block',
+    bool pruneMissingWorktree = false,
   }) {
     return PcpCommand.create(
       commandId: commandId,
       sessionId: sessionId,
       type: 'workspace.switchBranch',
-      payload: {'branch': branch, 'onDirty': onDirty},
+      payload: {'branch': branch, 'onDirty': onDirty, if (pruneMissingWorktree) 'pruneMissingWorktree': true},
+    );
+  }
+
+  static PcpCommand workspaceRepairWorktree({
+    required String commandId,
+    required String sessionId,
+    required String path,
+  }) {
+    return PcpCommand.create(
+      commandId: commandId,
+      sessionId: sessionId,
+      type: 'workspace.repairWorktree',
+      payload: {'path': path},
     );
   }
 

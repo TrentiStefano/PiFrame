@@ -346,7 +346,9 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
                               final hasUpstream = branch.upstream != null && branch.upstream!.isNotEmpty;
 
                               return Tooltip(
-                                message: '${branch.name}${hasUpstream ? '\n→ ${branch.upstream}' : ''}',
+                                message:
+                                    '${branch.name}${hasUpstream ? '\n→ ${branch.upstream}' : ''}'
+                                    '${branch.worktree != null && !isCurrent ? '\n${branch.worktree!.path}' : ''}',
                                 child: InkWell(
                                   key: ValueKey('branch-picker-item-${branch.name}'),
                                   onTap: () => _selectBranch(branch),
@@ -423,7 +425,13 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
                                             ],
                                           ],
                                         ),
-                                        if (hasUpstream) ...[
+                                        if (branch.worktree case final worktree? when !isCurrent)
+                                          _WorktreeLine(
+                                            key: ValueKey('branch-picker-worktree-${branch.name}'),
+                                            worktree: worktree,
+                                            label: strings.branchPickerInWorktree(worktreeFolderName(worktree.path)),
+                                          )
+                                        else if (hasUpstream) ...[
                                           Padding(
                                             padding: const EdgeInsets.only(left: FrameSize.icon + _rowIconGap, top: 2),
                                             child: Row(
@@ -461,6 +469,45 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The last segment of a worktree folder path, Windows, UNC or POSIX.
+String worktreeFolderName(String folderPath) {
+  final parts = folderPath.split(RegExp(r'[\/]')).where((part) => part.isNotEmpty);
+  return parts.isEmpty ? folderPath : parts.last;
+}
+
+/// The second line of a branch checked out in another worktree: its folder, in the warning colour when the
+/// worktree needs repair or is gone.
+class _WorktreeLine extends StatelessWidget {
+  final WorkspaceWorktreeInfo worktree;
+  final String label;
+
+  const _WorktreeLine({super.key, required this.worktree, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final text = FrameText.of(context);
+    final color = worktree.state == WorktreeState.ok ? tokens.textMuted : tokens.warning;
+    return Padding(
+      padding: const EdgeInsets.only(left: FrameSize.icon + _rowIconGap, top: 2),
+      child: Row(
+        children: [
+          Icon(FrameIcons.folder.regular, size: 11, color: color),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.caption.copyWith(color: color),
+            ),
+          ),
+        ],
       ),
     );
   }

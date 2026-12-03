@@ -69,6 +69,7 @@
         "workspace.gitAction",
         "workspace.listBranches",
         "workspace.switchBranch",
+        "workspace.repairWorktree",
         "remote.getStatus",
         "remote.start",
         "remote.stop",
@@ -203,8 +204,22 @@
             "required": ["branch"],
             "properties": {
               "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
-              "onDirty": { "type": "string", "enum": ["block", "stash"] }
+              "onDirty": { "type": "string", "enum": ["block", "stash"] },
+              "pruneMissingWorktree": { "type": "boolean" }
             },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "workspace.repairWorktree" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["path"],
+            "properties": { "path": { "type": "string", "minLength": 1, "maxLength": 4096 } },
             "additionalProperties": false
           }
         }

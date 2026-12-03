@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import type { WorkspaceListBranchesResult, WorkspaceSwitchBranchResult } from '@piframe/pcp-ts';
+import type { WorkspaceListBranchesResult, WorkspaceSwitchBranchResult, WorkspaceWorktreeInfo } from '@piframe/pcp-ts';
 import {
   checkIsGitRepo,
   getGitDiff,
@@ -9,6 +9,7 @@ import {
   getStagedPaths,
   listGitBranches,
   REMOTE_ACTIONS,
+  repairGitWorktree,
   runGitStrict,
   runRemoteGitAction,
   switchGitBranch,
@@ -131,13 +132,17 @@ export class WorkspaceService {
     branchInput: unknown,
     onDirtyInput?: unknown,
     assertCanWrite?: () => void,
-    hooks?: GitSwitchHooks
+    hooks?: GitSwitchHooks,
+    pruneMissingWorktreeInput?: unknown
   ): Promise<WorkspaceSwitchBranchResult> {
     const root = await this.resolveRepositoryRoot(cwd);
     const branch = await validateBranchName(root, branchInput);
     const onDirty = onDirtyInput === undefined ? 'block' : onDirtyInput;
     if (onDirty !== 'block' && onDirty !== 'stash') {
       throw workspaceError("onDirty must be either 'block' or 'stash'.", 'COMMAND_REJECTED');
+    }
+    if (pruneMissingWorktreeInput !== undefined && typeof pruneMissingWorktreeInput !== 'boolean') {
+      throw workspaceError('pruneMissingWorktree must be a boolean.', 'COMMAND_REJECTED');
     }
 
     return this.serialize(root, async () => {
@@ -148,13 +153,29 @@ export class WorkspaceService {
       }
 
       try {
-        const result = await switchGitBranch(root, branch, onDirty, hooks);
+        const result = await switchGitBranch(root, branch, onDirty, hooks, pruneMissingWorktreeInput === true);
         return result;
       } finally {
         this.invalidate(root);
       }
       // Note: No unsolicited workspace event is broadcast by the daemon;
       // the client Git Changes panel refreshes status explicitly after mutating operations.
+    });
+  }
+
+  /** Repairs the links of one of the repository's linked worktrees (#175). */
+  async repairWorktree(cwd: string, pathInput: unknown, assertCanWrite?: () => void): Promise<WorkspaceWorktreeInfo> {
+    if (typeof pathInput !== 'string' || pathInput.trim().length === 0) {
+      throw workspaceError('path must be a non-empty worktree path.', 'COMMAND_REJECTED');
+    }
+    const root = await this.resolveRepositoryRoot(cwd);
+    return this.serialize(root, async () => {
+      assertCanWrite?.();
+      try {
+        return await repairGitWorktree(root, pathInput);
+      } finally {
+        this.invalidate(root);
+      }
     });
   }
 

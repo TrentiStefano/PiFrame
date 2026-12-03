@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
@@ -45,6 +46,10 @@ class _MockBranchClient extends PcpClient {
   int refreshCount = 0;
 
   final switchCalls = <({String branch, String onDirty})>[];
+  final pruneRequests = <String>[];
+  final repairCalls = <String>[];
+  final sentCommands = <PcpCommand>[];
+  WorktreeState repairResult = WorktreeState.ok;
   Object? switchErrorToThrow;
   WorkspaceSwitchBranchResult Function(String branch, String onDirty)? onSwitchBranch;
 
@@ -59,8 +64,18 @@ class _MockBranchClient extends PcpClient {
   }
 
   @override
-  Future<WorkspaceSwitchBranchResult> switchBranch(String sessionId, String branch, {String onDirty = 'block'}) async {
+  Future<WorkspaceSwitchBranchResult> switchBranch(
+    String sessionId,
+    String branch, {
+    String onDirty = 'block',
+    bool pruneMissingWorktree = false,
+  }) async {
     switchCalls.add((branch: branch, onDirty: onDirty));
+    if (pruneMissingWorktree) {
+      pruneRequests.add(branch);
+      currentBranch = branch;
+      return WorkspaceSwitchBranchResult(currentBranch: branch, stashed: false, stashMessage: null);
+    }
     if (switchErrorToThrow != null) {
       throw switchErrorToThrow!;
     }
@@ -69,6 +84,18 @@ class _MockBranchClient extends PcpClient {
     }
     currentBranch = branch;
     return WorkspaceSwitchBranchResult(currentBranch: branch, stashed: false, stashMessage: null);
+  }
+
+  @override
+  Future<WorkspaceWorktreeInfo> repairWorktree(String sessionId, String path) async {
+    repairCalls.add(path);
+    return WorkspaceWorktreeInfo(path: path, state: repairResult);
+  }
+
+  @override
+  Future<Map<String, dynamic>> sendCommand(PcpCommand command) async {
+    sentCommands.add(command);
+    return {'data': <String, dynamic>{}};
   }
 
   @override
@@ -786,6 +813,85 @@ void main() {
       expect(find.byKey(const ValueKey('git-cancel-switch-btn')), findsNothing);
       // Changes pane is still mounted and visible
       expect(find.byType(GitChangesPane), findsOneWidget);
+    });
+  });
+
+  // #175: a branch checked out in another worktree failed with Git's raw "already checked out" error.
+  group('branches held by another worktree', () {
+    const folder = '/work/repo-side';
+
+    _MockBranchClient clientWith(WorktreeState state) {
+      final client = _MockBranchClient();
+      client.mockBranches = [
+        ...client.mockBranches,
+        WorkspaceBranchInfo(
+          name: 'side',
+          isCurrent: false,
+          lastCommitUnix: 1699400000,
+          worktree: WorkspaceWorktreeInfo(path: folder, state: state),
+        ),
+      ];
+      client.switchErrorToThrow = PcpException(
+        "Branch 'side' is checked out in another worktree: $folder",
+        code: 'BRANCH_IN_WORKTREE',
+        details: {'worktreePath': folder, 'worktreeState': state.name},
+      );
+      return client;
+    }
+
+    Future<void> chooseSide(WidgetTester tester, _MockBranchClient client) async {
+      await tester.pumpWidget(
+        _wrapWithApp(
+          child: const GitChangesPane(sessionId: 'session-a'),
+          client: client,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('git-branch-chip')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('branch-picker-worktree-side')),
+        findsOneWidget,
+        reason: 'the picker says the branch lives in another worktree',
+      );
+      expect(find.textContaining('repo-side'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('branch-picker-item-side')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a healthy worktree offers to open its folder in a new session', (tester) async {
+      final client = clientWith(WorktreeState.ok);
+      await chooseSide(tester, client);
+
+      expect(find.text('Branch switch failed'), findsNothing, reason: 'no raw Git error');
+      expect(find.text('Branch in another worktree'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('branch-worktree-open')));
+      await tester.pumpAndSettle();
+
+      final create = client.sentCommands.where((command) => command.type == 'session.create').single;
+      expect(create.payload['cwd'], folder);
+    });
+
+    testWidgets('a worktree with broken links is repaired, then offered to open', (tester) async {
+      final client = clientWith(WorktreeState.brokenLinks);
+      await chooseSide(tester, client);
+
+      expect(find.byKey(const ValueKey('branch-worktree-open')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('branch-worktree-repair')));
+      await tester.pumpAndSettle();
+      expect(client.repairCalls, [folder]);
+      expect(client.pruneRequests, isEmpty, reason: 'a folder that exists is never pruned');
+      expect(find.byKey(const ValueKey('branch-worktree-open')), findsOneWidget);
+    });
+
+    testWidgets('a worktree whose folder is gone is removed on request and the switch goes ahead', (tester) async {
+      final client = clientWith(WorktreeState.missing);
+      await chooseSide(tester, client);
+
+      await tester.tap(find.byKey(const ValueKey('branch-worktree-prune')));
+      await tester.pumpAndSettle();
+      expect(client.pruneRequests, ['side']);
+      expect(find.text('Switched to side'), findsOneWidget);
     });
   });
 }

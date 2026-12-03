@@ -2,7 +2,12 @@ import { execFile, type ExecFileOptionsWithStringEncoding } from 'node:child_pro
 import { promisify } from 'node:util';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { WorkspaceBranchInfo, WorkspaceListBranchesResult, WorkspaceSwitchBranchResult } from '@piframe/pcp-ts';
+import type {
+  WorkspaceBranchInfo,
+  WorkspaceListBranchesResult,
+  WorkspaceSwitchBranchResult,
+  WorkspaceWorktreeInfo
+} from '@piframe/pcp-ts';
 import { createCodedError, errorCode, errorMessage, readProperty, type CodedError } from '../errors/errors.js';
 
 const execFileAsync = promisify(execFile);
@@ -497,6 +502,105 @@ export async function getGitDirtyState(cwd: string): Promise<GitDirtyState> {
   };
 }
 
+/** One of the repository's worktrees other than the one at `rootPath`, as `git worktree list` reports it. */
+export interface LinkedWorktree extends WorkspaceWorktreeInfo {
+  /** The path as Git stores it, for Git commands run in the repository. */
+  gitPath: string;
+  branch: string | null;
+}
+
+/** A worktree path Git reported, in the form this machine opens: a UNC path for a WSL repository. */
+function worktreeDisplayPath(gitPath: string, wslInfo: WslPathInfo | null): string {
+  if (wslInfo && gitPath.startsWith('/') && !gitPath.startsWith('//')) return toWslUncPath(gitPath, wslInfo.uncPrefix);
+  return path.normalize(gitPath);
+}
+
+/** Whether two folder paths name the same folder, WSL UNC hosts (`wsl$`, `wsl.localhost`) included. */
+export function sameFolder(a: string, b: string): boolean {
+  const wslA = parseWslPath(a);
+  const wslB = parseWslPath(b);
+  if (wslA || wslB) {
+    return (
+      wslA !== null &&
+      wslB !== null &&
+      wslA.distro.toLowerCase() === wslB.distro.toLowerCase() &&
+      wslA.linuxPath === wslB.linuxPath
+    );
+  }
+  const normalize = (value: string) => {
+    const resolved = path.resolve(value);
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  return normalize(a) === normalize(b);
+}
+
+/**
+ * The repository's other worktrees and the branch each has checked out (#175). A `prunable` worktree whose folder
+ * still exists has broken links (for example written by Windows Git for a WSL repository) and is repaired, never
+ * pruned; one whose folder is gone is `missing`.
+ */
+export async function listLinkedWorktrees(rootPath: string): Promise<LinkedWorktree[]> {
+  const output = (await runGit(['worktree', 'list', '--porcelain'], rootPath, false, 30000)) ?? '';
+  const wslInfo = parseWslPath(rootPath);
+  const worktrees: LinkedWorktree[] = [];
+  for (const block of output.split(/\r?\n\r?\n/)) {
+    const lines = block.split(/\r?\n/).filter(Boolean);
+    const gitPath = lines.find((line) => line.startsWith('worktree '))?.slice('worktree '.length);
+    if (!gitPath) continue;
+    const displayPath = worktreeDisplayPath(gitPath, wslInfo);
+    if (sameFolder(displayPath, rootPath)) continue;
+    const branchLine = lines.find((line) => line.startsWith('branch refs/heads/'));
+    const prunable = lines.some((line) => line.startsWith('prunable'));
+    worktrees.push({
+      gitPath,
+      path: displayPath,
+      branch: branchLine ? branchLine.slice('branch refs/heads/'.length) : null,
+      state: !prunable ? 'ok' : fs.existsSync(displayPath) ? 'brokenLinks' : 'missing'
+    });
+  }
+  return worktrees;
+}
+
+/** Repairs the links of one of the repository's worktrees, named by the path `listLinkedWorktrees` reports. */
+export async function repairGitWorktree(rootPath: string, worktreePath: string): Promise<WorkspaceWorktreeInfo> {
+  const target = (await listLinkedWorktrees(rootPath)).find((worktree) => sameFolder(worktree.path, worktreePath));
+  if (!target) {
+    throw createCodedError(`'${worktreePath}' is not a worktree of this repository.`, 'COMMAND_REJECTED');
+  }
+  // Repair from the folder's real location, as Git in the repository sees it.
+  const folder = parseWslPath(target.path)?.linuxPath ?? target.path;
+  let failure: unknown = null;
+  try {
+    await runGitStrict(['worktree', 'repair', folder], rootPath, 30000);
+  } catch (error: unknown) {
+    // `repair` exits non-zero when it reports a broken link, also when it then fixed it: judge by the result.
+    failure = error;
+  }
+  const repaired = (await listLinkedWorktrees(rootPath)).find((worktree) => sameFolder(worktree.path, target.path));
+  const state = repaired?.state ?? 'missing';
+  if (state !== 'ok' && failure !== null) throw failure;
+  return { path: target.path, state };
+}
+
+/** Rejects a switch to a branch another worktree has checked out, or removes that worktree's record if asked and its folder is gone. */
+async function releaseBranchFromWorktree(
+  rootPath: string,
+  branch: string,
+  pruneMissingWorktree: boolean
+): Promise<void> {
+  const holder = (await listLinkedWorktrees(rootPath)).find((worktree) => worktree.branch === branch);
+  if (!holder) return;
+  if (holder.state === 'missing' && pruneMissingWorktree) {
+    // Only this record: `git worktree prune` would also drop worktrees whose links are merely broken.
+    await runGitStrict(['worktree', 'remove', '--force', holder.gitPath], rootPath, 30000);
+    return;
+  }
+  const err: CodedError = new Error(`Branch '${branch}' is checked out in another worktree: ${holder.path}`);
+  err.code = 'BRANCH_IN_WORKTREE';
+  err.details = { worktreePath: holder.path, worktreeState: holder.state };
+  throw err;
+}
+
 export async function listGitBranches(cwd: string): Promise<WorkspaceListBranchesResult> {
   const { isRepo, rootPath } = await checkIsGitRepo(cwd);
   if (!isRepo || !rootPath) {
@@ -528,6 +632,11 @@ export async function listGitBranches(cwd: string): Promise<WorkspaceListBranche
     rootPath,
     false
   );
+
+  const heldBy = new Map<string, WorkspaceWorktreeInfo>();
+  for (const worktree of await listLinkedWorktrees(rootPath)) {
+    if (worktree.branch) heldBy.set(worktree.branch, { path: worktree.path, state: worktree.state });
+  }
 
   const branches: WorkspaceBranchInfo[] = [];
   if (output) {
@@ -567,7 +676,8 @@ export async function listGitBranches(cwd: string): Promise<WorkspaceListBranche
         upstream,
         ahead,
         behind,
-        lastCommitUnix
+        lastCommitUnix,
+        worktree: isCurrent ? null : (heldBy.get(name) ?? null)
       });
     }
   }
@@ -610,7 +720,8 @@ export async function switchGitBranch(
   cwd: string,
   branch: string,
   onDirty: 'block' | 'stash' = 'block',
-  hooks?: GitSwitchHooks
+  hooks?: GitSwitchHooks,
+  pruneMissingWorktree = false
 ): Promise<WorkspaceSwitchBranchResult> {
   const current = await getCurrentBranchName(cwd);
   if (current === branch) {
@@ -620,6 +731,7 @@ export async function switchGitBranch(
       stashMessage: null
     };
   }
+  await releaseBranchFromWorktree(cwd, branch, pruneMissingWorktree);
 
   const dirtyState = await getGitDirtyState(cwd);
   if (dirtyState.isDirty) {

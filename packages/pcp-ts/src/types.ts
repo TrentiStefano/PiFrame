@@ -135,6 +135,7 @@ export type PcpCommandType =
   | 'workspace.gitAction'
   | 'workspace.listBranches'
   | 'workspace.switchBranch'
+  | 'workspace.repairWorktree'
   | 'remote.getStatus'
   | 'remote.start'
   | 'remote.stop'
@@ -207,6 +208,17 @@ export interface WorkspaceBranchInfo {
   ahead: number | null;
   behind: number | null;
   lastCommitUnix: number | null;
+  /** The other worktree that has this branch checked out, or null. */
+  worktree?: WorkspaceWorktreeInfo | null;
+}
+
+/**
+ * A linked worktree: `ok`; `brokenLinks` when its folder exists but Git cannot follow its links (for example paths
+ * written by Windows Git for a WSL repository); `missing` when its folder is gone.
+ */
+export interface WorkspaceWorktreeInfo {
+  path: string;
+  state: 'ok' | 'brokenLinks' | 'missing';
 }
 
 export interface WorkspaceListBranchesResult {
@@ -219,6 +231,12 @@ export interface WorkspaceListBranchesResult {
 export interface WorkspaceSwitchBranchPayload {
   branch: string;
   onDirty?: 'block' | 'stash';
+  /** Prune the stale record of a worktree whose folder is gone, when it holds the branch. */
+  pruneMissingWorktree?: boolean;
+}
+
+export interface WorkspaceRepairWorktreePayload {
+  path: string;
 }
 
 export interface WorkspaceSwitchBranchResult {
@@ -535,6 +553,7 @@ export const PCP_ERROR_CODES = [
   'BRANCH_NOT_FOUND',
   'WORKSPACE_DIRTY',
   'BRANCH_SWITCH_FAILED',
+  'BRANCH_IN_WORKTREE',
   'AGENTS_VALIDATION_FAILED',
   'AGENTS_CONFIG_UNREADABLE',
   'AGENTS_CONFIG_LOCKED',
