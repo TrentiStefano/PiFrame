@@ -32,6 +32,7 @@ import '../../session_changes/session_changes_provider.dart';
 import '../../sessions_sidebar/session_actions.dart';
 import '../workspace_change_paths.dart';
 import '../workspace_pane.dart';
+import '../workspace_folder.dart';
 import '../workspace_pane_header.dart';
 import '../repository_state.dart';
 import 'git_change_row.dart';
@@ -220,8 +221,11 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
     setState(() => _loading = true);
     // Read before the await: a refresh that lands after the pane closed still updates the list.
     final lastStatus = ref.read(gitLastStatusProvider(widget.sessionId).notifier);
+    final folder = _folder;
     try {
-      final result = await client.refreshWorkspace(widget.sessionId);
+      final result = await client.refreshWorkspace(widget.sessionId, folder: folder);
+      // A new worktree, made by the agent for example, shows up in the folder picker with the next status.
+      if (mounted) ref.invalidate(workspaceFoldersProvider(widget.sessionId));
       final status = (result['data'] as Map<String, dynamic>?) ?? result;
       lastStatus.state = status;
       if (mounted) {
@@ -233,11 +237,21 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _status = {'error': e.toString()});
+      if (folder != null && e is PcpException && e.code == 'COMMAND_REJECTED' && mounted && _folder == folder) {
+        // The worktree shown was removed or lost its links: go back to the session folder, whose status follows.
+        ref.read(shownFolderProvider(widget.sessionId).notifier).state = null;
+        FrameSnackBar.show(context, message: ref.read(appStringsProvider).worktreeGone);
+        _refreshAgain = true;
+      } else if (mounted) {
+        setState(() => _status = {'error': e.toString()});
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// The worktree the pane shows instead of the session folder, or null (#176).
+  String? get _folder => ref.read(shownFolderProvider(widget.sessionId));
 
   List<Map<String, dynamic>> get _files =>
       ((_status?['files'] as List?) ?? const []).cast<Map<String, dynamic>>().toList();
@@ -309,7 +323,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
         'paths': paths,
         'expectedStagedPaths': ?expected,
         'message': ?message,
-      });
+      }, folder: _folder);
       if (_remoteActions.contains(action) && mounted) {
         FrameSnackBar.show(context, message: ref.read(appStringsProvider).gitRemoteActionDone(action));
       }
@@ -390,6 +404,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
         sessionId: widget.sessionId,
         client: client,
         currentBranch: current,
+        folder: _folder,
       );
       if (targetBranch != null && mounted) {
         await _handleSwitchBranch(targetBranch);
@@ -410,6 +425,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
         branch,
         onDirty: stash ? 'stash' : 'block',
         pruneMissingWorktree: pruneMissingWorktree,
+        folder: _folder,
       );
       await _refresh();
       try {
@@ -717,7 +733,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
     if (client == null) return;
     var diff = '';
     try {
-      final result = await client.getWorkspaceDiff(widget.sessionId, filePath: path);
+      final result = await client.getWorkspaceDiff(widget.sessionId, filePath: path, folder: _folder);
       diff = ((result['data'] as Map<String, dynamic>?)?['diff'] ?? result['diff'])?.toString() ?? '';
     } catch (_) {}
     if (!mounted) return;
@@ -763,7 +779,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
     final client = ref.read(pcpClientProvider);
     if (client == null) return '';
     try {
-      final listing = await client.listBranches(widget.sessionId);
+      final listing = await client.listBranches(widget.sessionId, folder: _folder);
       return listing.headShortSha ?? '';
     } catch (_) {
       return '';
@@ -1041,6 +1057,14 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
       if (prev != null && prev != next) {
         unawaited(_refresh());
       }
+    });
+
+    // Another folder shown (#176): its status replaces this one, and an open diff belonged to the old folder.
+    ref.listen<String?>(shownFolderProvider(widget.sessionId), (prev, next) {
+      if (prev == next) return;
+      if (_diffPath != null) _closeDiff();
+      setState(() => _status = null);
+      unawaited(_refresh());
     });
 
     ref.listen<AgentStatus>(sessionStateFamily(widget.sessionId).select((s) => s.agentStatus), (prev, next) {
@@ -1376,20 +1400,27 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                                 );
                               }
 
+                              final rootText = WorkspaceFolderBar(
+                                key: const ValueKey('git-folder-bar'),
+                                sessionId: widget.sessionId,
+                                switchBlockedReason: repository.dirty ? strings.worktreeSwitchUnsaved : null,
+                                path: Text(
+                                  root,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.caption.copyWith(
+                                    color: tokens.textMuted,
+                                    fontFamily: tokens.monoFontFamily,
+                                  ),
+                                ),
+                              );
+
                               if (isNarrow && hasBranch) {
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      root,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: text.caption.copyWith(
-                                        color: tokens.textMuted,
-                                        fontFamily: tokens.monoFontFamily,
-                                      ),
-                                    ),
+                                    rootText,
                                     const SizedBox(height: FrameSpace.x1),
                                     buildBranchChip(maxWidth: constraints.maxWidth - FrameSpace.x2),
                                   ],
@@ -1398,17 +1429,7 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
 
                               return Row(
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      root,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: text.caption.copyWith(
-                                        color: tokens.textMuted,
-                                        fontFamily: tokens.monoFontFamily,
-                                      ),
-                                    ),
-                                  ),
+                                  Expanded(child: rootText),
                                   if (hasBranch) ...[
                                     const SizedBox(width: FrameSpace.x2),
                                     buildBranchChip(maxWidth: (constraints.maxWidth * 0.65).clamp(200.0, 450.0)),

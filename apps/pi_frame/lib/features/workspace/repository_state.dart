@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/daemon/daemon_providers.dart';
@@ -6,6 +8,7 @@ import '../../domain/session/agent_status.dart';
 import '../../domain/session/session_state.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_workspace.dart';
+import 'workspace_folder.dart';
 
 bool sessionWritesBlocked(SessionState session) =>
     session.readOnly ||
@@ -50,14 +53,35 @@ final repositoryStateProvider = StateNotifierProvider.family<RepositoryControlle
   ref,
   sessionId,
 ) {
-  return RepositoryController(sessionId, () => ref.read(pcpClientProvider), () => ref.read(appStringsProvider));
+  final controller = RepositoryController(
+    sessionId,
+    () => ref.read(pcpClientProvider),
+    () => ref.read(appStringsProvider),
+    () => ref.read(shownFolderProvider(sessionId)),
+  );
+  ref.listen<String?>(shownFolderProvider(sessionId), (prev, next) {
+    if (prev != next) unawaited(controller.showFolder());
+  });
+  return controller;
 });
 
 class RepositoryController extends StateNotifier<RepositoryState> {
-  RepositoryController(this.sessionId, this._readClient, [this._readStrings]) : super(const RepositoryState());
+  RepositoryController(this.sessionId, this._readClient, [this._readStrings, this._readFolder])
+    : super(const RepositoryState());
   final String sessionId;
   final PcpClient? Function() _readClient;
   final AppStrings Function()? _readStrings;
+
+  /// The worktree the pane shows instead of the session folder, or null (#176).
+  final String? Function()? _readFolder;
+  String? get _folder => _readFolder?.call();
+
+  /// Another folder is shown (#176): its file list replaces this one. The pane only offers the switch while no
+  /// buffer is dirty, so dropping the buffers loses no edit.
+  Future<void> showFolder() {
+    state = const RepositoryState();
+    return loadFiles();
+  }
 
   RepositoryState get currentState => state;
 
@@ -76,7 +100,7 @@ class RepositoryController extends StateNotifier<RepositoryState> {
       loading: true,
     );
     try {
-      final result = await client.listWorkspaceFiles(sessionId);
+      final result = await client.listWorkspaceFiles(sessionId, folder: _folder);
       final data = (result['data'] as Map<String, dynamic>?) ?? result;
       final files = (data['files'] as List? ?? []).cast<Map<String, dynamic>>();
       state = RepositoryState(
@@ -114,7 +138,7 @@ class RepositoryController extends StateNotifier<RepositoryState> {
     );
     if (cached != null || client == null) return;
     try {
-      final result = await client.readWorkspaceFile(sessionId, path);
+      final result = await client.readWorkspaceFile(sessionId, path, folder: _folder);
       final data = (result['data'] as Map<String, dynamic>?) ?? result;
       final updatedBuffers = Map<String, WorkspaceFileBuffer>.of(state.buffers);
       updatedBuffers[path] = WorkspaceFileBuffer(
@@ -180,7 +204,7 @@ class RepositoryController extends StateNotifier<RepositoryState> {
       'path': path,
       'content': content,
       'revision': revisionOverride ?? buffer.revision,
-    });
+    }, folder: _folder);
     final data = (result['data'] as Map<String, dynamic>?) ?? result;
     final buffers = Map<String, WorkspaceFileBuffer>.of(state.buffers);
     buffers[path] = WorkspaceFileBuffer(content, content, data['revision'].toString());
@@ -211,7 +235,7 @@ class RepositoryController extends StateNotifier<RepositoryState> {
   Future<({String content, String revision})> currentDisk(String path) async {
     final client = _readClient();
     if (client == null) throw StateError('Daemon not connected');
-    final result = await client.readWorkspaceFile(sessionId, path);
+    final result = await client.readWorkspaceFile(sessionId, path, folder: _folder);
     final data = (result['data'] as Map<String, dynamic>?) ?? result;
     return (content: data['content'] as String, revision: data['revision'].toString());
   }

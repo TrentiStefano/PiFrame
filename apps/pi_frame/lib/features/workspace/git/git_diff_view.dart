@@ -18,6 +18,7 @@ import '../../../ui/frame_icon_action.dart';
 import '../../../ui/frame_pane_header.dart';
 import '../../../ui/frame_snack_bar.dart';
 import '../../../ui/motion.dart';
+import '../workspace_folder.dart';
 import 'git_change_row.dart';
 
 /// Widest the "Open in window" dialog gets. Wider than the default dialog,
@@ -38,7 +39,12 @@ class GitDiffTarget {
 Future<String> _loadDiffText(WidgetRef ref, String sessionId, String path) async {
   final client = ref.read(pcpClientProvider);
   if (client == null) throw StateError('daemon not connected');
-  final result = await client.getWorkspaceDiff(sessionId, filePath: path);
+  // The diff of the folder the Git Changes pane shows (#176).
+  final result = await client.getWorkspaceDiff(
+    sessionId,
+    filePath: path,
+    folder: ref.read(shownFolderProvider(sessionId)),
+  );
   return ((result['data'] as Map<String, dynamic>?)?['diff'] ?? result['diff'])?.toString() ?? '';
 }
 

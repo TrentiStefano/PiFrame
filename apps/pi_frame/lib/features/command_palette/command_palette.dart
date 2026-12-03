@@ -19,6 +19,7 @@ import '../browser/browser_models.dart';
 import '../browser/browser_controller.dart';
 import '../side/side_provider.dart';
 import '../workspace/repository_workspace.dart';
+import '../workspace/workspace_folder.dart';
 
 // Layout constants with no matching token in FrameSpace / FrameSize.
 const _rowHeight = 52.0;
@@ -386,7 +387,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
               await client.workspaceGitAction(activeSessionId, {
                 'action': id.substring('git_'.length),
                 'paths': const <String>[],
-              });
+              }, folder: hostRef.read(shownFolderProvider(activeSessionId)));
             },
           ),
       ],
