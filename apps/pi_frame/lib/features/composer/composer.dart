@@ -1250,17 +1250,10 @@ class _ComposerState extends ConsumerState<Composer> {
   }
 
   Widget _buildAttachButton(FrameTokens tokens, AppStrings strings) {
-    return PopupMenuButton<String>(
+    return FrameIconMenu<String>(
       key: const ValueKey('composer-attach-popup-btn'),
       tooltip: strings.composerAttachTooltip,
-      icon: Icon(FrameIcons.paperclip.regular, size: FrameSize.icon, color: tokens.textSecondary),
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-      color: tokens.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusSm),
-        side: BorderSide(color: tokens.borderStrong),
-      ),
+      icon: FrameIcons.paperclip,
       offset: const Offset(0, -170),
       onSelected: _onAttachSelected,
       itemBuilder: (ctx) => [
@@ -1731,16 +1724,10 @@ class _ComposerState extends ConsumerState<Composer> {
                                             ),
                                           ),
                                           if (steeringQueue.isNotEmpty)
-                                            IconButton(
+                                            FrameIconAction(
                                               key: const ValueKey('composer-queue-toggle-expand'),
                                               tooltip: strings.composerToggleQueueTooltip(_queueExpanded),
-                                              icon: Icon(
-                                                _queueExpanded
-                                                    ? FrameIcons.chevronUp.regular
-                                                    : FrameIcons.chevronDown.regular,
-                                                size: FrameSize.icon,
-                                                color: tokens.textSecondary,
-                                              ),
+                                              icon: _queueExpanded ? FrameIcons.chevronUp : FrameIcons.chevronDown,
                                               onPressed: () => setState(() => _queueExpanded = !_queueExpanded),
                                             ),
                                           TextButton.icon(
@@ -1796,20 +1783,17 @@ class _ComposerState extends ConsumerState<Composer> {
                                                     ),
                                                   ),
                                                 ),
-                                                IconButton(
+                                                FrameIconAction(
                                                   key: ValueKey('edit-steer-btn-$i'),
+                                                  icon: FrameIcons.edit,
+                                                  color: tokens.accent,
                                                   tooltip: strings.composerEditSteerTooltip,
-                                                  icon: Icon(FrameIcons.edit.regular, size: 14, color: tokens.accent),
-                                                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                                                  padding: EdgeInsets.zero,
                                                   onPressed: () => _showEditSteerDialog(context, i, steeringQueue[i]),
                                                 ),
-                                                IconButton(
+                                                FrameIconAction(
                                                   key: ValueKey('delete-steer-btn-$i'),
+                                                  icon: FrameIcons.close,
                                                   tooltip: strings.composerDeleteFromQueueTooltip,
-                                                  icon: Icon(FrameIcons.close.regular, size: 14, color: tokens.textMuted),
-                                                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                                                  padding: EdgeInsets.zero,
                                                   onPressed: () => sessionNotifier.removeSteerMessage(i),
                                                 ),
                                               ],
@@ -2420,27 +2404,27 @@ class _ComposerState extends ConsumerState<Composer> {
                                             if (isStreaming ||
                                                 agentStatus == AgentStatus.working ||
                                                 activeToolCallsNotEmpty) ...[
-                                              IconButton(
-                                                icon: _isInterrupting
-                                                    ? SizedBox(
-                                                        width: 16,
-                                                        height: 16,
-                                                        child: FrameActivityIndicator(
-                                                          size: FrameSize.icon,
-                                                          strokeWidth: 2,
-                                                          color: tokens.textSecondary,
-                                                        ),
-                                                      )
-                                                    : Icon(
-                                                        FrameIcons.stopCircle.regular,
-                                                        color: tokens.signalDanger,
-                                                        size: FrameSize.iconLg,
+                                              if (_isInterrupting)
+                                                Tooltip(
+                                                  message: strings.composerStopEscTooltip,
+                                                  child: SizedBox.square(
+                                                    dimension: FrameSize.hitMin,
+                                                    child: Center(
+                                                      child: FrameActivityIndicator(
+                                                        size: FrameSize.icon,
+                                                        strokeWidth: 2,
+                                                        color: tokens.textSecondary,
                                                       ),
-                                                tooltip: strings.composerStopEscTooltip,
-                                                padding: EdgeInsets.zero,
-                                                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                                                onPressed: _isInterrupting ? null : _interrupt,
-                                              ),
+                                                    ),
+                                                  ),
+                                                )
+                                              else
+                                                FrameIconAction(
+                                                  icon: FrameIcons.stopCircle,
+                                                  color: tokens.signalDanger,
+                                                  tooltip: strings.composerStopEscTooltip,
+                                                  onPressed: _interrupt,
+                                                ),
                                               const SizedBox(width: FrameSpace.x1),
                                               Tooltip(
                                                 message: strings.composerSteerTooltip(
@@ -2453,15 +2437,20 @@ class _ComposerState extends ConsumerState<Composer> {
                                                     color: tokens.accent,
                                                     borderRadius: BorderRadius.circular(tokens.radiusSm),
                                                   ),
-                                                  child: IconButton(
+                                                  child: TextButton(
                                                     key: const ValueKey('composer-steer-btn'),
-                                                    padding: EdgeInsets.zero,
-                                                    style: IconButton.styleFrom(
+                                                    style: TextButton.styleFrom(
+                                                      padding: EdgeInsets.zero,
+                                                      minimumSize: const Size.square(FrameSize.hitMin),
+                                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                                       shape: RoundedRectangleBorder(
                                                         borderRadius: BorderRadius.circular(tokens.radiusSm),
                                                       ),
                                                     ),
-                                                    icon: Stack(
+                                                    onPressed: isSending
+                                                        ? null
+                                                        : () => _send(streamingBehavior: 'steer'),
+                                                    child: Stack(
                                                       alignment: Alignment.center,
                                                       children: [
                                                         Icon(
@@ -2481,9 +2470,6 @@ class _ComposerState extends ConsumerState<Composer> {
                                                         ),
                                                       ],
                                                     ),
-                                                    onPressed: isSending
-                                                        ? null
-                                                        : () => _send(streamingBehavior: 'steer'),
                                                   ),
                                                 ),
                                               ),
@@ -2498,15 +2484,20 @@ class _ComposerState extends ConsumerState<Composer> {
                                                     borderRadius: BorderRadius.circular(tokens.radiusSm),
                                                     border: Border.all(color: tokens.border),
                                                   ),
-                                                  child: IconButton(
+                                                  child: TextButton(
                                                     key: const ValueKey('composer-followup-btn'),
-                                                    padding: EdgeInsets.zero,
-                                                    style: IconButton.styleFrom(
+                                                    style: TextButton.styleFrom(
+                                                      padding: EdgeInsets.zero,
+                                                      minimumSize: const Size.square(FrameSize.hitMin),
+                                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                                       shape: RoundedRectangleBorder(
                                                         borderRadius: BorderRadius.circular(tokens.radiusSm),
                                                       ),
                                                     ),
-                                                    icon: Stack(
+                                                    onPressed: isSending
+                                                        ? null
+                                                        : () => _send(streamingBehavior: 'followUp'),
+                                                    child: Stack(
                                                       alignment: Alignment.center,
                                                       children: [
                                                         Icon(
@@ -2526,9 +2517,6 @@ class _ComposerState extends ConsumerState<Composer> {
                                                         ),
                                                       ],
                                                     ),
-                                                    onPressed: isSending
-                                                        ? null
-                                                        : () => _send(streamingBehavior: 'followUp'),
                                                   ),
                                                 ),
                                               ),

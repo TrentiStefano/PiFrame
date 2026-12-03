@@ -15,6 +15,7 @@ import '../../ui/frame_activity_indicator.dart';
 import '../../ui/frame_empty_state.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 // Daemon warning text for a missing subagent package (AgentsService.ts).
 const _noSubagentPackageWarning = 'No subagent package installed';
@@ -406,13 +407,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                 ),
               ),
               const SizedBox(width: 8),
-              Tooltip(
-                message: strings.agentsResetField,
-                child: IconButton(
-                  icon: Icon(FrameIcons.undo.regular, size: FrameSize.iconLg),
-                  color: tokens.textMuted,
-                  onPressed: !state.isReadOnlyRemote ? () => notifier.resetSessionDefaultModel() : null,
-                ),
+              FrameIconAction(
+                icon: FrameIcons.undo,
+                tooltip: strings.agentsResetField,
+                onPressed: !state.isReadOnlyRemote ? () => notifier.resetSessionDefaultModel() : null,
               ),
               const SizedBox(width: 16),
 
@@ -455,13 +453,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                 ),
               ),
               const SizedBox(width: 8),
-              Tooltip(
-                message: strings.agentsResetField,
-                child: IconButton(
-                  icon: Icon(FrameIcons.undo.regular, size: FrameSize.iconLg),
-                  color: tokens.textMuted,
-                  onPressed: !state.isReadOnlyRemote ? () => notifier.resetSessionDefaultThinking() : null,
-                ),
+              FrameIconAction(
+                icon: FrameIcons.undo,
+                tooltip: strings.agentsResetField,
+                onPressed: !state.isReadOnlyRemote ? () => notifier.resetSessionDefaultThinking() : null,
               ),
             ],
           ),
@@ -563,13 +558,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Tooltip(
-                  message: strings.agentsResetField,
-                  child: IconButton(
-                    icon: Icon(FrameIcons.undo.regular, size: FrameSize.iconLg),
-                    color: tokens.textMuted,
-                    onPressed: !state.isReadOnlyRemote ? () => notifier.resetSubagentDefaultFallbackAgent() : null,
-                  ),
+                FrameIconAction(
+                  icon: FrameIcons.undo,
+                  tooltip: strings.agentsResetField,
+                  onPressed: !state.isReadOnlyRemote ? () => notifier.resetSubagentDefaultFallbackAgent() : null,
                 ),
               ],
             ),
@@ -616,13 +608,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Tooltip(
-                  message: strings.agentsResetField,
-                  child: IconButton(
-                    icon: Icon(FrameIcons.undo.regular, size: FrameSize.iconLg),
-                    color: tokens.textMuted,
-                    onPressed: !state.isReadOnlyRemote ? () => notifier.resetSubagentDefaultModel() : null,
-                  ),
+                FrameIconAction(
+                  icon: FrameIcons.undo,
+                  tooltip: strings.agentsResetField,
+                  onPressed: !state.isReadOnlyRemote ? () => notifier.resetSubagentDefaultModel() : null,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -663,13 +652,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Tooltip(
-                  message: strings.agentsResetField,
-                  child: IconButton(
-                    icon: Icon(FrameIcons.undo.regular, size: FrameSize.iconLg),
-                    color: tokens.textMuted,
-                    onPressed: !state.isReadOnlyRemote ? () => notifier.resetSubagentDefaultThinking() : null,
-                  ),
+                FrameIconAction(
+                  icon: FrameIcons.undo,
+                  tooltip: strings.agentsResetField,
+                  onPressed: !state.isReadOnlyRemote ? () => notifier.resetSubagentDefaultThinking() : null,
                 ),
               ],
             ),
@@ -812,13 +798,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                 },
               ),
             ),
-            Tooltip(
-              message: strings.agentsResetField,
-              child: IconButton(
-                icon: Icon(FrameIcons.undo.regular, size: FrameSize.icon),
-                color: tokens.textMuted,
-                onPressed: isEditable ? () => notifier.resetAgentModel(agent.name) : null,
-              ),
+            FrameIconAction(
+              icon: FrameIcons.undo,
+              tooltip: strings.agentsResetField,
+              onPressed: isEditable ? () => notifier.resetAgentModel(agent.name) : null,
             ),
           ],
         ),
@@ -858,13 +841,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                 },
               ),
             ),
-            Tooltip(
-              message: strings.agentsResetField,
-              child: IconButton(
-                icon: Icon(FrameIcons.undo.regular, size: FrameSize.icon),
-                color: tokens.textMuted,
-                onPressed: isEditable ? () => notifier.resetAgentThinking(agent.name) : null,
-              ),
+            FrameIconAction(
+              icon: FrameIcons.undo,
+              tooltip: strings.agentsResetField,
+              onPressed: isEditable ? () => notifier.resetAgentThinking(agent.name) : null,
             ),
           ],
         ),
@@ -903,13 +883,10 @@ class _AgentsSectionState extends ConsumerState<AgentsSection> {
                   },
                 ),
               ),
-              Tooltip(
-                message: strings.agentsResetField,
-                child: IconButton(
-                  icon: Icon(FrameIcons.undo.regular, size: FrameSize.icon),
-                  color: tokens.textMuted,
-                  onPressed: isEditable ? () => notifier.resetAgentContextLimit(agent.name) : null,
-                ),
+              FrameIconAction(
+                icon: FrameIcons.undo,
+                tooltip: strings.agentsResetField,
+                onPressed: isEditable ? () => notifier.resetAgentContextLimit(agent.name) : null,
               ),
             ],
           ),

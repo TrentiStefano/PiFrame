@@ -19,6 +19,7 @@ import '../tool_timeline/tool_card.dart';
 import '../transcript/rich_content.dart';
 import '../transcript/thinking_block.dart';
 import 'side_provider.dart';
+import '../../ui/frame_icon_action.dart';
 
 class SidePanel extends ConsumerStatefulWidget {
   final String sessionId;
@@ -234,11 +235,11 @@ class _SidePanelState extends ConsumerState<SidePanel> {
             children: [
               // Full-pane view: back to the chat. Hides the side without closing it.
               if (widget.fullPane) ...[
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('side-back-btn'),
-                  visualDensity: VisualDensity.compact,
+                  icon: FrameIcons.back,
+                  color: tokens.textSecondary,
                   tooltip: strings.sideBackTooltip,
-                  icon: Icon(FrameIcons.back.regular, size: FrameSize.iconLg, color: tokens.textSecondary),
                   onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).closePanel(),
                 ),
                 const SizedBox(width: FrameSpace.x1),
@@ -301,37 +302,31 @@ class _SidePanelState extends ConsumerState<SidePanel> {
               const Spacer(),
 
               // New conversation button
-              IconButton(
+              FrameIconAction(
                 key: const ValueKey('side-new-conversation-btn'),
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                padding: EdgeInsets.zero,
+                icon: FrameIcons.add,
+                color: tokens.accent,
                 tooltip: strings.sideNewConversationTooltip,
-                icon: Icon(FrameIcons.add.regular, size: FrameSize.iconLg, color: tokens.accent),
                 onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).newConversation(),
               ),
 
               // Stop button if streaming
               if (isStreaming)
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('side-abort-btn'),
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                  padding: EdgeInsets.zero,
+                  icon: FrameIcons.stopCircle,
+                  color: tokens.danger,
                   tooltip: strings.sideStopTooltip,
-                  icon: Icon(FrameIcons.stopCircle.regular, size: FrameSize.iconLg, color: tokens.danger),
                   onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).abort(),
                 ),
 
               // Close button
               if (widget.showCloseButton)
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('side-close-btn'),
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                  padding: EdgeInsets.zero,
+                  icon: FrameIcons.close,
+                  color: tokens.textSecondary,
                   tooltip: strings.sideCloseTooltip,
-                  icon: Icon(FrameIcons.close.regular, size: FrameSize.iconLg, color: tokens.textSecondary),
                   onPressed: () => _requestClose(context),
                 ),
             ],
@@ -723,20 +718,40 @@ class _SidePanelState extends ConsumerState<SidePanel> {
             ),
             const SizedBox(width: 6),
             if (isStreaming)
-              IconButton.filled(
-                key: const ValueKey('side-mini-abort-button'),
-                style: IconButton.styleFrom(backgroundColor: tokens.danger, foregroundColor: tokens.textPrimary),
-                tooltip: strings.sideStopTooltip,
-                icon: Icon(FrameIcons.stop.regular, size: FrameSize.icon),
-                onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).abort(),
+              Tooltip(
+                message: strings.sideStopTooltip,
+                child: FilledButton(
+                  key: const ValueKey('side-mini-abort-button'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: tokens.danger,
+                    foregroundColor: tokens.textPrimary,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size.square(FrameSize.hitMin),
+                    fixedSize: const Size.square(FrameSize.hitMin),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
+                  ),
+                  onPressed: () => ref.read(sideThreadFamily(widget.sessionId).notifier).abort(),
+                  child: Icon(FrameIcons.stop.regular, size: FrameSize.icon),
+                ),
               )
             else
-              IconButton.filled(
-                key: const ValueKey('side-mini-composer-send'),
-                style: IconButton.styleFrom(backgroundColor: tokens.accent, foregroundColor: tokens.textPrimary),
-                tooltip: strings.sideSendTooltip(sendWithEnter: sendWithEnter),
-                icon: Icon(FrameIcons.send.regular, size: FrameSize.icon),
-                onPressed: _send,
+              Tooltip(
+                message: strings.sideSendTooltip(sendWithEnter: sendWithEnter),
+                child: FilledButton(
+                  key: const ValueKey('side-mini-composer-send'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: tokens.accent,
+                    foregroundColor: tokens.textPrimary,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size.square(FrameSize.hitMin),
+                    fixedSize: const Size.square(FrameSize.hitMin),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
+                  ),
+                  onPressed: _send,
+                  child: Icon(FrameIcons.send.regular, size: FrameSize.icon),
+                ),
               ),
           ],
         ),

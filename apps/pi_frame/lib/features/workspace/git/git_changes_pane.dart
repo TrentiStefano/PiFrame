@@ -1197,25 +1197,17 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
+                FrameIconAction(
                   tooltip: strings.refreshGitStatusTooltip,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                   onPressed: _loading ? null : _refresh,
-                  icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
+                  icon: FrameIcons.refresh,
                 ),
-                if (widget.onCollapse != null) ...[
-                  const SizedBox(width: FrameSpace.x1),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.all(FrameSpace.x1),
-                    constraints: const BoxConstraints(),
+                if (widget.onCollapse != null)
+                  FrameIconAction(
                     tooltip: strings.collapseGitPanelTooltip,
                     onPressed: widget.onCollapse,
-                    icon: Icon(FrameIcons.chevronRight.regular, size: FrameSize.iconLg),
+                    icon: FrameIcons.chevronRight,
                   ),
-                ],
               ],
             ),
           ),
@@ -1555,44 +1547,60 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
     required FrameTokens tokens,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      key: key,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(tokens.radiusSm),
-      child: AnimatedContainer(
-        duration: FrameMotion.fade(context, FrameMotion.micro),
-        padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2, vertical: 3),
-        decoration: BoxDecoration(
-          color: isSelected ? tokens.surfaceElevated : tokens.surface.withValues(alpha: 0),
+    final glyph = Icon(
+      icon.resolve(selected: isSelected),
+      size: FrameSize.iconSm,
+      color: isSelected ? tokens.accent : tokens.textMuted,
+    );
+    // In a pane at its minimum width the header's buttons leave too little
+    // room for icon and label: the segment then shows its icon only, with the
+    // label as its tooltip.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final iconOnly = constraints.maxWidth < _segmentLabelMinWidth;
+        final segment = InkWell(
+          key: key,
+          onTap: onTap,
           borderRadius: BorderRadius.circular(tokens.radiusSm),
-          border: isSelected ? Border.all(color: tokens.borderStrong, width: 0.8) : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon.resolve(selected: isSelected),
-              size: FrameSize.iconSm,
-              color: isSelected ? tokens.accent : tokens.textMuted,
+          child: AnimatedContainer(
+            duration: FrameMotion.fade(context, FrameMotion.micro),
+            padding: EdgeInsets.symmetric(horizontal: iconOnly ? FrameSpace.x1 : FrameSpace.x2, vertical: 3),
+            decoration: BoxDecoration(
+              color: isSelected ? tokens.surfaceElevated : tokens.surface.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(tokens.radiusSm),
+              border: isSelected ? Border.all(color: tokens.borderStrong, width: 0.8) : null,
             ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: FrameText.of(context).caption.copyWith(
-                  color: isSelected ? tokens.displayText : tokens.textMuted,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+            child: iconOnly
+                ? Semantics(label: label, child: glyph)
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      glyph,
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: FrameText.of(context).caption.copyWith(
+                            color: isSelected ? tokens.displayText : tokens.textMuted,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        );
+        return iconOnly ? Tooltip(message: label, child: segment) : segment;
+      },
     );
   }
 }
+
+/// The narrowest a Git/Browser segment can be and still show its label: the
+/// padding, the icon, the gap and a few characters.
+const double _segmentLabelMinWidth = 2 * FrameSpace.x2 + FrameSize.iconSm + 5 + 24;
 
 /// A row that left one group for the other in the last status refresh.
 class _DepartingRow {

@@ -23,6 +23,7 @@ import '../../data/language/strings_settings.dart';
 import '../../data/platform/link_service.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 class RemoteSection extends ConsumerStatefulWidget {
   const RemoteSection({super.key});
@@ -636,8 +637,8 @@ class _RemoteSectionState extends ConsumerState<RemoteSection> {
                                 },
                               ),
                             ),
-                            IconButton(
-                              icon: Icon(FrameIcons.browser.regular, size: FrameSize.iconLg),
+                            FrameIconAction(
+                              icon: FrameIcons.browser,
                               tooltip: strings.remoteOpenInBrowserTooltip,
                               onPressed: () => ref.read(linkServiceProvider).openExternal(Uri.parse(_url!)),
                             ),

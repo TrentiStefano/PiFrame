@@ -14,6 +14,7 @@ import 'review_file_diff_viewer.dart';
 import 'session_changes_provider.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/motion.dart';
+import '../../ui/frame_icon_action.dart';
 
 /// Below this width for the companion tab row, inactive tabs show only their icon
 /// (the active tab keeps its label, ellipsised). Labels stay in semantics and tooltips.
@@ -333,12 +334,9 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                 ),
                 const SizedBox(width: 6),
                 // Refresh Button
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('refresh-session-changes-btn'),
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                  icon: Icon(FrameIcons.refresh.regular, size: FrameSize.icon),
+                  icon: FrameIcons.refresh,
                   tooltip: strings.refreshSessionChangesTooltip,
                   onPressed: () {
                     unawaited(ref.read(sessionChangesProvider(widget.sessionId).notifier).refresh());
@@ -347,12 +345,9 @@ class _SessionChangesPaneState extends ConsumerState<SessionChangesPane> {
                 // Close Button
                 if (widget.onClose != null) ...[
                   const SizedBox(width: 4),
-                  IconButton(
+                  FrameIconAction(
                     key: const ValueKey('close-session-changes-btn'),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                    icon: Icon(FrameIcons.close.regular, size: FrameSize.icon),
+                    icon: FrameIcons.close,
                     tooltip: strings.closeReviewTooltip,
                     onPressed: widget.onClose,
                   ),

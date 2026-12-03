@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/frame_icon_action.dart';
 import '../../ui/precision.dart';
 
 import 'package:flutter/services.dart';
@@ -558,11 +559,9 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                 ),
 
                 // "+" Add Tab Button
-                PopupMenuButton<String>(
+                FrameIconMenu<String>(
                   tooltip: strings.terminalNewTabTooltip,
-                  icon: Icon(FrameIcons.add.regular, size: FrameSize.icon, color: tokens.displayText),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  icon: FrameIcons.add,
                   onSelected: (val) {
                     if (val == 'default') {
                       _createNewTab();
@@ -609,63 +608,35 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                   },
                 ),
 
-                const SizedBox(width: 4),
-
                 // Interrupt button (Ctrl+C)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalInterruptTooltip,
-                  icon: Icon(FrameIcons.stop.regular, size: FrameSize.icon, color: tokens.danger),
+                  icon: FrameIcons.stop,
+                  color: tokens.danger,
                   onPressed: _sendInterrupt,
                 ),
 
-                const SizedBox(width: 4),
-
                 // Clear screen action
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
-                  tooltip: strings.terminalClearTooltip,
-                  icon: Icon(FrameIcons.block.regular, size: FrameSize.icon),
-                  onPressed: _clearScreen,
-                ),
-
-                const SizedBox(width: 4),
+                FrameIconAction(tooltip: strings.terminalClearTooltip, icon: FrameIcons.block, onPressed: _clearScreen),
 
                 // Open in Native Terminal action
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalNativeAppTooltip,
-                  icon: Icon(FrameIcons.openExternal.regular, size: FrameSize.icon),
+                  icon: FrameIcons.openExternal,
                   onPressed: _openInNativeTerminal,
                 ),
 
-                const SizedBox(width: 4),
-
                 // Collapse Downward Button
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalCollapseTooltip,
-                  icon: Icon(FrameIcons.chevronDown.regular, size: FrameSize.iconLg),
+                  icon: FrameIcons.chevronDown,
                   onPressed: widget.onCollapseDownward,
                 ),
 
-                const SizedBox(width: 4),
-
                 // Close Button
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(),
+                FrameIconAction(
                   tooltip: strings.terminalCloseTooltip,
-                  icon: Icon(FrameIcons.close.regular, size: FrameSize.icon),
+                  icon: FrameIcons.close,
                   onPressed: widget.onClose,
                 ),
                 const SizedBox(width: 4),

@@ -100,7 +100,9 @@ void main() {
 
     // Keyboard path: the action is an enabled, focusable button even while
     // it is faded out, so Tab still reaches it.
-    final button = tester.widget<IconButton>(find.byKey(const ValueKey('copy')));
+    final button = tester.widget<IconButton>(
+      find.descendant(of: find.byKey(const ValueKey('copy')), matching: find.byType(IconButton)),
+    );
     expect(button.onPressed, isNotNull);
   });
 

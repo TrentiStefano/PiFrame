@@ -5,8 +5,10 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_composer.dart';
+import '../../data/language/strings_workspace.dart';
 import '../../ui/frame_dialog.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 enum CopilotFileActionType { mention, attach }
 
@@ -200,8 +202,8 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(FrameIcons.close.regular, size: FrameSize.iconLg, color: tokens.textMuted),
+                  FrameIconAction(
+                    icon: FrameIcons.close,
                     tooltip: strings.copilotCloseEscTooltip,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -220,8 +222,9 @@ class _CopilotFilePickerState extends State<CopilotFilePicker> {
                   hintStyle: FrameText.of(context).body.copyWith(color: tokens.textMuted),
                   prefixIcon: Icon(FrameIcons.search.regular, size: FrameSize.iconLg, color: tokens.textMuted),
                   suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(FrameIcons.clear.regular, size: FrameSize.icon, color: tokens.textMuted),
+                      ? FrameIconAction(
+                          icon: FrameIcons.clear,
+                          tooltip: strings.clearSearchTooltip,
                           onPressed: () => _searchController.clear(),
                         )
                       : null,

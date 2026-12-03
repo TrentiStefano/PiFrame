@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pi_frame/ui/frame_icon_action.dart';
 import 'package:pi_frame/features/settings/settings_view.dart';
 import 'package:pi_frame/ui/frame_dialog.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -899,7 +900,7 @@ void main() {
 
     final backButton = find.byKey(const ValueKey('settings-back-button'));
     expect(backButton, findsOneWidget);
-    expect(tester.widget<IconButton>(backButton).tooltip, 'Back to workspace');
+    expect(tester.widget<FrameIconAction>(backButton).tooltip, 'Back to workspace');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();

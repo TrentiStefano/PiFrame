@@ -878,10 +878,9 @@ class _AppShellState extends ConsumerState<AppShell>
                             if (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS && nativeChrome)
                               const SizedBox(width: 76),
                             if (!showSessionRail)
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
+                              FrameIconAction(
                                 tooltip: strings.openSessionsTooltip,
-                                icon: Icon(FrameIcons.menu.regular, size: FrameSize.icon),
+                                icon: FrameIcons.menu,
                                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                               ),
                             Expanded(
@@ -939,11 +938,10 @@ class _AppShellState extends ConsumerState<AppShell>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (width >= 900 && activeId != null && !settings)
-                                    PopupMenuButton<WorkspacePane>(
+                                    FrameIconMenu<WorkspacePane>(
                                       key: const ValueKey('shell-layout-button'),
                                       tooltip: strings.togglePanelsTooltip,
-                                      icon: Icon(FrameIcons.columns.regular, size: FrameSize.icon),
-                                      padding: EdgeInsets.zero,
+                                      icon: FrameIcons.columns,
                                       onSelected: _togglePane,
                                       itemBuilder: (context) => [
                                         for (final pane in WorkspacePane.values)
@@ -1426,7 +1424,7 @@ class _AppShellState extends ConsumerState<AppShell>
       WorkspacePane.git => isBrowser ? FrameIcons.globe.regular : FrameIcons.gitBranch.regular,
       WorkspacePane.chat => FrameIcons.chat.regular,
     };
-    final expandIcon = isLeft ? FrameIcons.chevronRight.regular : FrameIcons.caretLeft.regular;
+    final expandIcon = isLeft ? FrameIcons.chevronRight : FrameIcons.caretLeft;
     final label = _paneLabel(pane).toUpperCase();
 
     return RepaintBoundary(
@@ -1442,12 +1440,10 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
           child: Column(
             children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(),
+              FrameIconAction(
                 tooltip: strings.expandPaneTooltip(_paneLabel(pane)),
-                icon: Icon(expandIcon, size: FrameSize.iconLg, color: tokens.accent),
+                icon: expandIcon,
+                color: tokens.accent,
                 onPressed: () => _expandStripPane(pane),
               ),
               const SizedBox(height: 6),
@@ -1579,12 +1575,10 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
           child: Column(
             children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.all(6),
-                constraints: const BoxConstraints(),
+              FrameIconAction(
                 tooltip: strings.expandSessionsSidebarTooltip,
-                icon: Icon(FrameIcons.chevronRight.regular, size: FrameSize.iconLg, color: tokens.accent),
+                icon: FrameIcons.chevronRight,
+                color: tokens.accent,
                 onPressed: () {
                   setState(() => _sidebarCollapsed = false);
                   _persistLayout();
@@ -1958,8 +1952,9 @@ class _AppShellState extends ConsumerState<AppShell>
               ),
             ),
           if (showLayoutMenu)
-            PopupMenuButton<WorkspacePane>(
+            FrameIconMenu<WorkspacePane>(
               tooltip: strings.togglePanelsTooltip,
+              icon: FrameIcons.columns,
               onSelected: _togglePane,
               itemBuilder: (context) => [
                 for (final pane in WorkspacePane.values)

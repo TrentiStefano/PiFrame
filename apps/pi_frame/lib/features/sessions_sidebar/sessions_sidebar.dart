@@ -407,8 +407,8 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                     style: text.heading.copyWith(color: tokens.textPrimary, fontFamily: tokens.headingFontFamily),
                   ),
                 ),
-                IconButton(
-                  icon: Icon(FrameIcons.refresh.regular, color: tokens.textMuted, size: FrameSize.iconLg),
+                FrameIconAction(
+                  icon: FrameIcons.refresh,
                   tooltip: strings.refreshSessionsTooltip,
                   onPressed: () {
                     ref.invalidate(sessionListProvider);
@@ -418,8 +418,9 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                     }
                   },
                 ),
-                IconButton(
-                  icon: Icon(FrameIcons.add.regular, color: tokens.accent, size: FrameSize.iconLg),
+                FrameIconAction(
+                  icon: FrameIcons.add,
+                  color: tokens.accent,
                   tooltip: strings.newSessionTooltip,
                   onPressed: _creating || ref.watch(pcpClientProvider) == null
                       ? null
@@ -433,8 +434,8 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                         },
                 ),
                 if (widget.onCollapse != null)
-                  IconButton(
-                    icon: Icon(FrameIcons.collapse.regular, color: tokens.textMuted, size: FrameSize.iconLg),
+                  FrameIconAction(
+                    icon: FrameIcons.collapse,
                     tooltip: strings.collapseSidebarTooltip,
                     onPressed: widget.onCollapse,
                   ),
@@ -458,10 +459,9 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                 prefixIcon: Icon(FrameIcons.search.regular, size: FrameSize.icon, color: tokens.textMuted),
                 prefixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(FrameIcons.clear.regular, size: FrameSize.icon, color: tokens.textMuted),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                    ? FrameIconAction(
+                        icon: FrameIcons.clear,
+                        tooltip: strings.clearSearchAction,
                         onPressed: () => _searchController.clear(),
                       )
                     : null,
@@ -1427,19 +1427,12 @@ class _SessionTile extends ConsumerWidget {
         children: [if (isPinned) Icon(FrameIcons.pin.regular, size: FrameSize.icon, color: tokens.accent)],
       ),
       actions: [
-        PopupMenuButton<String>(
+        FrameIconMenu<String>(
           key: ValueKey('session-menu-$id'),
           tooltip: strings.sessionActionsTooltip,
-          icon: Icon(
-            FrameIcons.more.resolve(selected: isSelected),
-            size: FrameSize.iconLg,
-            color: metaColor,
-          ),
-          color: tokens.surfaceElevated,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(tokens.radiusSm),
-            side: BorderSide(color: tokens.border),
-          ),
+          icon: FrameIcons.more,
+          selected: isSelected,
+          color: metaColor,
           onSelected: (action) => _handleAction(action, id, chosenName),
           itemBuilder: (ctx) => _buildMenuItems(ctx, tokens, strings),
         ),

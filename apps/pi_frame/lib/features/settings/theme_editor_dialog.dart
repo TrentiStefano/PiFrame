@@ -13,6 +13,7 @@ import '../../ui/frame_search_field.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../../ui/frame_status_tag.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 class ThemeEditorDialog extends ConsumerStatefulWidget {
   final ThemeSpec? initialTheme;
@@ -503,8 +504,9 @@ class _ThemeEditorDialogState extends ConsumerState<ThemeEditorDialog> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(FrameIcons.close.regular, color: tokens.textMuted),
+                  FrameIconAction(
+                    icon: FrameIcons.close,
+                    tooltip: strings.close,
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],

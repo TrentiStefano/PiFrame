@@ -16,6 +16,7 @@ import '../../data/platform/host_environment_service.dart';
 import '../../data/platform/process_service.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/frame_snack_bar.dart';
+import '../../ui/frame_icon_action.dart';
 
 class InstructionFileDialog extends ConsumerStatefulWidget {
   final String folder;
@@ -521,8 +522,8 @@ class _InstructionFileDialogState extends ConsumerState<InstructionFileDialog> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(FrameIcons.close.regular, size: FrameSize.iconLg, color: tokens.textMuted),
+                  FrameIconAction(
+                    icon: FrameIcons.close,
                     tooltip: strings.close,
                     onPressed: () => Navigator.of(context).pop(),
                   ),

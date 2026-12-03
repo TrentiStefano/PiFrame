@@ -32,6 +32,7 @@ import 'todo_panel.dart';
 import 'todo_provider.dart';
 import 'workflows_provider.dart';
 import '../../data/platform/widget_test_binding.dart';
+import '../../ui/frame_icon_action.dart';
 
 /// The Agents/Workflows column beside the chat card: a slim strip while
 /// closed, the full [AgentActivityPanel] while open, nothing when the session
@@ -461,17 +462,11 @@ class _AgentActivitySidecarState extends ConsumerState<AgentActivitySidecar> {
                                 ),
                               ),
                             ),
-                            IconButton(
+                            FrameIconAction(
                               key: const ValueKey('sidecar-hide-btn'),
+                              icon: FrameIcons.chevronRight,
+                              color: tokens.textSecondary,
                               tooltip: strings.sidecarHideTooltip,
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                              icon: Icon(
-                                FrameIcons.chevronRight.regular,
-                                size: FrameSize.iconLg,
-                                color: tokens.textSecondary,
-                              ),
                               onPressed: _hidePane,
                             ),
                           ],
@@ -652,13 +647,10 @@ class _AgentActivityPanelState extends ConsumerState<AgentActivityPanel> {
               ],
               const Spacer(),
               if (widget.onClose != null)
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('agent-activity-close-btn'),
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                  padding: EdgeInsets.zero,
+                  icon: FrameIcons.chevronRight,
                   tooltip: strings.subagentsCloseTooltip,
-                  icon: Icon(FrameIcons.chevronRight.regular, size: FrameSize.iconLg, color: tokens.textMuted),
                   onPressed: widget.onClose,
                 ),
             ],
@@ -2055,10 +2047,11 @@ class _AgentDetailsState extends State<_AgentDetails> {
                     ),
                   ),
                 ),
-                IconButton(
+                FrameIconAction(
                   key: ValueKey('subagent-steer-send-${agent.id}'),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(FrameIcons.send.regular, size: FrameSize.icon, color: tokens.syntaxFunction),
+                  icon: FrameIcons.send,
+                  color: tokens.syntaxFunction,
+                  tooltip: strings.subagentSteer,
                   onPressed: _submit,
                 ),
               ],

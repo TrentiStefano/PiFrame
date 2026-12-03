@@ -21,6 +21,7 @@ import '../../ui/frame_status_tag.dart';
 import '../../ui/motion.dart';
 import 'sections/settings_common.dart';
 import '../../ui/precision.dart';
+import '../../ui/frame_icon_action.dart';
 
 class PiCommandItem {
   final String label;
@@ -529,16 +530,14 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
           const Spacer(),
         ],
         if (_consoleOutput.isNotEmpty) ...[
-          IconButton(
-            visualDensity: VisualDensity.compact,
+          FrameIconAction(
+            icon: FrameIcons.copy,
             tooltip: strings.piCliCopyOutputTooltip,
-            icon: Icon(FrameIcons.copy.regular, size: FrameSize.icon),
             onPressed: _copyConsoleOutput,
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
+          FrameIconAction(
+            icon: FrameIcons.clearAll,
             tooltip: strings.piCliClearOutputTooltip,
-            icon: Icon(FrameIcons.clearAll.regular, size: FrameSize.iconLg),
             onPressed: _clearConsoleOutput,
           ),
         ],

@@ -11,6 +11,7 @@ import '../../data/platform/widget_test_binding.dart';
 import '../../ui/frame_text_shimmer.dart';
 import '../../ui/motion.dart';
 import 'todo_provider.dart';
+import '../../ui/frame_icon_action.dart';
 
 class TodoPopDown extends ConsumerStatefulWidget {
   final String sessionId;
@@ -228,17 +229,10 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                       const Spacer(),
                       // In the plugins pane, its header hides the pane.
                       if (!embedded || widget.onClose != null)
-                        IconButton(
+                        FrameIconAction(
                           key: const ValueKey('todo-popdown-close-btn'),
                           tooltip: strings.todoHideTasksTooltip,
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                          icon: Icon(
-                            embedded ? FrameIcons.chevronRight.regular : FrameIcons.chevronUp.regular,
-                            size: FrameSize.icon,
-                            color: tokens.textMuted,
-                          ),
+                          icon: embedded ? FrameIcons.chevronRight : FrameIcons.chevronUp,
                           onPressed: embedded ? widget.onClose : _handleToggle,
                         ),
                     ],
@@ -457,12 +451,9 @@ class _TodoPopDownState extends ConsumerState<TodoPopDown> {
                                   ),
                                 ),
                               ),
-                              IconButton(
+                              FrameIconAction(
+                                icon: FrameIcons.close,
                                 tooltip: strings.todoCancelTooltip,
-                                visualDensity: VisualDensity.compact,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                                icon: Icon(FrameIcons.close.regular, size: FrameSize.icon, color: tokens.textMuted),
                                 onPressed: () {
                                   _addController.clear();
                                   setState(() => _isAdding = false);

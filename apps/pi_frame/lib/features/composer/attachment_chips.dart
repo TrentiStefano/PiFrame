@@ -235,8 +235,8 @@ class ImagePreviewDialog extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(FrameIcons.close.regular, size: FrameSize.iconLg, color: tokens.textMuted),
+                    FrameIconAction(
+                      icon: FrameIcons.close,
                       tooltip: strings.attClosePreviewTooltip,
                       onPressed: () => Navigator.of(context).pop(),
                     ),

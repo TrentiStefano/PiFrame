@@ -11,6 +11,7 @@ import '../../../ui/frame_linear_progress.dart';
 import '../../../ui/frame_section.dart';
 import '../package_load_states.dart';
 import '../../../ui/precision.dart';
+import '../../../ui/frame_icon_action.dart';
 
 /// Pi packages tab: installed packages list, update, pin and remove actions.
 /// Loading and error state live in SettingsView and are passed in.
@@ -219,28 +220,23 @@ class PackagesSection extends ConsumerWidget {
                 ),
                 const SizedBox(width: FrameSpace.x2),
               ],
-              IconButton(
-                visualDensity: VisualDensity.compact,
+              FrameIconAction(
+                icon: FrameIcons.arrowCircleDown,
+                color: hasUpdate ? tokens.accent : null,
                 tooltip: strings.updatePackageTooltip(name),
                 onPressed: isWorking || !hasUpdate ? null : () => onUpdatePackage(package),
-                icon: Icon(
-                  FrameIcons.arrowCircleDown.regular,
-                  size: FrameSize.iconLg,
-                  color: hasUpdate ? tokens.accent : null,
-                ),
               ),
               if (supportsPin)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
+                FrameIconAction(
+                  icon: FrameIcons.pin,
                   tooltip: strings.pinPackageTooltip(name),
                   onPressed: isWorking ? null : () => onPinPackage(package),
-                  icon: Icon(FrameIcons.pin.regular, size: FrameSize.iconLg),
                 ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
+              FrameIconAction(
+                icon: FrameIcons.delete,
+                color: tokens.danger,
                 tooltip: strings.removePackageTooltip(name),
                 onPressed: isWorking ? null : () => onRemovePackage(package),
-                icon: Icon(FrameIcons.delete.regular, size: FrameSize.iconLg, color: tokens.danger),
               ),
             ],
           ),

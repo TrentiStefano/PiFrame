@@ -357,12 +357,10 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                   ),
                 // Collapse all and expand all are rarely needed, so they sit
                 // in the overflow menu next to the frequent actions.
-                PopupMenuButton<String>(
+                FrameIconMenu<String>(
                   key: const ValueKey('repository-tree-more-btn'),
                   tooltip: strings.repositoryMoreActionsTooltip,
-                  icon: Icon(FrameIcons.more.regular, size: FrameSize.icon, color: tokens.textSecondary),
-                  iconSize: FrameSize.icon,
-                  padding: EdgeInsets.zero,
+                  icon: FrameIcons.more,
                   onSelected: (choice) {
                     if (choice == 'collapse') {
                       _collapseAll();

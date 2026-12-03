@@ -1818,19 +1818,16 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('session-name-rename-submit'),
-                  icon: Icon(FrameIcons.check.regular, size: FrameSize.icon, color: tokens.syntaxFunction),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  icon: FrameIcons.check,
+                  color: tokens.syntaxFunction,
                   tooltip: _currentStrings.transcriptSaveTooltip,
                   onPressed: _submitRename,
                 ),
-                IconButton(
+                FrameIconAction(
                   key: const ValueKey('session-name-rename-cancel'),
-                  icon: Icon(FrameIcons.close.regular, size: FrameSize.icon, color: tokens.textMuted),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  icon: FrameIcons.close,
                   tooltip: _currentStrings.transcriptCancelTooltip,
                   onPressed: _cancelRename,
                 ),
@@ -2236,13 +2233,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                 ),
               ),
             ),
-            IconButton(
+            FrameIconAction(
               key: ValueKey('retry-user-message-${entry.id}'),
+              icon: FrameIcons.refresh,
+              color: tokens.danger,
               tooltip: _currentStrings.transcriptRetrySend,
               onPressed: () =>
                   unawaited(ref.read(sessionStateFamily(widget.sessionId).notifier).retryFailedPrompt(entry.id)),
-              icon: Icon(FrameIcons.refresh.regular),
-              color: tokens.danger,
             ),
           ],
         ),
@@ -2471,11 +2468,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                   ),
                 ],
                 const SizedBox(width: 6),
-                IconButton(
-                  icon: Icon(FrameIcons.copy.regular, size: 13),
+                FrameIconAction(
+                  icon: FrameIcons.copy,
                   tooltip: _currentStrings.transcriptCopyOutput,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                   onPressed: () {
                     unawaited(Clipboard.setData(ClipboardData(text: output)));
                     FrameSnackBar.show(

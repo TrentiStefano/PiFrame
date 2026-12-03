@@ -4,6 +4,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../data/language/language_settings.dart';
 import '../data/language/strings_workspace.dart';
+import 'frame_icon_action.dart';
 
 /// A compact search input: one border (`FrameTokens.inputBorder`), 32 px minimum height,
 /// a leading search glyph and a clear button shown while there is text.
@@ -129,13 +130,12 @@ class _FrameSearchFieldState extends State<FrameSearchField> {
                     height: FrameSize.hitMin,
                   ),
                   suffixIcon: showClear
-                      ? IconButton(
+                      ? FrameIconAction(
                           key: ValueKey('$prefix-clear'),
+                          icon: FrameIcons.close,
+                          color: tokens.textSecondary,
                           tooltip: widget.strings.clearSearchTooltip,
                           onPressed: _clear,
-                          icon: Icon(FrameIcons.close.regular, size: FrameSize.icon, color: tokens.textSecondary),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(width: FrameSize.hitMin, height: FrameSize.hitMin),
                         )
                       : null,
                   suffixIconConstraints: const BoxConstraints.tightFor(

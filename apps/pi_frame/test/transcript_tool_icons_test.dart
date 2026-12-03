@@ -13,7 +13,10 @@ void main() {
     });
 
     test('a file write uses the floppy disk glyph', () {
-      expect(getToolIcon('write'), const IconData(0xe248, fontFamily: 'PhosphorRegular', fontPackage: 'pi_frame_theme'));
+      expect(
+        getToolIcon('write'),
+        const IconData(0xe248, fontFamily: 'PhosphorRegular', fontPackage: 'pi_frame_theme'),
+      );
     });
 
     test('an edit uses the pencil glyph', () {
@@ -22,7 +25,10 @@ void main() {
 
     test('a shell command uses the terminal glyph', () {
       expect(getToolIcon('bash'), const IconData(0xe47e, fontFamily: 'PhosphorRegular', fontPackage: 'pi_frame_theme'));
-      expect(getToolIcon('Shell'), const IconData(0xe47e, fontFamily: 'PhosphorRegular', fontPackage: 'pi_frame_theme'));
+      expect(
+        getToolIcon('Shell'),
+        const IconData(0xe47e, fontFamily: 'PhosphorRegular', fontPackage: 'pi_frame_theme'),
+      );
     });
 
     test('a search uses the magnifying glass glyph', () {

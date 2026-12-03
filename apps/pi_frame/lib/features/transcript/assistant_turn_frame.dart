@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../ui/motion.dart';
+import '../../ui/frame_icon_action.dart';
 
 /// Height of the meta line above every assistant turn (plan 4.1). It is fixed
 /// and laid out from the first token, so a streaming turn and the same turn
@@ -107,7 +108,7 @@ class AssistantTurnFrame extends StatelessWidget {
                 // out over the frame, not inside the row, because a child outside
                 // its parent's bounds is not hit-tested. The frame is taller than
                 // 28 px (body below), so the whole 28 px target takes taps.
-                if (onCopy != null)
+                if ((onCopy, copyTooltip) case (final copy?, final tooltip?))
                   Positioned(
                     top: 0,
                     right: 0,
@@ -117,19 +118,7 @@ class AssistantTurnFrame extends StatelessWidget {
                       child: SizedBox(
                         width: kMetaActionHitSize,
                         height: kMetaActionHitSize,
-                        child: IconButton(
-                          key: copyKey,
-                          tooltip: copyTooltip,
-                          // Pads the icon up to the row's centre line (12 px).
-                          padding: const EdgeInsets.only(bottom: 4),
-                          constraints: const BoxConstraints.tightFor(
-                            width: kMetaActionHitSize,
-                            height: kMetaActionHitSize,
-                          ),
-                          iconSize: FrameSize.icon,
-                          onPressed: onCopy,
-                          icon: Icon(FrameIcons.copy.regular, color: tokens.textMuted),
-                        ),
+                        child: FrameIconAction(key: copyKey, icon: FrameIcons.copy, tooltip: tooltip, onPressed: copy),
                       ),
                     ),
                   ),
