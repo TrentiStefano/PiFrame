@@ -6,10 +6,13 @@ import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import { forgetLastPiProcessScanForTesting, hasInteractivePiInCwd } from '../PiTerminalDetector.js';
 
+// Room for two Windows scans at their 15 s limit (a busy machine), plus starting the fake terminal (#184).
+const SCAN_TEST_TIMEOUT_MS = 40_000;
+
 // Each test starts its own fake terminal, so a scan reused from the previous test would be stale.
 test.beforeEach(() => forgetLastPiProcessScanForTesting());
 
-test('detects an interactive Pi CLI process in the session project', { timeout: 15000 }, async () => {
+test('detects an interactive Pi CLI process in the session project', { timeout: SCAN_TEST_TIMEOUT_MS }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-terminal-owner-'));
   const cli = path.join(root, 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
   fs.mkdirSync(path.dirname(cli), { recursive: true });
@@ -33,7 +36,7 @@ test('detects an interactive Pi CLI process in the session project', { timeout: 
   }
 });
 
-test('matches explicit terminal session path exactly', { timeout: 15000 }, async () => {
+test('matches explicit terminal session path exactly', { timeout: SCAN_TEST_TIMEOUT_MS }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-terminal-session-'));
   const cli = path.join(root, 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
   const sessionFile = path.join(root, 'session.jsonl');
@@ -95,7 +98,7 @@ test(
   }
 );
 
-test('ignores Pi RPC workers because daemon owns those session writes', { timeout: 15000 }, async () => {
+test('ignores Pi RPC workers because daemon owns those session writes', { timeout: SCAN_TEST_TIMEOUT_MS }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-rpc-owner-'));
   const cli = path.join(root, 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
   fs.mkdirSync(path.dirname(cli), { recursive: true });
