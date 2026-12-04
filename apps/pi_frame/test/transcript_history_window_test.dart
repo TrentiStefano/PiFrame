@@ -9,7 +9,11 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 /// Generates [count] turns. Each turn has 1 user prompt, [toolStepsPerTurn] tool
 /// steps (which belong to grouped steps and do NOT count as agent answers), and 1
 /// final assistant answer.
-List<SessionEntry> _generateTurns({required int count, int toolStepsPerTurn = 5}) {
+List<SessionEntry> _generateTurns({
+  required int count,
+  int toolStepsPerTurn = 5,
+  String Function(int turn)? answerText,
+}) {
   final entries = <SessionEntry>[];
   for (var turn = 0; turn < count; turn++) {
     entries.add(SessionEntry(id: 'user_$turn', role: 'user', text: 'Prompt $turn', timestamp: turn * 1000));
@@ -28,7 +32,7 @@ List<SessionEntry> _generateTurns({required int count, int toolStepsPerTurn = 5}
       SessionEntry(
         id: 'answer_$turn',
         role: 'assistant',
-        text: 'Agent Answer $turn',
+        text: answerText?.call(turn) ?? 'Agent Answer $turn',
         timestamp: turn * 1000 + toolStepsPerTurn + 2,
       ),
     );
@@ -56,6 +60,39 @@ Future<void> _pump(WidgetTester tester, String sessionId, List<SessionEntry> ent
 }
 
 void main() {
+  testWidgets('loading earlier messages keeps the message on screen in place', (tester) async {
+    tester.view.physicalSize = const Size(1200, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    // The hidden turns (0..4) have much longer answers than the visible ones, so
+    // no estimate taken from the visible turns matches their real height.
+    final entries = _generateTurns(
+      count: 15,
+      toolStepsPerTurn: 1,
+      answerText: (turn) => turn < 5
+          ? 'Agent Answer $turn\n${List.filled(25, 'A long line of an older answer').join('\n')}'
+          : 'Agent Answer $turn',
+    );
+    await _pump(tester, 'load-older-anchor', entries);
+    await tester.pumpAndSettle();
+
+    final scrollable = find
+        .descendant(of: find.byKey(const ValueKey('transcript-scroll')), matching: find.byType(Scrollable))
+        .first;
+    await tester.drag(scrollable, const Offset(0, 10000));
+    await tester.pumpAndSettle();
+
+    final anchor = find.text('Prompt 5');
+    final before = tester.getTopLeft(anchor).dy;
+
+    await tester.tap(find.textContaining('Load earlier messages'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Prompt 4'), findsNothing, reason: 'the older messages load above the screen');
+    expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before, epsilon: 1));
+  });
+
   testWidgets('history window keeps last 10 agent answers and does not count tool steps', (tester) async {
     tester.view.physicalSize = const Size(1200, 760);
     tester.view.devicePixelRatio = 1;
