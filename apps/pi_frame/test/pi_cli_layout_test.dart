@@ -37,4 +37,19 @@ void main() {
     final updateCli = tester.getTopLeft(find.text('Update Pi CLI')).dy;
     expect(updateAll, lessThan(updateCli));
   });
+
+  testWidgets('the output console fills the right column even while the output is short', (tester) async {
+    final processes = await pumpSection(tester);
+
+    await tester.tap(find.byKey(const ValueKey('pi-cli-run-pi---version')));
+    await tester.pump();
+    processes.started.single.writeStdout('0.9.1\n');
+    await tester.pump();
+
+    // The two-column layout gives the console about half of the 1104 px content width.
+    expect(tester.getSize(find.byKey(const ValueKey('pi-cli-console'))).width, greaterThan(480));
+
+    await processes.started.single.exit(0);
+    await tester.pumpAndSettle();
+  });
 }

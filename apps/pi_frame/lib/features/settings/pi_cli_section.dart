@@ -381,7 +381,8 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
       key: _consoleKey,
       title: strings.piCliConsoleOutputHeader,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        // Stretch, not start: the output box must span the card, not shrink to its text.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildConsoleToolbar(tokens, text, strings),
           const SizedBox(height: FrameSpace.x2),
