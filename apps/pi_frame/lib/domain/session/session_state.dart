@@ -167,6 +167,22 @@ SessionEntry mergeTextIntoTextlessAssistant(SessionEntry prev, SessionEntry entr
   );
 }
 
+/// Pi sends a skill command (`/skill:name args`) to the model as the skill file
+/// wrapped in a `<skill name=... location=...>` block, then the arguments. Same
+/// format as Pi's own `parseSkillBlock`.
+final RegExp _expandedSkill = RegExp(
+  r'^<skill name="([^"]+)" location="([^"]+)">\n[\s\S]*?\n</skill>(?:\n\n([\s\S]+))?$',
+);
+
+/// The skill command a user message was expanded from, or [text] itself when it
+/// is not an expanded skill, so the transcript shows what the user typed.
+String userMessageDisplayText(String text) {
+  final match = _expandedSkill.firstMatch(text);
+  if (match == null) return text;
+  final args = match.group(3)?.trim() ?? '';
+  return args.isEmpty ? '/skill:${match.group(1)}' : '/skill:${match.group(1)} $args';
+}
+
 bool isInternalOrJunkMessageText(String text) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return false;

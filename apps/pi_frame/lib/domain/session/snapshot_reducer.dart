@@ -210,7 +210,7 @@ List<SessionEntry> parseSessionEntries(Iterable<Map<String, dynamic>> rawList) {
     final entry = SessionEntry(
       id: entryId,
       role: role,
-      text: text,
+      text: role == 'user' ? userMessageDisplayText(text) : text,
       thinking: thinking.isNotEmpty ? thinking : null,
       toolCalls: entryToolCalls,
       timestamp: timestamp,
