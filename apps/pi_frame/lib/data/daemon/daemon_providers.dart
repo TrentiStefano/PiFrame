@@ -482,38 +482,44 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     }
   }
 
-  Future<void> updateSteerMessage(int index, String newText) async {
+  /// Takes a queued steer message out of the daemon queue while the user edits it, so the agent cannot
+  /// deliver the old text in the meantime. Returns the held text, or null when [index] is not queued.
+  /// Put it back with [restoreSteerMessage].
+  Future<String?> holdSteerMessage(int index) async {
+    if (client == null) return null;
+    final currentSteering = List<String>.from(state.steeringQueue);
+    if (index < 0 || index >= currentSteering.length) return null;
+
+    final held = currentSteering.removeAt(index);
+    await _replaceSteeringQueue(currentSteering);
+    return held;
+  }
+
+  /// Puts [text] back into the steering queue at [index], where [holdSteerMessage] took it from.
+  Future<void> restoreSteerMessage(int index, String text) async {
     if (client == null) return;
     final currentSteering = List<String>.from(state.steeringQueue);
-    final currentFollowUp = List<String>.from(state.followUpQueue);
-    if (index < 0 || index >= currentSteering.length) return;
-
-    await client!.clearQueue(sessionId);
-    currentSteering[index] = newText;
-    for (final msg in currentSteering) {
-      await client!.sendPrompt(sessionId, msg, streamingBehavior: 'steer');
-    }
-    for (final msg in currentFollowUp) {
-      await client!.sendPrompt(sessionId, msg, streamingBehavior: 'followUp');
-    }
-    state = state.copyWith(steeringQueue: currentSteering);
+    currentSteering.insert(index.clamp(0, currentSteering.length), text);
+    await _replaceSteeringQueue(currentSteering);
   }
 
   Future<void> removeSteerMessage(int index) async {
-    if (client == null) return;
-    final currentSteering = List<String>.from(state.steeringQueue);
+    await holdSteerMessage(index);
+  }
+
+  /// The daemon has no per-message edit: clear the queue and send the steer messages again, in order,
+  /// followed by the follow-up messages.
+  Future<void> _replaceSteeringQueue(List<String> steering) async {
     final currentFollowUp = List<String>.from(state.followUpQueue);
-    if (index < 0 || index >= currentSteering.length) return;
 
     await client!.clearQueue(sessionId);
-    currentSteering.removeAt(index);
-    for (final msg in currentSteering) {
+    for (final msg in steering) {
       await client!.sendPrompt(sessionId, msg, streamingBehavior: 'steer');
     }
     for (final msg in currentFollowUp) {
       await client!.sendPrompt(sessionId, msg, streamingBehavior: 'followUp');
     }
-    state = state.copyWith(steeringQueue: currentSteering);
+    if (mounted) state = state.copyWith(steeringQueue: steering);
   }
 
   Future<Map<String, dynamic>?> compact() async {
