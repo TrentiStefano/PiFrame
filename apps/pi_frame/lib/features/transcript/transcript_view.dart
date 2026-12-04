@@ -75,15 +75,65 @@ class _MeasureSize extends SingleChildRenderObjectWidget {
   }
 }
 
+/// Keeps [boxes] pointing at the render box of each transcript item that is laid
+/// out, by item key, so the view can find where an item sits on screen.
+class _ItemBoxRenderObject extends RenderProxyBox {
+  _ItemBoxRenderObject({required this.itemKey, required this.boxes});
+  String itemKey;
+  Map<String, RenderBox> boxes;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    boxes[itemKey] = this;
+  }
+
+  @override
+  void detach() {
+    if (identical(boxes[itemKey], this)) boxes.remove(itemKey);
+    super.detach();
+  }
+}
+
+class _ItemBox extends SingleChildRenderObjectWidget {
+  const _ItemBox({required this.itemKey, required this.boxes, required super.child});
+
+  final String itemKey;
+  final Map<String, RenderBox> boxes;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _ItemBoxRenderObject(itemKey: itemKey, boxes: boxes);
+
+  @override
+  void updateRenderObject(BuildContext context, covariant _ItemBoxRenderObject renderObject) {
+    if (renderObject.itemKey != itemKey && identical(renderObject.boxes[renderObject.itemKey], renderObject)) {
+      renderObject.boxes.remove(renderObject.itemKey);
+    }
+    renderObject
+      ..itemKey = itemKey
+      ..boxes = boxes;
+    if (renderObject.attached) boxes[itemKey] = renderObject;
+  }
+}
+
 class SmartTranscriptChildDelegate extends SliverChildBuilderDelegate {
   final List<String> itemKeys;
   final Map<String, double> heightCache;
+
+  /// When given, every built item registers its render box here under its key.
+  final Map<String, RenderBox>? itemBoxes;
 
   SmartTranscriptChildDelegate({
     required Widget Function(BuildContext, int) builder,
     required this.itemKeys,
     required this.heightCache,
-  }) : super(builder, childCount: itemKeys.length);
+    this.itemBoxes,
+  }) : super(
+         itemBoxes == null
+             ? builder
+             : (context, index) => _ItemBox(itemKey: itemKeys[index], boxes: itemBoxes, child: builder(context, index)),
+         childCount: itemKeys.length,
+       );
 
   @override
   double? estimateMaxScrollOffset(
@@ -141,13 +191,65 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
 
   final Map<String, double> _entryHeights = {};
 
-  double _calculateAverageHeight() {
-    if (_entryHeights.isEmpty) return 120.0;
-    double sum = 0;
-    for (final height in _entryHeights.values) {
-      sum += height;
+  /// Render box of every transcript item that is laid out, by item key.
+  final Map<String, RenderBox> _itemBoxes = {};
+
+  /// Frames an anchor correction may take while newly shown items settle.
+  static const int _maxAnchorCorrectionFrames = 4;
+
+  /// Top of [box] relative to the transcript viewport, or null when it is not laid out.
+  double? _topInViewport(RenderBox box) {
+    final viewport = _scrollController.hasClients
+        ? _scrollController.position.context.storageContext.findRenderObject()
+        : null;
+    if (viewport is! RenderBox || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+  }
+
+  /// The first item on screen, other than the load banner, with its top and the
+  /// scroll extent below the viewport.
+  ({String key, double top, double extentAfter})? _captureScrollAnchor() {
+    if (!_scrollController.hasClients) return null;
+    final extentAfter = _scrollController.position.extentAfter;
+    ({String key, double top, double extentAfter})? anchor;
+    for (final MapEntry(:key, value: box) in _itemBoxes.entries) {
+      if (key == 'banner') continue;
+      final top = _topInViewport(box);
+      if (top == null || top + box.size.height <= 0) continue;
+      if (anchor == null || top < anchor.top) anchor = (key: key, top: top, extentAfter: extentAfter);
     }
-    return sum / _entryHeights.length;
+    return anchor;
+  }
+
+  /// After items are inserted above [anchor], scrolls so it sits where it was.
+  /// While the anchor is not laid out yet, the content below it is unchanged, so
+  /// keeping the extent below the viewport brings it back into view first.
+  void _restoreScrollAnchor(({String key, double top, double extentAfter})? anchor, [int frame = 0]) {
+    if (anchor == null) return;
+    _isProgrammaticScroll = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients || frame >= _maxAnchorCorrectionFrames) {
+        _isProgrammaticScroll = false;
+        return;
+      }
+      final position = _scrollController.position;
+      final box = _itemBoxes[anchor.key];
+      final top = box == null ? null : _topInViewport(box);
+      if (top == null) {
+        _scrollController.jumpTo(
+          (position.maxScrollExtent - anchor.extentAfter).clamp(position.minScrollExtent, position.maxScrollExtent),
+        );
+        _restoreScrollAnchor(anchor, frame + 1);
+        return;
+      }
+      final drift = top - anchor.top;
+      if (drift.abs() < 0.5) {
+        _isProgrammaticScroll = false;
+        return;
+      }
+      _scrollController.jumpTo(_scrollController.offset + drift);
+      _restoreScrollAnchor(anchor, frame + 1);
+    });
   }
 
   bool _initialScrollDone = false;
@@ -296,12 +398,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       }
     } else if (notification is ScrollUpdateNotification) {
       final dist = _scrollController.position.maxScrollExtent - _scrollController.offset;
-      if (notification.dragDetails != null) {
-        if (dist > 60 && !_userScrolledUp) {
-          _userScrolledUp = true;
-        } else if (dist < 30 && _userScrolledUp) {
-          _userScrolledUp = false;
-        }
+      if (notification.dragDetails != null && dist > 60 && !_userScrolledUp) {
+        _userScrolledUp = true;
+      } else if (dist < 30 && _userScrolledUp) {
+        // Any user scroll that ends at the bottom follows the stream again. A
+        // mouse wheel tick has no drag details, and its UserScrollNotification
+        // above is sent before the view moves, so it cannot tell on its own.
+        _userScrolledUp = false;
       }
     }
     return false;
@@ -1266,6 +1369,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                     childrenDelegate: SmartTranscriptChildDelegate(
                       itemKeys: itemKeys,
                       heightCache: _entryHeights,
+                      itemBoxes: _itemBoxes,
                       builder: (context, index) {
                         if (hasLoadBanner && index == 0) {
                           final isLocalHidden = hiddenCount > 0;
@@ -1305,45 +1409,16 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                                     ),
                                     onPressed: () async {
                                       if (visibleEntries.isEmpty) return;
-                                      final oldOffset = _scrollController.offset;
-                                      final avg = _calculateAverageHeight();
-                                      double addedHeight = 0;
+                                      final anchor = _captureScrollAnchor();
 
                                       if (isLocalHidden) {
-                                        final targetAnswerCount = _visibleAnswerCount + _answersPageSize;
-                                        int answersSeen = 0;
-                                        int newHiddenCount = 0;
-                                        for (int i = totalEntries - 1; i >= 0; i--) {
-                                          final entry = cleanEntries[i];
-                                          if (_isAgentAnswer(entry)) {
-                                            answersSeen++;
-                                            if (answersSeen == targetAnswerCount) {
-                                              int turnStartIndex = i;
-                                              for (int j = i - 1; j >= 0; j--) {
-                                                if (cleanEntries[j].role == 'user') {
-                                                  turnStartIndex = j;
-                                                  break;
-                                                }
-                                                if (_isAgentAnswer(cleanEntries[j])) {
-                                                  break;
-                                                }
-                                              }
-                                              newHiddenCount = turnStartIndex;
-                                              break;
-                                            }
-                                          }
-                                        }
-                                        for (int i = newHiddenCount; i < hiddenCount; i++) {
-                                          addedHeight += _entryHeights[cleanEntries[i].id] ?? avg;
-                                        }
                                         setState(() {
-                                          _visibleAnswerCount = targetAnswerCount;
+                                          _visibleAnswerCount += _answersPageSize;
                                         });
                                       } else {
-                                        final added = await ref
+                                        await ref
                                             .read(sessionStateFamily(widget.sessionId).notifier)
                                             .loadOlderHistory(limit: _pageSize);
-                                        addedHeight = added * avg;
                                         if (mounted) {
                                           setState(() {
                                             _visibleAnswerCount += _answersPageSize;
@@ -1351,14 +1426,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                                         }
                                       }
 
-                                      if (addedHeight > 0 && _scrollController.hasClients) {
-                                        _isProgrammaticScroll = true;
-                                        _scrollController.jumpTo(oldOffset + addedHeight);
-                                      }
-
-                                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                                        _isProgrammaticScroll = false;
-                                      });
+                                      if (mounted) _restoreScrollAnchor(anchor);
                                     },
                                   ),
                                 ),
