@@ -188,12 +188,19 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
     super.dispose();
   }
 
+  /// Whether a notification sent from [context] comes from the step list's own scroll view.
+  ///
+  /// Nested scrollables (the SelectableText of an expanded or streaming step has one) report their own
+  /// metrics; reading those toggled the overflow state, the scrollbar gutter and the "show all" button each
+  /// frame, making the transcript jump. Notification depth cannot tell them apart: the settled list
+  /// shrink-wraps, and a ShrinkWrappingViewport does not count depth, so nested scrollables also report 0.
+  bool _isStepListNotification(BuildContext? context) {
+    if (context == null || !_stepsScroll.hasClients) return false;
+    return identical(Scrollable.maybeOf(context)?.position, _stepsScroll.position);
+  }
+
   bool _onStepsScrollMetrics(ScrollMetricsNotification notification) {
-    // Only the list's own viewport counts. Nested scrollables (the
-    // SelectableText of a streaming thinking step has one) report their own
-    // metrics on every new line; reading those toggled the overflow state
-    // and the "show all" button each frame, making the transcript jump.
-    if (notification.depth != 0) return false;
+    if (!_isStepListNotification(notification.context)) return false;
     final metrics = notification.metrics;
     final overflow = metrics.maxScrollExtent > 0.5;
     if (overflow != _stepsOverflow) {
@@ -209,7 +216,7 @@ class _StepsGroupState extends ConsumerState<StepsGroup> {
   }
 
   bool _onStepsScroll(ScrollNotification notification) {
-    if (notification.depth != 0) return false;
+    if (!_isStepListNotification(notification.context)) return false;
     if (notification is ScrollUpdateNotification && notification.dragDetails != null ||
         notification is UserScrollNotification) {
       final m = notification.metrics;
