@@ -398,12 +398,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       }
     } else if (notification is ScrollUpdateNotification) {
       final dist = _scrollController.position.maxScrollExtent - _scrollController.offset;
-      if (notification.dragDetails != null) {
-        if (dist > 60 && !_userScrolledUp) {
-          _userScrolledUp = true;
-        } else if (dist < 30 && _userScrolledUp) {
-          _userScrolledUp = false;
-        }
+      if (notification.dragDetails != null && dist > 60 && !_userScrolledUp) {
+        _userScrolledUp = true;
+      } else if (dist < 30 && _userScrolledUp) {
+        // Any user scroll that ends at the bottom follows the stream again. A
+        // mouse wheel tick has no drag details, and its UserScrollNotification
+        // above is sent before the view moves, so it cannot tell on its own.
+        _userScrolledUp = false;
       }
     }
     return false;

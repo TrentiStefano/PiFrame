@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
@@ -220,5 +221,81 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(controller.offset, closeTo(reading, 1), reason: 'update $i pulled the view back to the bottom');
     }
+  });
+
+  // A mouse wheel tick reports its direction before it moves the view, so the
+  // tick that reached the bottom was judged from where it started. Following
+  // stayed off and the final answer grew below the screen.
+  testWidgets('scrolling back to the bottom with the mouse wheel follows the final answer', (tester) async {
+    tester.view.physicalSize = const Size(1200, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    const sid = 'wheel-back-to-bottom';
+    final entries = [
+      for (int i = 0; i < 12; i++) ...[
+        SessionEntry(id: 'u$i', role: 'user', text: 'Question $i', timestamp: i * 10),
+        SessionEntry(
+          id: 'a$i',
+          role: 'assistant',
+          text: List.filled(8, 'Earlier answer line $i').join('\n'),
+          timestamp: i * 10 + 5,
+        ),
+      ],
+      const SessionEntry(id: 'u_now', role: 'user', text: 'New question', timestamp: 500),
+    ];
+    final notifier = SessionStateNotifier(sid, null)
+      ..state = SessionState(sessionId: sid, cwd: '/repo', entries: entries, agentStatus: AgentStatus.working);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          daemonEndpointProvider.overrideWith((ref) async => null),
+          sessionStateFamily(sid).overrideWith((ref) => notifier),
+          stepGroupingSettingsProvider.overrideWith(
+            (ref) => StepGroupingSettingsNotifier()..setMode(StepGroupingMode.off),
+          ),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
+          home: const Scaffold(body: TranscriptView(sessionId: sid)),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final scrollView = find.byKey(const ValueKey('transcript-scroll'));
+    final controller = tester.widget<ListView>(scrollView).controller!;
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(tester.getCenter(scrollView)));
+    Future<void> wheel(double dy) async {
+      await tester.sendEventToBinding(mouse.scroll(Offset(0, dy)));
+      await tester.pump();
+    }
+
+    for (int i = 0; i < 3; i++) {
+      await wheel(-100);
+    }
+    expect(controller.position.extentAfter, greaterThan(200), reason: 'the wheel scrolled away from the bottom');
+    for (int i = 0; i < 3; i++) {
+      await wheel(100);
+    }
+    expect(controller.position.extentAfter, 0, reason: 'the wheel brought the view back to the bottom');
+
+    notifier.state = notifier.state.copyWith(
+      entries: [
+        ...entries,
+        SessionEntry(
+          id: 'a_now',
+          role: 'assistant',
+          text: List.filled(20, 'Final answer line').join('\n'),
+          timestamp: 510,
+        ),
+      ],
+      agentStatus: AgentStatus.idle,
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.position.extentAfter, lessThan(1), reason: 'the final answer is shown whole');
   });
 }
