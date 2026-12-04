@@ -470,6 +470,12 @@ class _ComposerState extends ConsumerState<Composer> {
     return BorderRadius.only(topLeft: base, topRight: base, bottomLeft: bottom, bottomRight: bottom);
   }
 
+  /// Empties the input once its text is sent. An enlarged input goes back to its normal size with it.
+  void _clearSubmittedText() {
+    _controller.clear();
+    if (_isInputEnlarged) setState(() => _isInputEnlarged = false);
+  }
+
   Future<void> _send({String? streamingBehavior}) async {
     if (_hasPendingInteractionRequest()) return;
 
@@ -506,7 +512,7 @@ class _ComposerState extends ConsumerState<Composer> {
 
       final isPrompt = streamingBehavior == null;
       if (isPrompt) {
-        if (mounted && _controller.text == draft) _controller.clear();
+        if (mounted && _controller.text == draft) _clearSubmittedText();
         if (savedDraft.mounted && savedDraft.state == draft) {
           savedDraft.state = '';
         }
@@ -522,7 +528,7 @@ class _ComposerState extends ConsumerState<Composer> {
         if (savedDraft.mounted && savedDraft.state == draft) {
           savedDraft.state = '';
         }
-        if (mounted && _controller.text == draft) _controller.clear();
+        if (mounted && _controller.text == draft) _clearSubmittedText();
       }
     } catch (error) {
       if (mounted && streamingBehavior != null) {
@@ -793,7 +799,7 @@ class _ComposerState extends ConsumerState<Composer> {
       }
       if (!mounted) return;
       setState(() => _activeCommand = null);
-      _controller.clear();
+      _clearSubmittedText();
       ref.read(composerDraftProvider(widget.sessionId).notifier).state = '';
     } catch (error) {
       if (mounted) {
