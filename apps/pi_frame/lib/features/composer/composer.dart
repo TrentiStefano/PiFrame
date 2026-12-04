@@ -168,11 +168,22 @@ class _ComposerState extends ConsumerState<Composer> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _showEditSteerDialog(BuildContext context, int index, String initialText) async {
+  Future<void> _showEditSteerDialog(BuildContext context, int index) async {
     final strings = ref.read(appStringsProvider);
     final tokens = context.tokens;
-    final textController = TextEditingController(text: initialText);
     final sessionNotifier = ref.read(sessionStateFamily(widget.sessionId).notifier);
+
+    // The message leaves the queue while it is edited: the agent must not deliver the old text meanwhile.
+    final initialText = await sessionNotifier.holdSteerMessage(index);
+    if (initialText == null) return;
+    if (!context.mounted) {
+      await sessionNotifier.restoreSteerMessage(index, initialText);
+      return;
+    }
+    final textController = TextEditingController(text: initialText);
+    // Set by Save or Load; otherwise (Cancel, dismiss) the held message goes back unchanged.
+    String? savedText;
+    var loadedToComposer = false;
 
     await showFrameDialog<void>(
       context: context,
@@ -211,7 +222,7 @@ class _ComposerState extends ConsumerState<Composer> {
             role: FrameDialogActionRole.cancel,
             key: const ValueKey('edit-steer-dialog-load'),
             onPressed: () {
-              unawaited(sessionNotifier.removeSteerMessage(index));
+              loadedToComposer = true;
               _controller.text = textController.text;
               _focusNode.requestFocus();
               FrameSnackBar.show(context, message: strings.steerLoadedToComposer, duration: const Duration(seconds: 2));
@@ -224,14 +235,16 @@ class _ComposerState extends ConsumerState<Composer> {
             key: const ValueKey('edit-steer-dialog-save'),
             onPressed: () {
               final newText = textController.text.trim();
-              if (newText.isNotEmpty) {
-                unawaited(sessionNotifier.updateSteerMessage(index, newText));
-              }
+              if (newText.isNotEmpty) savedText = newText;
             },
           ),
         ],
       ),
     );
+
+    if (loadedToComposer) return;
+    // An empty save keeps the original text rather than dropping the message.
+    await sessionNotifier.restoreSteerMessage(index, savedText ?? initialText);
   }
 
   @override
@@ -1788,7 +1801,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                   icon: FrameIcons.edit,
                                                   color: tokens.accent,
                                                   tooltip: strings.composerEditSteerTooltip,
-                                                  onPressed: () => _showEditSteerDialog(context, i, steeringQueue[i]),
+                                                  onPressed: () => _showEditSteerDialog(context, i),
                                                 ),
                                                 FrameIconAction(
                                                   key: ValueKey('delete-steer-btn-$i'),

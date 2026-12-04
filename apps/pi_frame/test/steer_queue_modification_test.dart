@@ -67,7 +67,9 @@ void main() {
 
     // Verify edit dialog opened
     expect(find.byKey(const ValueKey('edit-steer-dialog-field')), findsOneWidget);
-    expect(find.text('Refactor module X'), findsNWidgets(2)); // in queue bar and dialog field
+    // The message being edited is held out of the queue bar: it shows only in the dialog field.
+    expect(find.text('Refactor module X'), findsOneWidget);
+    expect(find.text('Add unit tests'), findsOneWidget);
 
     // Update text in dialog
     await tester.enterText(
