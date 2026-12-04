@@ -456,7 +456,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
       final entry = SessionEntry(
         id: id,
         role: role,
-        text: text,
+        text: role == 'user' ? userMessageDisplayText(text) : text,
         thinking: thinking,
         toolCalls: turnTools.values.toList(),
         timestamp: (msg['timestamp'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
@@ -472,7 +472,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
       final nextEntries = _mergeRecordedTools(current.entries, current.activeToolCalls);
       if (role == 'user') {
         final optimisticIndex = nextEntries.lastIndexWhere(
-          (existing) => existing.role == 'user' && existing.id.startsWith('usr_') && existing.text == text,
+          (existing) => existing.role == 'user' && existing.id.startsWith('usr_') && existing.text == entry.text,
         );
         if (optimisticIndex >= 0) {
           final existing = nextEntries[optimisticIndex];

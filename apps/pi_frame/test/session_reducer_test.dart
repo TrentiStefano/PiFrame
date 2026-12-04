@@ -133,6 +133,41 @@ void main() {
       expect(state.entries.map((entry) => entry.text), ['hello', 'hello']);
     });
 
+    // Pi sends a skill command to the model as the expanded skill file. Its echo
+    // must merge into the command the user sent, not show as a second message.
+    test('message.completed reconciles an expanded skill with the skill command the user sent', () {
+      var state = const SessionState(
+        sessionId: 's1',
+        cwd: '/test',
+        entries: [SessionEntry(id: 'usr_1001', role: 'user', text: '/skill:demo check it', timestamp: 1001)],
+      );
+
+      state = reduceSessionState(
+        state,
+        const MessageCompletedEvent(
+          protocol: 1,
+          id: 'e1',
+          ts: 1002,
+          sessionId: 's1',
+          seq: 1,
+          payload: {
+            'message': {'id': 'm1', 'role': 'user', 'content': _expandedSkill, 'timestamp': 1002},
+          },
+        ),
+      );
+
+      expect(state.entries.map((entry) => (entry.id, entry.text)), [('m1', '/skill:demo check it')]);
+    });
+
+    test('a reloaded transcript shows an expanded skill as its skill command', () {
+      final entries = parseSessionEntries([
+        {'id': 'm1', 'role': 'user', 'content': _expandedSkill, 'timestamp': 1002},
+        {'id': 'm2', 'role': 'user', 'content': '<skill name="bare" location="/s/bare/SKILL.md">\nBody\n</skill>'},
+      ]);
+
+      expect(entries.map((entry) => entry.text), ['/skill:demo check it', '/skill:bare']);
+    });
+
     test('retry.ended records the final model error on the latest user message', () {
       var state = const SessionState(
         sessionId: 's1',
@@ -806,3 +841,11 @@ void main() {
     });
   });
 }
+
+/// A skill command as Pi expands it before sending it to the model.
+const _expandedSkill =
+    '<skill name="demo" location="/skills/demo/SKILL.md">\n'
+    'References are relative to /skills/demo.\n\n'
+    '# Demo\n\nDo the demo steps.\n'
+    '</skill>\n\n'
+    'check it';
