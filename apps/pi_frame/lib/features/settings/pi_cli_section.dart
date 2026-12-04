@@ -49,6 +49,14 @@ const _piCliWideBreakpoint = 880.0;
 List<PiCommandItem> get kBuiltinPiCommands => getBuiltinPiCommands(const AppStrings(AppLanguage.defaultLanguage));
 
 List<PiCommandItem> getBuiltinPiCommands(AppStrings strings) => [
+  // Update All is the most used command, so it leads the list.
+  PiCommandItem(
+    label: strings.piCmdUpdateAllLabel,
+    command: 'pi update --all',
+    args: ['update', '--all'],
+    description: strings.piCmdUpdateAllDesc,
+    icon: FrameIcons.sparkle.regular,
+  ),
   PiCommandItem(
     label: strings.piCmdUpdateCliLabel,
     command: 'pi update',
@@ -70,13 +78,6 @@ List<PiCommandItem> getBuiltinPiCommands(AppStrings strings) => [
     args: ['update', '--models'],
     description: strings.piCmdUpdateModelsDesc,
     icon: FrameIcons.thinking.regular,
-  ),
-  PiCommandItem(
-    label: strings.piCmdUpdateAllLabel,
-    command: 'pi update --all',
-    args: ['update', '--all'],
-    description: strings.piCmdUpdateAllDesc,
-    icon: FrameIcons.sparkle.regular,
   ),
   PiCommandItem(
     label: strings.piCmdListLabel,
@@ -380,7 +381,8 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
       key: _consoleKey,
       title: strings.piCliConsoleOutputHeader,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        // Stretch, not start: the output box must span the card, not shrink to its text.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildConsoleToolbar(tokens, text, strings),
           const SizedBox(height: FrameSpace.x2),
