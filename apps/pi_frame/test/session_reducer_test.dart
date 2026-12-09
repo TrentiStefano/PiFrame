@@ -191,6 +191,50 @@ void main() {
       expect(state.lastAppliedSeq, 2);
     });
 
+    test('a provider error that Pi retries does not leave the user message failed (#200)', () {
+      var state = const SessionState(
+        sessionId: 's1',
+        cwd: '/test',
+        entries: [SessionEntry(id: 'user_1', role: 'user', text: 'hello', timestamp: 1000)],
+      );
+
+      state = reduceSessionState(
+        state,
+        const MessageCompletedEvent(
+          protocol: 1,
+          id: 'e1',
+          ts: 1001,
+          sessionId: 's1',
+          seq: 1,
+          payload: {
+            'message': {
+              'id': 'm1',
+              'role': 'assistant',
+              'content': <Object>[],
+              'stopReason': 'error',
+              'errorMessage': 'github-copilot API error (408): Timed out reading request body.',
+            },
+          },
+        ),
+      );
+      expect(state.entries.single.metadata?['sendError'], isNotNull);
+
+      state = reduceSessionState(
+        state,
+        const RetryStartedEvent(
+          protocol: 1,
+          id: 'e2',
+          ts: 1002,
+          sessionId: 's1',
+          seq: 2,
+          payload: {'attempt': 1, 'maxAttempts': 3, 'delayMs': 2000, 'errorMessage': 'API error (408)'},
+        ),
+      );
+
+      expect(state.entries.single.metadata?['sendError'], isNull);
+      expect(state.agentStatus, AgentStatus.retrying);
+    });
+
     test('tracks extension-provided status and clears it when removed', () {
       var state = const SessionState(sessionId: 's1', cwd: '/test');
       state = reduceSessionState(

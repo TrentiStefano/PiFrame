@@ -660,7 +660,16 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
       );
 
     case RetryStartedEvent():
-      return current.copyWith(agentStatus: AgentStatus.retrying, lastAppliedSeq: nextSeq);
+      // The error stop before a retry marked the user message as failed. Pi is still working on it, so the
+      // message is failed only if the retries end in failure (retry.ended below).
+      final userIndex = current.entries.lastIndexWhere((entry) => entry.role == 'user');
+      final userEntry = userIndex < 0 ? null : current.entries[userIndex];
+      if (userEntry == null || userEntry.metadata?['sendError'] == null) {
+        return current.copyWith(agentStatus: AgentStatus.retrying, lastAppliedSeq: nextSeq);
+      }
+      final entries = List<SessionEntry>.from(current.entries)
+        ..[userIndex] = userEntry.copyWith(metadata: {...?userEntry.metadata}..remove('sendError'));
+      return current.copyWith(entries: entries, agentStatus: AgentStatus.retrying, lastAppliedSeq: nextSeq);
 
     case RetryEndedEvent(:final success):
       final errorMessage = event.payload['finalError']?.toString();

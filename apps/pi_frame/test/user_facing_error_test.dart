@@ -6,6 +6,7 @@ import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/language/language_settings.dart';
 import 'package:pi_frame/data/language/strings_errors.dart';
 import 'package:pi_frame/data/language/strings_composer.dart';
+import 'package:pi_frame/data/language/strings_transcript.dart';
 import 'package:pi_frame/data/language/strings_workspace.dart';
 import 'package:pi_frame/data/update/github_update_client.dart';
 import 'package:pi_frame/domain/errors/user_facing_error.dart';
@@ -63,6 +64,15 @@ void main() {
       expect(e.title, it.errorTimeoutTitle);
       expect(e.hint, it.errorTimeoutHint);
       expect(e.retryable, isTrue);
+    });
+
+    test('a model provider timeout is shown as the provider error, not a daemon timeout (#200)', () {
+      const raw =
+          'github-copilot API error (408): {"message":"Timed out reading request body. Try again, or use a smaller request size.","code":"user_request_timeout"}';
+      final e = describeError(raw, it);
+      expect(e.title, isNot(it.errorTimeoutTitle));
+      expect(e.title, raw);
+      expect(en.transcriptSendFailed(raw), isNot(contains('daemon')));
     });
 
     test('a read-only or busy daemon maps to the busy title', () {
