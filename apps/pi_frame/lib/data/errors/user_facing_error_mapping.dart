@@ -16,6 +16,9 @@ final _internalShape = RegExp(
   r"Instance of '|type '.+' is not a subtype|Null check operator|package:|dart:|\n|^#\d+\s",
 );
 
+/// A model provider's HTTP error as Pi reports it, e.g. "github-copilot API error (408): ...".
+final _providerApiError = RegExp(r'\bAPI error \(\d{3}\)', caseSensitive: false);
+
 /// The human-readable message carried by a protocol error, or null when [error]
 /// is a raw Dart exception (or text that looks like one).
 ///
@@ -83,6 +86,11 @@ UserFacingError describeError(Object error, AppStrings s) {
   }
   if (has(['command_rejected', 'read-only', 'agent is working', 'pi is working'])) {
     return known(s.errorBusyTitle, s.errorBusyHint, retryable: true);
+  }
+  // A model provider's HTTP error (Pi reports it as "<provider> API error (<status>): ..."), even a timeout, is
+  // not the daemon's: show the provider's own message.
+  if (protocol != null && _providerApiError.hasMatch(protocol)) {
+    return UserFacingError(title: protocol, details: protocol, retryable: true, isProtocolMessage: true);
   }
   if (error is TimeoutException || has(['timed out', 'timeoutexception'])) {
     return known(s.errorTimeoutTitle, s.errorTimeoutHint, retryable: true);
