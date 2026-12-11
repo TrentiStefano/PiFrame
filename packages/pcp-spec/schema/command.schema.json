@@ -99,6 +99,7 @@
       "then": {
         "properties": {
           "payload": {
+            "type": "object",
             "properties": {
               "beforeId": { "type": "string" },
               "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
