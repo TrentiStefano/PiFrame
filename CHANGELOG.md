@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.7.0](https://github.com/TrentiStefano/PiFrame/compare/v1.6.0...v1.7.0) (2026-12-11)
+
+
+### Features
+
+* **app:** notice when the agent works in another worktree ([#180](https://github.com/TrentiStefano/PiFrame/issues/180)) ([#183](https://github.com/TrentiStefano/PiFrame/issues/183)) ([0916afa](https://github.com/TrentiStefano/PiFrame/commit/0916afa2746b1d6292b639f117fbb26a7ec4652a))
+* **app:** Phosphor Light icon set ([#156](https://github.com/TrentiStefano/PiFrame/issues/156)) ([ed5c425](https://github.com/TrentiStefano/PiFrame/commit/ed5c425bfb5c76a083fcee6823364d4f830a2a43))
+* **app:** show another worktree in Git Changes and the repository pane ([#179](https://github.com/TrentiStefano/PiFrame/issues/179)) ([#182](https://github.com/TrentiStefano/PiFrame/issues/182)) ([ebebe5b](https://github.com/TrentiStefano/PiFrame/commit/ebebe5befb1161ebe31fb93953320d509fb5e120))
+* **app:** use Inter for UI text ([#158](https://github.com/TrentiStefano/PiFrame/issues/158)) ([a233283](https://github.com/TrentiStefano/PiFrame/commit/a23328380b8795442e9164fd9fc1aaa17b8c7521))
+* **pcp,agentd:** workspace commands take a worktree folder ([#178](https://github.com/TrentiStefano/PiFrame/issues/178)) ([#181](https://github.com/TrentiStefano/PiFrame/issues/181)) ([ddd4b8d](https://github.com/TrentiStefano/PiFrame/commit/ddd4b8d505ce061db7fdbff5cd8ee54f512f3b16))
+* **settings:** show Pi release notes card in Settings → Pi CLI ([#211](https://github.com/TrentiStefano/PiFrame/issues/211)) ([5aa7e30](https://github.com/TrentiStefano/PiFrame/commit/5aa7e30133ff55043f4bbeabb9169e6d468d7d6b))
+* **ui:** add spring-animated anchored menus ([#212](https://github.com/TrentiStefano/PiFrame/issues/212)) ([367b094](https://github.com/TrentiStefano/PiFrame/commit/367b0948362d98269a89422f0cae0977541bd2d3))
+
+
+### Bug Fixes
+
+* **agentd,app:** reach a branch checked out in another worktree instead of a raw Git error ([#177](https://github.com/TrentiStefano/PiFrame/issues/177)) ([c4e6459](https://github.com/TrentiStefano/PiFrame/commit/c4e6459a73ab722c82f70e429654498b260a4c88)), closes [#175](https://github.com/TrentiStefano/PiFrame/issues/175)
+* **agentd,app:** update Git Changes when the repository changes on disk ([#164](https://github.com/TrentiStefano/PiFrame/issues/164)) ([51c277e](https://github.com/TrentiStefano/PiFrame/commit/51c277ee9f93c2ce32123c32bcbdbe2181b646b5)), closes [#161](https://github.com/TrentiStefano/PiFrame/issues/161)
+* **agentd:** a slow terminal check no longer marks sessions read-only ([#184](https://github.com/TrentiStefano/PiFrame/issues/184)) ([#185](https://github.com/TrentiStefano/PiFrame/issues/185)) ([1e5120a](https://github.com/TrentiStefano/PiFrame/commit/1e5120a472ccd084569932434eb840fab115da69))
+* **agentd:** run Git in WSL with --exec so diffs do not fail in bash ([#162](https://github.com/TrentiStefano/PiFrame/issues/162)) ([b3b6918](https://github.com/TrentiStefano/PiFrame/commit/b3b69181c32c107775978e31a8dc553336469c6e))
+* **agentd:** run Git in WSL with --exec so pathspecs are not re-parsed by bash ([b3b6918](https://github.com/TrentiStefano/PiFrame/commit/b3b69181c32c107775978e31a8dc553336469c6e)), closes [#159](https://github.com/TrentiStefano/PiFrame/issues/159)
+* **agentd:** run Pi, its packages and npm on the Node Pi was installed with ([#174](https://github.com/TrentiStefano/PiFrame/issues/174)) ([aed78b5](https://github.com/TrentiStefano/PiFrame/commit/aed78b52f13d9756b1b2e13eb5340ad0d8a641b7)), closes [#173](https://github.com/TrentiStefano/PiFrame/issues/173)
+* **agents:** the Antigravity guard hook no longer denies every command ([#207](https://github.com/TrentiStefano/PiFrame/issues/207)) ([91ab5dc](https://github.com/TrentiStefano/PiFrame/commit/91ab5dc0dacd294b64a650140a6f266360b110c6)), closes [#206](https://github.com/TrentiStefano/PiFrame/issues/206)
+* **app:** a message Pi retries is no longer shown as failed ([#201](https://github.com/TrentiStefano/PiFrame/issues/201)) ([55a0461](https://github.com/TrentiStefano/PiFrame/commit/55a0461d2ce9834f4d7fb86f63b9b5c8cdf1a912))
+* **app:** a message Pi retries is no longer shown as failed, and a provider timeout is not blamed on the daemon ([55a0461](https://github.com/TrentiStefano/PiFrame/commit/55a0461d2ce9834f4d7fb86f63b9b5c8cdf1a912)), closes [#200](https://github.com/TrentiStefano/PiFrame/issues/200)
+* **app:** a queued steer message is held while it is edited ([#190](https://github.com/TrentiStefano/PiFrame/issues/190)) ([b2887d8](https://github.com/TrentiStefano/PiFrame/commit/b2887d80d89dcbf84e0b126c0df33cae6992d598)), closes [#186](https://github.com/TrentiStefano/PiFrame/issues/186)
+* **app:** an enlarged message input collapses after it is sent ([#191](https://github.com/TrentiStefano/PiFrame/issues/191)) ([bd783b2](https://github.com/TrentiStefano/PiFrame/commit/bd783b2b5f71160848f6613e8aaeb3b3304aae24)), closes [#187](https://github.com/TrentiStefano/PiFrame/issues/187)
+* **app:** an expanded step no longer makes the step list flicker ([#194](https://github.com/TrentiStefano/PiFrame/issues/194)) ([68b4878](https://github.com/TrentiStefano/PiFrame/commit/68b48788ada52296917c158023dd2bae760d1b29)), closes [#193](https://github.com/TrentiStefano/PiFrame/issues/193)
+* **app:** consistent icon buttons, Regular weight and matching collapse/expand ([#170](https://github.com/TrentiStefano/PiFrame/issues/170)) ([74ced12](https://github.com/TrentiStefano/PiFrame/commit/74ced12f2ad804de5d8d5af259f4e5a3a6fb4747))
+* **app:** keep Git Changes badges at the right edge ([#143](https://github.com/TrentiStefano/PiFrame/issues/143)) ([551fda5](https://github.com/TrentiStefano/PiFrame/commit/551fda50e0164897dca8c42111b75d21ef4b80b2)), closes [#142](https://github.com/TrentiStefano/PiFrame/issues/142)
+* **app:** keep the Git Changes list when the pane is collapsed and reopened ([#163](https://github.com/TrentiStefano/PiFrame/issues/163)) ([84aae6d](https://github.com/TrentiStefano/PiFrame/commit/84aae6de7620d9465b44849ddabe1ffb9593be52)), closes [#160](https://github.com/TrentiStefano/PiFrame/issues/160)
+* **app:** keep the transcript in place when loading older messages and follow the final answer ([#197](https://github.com/TrentiStefano/PiFrame/issues/197)) ([78631f0](https://github.com/TrentiStefano/PiFrame/commit/78631f0140a00c9e2fac1ed8b4aa5d9526a99cf5))
+* **app:** outline only the open session in the Sessions rail ([#172](https://github.com/TrentiStefano/PiFrame/issues/172)) ([8b9dcd0](https://github.com/TrentiStefano/PiFrame/commit/8b9dcd09a98fa5f1e181f3de02c414a8802d40a6)), closes [#171](https://github.com/TrentiStefano/PiFrame/issues/171)
+* **app:** Pi CLI puts Update All first and fills the output console ([#192](https://github.com/TrentiStefano/PiFrame/issues/192)) ([c3d3120](https://github.com/TrentiStefano/PiFrame/commit/c3d3120979373b5f26034940cb820c81db0f0638))
+* **app:** running a skill no longer shows the whole skill text as a second message ([#199](https://github.com/TrentiStefano/PiFrame/issues/199)) ([f0ccce1](https://github.com/TrentiStefano/PiFrame/commit/f0ccce1b4a74edbcb0b828551e0925c5c43d1200)), closes [#198](https://github.com/TrentiStefano/PiFrame/issues/198)
+* **app:** show a subagent's steps instead of a toggling output box ([#146](https://github.com/TrentiStefano/PiFrame/issues/146)) ([aa91b34](https://github.com/TrentiStefano/PiFrame/commit/aa91b3408410dc49a748ea11cc4fc7ad8775c6f5))
+* **ci:** deploy the website in its own job after the build job ([#166](https://github.com/TrentiStefano/PiFrame/issues/166)) ([3ff33af](https://github.com/TrentiStefano/PiFrame/commit/3ff33af522fc3b75ecc500fd08b38d8aadf331b5)), closes [#165](https://github.com/TrentiStefano/PiFrame/issues/165)
+* **sessions:** keep session menu icon regular instead of filled accent ([#214](https://github.com/TrentiStefano/PiFrame/issues/214)) ([f352d13](https://github.com/TrentiStefano/PiFrame/commit/f352d131a8b2aca73f856b6e8c2a7f6ec79d5e3b)), closes [#213](https://github.com/TrentiStefano/PiFrame/issues/213)
+* **sessions:** preserve the last conversation message time ([#208](https://github.com/TrentiStefano/PiFrame/issues/208)) ([79cefa3](https://github.com/TrentiStefano/PiFrame/commit/79cefa363850fbb7ddc066f5af2e9cce0bba8df6)), closes [#202](https://github.com/TrentiStefano/PiFrame/issues/202)
+* **transcript:** keep completed replies in view ([#216](https://github.com/TrentiStefano/PiFrame/issues/216)) ([233d664](https://github.com/TrentiStefano/PiFrame/commit/233d66427e0079730c373c1fb3aa20d3e031eb1f)), closes [#215](https://github.com/TrentiStefano/PiFrame/issues/215)
+
 ## [1.6.0](https://github.com/TrentiStefano/PiFrame/compare/v1.5.1...v1.6.0) (2026-11-26)
 
 
