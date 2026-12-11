@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/data/language/language_settings.dart';
 import 'package:pi_frame/data/platform/host_environment_service.dart';
@@ -30,13 +34,13 @@ class _FakeStartupUpdateChecker implements StartupUpdateChecker {
 }
 
 class _FakeReleaseNotesFetcher implements PiReleaseNotesFetcher {
-  final List<String> requestedVersions = [];
-  String notes = '### Added\n- Streaming tool output\n- Faster `pi update`';
+  final List<({String? current, String latest})> requestedQueries = [];
+  String notes = '## 1.5.0\n\n### Added\n- Streaming tool output\n- Faster `pi update`';
   Object? error;
 
   @override
-  Future<String> fetchReleaseNotes(String version) async {
-    requestedVersions.add(version);
+  Future<String> fetchReleaseNotes({String? currentVersion, required String latestVersion}) async {
+    requestedQueries.add((current: currentVersion, latest: latestVersion));
     if (error != null) throw error!;
     return notes;
   }
@@ -93,14 +97,14 @@ void main() {
     final res = await pumpPiCli(tester, currentPi: '1.5.0', latestPi: '1.5.0');
 
     expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsNothing);
-    expect(res.fetcher.requestedVersions, isEmpty);
+    expect(res.fetcher.requestedQueries, isEmpty);
   });
 
   testWidgets('hides release notes card on web even when update state has newer version', (tester) async {
     final res = await pumpPiCli(tester, currentPi: '1.3.0', latestPi: '1.5.0', isWeb: true);
 
     expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsNothing);
-    expect(res.fetcher.requestedVersions, isEmpty);
+    expect(res.fetcher.requestedQueries, isEmpty);
   });
 
   testWidgets(
@@ -110,7 +114,7 @@ void main() {
 
       expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsOneWidget);
       expect(find.textContaining('Pi 1.3.0 → 1.5.0'), findsOneWidget);
-      expect(res.fetcher.requestedVersions, ['1.5.0']);
+      expect(res.fetcher.requestedQueries, [(current: '1.3.0', latest: '1.5.0')]);
       expect(find.textContaining('Streaming tool output'), findsOneWidget);
 
       // Scrollable body is bounded to at most 260 px height.
@@ -150,6 +154,7 @@ void main() {
     expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsOneWidget);
     expect(find.text('Release notes unavailable'), findsOneWidget);
     expect(find.byKey(const ValueKey('pi-cli-release-notes-retry')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pi-cli-release-notes-external-link')), findsOneWidget);
 
     fetcher.error = null;
     await tester.tap(find.byKey(const ValueKey('pi-cli-release-notes-retry')));
@@ -206,5 +211,97 @@ void main() {
 
     expect(container.read(startupUpdatesProvider).piHasUpdate, isFalse);
     expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsNothing);
+  });
+
+  testWidgets('caches release notes in memory across Settings tab switches without re-fetching', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final checker = _FakeStartupUpdateChecker(currentPi: '1.3.0', latestPi: '1.5.0');
+    final fetcher = _FakeReleaseNotesFetcher();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          startupUpdateCheckerProvider.overrideWithValue(checker),
+          piReleaseNotesFetcherProvider.overrideWithValue(fetcher),
+          linkServiceProvider.overrideWithValue(FakeLinkService()),
+          processServiceProvider.overrideWithValue(FakeProcessService()),
+          hostEnvironmentServiceProvider.overrideWithValue(FakeHostEnvironmentService(isWindows: false)),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: SettingsView(onClose: () {})),
+        ),
+      ),
+    );
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(SettingsView)));
+    await container.read(startupUpdatesProvider.notifier).checkUpdates();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsOneWidget);
+    expect(fetcher.requestedQueries, hasLength(1));
+
+    // Switch away to Updates tab and back to Pi CLI.
+    await tester.tap(find.text('Updates').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsNothing);
+
+    await tester.tap(find.text('Pi CLI').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsOneWidget);
+    expect(find.textContaining('Streaming tool output'), findsOneWidget);
+    expect(fetcher.requestedQueries, hasLength(1));
+  });
+
+  testWidgets('falls back to GitHub Releases in PiCliSection when CHANGELOG.md fails', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final client = MockClient((request) async {
+      if (request.url.host == 'raw.githubusercontent.com') {
+        return http.Response('Not found', 404);
+      }
+      return http.Response(
+        jsonEncode([
+          {'tag_name': 'v1.5.0', 'draft': false, 'body': '### Added\n- Fallback release 1.5.0'},
+          {'tag_name': 'v1.4.0', 'draft': false, 'body': '### Fixed\n- Fallback release 1.4.0'},
+        ]),
+        200,
+      );
+    });
+
+    final checker = _FakeStartupUpdateChecker(currentPi: '1.3.0', latestPi: '1.5.0');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          startupUpdateCheckerProvider.overrideWithValue(checker),
+          piReleaseNotesFetcherProvider.overrideWith((ref) {
+            final fetcher = DefaultPiReleaseNotesFetcher(httpClient: client);
+            ref.onDispose(fetcher.dispose);
+            return fetcher;
+          }),
+          linkServiceProvider.overrideWithValue(FakeLinkService()),
+          processServiceProvider.overrideWithValue(FakeProcessService()),
+          hostEnvironmentServiceProvider.overrideWithValue(FakeHostEnvironmentService(isWindows: false)),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: PiCliSection(tokens: FrameTokens.dark, strings: const AppStrings(AppLanguage.en)),
+          ),
+        ),
+      ),
+    );
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(PiCliSection)));
+    await container.read(startupUpdatesProvider.notifier).checkUpdates();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('pi-cli-release-notes-card')), findsOneWidget);
+    expect(find.textContaining('Fallback release 1.5.0'), findsOneWidget);
+    expect(find.textContaining('Fallback release 1.4.0'), findsOneWidget);
   });
 }

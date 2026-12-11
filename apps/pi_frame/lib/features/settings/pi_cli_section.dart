@@ -521,7 +521,8 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
     String? currentVersion,
     String latestVersion,
   ) {
-    final notesAsync = ref.watch(piReleaseNotesProvider(latestVersion));
+    final notesQuery = PiReleaseNotesQuery(currentVersion: currentVersion, latestVersion: latestVersion);
+    final notesAsync = ref.watch(piReleaseNotesProvider(notesQuery));
 
     return FrameSection(
       key: const ValueKey('pi-cli-release-notes-card'),
@@ -554,7 +555,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
                     side: BorderSide(color: tokens.borderStrong),
                     minimumSize: const Size(0, FrameSize.hitMin),
                   ),
-                  onPressed: () => ref.invalidate(piReleaseNotesProvider(latestVersion)),
+                  onPressed: () => ref.invalidate(piReleaseNotesProvider(notesQuery)),
                   child: Text(strings.retryAction),
                 ),
               ],
