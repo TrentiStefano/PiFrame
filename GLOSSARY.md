@@ -96,6 +96,9 @@ _Avoid_: resync, catch-up
 
 ### Agents
 
+**Computer use**:
+A Pi session's ability to inspect and operate a graphical application on the machine running its Pi worker.
+
 **Subagent**:
 A background agent that the main agent starts in its own child session through a subagent package (`pi-subagents` or `@tintinweb/pi-subagents`) inside the Pi worker (ADR 0020).
 _Avoid_: background agent, child agent, sub-agent
@@ -153,6 +156,10 @@ _Avoid_: command tag, slash text
 **Step group**:
 The collapsible block in the transcript that gathers a turn's intermediate steps (thinking, tool calls and intermediate text) and keeps the final answer outside it.
 _Avoid_: accordion, steps block
+
+**Anchored menu**:
+A list of actions attached to the button that opens it, such as Attach in the composer or the actions for a session in the sidebar.
+_Avoid_: dropdown
 
 ### Remote access
 
