@@ -29,10 +29,12 @@ When no session is open, the welcome screen is a place to pick work back up.
 
 ### Long histories
 
-In sessions with a very long history (thousands of messages or large tool logs):
-1. **Light initial snapshot**: when a session opens, the daemon sends a recent window limited to the latest 100 messages, so loading is fast and memory use stays low.
-2. **Load earlier messages**: at the top of the chat, the *Load earlier messages* button fetches further blocks of older messages, keeping the scroll position without visual jumps.
-3. **Complete history**: the full history stays in the session file under `~/.pi/agent/sessions/` and can be browsed backward step by step, down to the very first message of the session.
+When you open a session, PiFrame shows the latest 20 messages, including the intermediate steps that belong with them. Only your messages and final agent replies count toward the page size.
+
+Scroll upward near the top of the chat pane or select **Load earlier messages** to show the next 20. The new messages appear above your current view so you can keep reading from the same place. The button shows how many older messages remain.
+
+If you stop a run before the agent replies, any partial output and intermediate steps stay with your message. You can scroll back to the start of the session.
+
 
 ---
 

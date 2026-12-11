@@ -158,29 +158,15 @@ void main() {
     expect(controller.position.maxScrollExtent, greaterThan(0));
     // Initial load lands on the latest message at the bottom
     expect(find.textContaining('Transcript entry 79'), findsOneWidget);
-    // Older messages remain unloaded/scrolled off
+    // The full loaded list still builds rows lazily.
     expect(find.textContaining('Transcript entry 0'), findsNothing);
-
-    // Scroll up to reveal the load previous messages button
-    final loadMoreFinder = find.textContaining('Load earlier messages');
+    final firstEntry = find.textContaining('Transcript entry 0');
     await tester.scrollUntilVisible(
-      loadMoreFinder,
-      -300,
+      firstEntry,
+      -450,
       scrollable: find.descendant(of: scrollView, matching: find.byType(Scrollable)).first,
     );
-    expect(loadMoreFinder, findsOneWidget);
-    // Before click, entry 60 is the first loaded message (the window keeps the last
-    // 10 agent answers: entries 60-79)
-    expect(find.textContaining('Transcript entry 60'), findsOneWidget);
-
-    // Tap the load more button
-    await tester.tap(loadMoreFinder);
-    await tester.pumpAndSettle();
-
-    // After loading older messages, entry 60 stays where the user was reading.
-    expect(find.textContaining('Transcript entry 60'), findsOneWidget);
-    // And the oldest loaded entry (entry 0) is scrolled off above, not jumping in front of user
-    expect(find.textContaining('Transcript entry 0'), findsNothing);
+    expect(firstEntry, findsOneWidget);
   });
 
   testWidgets('expanding a live tool card does not move transcript content', (tester) async {

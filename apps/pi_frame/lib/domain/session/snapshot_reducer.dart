@@ -237,6 +237,7 @@ SessionState applySessionSnapshot(String sessionId, int seq, Map<String, dynamic
   final meta = payload['session'] as Map? ?? {};
   final runtime = payload['runtime'] as Map? ?? {};
   final transcript = payload['transcript'] as Map? ?? {};
+  final olderMessageCount = (transcript['olderMessageCount'] as num?)?.toInt();
   final live = payload['liveMessage'] as Map? ?? {};
   final queue = runtime['queue'] as Map? ?? {};
   final entries = parseSessionEntries((transcript['entries'] as List? ?? []).whereType<Map<String, dynamic>>());
@@ -352,7 +353,9 @@ SessionState applySessionSnapshot(String sessionId, int seq, Map<String, dynamic
     sessionStats: initialStats,
     lastAppliedSeq: seq,
     hasMoreHistory: transcript['hasMore'] as bool? ?? false,
-    totalTranscriptEntries: (transcript['totalEntries'] as num?)?.toInt(),
+    historyPage: olderMessageCount == null
+        ? null
+        : (beforeId: transcript['beforeId'] as String?, olderMessageCount: olderMessageCount),
   );
 }
 
