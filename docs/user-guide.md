@@ -129,6 +129,12 @@ On macOS `Cmd` replaces `Ctrl` unless noted. Shell shortcuts (rows marked "Shell
 
 **Conflicts.** The composer and text fields handle `Tab` and `Enter` before the shell, so `Ctrl+Tab` is not used while the slash command menu is open. The integrated terminal handles `Ctrl+C`, `Ctrl+L`, `Ctrl+V` and `Tab` first, so they stay with the terminal. `Ctrl+Shift+B` opens the side conversation, not the sessions sidebar, which stays on `Ctrl+B`.
 
+### Anchored action menus
+
+Action buttons such as **Attach** in the composer, the layout button, and the session actions button open a menu
+next to the button. Press **↑** or **↓** to move through available actions and **Enter** to choose. Press **Escape**
+or click outside the menu to close it. When space is tight, scroll the menu to reach more actions.
+
 ### Title bar
 
 The title bar has two groups separated by a thin vertical line:
@@ -280,7 +286,7 @@ In windows at least 900 px wide, **Settings** shows a navigation column on the l
 - **Diagnostics**: also holds the privacy text and the zero-telemetry note.
 - **Terminal**: the list of native terminal apps is disabled until you choose *Native OS terminal*.
 - **Daemon → Restart daemon**: the text under the button says that *running sessions will reconnect*. If an agent is running, PiFrame asks for confirmation before restarting.
-- **Pi CLI**: the recommended command (`pi update`) is marked *Recommended*; every *Run* button is outlined. In wide windows the command output is in a column on the right; in narrow windows, starting a command scrolls the output into view.
+- **Pi CLI**: the recommended command (`pi update`) is marked *Recommended*; every *Run* button is outlined. In wide windows the command output is in a column on the right; in narrow windows, starting a command scrolls the output into view. On desktop, when a Pi update is available, a scrollable **Pi release notes** card appears below the command output showing the version transition, release notes for newer versions (newest first, up to 10 releases), and a link to the upstream GitHub releases page; if notes cannot be loaded, the card offers a **Retry** button and the releases link, and it disappears automatically once `pi update` brings Pi up to date.
 
 ### Packages: updating Pi packages
 

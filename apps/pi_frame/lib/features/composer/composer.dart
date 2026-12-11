@@ -1273,92 +1273,35 @@ class _ComposerState extends ConsumerState<Composer> {
       key: const ValueKey('composer-attach-popup-btn'),
       tooltip: strings.composerAttachTooltip,
       icon: FrameIcons.paperclip,
-      offset: const Offset(0, -170),
       onSelected: _onAttachSelected,
-      itemBuilder: (ctx) => [
-        PopupMenuItem(
+      itemBuilder: (_) => [
+        FrameMenuItem(
           key: const ValueKey('attach-option-repo'),
           value: 'repo',
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(FrameIcons.folderOpen.regular, size: FrameSize.icon, color: tokens.accent),
-              const SizedBox(width: FrameSpace.x2),
-              Flexible(
-                child: Text(
-                  strings.composerAttachFromRepo,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
-                ),
-              ),
-            ],
-          ),
+          icon: FrameIcons.folderOpen.regular,
+          iconColor: tokens.accent,
+          label: strings.composerAttachFromRepo,
         ),
-        PopupMenuItem(
+        FrameMenuItem(
           key: const ValueKey('attach-option-external'),
           value: 'external',
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(FrameIcons.uploadSimple.regular, size: FrameSize.icon, color: tokens.syntaxFunction),
-              const SizedBox(width: FrameSpace.x2),
-              Flexible(
-                child: Text(
-                  strings.composerAttachExternalFile,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
-                ),
-              ),
-            ],
-          ),
+          icon: FrameIcons.uploadSimple.regular,
+          iconColor: tokens.syntaxFunction,
+          label: strings.composerAttachExternalFile,
         ),
-        PopupMenuItem(
+        FrameMenuItem(
           key: const ValueKey('attach-option-link'),
           value: 'link',
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(FrameIcons.link.regular, size: FrameSize.icon, color: tokens.syntaxKeyword),
-              const SizedBox(width: FrameSpace.x2),
-              Flexible(
-                child: Text(
-                  strings.composerAttachWebLink,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
-                ),
-              ),
-            ],
-          ),
+          icon: FrameIcons.link.regular,
+          iconColor: tokens.syntaxKeyword,
+          label: strings.composerAttachWebLink,
         ),
-        PopupMenuItem(
+        FrameMenuItem(
           key: const ValueKey('attach-option-image'),
           value: 'image',
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(FrameIcons.image.regular, size: FrameSize.icon, color: tokens.syntaxType),
-              const SizedBox(width: FrameSpace.x2),
-              Flexible(
-                child: Text(
-                  strings.composerAttachImage,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
-                ),
-              ),
-            ],
-          ),
+          icon: FrameIcons.image.regular,
+          iconColor: tokens.syntaxType,
+          label: strings.composerAttachImage,
         ),
       ],
     );

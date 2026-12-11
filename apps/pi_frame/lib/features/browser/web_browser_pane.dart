@@ -826,7 +826,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
     }
   }
 
-  PopupMenuItem<_BrowserMenuAction> _browserMenuItem({
+  FrameMenuItem<_BrowserMenuAction> _browserMenuItem({
     required Key key,
     required _BrowserMenuAction value,
     required IconData icon,
@@ -834,21 +834,7 @@ class _WebBrowserPaneState extends ConsumerState<WebBrowserPane> {
     required FrameTokens tokens,
     bool enabled = true,
   }) {
-    return PopupMenuItem<_BrowserMenuAction>(
-      key: key,
-      value: value,
-      enabled: enabled,
-      height: 32,
-      child: Row(
-        children: [
-          Icon(icon, size: FrameSize.icon, color: tokens.accent),
-          const SizedBox(width: FrameSpace.x2),
-          Flexible(
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: FrameText.of(context).label),
-          ),
-        ],
-      ),
-    );
+    return FrameMenuItem(key: key, value: value, enabled: enabled, icon: icon, iconColor: tokens.accent, label: label);
   }
 
   /// Thin page-load bar. Under reduced motion it is a static accent strip, so

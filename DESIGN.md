@@ -650,6 +650,8 @@ not yet accept the spec's `motion` group; the token match reads the table.
 | `panel-exit` | 180ms |  | Exit of panes and side panels |
 | `dialog` | 180ms |  | Dialog entrance |
 | `dialog-exit` | 120ms |  | Dialog exit |
+| `anchored-menu` | 320ms |  | Anchored action menu entrance |
+| `anchored-menu-exit` | 160ms |  | Anchored action menu exit |
 | `first-run` | 300ms |  | First-run and onboarding transitions |
 | `stagger` | 100ms |  | Delay between items of a staggered list |
 | `cross-fade` | 120ms |  | Cross-fade that replaces movement under reduced motion |
@@ -664,6 +666,11 @@ not yet accept the spec's `motion` group; the token match reads the table.
 Exits are faster than entrances. Pressed controls scale to 0.97; disabled controls never scale. Under "Reduce
 animations" (Settings → Appearance, or the operating system setting) movement becomes a cross-fade of at most 150 ms
 and the three loops stop. Keyboard activation never waits for an animation.
+
+The anchored action menu is a scoped motion exception. It opens in 320 ms from 60% to 100% scale with
+`Curves.easeOutBack`, pivoting at the bottom-left corner above the button or the top-left corner below it.
+An ease-out fade completes halfway through the entrance. The 160 ms exit uses `Curves.easeIn` for the
+reverse scale and fade. With reduced motion the same fade runs at a fixed 100% scale.
 
 Motion may confirm a mode change that matters for safety. The command chip is the reference case: it pops in and
 fades a one-shot accent glow over `panel`, so the user sees that the input became a command; the slash menu fades
@@ -703,6 +710,13 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   `sm` corners and a translucent `text-primary` tint on hover and press, so the tint shows on any surface and
   neighbouring buttons match. A pane collapses with a caret pointing to the pane's edge; its collapsed rail expands it
   with the opposite caret, in the same style and at the same height.
+- **Anchored menus** — see [ADR 0023](docs/adr/0023-own-themes-and-surface-grammar.md#decision). An elevated
+  `surfaceElevated` card with a 1 px `borderStrong` outline at 40% opacity, a scoped 24 px corner radius, elevation
+  12 and a 30% black shadow. Its anti-aliased shape clips row ink. The backdrop is 12% black. The card is 248 px
+  wide where space allows, with 8 px horizontal screen margins and a 20 px gap above or below the button. Actions
+  scroll when space is limited. The card has 8 px vertical padding. Standard rows have 20 px horizontal and 14 px
+  vertical padding, a 24 px outlined icon, a 16 px gap and a flexible title-medium label. Keyboard-focused rows draw
+  the 2 px `focusRing` outline inside the row.
 - **Composer** — the chat pane's input card. Idle: the text field, then the model and thinking-level pickers, expand,
   attach and the send button. During a run it collapses to a one-line strip ("Agent is responding… Hover or click to
   type", timer, Stop) with an animated border; expanded during a run it offers Stop, steer and follow-up instead of

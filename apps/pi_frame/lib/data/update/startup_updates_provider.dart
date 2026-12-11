@@ -256,6 +256,18 @@ class StartupUpdatesNotifier extends StateNotifier<StartupUpdateState> {
     return SemVer.parse(current) < SemVer.parse(latest);
   }
 
+  Future<void> refreshPiAndPackages() {
+    if (!mounted) return Future.value();
+    final refresh = (_pendingCheck ?? Future<void>.value()).then<void>((_) async {
+      if (!mounted) return;
+      await _checkUpdates();
+    });
+    _pendingCheck = refresh;
+    return refresh.whenComplete(() {
+      if (identical(_pendingCheck, refresh)) _pendingCheck = null;
+    });
+  }
+
   Future<void> refreshPackages() {
     if (!mounted) return Future.value();
     final refresh = (_pendingCheck ?? Future<void>.value()).then<void>((_) async {

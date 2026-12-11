@@ -573,36 +573,21 @@ class _IntegratedTerminalPanelState extends ConsumerState<IntegratedTerminalPane
                     final wslInfo = isWindowsHost ? parseWslPath(widget.cwd) : null;
                     return [
                       if (wslInfo != null)
-                        PopupMenuItem(
+                        FrameMenuItem(
                           value: 'wsl',
-                          child: Row(
-                            children: [
-                              Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
-                              const SizedBox(width: 8),
-                              Text(strings.terminalNewWslTab(wslInfo['distro']!)),
-                            ],
-                          ),
+                          icon: FrameIcons.terminal.regular,
+                          label: strings.terminalNewWslTab(wslInfo['distro']!),
                         ),
-                      PopupMenuItem(
+                      FrameMenuItem(
                         value: 'default',
-                        child: Row(
-                          children: [
-                            Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
-                            const SizedBox(width: 8),
-                            Text(isWindowsHost ? strings.terminalNewPowerShellTab : strings.terminalNewTabTooltip),
-                          ],
-                        ),
+                        icon: FrameIcons.terminal.regular,
+                        label: isWindowsHost ? strings.terminalNewPowerShellTab : strings.terminalNewTabTooltip,
                       ),
                       if (isWindowsHost)
-                        PopupMenuItem(
+                        FrameMenuItem(
                           value: 'cmd',
-                          child: Row(
-                            children: [
-                              Icon(FrameIcons.terminal.regular, size: FrameSize.icon),
-                              SizedBox(width: 8),
-                              Text(strings.terminalNewCmdTab),
-                            ],
-                          ),
+                          icon: FrameIcons.terminal.regular,
+                          label: strings.terminalNewCmdTab,
                         ),
                     ];
                   },

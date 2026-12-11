@@ -10,10 +10,14 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_settings.dart';
 import '../../data/platform/host_environment_service.dart';
+import '../../data/platform/link_service.dart';
 import '../../data/platform/platform_environment.dart';
 import '../../data/platform/process_service.dart';
+import '../../data/update/pi_release_notes_service.dart';
+import '../../data/update/startup_updates_provider.dart';
 
 import 'mcp_servers_dialog.dart';
+import '../transcript/rich_content.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/frame_section.dart';
 import '../../ui/frame_snack_bar.dart';
@@ -45,6 +49,8 @@ class PiCommandItem {
 
 /// Content width at which the console moves to a right column.
 const _piCliWideBreakpoint = 880.0;
+const _piReleaseNotesMaxHeight = 260.0;
+const _piReleasesUrl = 'https://github.com/earendil-works/pi/releases';
 
 List<PiCommandItem> get kBuiltinPiCommands => getBuiltinPiCommands(const AppStrings(AppLanguage.defaultLanguage));
 
@@ -137,6 +143,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
 
   final TextEditingController _customCmdController = TextEditingController();
   final ScrollController _logScrollController = ScrollController();
+  final ScrollController _releaseNotesScrollController = ScrollController();
 
   bool _isExecuting = false;
   String? _currentCommand;
@@ -150,6 +157,7 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
   void dispose() {
     _customCmdController.dispose();
     _logScrollController.dispose();
+    _releaseNotesScrollController.dispose();
     _activeProcess?.kill();
     super.dispose();
   }
@@ -305,6 +313,11 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
     final strings = _strings;
     final text = FrameText.of(context);
     final commands = getBuiltinPiCommands(strings);
+    final isWeb = kIsWeb || ref.read(hostEnvironmentServiceProvider).isWeb;
+    final updateState = ref.watch(startupUpdatesProvider);
+    final releaseNotesSection = (!isWeb && updateState.piHasUpdate && updateState.latestPiVersion != null)
+        ? _buildReleaseNotesSection(tokens, text, strings, updateState.currentPiVersion, updateState.latestPiVersion!)
+        : null;
 
     final title = Row(
       children: [
@@ -464,7 +477,19 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
                     ),
                   ),
                   const SizedBox(width: FrameSpace.x6),
-                  Expanded(flex: 6, child: consoleSection),
+                  Expanded(
+                    flex: 6,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        consoleSection,
+                        if (releaseNotesSection != null) ...[
+                          const SizedBox(height: FrameSpace.x6),
+                          releaseNotesSection,
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -480,11 +505,85 @@ class _PiCliSectionState extends ConsumerState<PiCliSection> {
             customSection,
             const SizedBox(height: FrameSpace.x6),
             consoleSection,
+            if (releaseNotesSection != null) ...[const SizedBox(height: FrameSpace.x6), releaseNotesSection],
             const SizedBox(height: FrameSpace.x6),
             footer,
           ],
         );
       },
+    );
+  }
+
+  Widget _buildReleaseNotesSection(
+    FrameTokens tokens,
+    FrameText text,
+    AppStrings strings,
+    String? currentVersion,
+    String latestVersion,
+  ) {
+    final notesQuery = PiReleaseNotesQuery(currentVersion: currentVersion, latestVersion: latestVersion);
+    final notesAsync = ref.watch(piReleaseNotesProvider(notesQuery));
+
+    return FrameSection(
+      key: const ValueKey('pi-cli-release-notes-card'),
+      title: strings.piCliReleaseNotesTitle(currentVersion, latestVersion),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          notesAsync.when(
+            loading: () => Row(
+              children: [
+                FrameActivityIndicator(size: FrameSize.icon, strokeWidth: 2, color: tokens.accent),
+                const SizedBox(width: FrameSpace.x2),
+                Text(strings.piCliReleaseNotesLoading, style: text.caption.copyWith(color: tokens.textMuted)),
+              ],
+            ),
+            error: (_, _) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    strings.piCliReleaseNotesUnavailable,
+                    style: text.caption.copyWith(color: tokens.textMuted),
+                  ),
+                ),
+                const SizedBox(width: FrameSpace.x2),
+                OutlinedButton(
+                  key: const ValueKey('pi-cli-release-notes-retry'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: tokens.textPrimary,
+                    side: BorderSide(color: tokens.borderStrong),
+                    minimumSize: const Size(0, FrameSize.hitMin),
+                  ),
+                  onPressed: () => ref.invalidate(piReleaseNotesProvider(notesQuery)),
+                  child: Text(strings.retryAction),
+                ),
+              ],
+            ),
+            data: (markdown) => ConstrainedBox(
+              key: const ValueKey('pi-cli-release-notes-scroll'),
+              constraints: const BoxConstraints(maxHeight: _piReleaseNotesMaxHeight),
+              child: Scrollbar(
+                controller: _releaseNotesScrollController,
+                child: SingleChildScrollView(
+                  controller: _releaseNotesScrollController,
+                  child: RichContent(text: markdown, textColor: tokens.textSecondary),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: FrameSpace.x2),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const ValueKey('pi-cli-release-notes-external-link'),
+              onPressed: () => unawaited(ref.read(linkServiceProvider).openExternal(Uri.parse(_piReleasesUrl))),
+              icon: Icon(FrameIcons.link.regular, size: FrameSize.icon),
+              label: Text(strings.piCliReleaseNotesOpenBtn),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
