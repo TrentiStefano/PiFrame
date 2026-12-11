@@ -125,6 +125,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     if (client == null) return;
 
     _snapSub = client!.snapshots(sessionId).listen((snapshot) {
+      _historySnapshotGeneration++;
       final nextState = applySessionSnapshot(sessionId, snapshot.seq, snapshot.payload);
       state = nextState;
       unawaited(refreshSessionStats());
@@ -146,40 +147,38 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   }
 
   bool _historyLoading = false;
-  bool get isHistoryLoading => _historyLoading;
+  int _historySnapshotGeneration = 0;
 
-  Future<int> loadOlderHistory({int limit = 250}) async {
+  Future<int> loadOlderHistory({int limit = 20}) async {
     if (client == null || _historyLoading || !state.hasMoreHistory) return 0;
     _historyLoading = true;
+    final snapshotGeneration = _historySnapshotGeneration;
     try {
-      final beforeId = state.entries.isNotEmpty ? state.entries.first.id : null;
+      final currentPage = state.historyPage;
+      final beforeId = currentPage?.beforeId ?? state.entries.firstOrNull?.id;
       final res = await client!
-          .getHistory(sessionId, beforeId: beforeId, limit: limit)
+          .getHistory(sessionId, beforeId: beforeId, limit: limit, byMessage: currentPage != null)
           .timeout(const Duration(seconds: 10));
+      if (!mounted || snapshotGeneration != _historySnapshotGeneration) return 0;
       final data = res['data'] as Map<String, dynamic>? ?? res;
-      final rawEntries = (data['entries'] as List?)?.whereType<Map<String, dynamic>>() ?? [];
-      final olderEntries = parseSessionEntries(rawEntries);
-      final hasMore = data['hasMore'] == true;
-      final totalEntries = (data['totalEntries'] as num?)?.toInt();
-
-      if (olderEntries.isNotEmpty) {
-        final existingIds = state.entries.map((e) => e.id).toSet();
-        final dedupedOlder = olderEntries.where((e) => !existingIds.contains(e.id)).toList();
-        state = state.copyWith(
-          entries: [...dedupedOlder, ...state.entries],
-          hasMoreHistory: hasMore,
-          totalTranscriptEntries: totalEntries ?? state.totalTranscriptEntries,
-        );
-        return dedupedOlder.length;
-      } else {
-        state = state.copyWith(hasMoreHistory: false);
-      }
+      final rawEntries = data['entries'] as List?;
+      if (rawEntries == null) return 0;
+      final olderEntries = parseSessionEntries(rawEntries.whereType<Map<String, dynamic>>());
+      final remaining = (data['olderMessageCount'] as num?)?.toInt();
+      final existingIds = state.entries.map((entry) => entry.id).toSet();
+      final dedupedOlder = olderEntries.where((entry) => existingIds.add(entry.id)).toList();
+      state = state.copyWith(
+        entries: [...dedupedOlder, ...state.entries],
+        hasMoreHistory: data['hasMore'] == true,
+        historyPage: remaining == null ? null : (beforeId: data['beforeId'] as String?, olderMessageCount: remaining),
+      );
+      return dedupedOlder.length;
     } catch (_) {
-      // Ignore network timeout / failures gracefully
+      // Preserve the cursor so the same page can be retried.
+      return 0;
     } finally {
       _historyLoading = false;
     }
-    return 0;
   }
 
   bool _defaultsLoading = false;

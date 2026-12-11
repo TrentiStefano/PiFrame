@@ -226,7 +226,7 @@ class SessionState {
   final bool autoCompaction;
   final int lastAppliedSeq;
   final bool hasMoreHistory;
-  final int? totalTranscriptEntries;
+  final ({String? beforeId, int olderMessageCount})? historyPage;
 
   const SessionState({
     required this.sessionId,
@@ -256,7 +256,7 @@ class SessionState {
     this.autoCompaction = true,
     this.lastAppliedSeq = 0,
     this.hasMoreHistory = false,
-    this.totalTranscriptEntries,
+    this.historyPage,
   });
 
   String get currentStreamingText => streamingTextBlocks.values.join();
@@ -309,7 +309,7 @@ class SessionState {
     bool? autoCompaction,
     int? lastAppliedSeq,
     bool? hasMoreHistory,
-    int? totalTranscriptEntries,
+    ({String? beforeId, int olderMessageCount})? historyPage,
   }) {
     return SessionState(
       sessionId: sessionId,
@@ -339,7 +339,7 @@ class SessionState {
       autoCompaction: autoCompaction ?? this.autoCompaction,
       lastAppliedSeq: lastAppliedSeq ?? this.lastAppliedSeq,
       hasMoreHistory: hasMoreHistory ?? this.hasMoreHistory,
-      totalTranscriptEntries: totalTranscriptEntries ?? this.totalTranscriptEntries,
+      historyPage: historyPage ?? this.historyPage,
     );
   }
 }

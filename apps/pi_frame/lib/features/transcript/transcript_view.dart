@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show BoxWidthStyle;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/precision.dart';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +98,7 @@ class _ItemBoxRenderObject extends RenderProxyBox {
 }
 
 class _ItemBox extends SingleChildRenderObjectWidget {
-  const _ItemBox({required this.itemKey, required this.boxes, required super.child});
+  const _ItemBox({super.key, required this.itemKey, required this.boxes, required super.child});
 
   final String itemKey;
   final Map<String, RenderBox> boxes;
@@ -131,7 +133,16 @@ class SmartTranscriptChildDelegate extends SliverChildBuilderDelegate {
   }) : super(
          itemBoxes == null
              ? builder
-             : (context, index) => _ItemBox(itemKey: itemKeys[index], boxes: itemBoxes, child: builder(context, index)),
+             : (context, index) => _ItemBox(
+                 key: ValueKey(itemKeys[index]),
+                 itemKey: itemKeys[index],
+                 boxes: itemBoxes,
+                 child: builder(context, index),
+               ),
+         findChildIndexCallback: (key) {
+           final index = key is ValueKey<String> ? itemKeys.indexOf(key.value) : -1;
+           return index < 0 ? null : index;
+         },
          childCount: itemKeys.length,
        );
 
@@ -173,7 +184,7 @@ class TranscriptView extends ConsumerStatefulWidget {
   ConsumerState<TranscriptView> createState() => _TranscriptViewState();
 }
 
-class _TranscriptViewState extends ConsumerState<TranscriptView> {
+class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTickerProviderStateMixin {
   late final BottomAnchoredScrollController _scrollController = BottomAnchoredScrollController(
     shouldAnchorToBottom: () => !_userScrolledUpNotifier.value,
   );
@@ -184,10 +195,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
   bool _isProgrammaticScroll = false;
   String? _lastHandledUiRequestId;
 
-  static const int _initialVisibleAnswers = 10;
-  static const int _answersPageSize = 10;
-  static const int _pageSize = 100;
-  int _visibleAnswerCount = _initialVisibleAnswers;
+  static const int _historyPageSize = 20;
+  static const double _historyLoadDistance = 160;
+  bool _loadingHistory = false;
+
+  late final AnimationController _wheelEdgeFeedback = AnimationController(vsync: this, duration: FrameMotion.small);
 
   final Map<String, double> _entryHeights = {};
 
@@ -259,21 +271,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
   final FocusNode _renameFocusNode = FocusNode();
   final Set<String> _expandedThinkingBlocks = <String>{};
 
-  /// Entry count at the last build, so a newly sent user message can be told
-  /// apart from a rebuild while the agent answers that prompt.
-  int _lastTotalEntries = 0;
+  /// The latest entry at the last build. Prepending history does not change it.
+  String? _lastEntryId;
 
   static final RegExp _ansiEscape1 = RegExp(r'\x1B\[[0-9;]*[a-zA-Z]');
   static final RegExp _ansiEscape2 = RegExp(r'\x1B\([B0-9]');
-
-  /// Checks whether a session entry represents an agent answer (as opposed to a
-  /// grouped tool step, tool result, subagent notification, or thinking step).
-  static bool _isAgentAnswer(SessionEntry entry) {
-    if (entry.role != 'assistant') return false;
-    if (entry.text.trim().isEmpty) return false;
-    if (entry.metadata?['customType'] == 'subagent-notification') return false;
-    return true;
-  }
 
   static final RegExp _controlChars = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]');
   static final RegExp _splitListDelim = RegExp(r'[,;\s]+');
@@ -293,7 +295,6 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
   AppStrings? _cachedHeaderStrings;
   List<MapEntry<String, dynamic>>? _cachedHeaderExtStatuses;
   AppStrings _currentStrings = const AppStrings(AppLanguage.defaultLanguage);
-  String? _trackedSessionId;
 
   bool _extensionStatusesEqual(List<MapEntry<String, dynamic>> a, List<MapEntry<String, dynamic>>? b) {
     if (b == null || a.length != b.length) return false;
@@ -321,11 +322,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       _cachedBentoHeader = null;
       _cachedHeaderExtStatuses = null;
       _expandedThinkingBlocks.clear();
-      _lastTotalEntries = 0;
-      _visibleAnswerCount = _initialVisibleAnswers;
+      _wheelEdgeFeedback.reset();
+      _lastEntryId = null;
+      _loadingHistory = false;
       _initialScrollDone = false;
       _userScrolledUp = false;
-      _trackedSessionId = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           unawaited(ref.read(sessionStateFamily(widget.sessionId).notifier).refreshDefaults());
@@ -379,8 +380,72 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
     }
   }
 
+  void _scheduleHistoryLoad() {
+    if (_loadingHistory || !ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory) return;
+    _loadingHistory = true;
+    final sessionId = widget.sessionId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.sessionId == sessionId) unawaited(_loadOlderHistory(sessionId));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> _loadOlderHistory(String sessionId) async {
+    _pauseStreamFollowing();
+    setState(() {});
+    await ref.read(sessionStateFamily(sessionId).notifier).loadOlderHistory(limit: _historyPageSize);
+    if (!mounted || widget.sessionId != sessionId) return;
+
+    // The state update schedules the new layout. Capture the old layout now,
+    // after any scrolling that happened while the daemon was fetching the page.
+    final anchor = _captureScrollAnchor();
+    setState(() => _loadingHistory = false);
+    _restoreScrollAnchor(anchor);
+  }
+
+  void _handleWheelAtHistoryEdge(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent ||
+        event.scrollDelta.dy >= 0 ||
+        event.scrollDelta.dx.abs() > -event.scrollDelta.dy ||
+        _isProgrammaticScroll ||
+        !_scrollController.hasClients ||
+        _scrollController.position.extentBefore > 0) {
+      return;
+    }
+    _scheduleHistoryLoad();
+    if (!FrameMotion.reduced(context) && !_wheelEdgeFeedback.isAnimating) {
+      unawaited(_wheelEdgeFeedback.forward(from: 0));
+    }
+  }
+
+  Widget _historyScrollViewport({required Widget child}) => Listener(
+    onPointerSignal: _handleWheelAtHistoryEdge,
+    child: ClipRect(
+      child: AnimatedBuilder(
+        animation: _wheelEdgeFeedback,
+        builder: (context, child) {
+          const maxBounce = 6.0;
+          final progress = math.sin(math.pi * _wheelEdgeFeedback.value);
+          final offset = FrameMotion.reduced(context) ? 0.0 : maxBounce * progress * progress;
+          return Transform.translate(offset: Offset(0, offset), child: child);
+        },
+        child: NotificationListener<ScrollNotification>(onNotification: _handleScrollNotification, child: child),
+      ),
+    ),
+  );
+
   bool _handleScrollNotification(ScrollNotification notification) {
-    if (!_scrollController.hasClients || _isProgrammaticScroll) return false;
+    if (notification.depth != 0 || !_scrollController.hasClients || _isProgrammaticScroll) return false;
+    final userScrollsUp = switch (notification) {
+      ScrollUpdateNotification(:final scrollDelta, :final dragDetails) =>
+        (scrollDelta ?? 0) < 0 &&
+            (dragDetails != null || _scrollController.position.userScrollDirection == ScrollDirection.forward),
+      OverscrollNotification(:final overscroll, :final dragDetails) => overscroll < 0 && dragDetails != null,
+      _ => false,
+    };
+    if (userScrollsUp && notification.metrics.extentBefore <= _historyLoadDistance) {
+      _scheduleHistoryLoad();
+    }
 
     if (notification is UserScrollNotification) {
       if (notification.direction == ScrollDirection.forward) {
@@ -482,6 +547,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
   void dispose() {
     _renameController.dispose();
     _renameFocusNode.dispose();
+    _wheelEdgeFeedback.dispose();
     _scrollController.dispose();
     _userScrolledUpNotifier.dispose();
     super.dispose();
@@ -1202,13 +1268,6 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
     final subagentsCost = subagents.fold<double>(0.0, (acc, s) => acc + (s.isUnlinked ? 0.0 : s.cost ?? 0.0));
     final cost = mainAgentCost;
 
-    // Tasks live in the Tasks tab of the panel beside the chat.
-    if (_trackedSessionId != widget.sessionId) {
-      _trackedSessionId = widget.sessionId;
-      _lastTotalEntries = 0;
-      _visibleAnswerCount = _initialVisibleAnswers;
-    }
-
     final extensionStatuses = sessionState.extensionStatuses.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
 
     // Auto check pending extension UI requests
@@ -1219,18 +1278,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
     final liveText = sessionState.currentStreamingText;
     final isCompact = MediaQuery.sizeOf(context).width < 600;
 
-    // Windowing / Pagination for long transcripts (excluding internal/junk messages)
-    final cleanEntries = sessionState.entries.where((e) => !e.isJunkOrInternal).toList();
-    final totalEntries = cleanEntries.length;
-
-    // Follow the bottom again when the user sends a message. Only when entries
-    // were added: while the agent answers, the prompt stays the last committed
-    // entry, and resetting on every rebuild would pull a user who scrolled up
-    // back to the bottom on each streaming update.
-    if (totalEntries > _lastTotalEntries && cleanEntries.isNotEmpty && cleanEntries.last.role == 'user') {
+    final cleanEntries = sessionState.entries.where((entry) => !entry.isJunkOrInternal).toList();
+    final lastEntry = cleanEntries.lastOrNull;
+    if (lastEntry?.id != _lastEntryId && lastEntry?.role == 'user') {
       _userScrolledUp = false;
     }
-    _lastTotalEntries = totalEntries;
+    _lastEntryId = lastEntry?.id;
 
     // Transition live thinking expansion to newly committed entry if stream finished
     if (!sessionState.isStreaming && _expandedThinkingBlocks.contains('live_${widget.sessionId}')) {
@@ -1243,36 +1296,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       }
     }
 
-    // Windowing keeps loaded the last [_visibleAnswerCount] answers from the agent.
-    // Grouped steps (tool calls, tool results, thinking) do not count against this quota,
-    // and the user prompt of each loaded answer's turn is never unloaded.
-    int answersSeen = 0;
-    int hiddenCount = 0;
-
-    for (int i = totalEntries - 1; i >= 0; i--) {
-      final entry = cleanEntries[i];
-      if (_isAgentAnswer(entry)) {
-        answersSeen++;
-        if (answersSeen == _visibleAnswerCount) {
-          int turnStartIndex = i;
-          for (int j = i - 1; j >= 0; j--) {
-            if (cleanEntries[j].role == 'user') {
-              turnStartIndex = j;
-              break;
-            }
-            if (_isAgentAnswer(cleanEntries[j])) {
-              break;
-            }
-          }
-          hiddenCount = turnStartIndex;
-          break;
-        }
-      }
-    }
-    final visibleEntries = cleanEntries.sublist(hiddenCount);
-    final hasLoadBanner = hiddenCount > 0 || sessionState.hasMoreHistory;
+    final hasLoadBanner = sessionState.hasMoreHistory;
     final visibleToolIds = {
-      for (final entry in visibleEntries)
+      for (final entry in cleanEntries)
         for (final tool in entry.toolCalls)
           if (tool.toolCallId.isNotEmpty) tool.toolCallId,
     };
@@ -1287,7 +1313,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
     final liveState = isGroupedMode ? TranscriptLiveState.fromSession(sessionState) : TranscriptLiveState.empty;
     final blocks = isGroupedMode
         ? groupTranscript(
-            entries: visibleEntries,
+            entries: cleanEntries,
             mode: stepGroupingSettings.mode,
             live: liveState,
             showIntermediateAnswers: stepGroupingSettings.showIntermediateAnswers,
@@ -1304,7 +1330,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
     final itemKeys = <String>[];
     if (hasLoadBanner) itemKeys.add('banner');
     if (!isGroupedMode) {
-      for (final e in visibleEntries) {
+      for (final e in cleanEntries) {
         itemKeys.add(e.id);
       }
       if (showLiveStream) itemKeys.add('livestream');
@@ -1314,7 +1340,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
           case EntryBlock():
             itemKeys.add(block.entry.id);
           case StepsGroupBlock():
-            itemKeys.add(block.groupId);
+            // An older page can supply the prompt for a reply already on screen.
+            // The first step stays the same even when the group gets its turn ID.
+            itemKeys.add('steps_${block.steps.firstOrNull?.id ?? block.groupId}');
           case IntermediateTextBlock():
             itemKeys.add(block.entry.id);
           case FinalTextBlock():
@@ -1354,8 +1382,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
         Expanded(
           child: Stack(
             children: [
-              NotificationListener<ScrollNotification>(
-                onNotification: _handleScrollNotification,
+              _historyScrollViewport(
                 child: Scrollbar(
                   controller: _scrollController,
                   thumbVisibility: true,
@@ -1363,6 +1390,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                   interactive: true,
                   child: ListView.custom(
                     key: const ValueKey('transcript-scroll'),
+                    physics: MediaQuery.disableAnimationsOf(context)
+                        ? const ClampingScrollPhysics()
+                        : const BouncingScrollPhysics(),
                     controller: _scrollController,
                     scrollCacheExtent: const ScrollCacheExtent.pixels(2000.0),
                     padding: EdgeInsets.only(top: 10, bottom: isCompact ? 16 : 28),
@@ -1372,18 +1402,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                       itemBoxes: _itemBoxes,
                       builder: (context, index) {
                         if (hasLoadBanner && index == 0) {
-                          final isLocalHidden = hiddenCount > 0;
-                          final int? remainingRemote = sessionState.totalTranscriptEntries != null
-                              ? (sessionState.totalTranscriptEntries! - totalEntries).clamp(
-                                  0,
-                                  sessionState.totalTranscriptEntries!,
-                                )
-                              : null;
-                          final label = isLocalHidden
-                              ? _currentStrings.transcriptLoadOlderLocal(hiddenCount)
-                              : (remainingRemote != null && remainingRemote > 0
-                                    ? _currentStrings.transcriptLoadOlderRemoteLeft(remainingRemote)
-                                    : _currentStrings.transcriptLoadOlderRemote);
+                          final remaining = sessionState.historyPage?.olderMessageCount;
+                          final label = remaining == null
+                              ? _currentStrings.transcriptLoadOlder
+                              : _currentStrings.transcriptLoadOlderLeft(remaining);
 
                           return _MeasureSize(
                             onSizeChange: (s) => _entryHeights['banner'] = s.height,
@@ -1407,27 +1429,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                                       label,
                                       style: TextStyle(fontSize: FrameText.of(context).caption.fontSize),
                                     ),
-                                    onPressed: () async {
-                                      if (visibleEntries.isEmpty) return;
-                                      final anchor = _captureScrollAnchor();
-
-                                      if (isLocalHidden) {
-                                        setState(() {
-                                          _visibleAnswerCount += _answersPageSize;
-                                        });
-                                      } else {
-                                        await ref
-                                            .read(sessionStateFamily(widget.sessionId).notifier)
-                                            .loadOlderHistory(limit: _pageSize);
-                                        if (mounted) {
-                                          setState(() {
-                                            _visibleAnswerCount += _answersPageSize;
-                                          });
-                                        }
-                                      }
-
-                                      if (mounted) _restoreScrollAnchor(anchor);
-                                    },
+                                    onPressed: _loadingHistory ? null : _scheduleHistoryLoad,
                                   ),
                                 ),
                               ),
@@ -1437,11 +1439,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
 
                         if (!isGroupedMode) {
                           final entryIndex = index - (hasLoadBanner ? 1 : 0);
-                          if (entryIndex < visibleEntries.length) {
-                            final entry = visibleEntries[entryIndex];
+                          if (entryIndex < cleanEntries.length) {
+                            final entry = cleanEntries[entryIndex];
                             int? elapsedSeconds;
                             if (entry.role != 'user') {
-                              elapsedSeconds = entryElapsedSeconds(cleanEntries, hiddenCount + entryIndex);
+                              elapsedSeconds = entryElapsedSeconds(cleanEntries, entryIndex);
                               if (elapsedSeconds == null && entry.toolCalls.isNotEmpty) {
                                 int totalToolMs = 0;
                                 for (final t in entry.toolCalls) {
@@ -1567,15 +1569,15 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
 
                             case StepsGroupBlock():
                               return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights[block.groupId] = s.height,
+                                onSizeChange: (s) => _entryHeights[itemKeys[index]] = s.height,
                                 child: Padding(
-                                  key: ValueKey('entry_row_${block.groupId}'),
+                                  key: ValueKey('entry_row_${itemKeys[index]}'),
                                   padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
                                   child: Center(
                                     child: ConstrainedBox(
                                       constraints: const BoxConstraints(maxWidth: 820),
                                       child: RepaintBoundary(
-                                        key: ValueKey(block.groupId),
+                                        key: ValueKey(itemKeys[index]),
                                         child: StepsGroup(
                                           block: block,
                                           sessionId: widget.sessionId,
@@ -1700,7 +1702,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                   );
                 },
               ),
-              if (cleanEntries.isEmpty && !sessionState.isStreaming)
+              if (cleanEntries.isEmpty && !sessionState.isStreaming && !hasLoadBanner)
                 Positioned.fill(
                   child: EmptyChatView(sessionId: widget.sessionId, cwd: sessionState.cwd),
                 ),
