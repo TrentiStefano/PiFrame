@@ -54,12 +54,14 @@ class _BottomAnchoredScrollPosition extends ScrollPositionWithSingleContext {
     final isAtBottom =
         !isDragging && oldMax != null && shouldAnchorToBottom() && (oldMax - pixels).abs() <= anchorTolerance;
 
+    final oldPixels = pixels;
     final applied = super.applyContentDimensions(minScrollExtent, maxScrollExtent);
 
     if (isAtBottom && maxScrollExtent != oldMax) {
       final delta = maxScrollExtent - oldMax;
       if (delta != 0) {
-        final newPixels = (pixels + delta).clamp(minScrollExtent, maxScrollExtent);
+        // Flutter may already have clamped pixels when the extent shrinks.
+        final newPixels = (oldPixels + delta).clamp(minScrollExtent, maxScrollExtent);
         final correction = newPixels - pixels;
         if (correction.abs() > 0.01) {
           correctBy(correction);

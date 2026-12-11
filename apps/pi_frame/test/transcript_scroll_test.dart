@@ -27,6 +27,99 @@ void main() {
     expect(after, 500);
   });
 
+  for (final (mode, toolCount) in [
+    for (final mode in StepGroupingMode.values) (mode, 0),
+    (StepGroupingMode.withThinking, 40),
+  ]) {
+    final scenario = toolCount == 0 ? '${mode.name} step grouping' : '$toolCount intermediate tool calls';
+    testWidgets('a growing reply stays in view with $scenario', (tester) async {
+      const sessionId = 'follow-growing-reply';
+      final entries = [
+        for (int i = 0; i < 10; i++) ...[
+          SessionEntry(id: 'u$i', role: 'user', text: 'Question $i', timestamp: i * 10),
+          SessionEntry(
+            id: 'a$i',
+            role: 'assistant',
+            text: List.filled(8, 'Earlier reply $i').join('\n\n'),
+            timestamp: i * 10 + 5,
+          ),
+        ],
+        const SessionEntry(id: 'prompt', role: 'user', text: 'New question', timestamp: 100),
+        if (toolCount > 0)
+          SessionEntry(
+            id: 'intermediate-steps',
+            role: 'assistant',
+            text: '',
+            thinking: 'Check the affected files before answering.',
+            toolCalls: [
+              for (int i = 0; i < toolCount; i++)
+                ToolExecutionState(
+                  toolCallId: 'read-$i',
+                  toolName: 'read',
+                  args: {'path': 'lib/file_$i.dart'},
+                  output: 'Read complete',
+                  isRunning: false,
+                ),
+            ],
+            timestamp: 105,
+          ),
+      ];
+      final notifier = SessionStateNotifier(sessionId, null)
+        ..state = SessionState(sessionId: sessionId, cwd: '/repo', entries: entries, agentStatus: AgentStatus.working);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            daemonEndpointProvider.overrideWith((ref) async => null),
+            sessionStateFamily(sessionId).overrideWith((ref) => notifier),
+            stepGroupingSettingsProvider.overrideWith((ref) => StepGroupingSettingsNotifier()..setMode(mode)),
+          ],
+          child: MaterialApp(
+            theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
+            home: const Scaffold(body: TranscriptView(sessionId: sessionId)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final scrollView = find.byKey(const ValueKey('transcript-scroll'));
+      final controller = tester.widget<ListView>(scrollView).controller!;
+      expect(controller.position.extentAfter, lessThan(1));
+      final expandAllSteps = find.byKey(const ValueKey('step_group_expand_all_steps_prompt'));
+      if (toolCount > 0) {
+        for (int frame = 0; frame < 10; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(expandAllSteps, findsOneWidget);
+        expect(find.text('Show all steps (${toolCount + 1})'), findsOneWidget);
+      }
+      var reply = '';
+      for (int chunk = 0; chunk < 3; chunk++) {
+        for (int line = 0; line < 6; line++) {
+          reply += 'Response paragraph $chunk-$line\n\n';
+        }
+        final latest = 'Latest streamed paragraph $chunk';
+        notifier.state = notifier.state.copyWith(streamingTextBlocks: {0: '$reply$latest'});
+        await tester.pump();
+        final text = find.text(latest, findRichText: true);
+        expect(text, findsOneWidget);
+        expect(tester.getBottomLeft(text).dy, lessThanOrEqualTo(tester.getBottomLeft(scrollView).dy));
+        reply += '$latest\n\n';
+      }
+      notifier.state = notifier.state.copyWith(
+        entries: [
+          ...entries,
+          SessionEntry(id: 'answer', role: 'assistant', text: reply, timestamp: 110),
+        ],
+        agentStatus: AgentStatus.idle,
+        streamingTextBlocks: {},
+      );
+      await tester.pumpAndSettle();
+      expect(controller.position.extentAfter, lessThan(1), reason: 'the saved reply stays in view');
+      if (toolCount > 0) expect(expandAllSteps, findsNothing, reason: 'the running step group collapsed');
+    });
+  }
+
   testWidgets('long transcript lazily builds turns and remains scrollable', (tester) async {
     tester.view.physicalSize = const Size(1200, 760);
     tester.view.devicePixelRatio = 1;
