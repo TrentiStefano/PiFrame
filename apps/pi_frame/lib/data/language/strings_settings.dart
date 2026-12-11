@@ -292,6 +292,13 @@ extension SettingsStrings on AppStrings {
       isItalian ? 'Output del comando copiato negli appunti' : 'Command output copied to clipboard';
   String get piCliCommandCancelled =>
       isItalian ? '\n[Comando interrotto dall\'utente]\n' : '\n[Command stopped by user]\n';
+  String piCliReleaseNotesTitle(String? current, String latest) => current != null
+      ? (isItalian ? 'Note di rilascio · Pi $current → $latest' : 'Release notes · Pi $current → $latest')
+      : (isItalian ? 'Note di rilascio · Pi $latest' : 'Release notes · Pi $latest');
+  String get piCliReleaseNotesOpenBtn => isItalian ? 'Release su GitHub' : 'GitHub Releases';
+  String get piCliReleaseNotesLoading => isItalian ? 'Caricamento note di rilascio…' : 'Loading release notes…';
+  String get piCliReleaseNotesUnavailable =>
+      isItalian ? 'Note di rilascio non disponibili' : 'Release notes unavailable';
 
   // Pi built-in commands
   String get piCmdUpdateCliLabel => isItalian ? 'Aggiorna Pi CLI' : 'Update Pi CLI';
