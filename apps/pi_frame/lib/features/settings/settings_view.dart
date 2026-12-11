@@ -603,7 +603,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             ref.invalidate(daemonEndpointProvider);
           },
           onPackagesChanged: () async {
-            await ref.read(startupUpdatesProvider.notifier).refreshPackages();
+            await ref.read(startupUpdatesProvider.notifier).refreshPiAndPackages();
             if (!mounted) return;
             await _fetchPiPackages();
             if (!mounted) return;
