@@ -1201,3 +1201,96 @@ test('concurrent list calls share one refresh and replay a queued follow-up', { 
     await registry.closeAll();
   }
 });
+test('a touched long session keeps its place behind a newer message', { timeout: 10_000 }, async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-long-message-age-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const index = new SessionIndex({ sessionsDir: root, cachePath: path.join(root, 'index.cache') });
+  const older = 1_700_000_100_000;
+  const newer = 1_700_000_200_000;
+  for (const [id, timestamp, content] of [
+    ['older', older, 'a'.repeat(100_000)],
+    ['newer', newer, 'Hello']
+  ] as const) {
+    fs.writeFileSync(
+      path.join(root, id + '.jsonl'),
+      [
+        { type: 'session', id, cwd: process.cwd(), timestamp: '2023-11-14T22:13:20Z' },
+        { type: 'message', message: { role: 'assistant', timestamp, content } },
+        { type: 'message', message: { role: 'toolResult', timestamp: 1_800_000_000_000, content: 'Done' } }
+      ]
+        .map((row) => JSON.stringify(row))
+        .join('\n') + '\n'
+    );
+  }
+  fs.utimesSync(path.join(root, 'older.jsonl'), 1_800_000_000, 1_800_000_000);
+  const expected = [
+    ['newer', newer],
+    ['older', older]
+  ];
+  const cold = await index.scanFast();
+  assert.deepEqual(
+    cold.sessions.map(({ id, lastActivityAt }) => [id, lastActivityAt]),
+    expected
+  );
+  const full = await index.scan();
+  assert.deepEqual(
+    full.map(({ id, lastActivityAt }) => [id, lastActivityAt]),
+    expected
+  );
+});
+
+test('worker and tool events preserve the session list age between messages', { timeout: 10_000 }, async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-live-message-age-'));
+  const index = new SessionIndex({ sessionsDir: root, cachePath: path.join(root, 'index.cache') });
+  const registry = makeRegistry(index, () => {});
+  t.after(async () => {
+    await registry.closeAll();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  const older = 1_700_000_100_000;
+  const newer = 1_700_000_200_000;
+  const next = 1_700_000_300_000;
+  for (const [id, timestamp] of [
+    ['older', older],
+    ['newer', newer]
+  ] as const) {
+    fs.writeFileSync(
+      path.join(root, id + '.jsonl'),
+      [
+        { type: 'session', id, cwd: process.cwd() },
+        { type: 'message', message: { role: 'user', timestamp, content: 'Hello' } }
+      ]
+        .map((row) => JSON.stringify(row))
+        .join('\n') + '\n'
+    );
+  }
+  await index.scan();
+  const session = await registry.openSession('older');
+  const listActivity = async () =>
+    (await registry.listSessions()).map(({ id, lastActivityAt }) => [id, lastActivityAt]);
+  const initial = [
+    ['newer', newer],
+    ['older', older]
+  ];
+  assert.deepEqual(await listActivity(), initial);
+
+  session.emitCustomEvent('session.status', { status: 'settled' });
+  assert.deepEqual(await listActivity(), initial);
+  session.dispatchPiEvent({ type: 'message_end', message: { role: 'toolResult', timestamp: next } });
+  assert.deepEqual(await listActivity(), initial);
+
+  session.dispatchPiEvent({ type: 'message_end', message: { role: 'user', timestamp: next, content: 'Follow up' } });
+  assert.deepEqual(await listActivity(), [
+    ['older', next],
+    ['newer', newer]
+  ]);
+
+  const receivedAfter = Date.now();
+  session.dispatchPiEvent({
+    type: 'message_end',
+    message: { role: 'assistant', content: 'Reply without a timestamp' }
+  });
+  const [latest] = await listActivity();
+  assert.equal(latest?.[0], 'older');
+  assert.ok(Number(latest?.[1]) >= receivedAfter && Number(latest?.[1]) <= Date.now(), 'use the reply receipt time');
+});

@@ -1,3 +1,4 @@
+import { conversationMessageTimestamp } from './messageTimestamp.js';
 import { isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
 import { PIFRAME_SUBAGENTS_STATUS_KEY, parseLiveSubagents, type LiveSubagentState } from './liveSubagents.js';
 import { EventJournal } from '../journal/EventJournal.js';
@@ -192,7 +193,6 @@ export class Session {
       if (live) this.liveSubagents = live;
       return [];
     }
-    this.lastActivityAt = Date.now();
     const adapted = adaptPiEvent(rawEvent, this.adapterContext);
     const emitted: PcpEvent[] = [];
 
@@ -227,7 +227,6 @@ export class Session {
   }
 
   public emitCustomEvent(type: PcpEventType, payload: EventPayload): PcpEvent {
-    this.lastActivityAt = Date.now();
     this.updateInternalState(type, payload);
     const event = this.journal.append({ type, payload });
     if (this.onBroadcast) {
@@ -269,7 +268,7 @@ export class Session {
     for (const tool of this.activeTools.values()) {
       if (tool.isRunning) {
         tool.isRunning = false;
-        if (tool.startedAt != null) tool.durationMs ??= Math.max(0, this.lastActivityAt - Number(tool.startedAt));
+        if (tool.startedAt != null) tool.durationMs ??= Math.max(0, Date.now() - Number(tool.startedAt));
       }
       this.recordToolTiming(tool);
     }
@@ -294,7 +293,7 @@ export class Session {
 
       case 'tool.started': {
         const toolKey = payload.toolCallId;
-        payload.startedAt ??= this.activeTools.get(toolKey)?.startedAt ?? this.lastActivityAt;
+        payload.startedAt ??= this.activeTools.get(toolKey)?.startedAt ?? Date.now();
         this.activeTools.set(toolKey, { ...payload, isRunning: true });
         this.recordToolTiming(payload);
         break;
@@ -309,7 +308,7 @@ export class Session {
         const toolKey = payload.toolCallId;
         const tool = this.activeTools.get(toolKey) || {};
         if (payload.durationMs == null && tool.startedAt != null) {
-          payload.durationMs = Math.max(0, this.lastActivityAt - Number(tool.startedAt));
+          payload.durationMs = Math.max(0, Date.now() - Number(tool.startedAt));
         }
         const completed = { ...tool, ...payload, output: payload.result, isRunning: false };
         this.activeTools.set(toolKey, completed);
@@ -322,7 +321,7 @@ export class Session {
         break;
       }
       case 'run.started':
-        payload.startedAt ??= this.lastActivityAt;
+        payload.startedAt ??= Date.now();
         this.runStartedAt = typeof payload.startedAt === 'number' ? payload.startedAt : null;
         this.status = 'working';
         this.isStreaming = true;
@@ -389,6 +388,8 @@ export class Session {
         this.activeTools.clear();
         const message = payload.message;
         if (isRecord(message) && message.role !== 'system') {
+          const timestamp = conversationMessageTimestamp(message, Date.now());
+          if (timestamp !== undefined) this.lastActivityAt = Math.max(this.lastActivityAt, timestamp);
           this.entries.push(message);
           if (message.id) {
             this.leafId = String(message.id);
