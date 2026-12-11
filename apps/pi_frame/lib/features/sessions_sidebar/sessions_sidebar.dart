@@ -1451,7 +1451,6 @@ class _SessionTile extends ConsumerWidget {
           key: ValueKey('session-menu-$id'),
           tooltip: strings.sessionActionsTooltip,
           icon: FrameIcons.more,
-          selected: isSelected,
           color: metaColor,
           onSelected: (action) => _handleAction(action, id, chosenName),
           itemBuilder: (_) => _anchoredMenuItems(tokens, strings),
