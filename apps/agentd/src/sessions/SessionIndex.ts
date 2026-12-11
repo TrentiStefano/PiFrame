@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as readline from 'node:readline';
 import { getPiFrameBaseDir } from '../config/config.js';
 import { isRecord, type JsonRecord } from '../errors/errors.js';
+import { conversationMessageTimestamp, parseSessionTimestamp } from './messageTimestamp.js';
 
 export function isTemporarySessionCwd(cwd: string, tempDir = os.tmpdir()): boolean {
   const pathApi = path.win32.isAbsolute(cwd) || path.win32.isAbsolute(tempDir) ? path.win32 : path;
@@ -38,17 +39,12 @@ function messageText(message: unknown): string {
 /** Longest first prompt carried in a session summary, in characters. */
 export const FIRST_PROMPT_MAX_LENGTH = 120;
 
-const SESSION_INDEX_CACHE_VERSION = 2;
+const SESSION_INDEX_CACHE_VERSION = 3;
 
 /** The prompt text when [message] is a user message, else an empty string. */
 function firstPromptOf(message: unknown): string {
   if (!isRecord(message) || message.role !== 'user') return '';
   return messageText(message).replace(/\s+/g, ' ').trim().slice(0, FIRST_PROMPT_MAX_LENGTH);
-}
-
-function parseSessionTimestamp(value: unknown): number | undefined {
-  const timestamp = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : NaN;
-  return Number.isFinite(timestamp) ? timestamp : undefined;
 }
 
 function parseCost(value: unknown): number | undefined {
@@ -504,8 +500,7 @@ export class SessionIndex {
           return {
             summary: {
               ...cached.summary,
-              sizeBytes: stat.size,
-              lastActivityAt: cached.summary.lastActivityAt || stat.mtimeMs
+              sizeBytes: stat.size
             },
             stat
           };
@@ -746,7 +741,7 @@ export class SessionIndex {
     messageCount?: number,
     lastMessagePreview?: string,
     firstUserPrompt = '',
-    lastMessageTimestamp?: number
+    activityTimestamp?: number
   ): SessionSummary | null {
     if (isTemporarySessionCwd(cwd) && !parentSession) return null;
     const isSubagentNameOrId =
@@ -771,7 +766,7 @@ export class SessionIndex {
       gitRoot: null,
       sessionFile: filePath,
       createdAt: stat.birthtimeMs || stat.mtimeMs,
-      lastActivityAt: lastMessageTimestamp || stat.mtimeMs,
+      lastActivityAt: activityTimestamp ?? (stat.birthtimeMs || stat.mtimeMs),
       sizeBytes: stat.size,
       lastMessagePreview,
       firstUserPrompt,
@@ -796,6 +791,7 @@ export class SessionIndex {
     let lastMessagePreview: string | undefined;
     let firstUserPrompt = '';
     let lastMessageTimestamp: number | undefined;
+    let sessionTimestamp: number | undefined;
     let parentSession: string | undefined;
     let firstLine = true;
     let readFailed = false;
@@ -823,6 +819,7 @@ export class SessionIndex {
         try {
           const entry = JSON.parse(line);
           if (entry.type === 'session') {
+            sessionTimestamp = parseSessionTimestamp(entry.timestamp);
             if (entry.id) sessionId = entry.id;
             if (entry.cwd) cwd = entry.cwd;
             if (entry.parentSession) parentSession = entry.parentSession;
@@ -836,7 +833,7 @@ export class SessionIndex {
             const text = messageText(message);
             if (text) lastMessagePreview = text.slice(0, 100);
             if (!firstUserPrompt) firstUserPrompt = firstPromptOf(message);
-            const timestamp = parseSessionTimestamp(message.timestamp) ?? parseSessionTimestamp(entry.timestamp);
+            const timestamp = conversationMessageTimestamp(message, entry.timestamp);
             if (timestamp !== undefined) lastMessageTimestamp = timestamp;
           }
         } catch {}
@@ -855,7 +852,7 @@ export class SessionIndex {
       messageCount,
       lastMessagePreview,
       firstUserPrompt,
-      lastMessageTimestamp
+      lastMessageTimestamp ?? sessionTimestamp
     );
   }
 
@@ -871,7 +868,9 @@ export class SessionIndex {
     let parentSession: string | undefined;
     let lastMessagePreview: string | undefined;
     let lastMessageTimestamp: number | undefined;
+    let sessionTimestamp: number | undefined;
     const fd = await fs.promises.open(filePath, 'r');
+    let startsAtFileBeginning = false;
     try {
       const head = Buffer.alloc(16 * 1024);
       const headRead = await fd.read(head, 0, head.length, 0);
@@ -882,6 +881,7 @@ export class SessionIndex {
         try {
           const header = JSON.parse(headerEnd >= 0 ? headText.slice(0, headerEnd) : headText);
           if (header.type === 'session') {
+            sessionTimestamp = parseSessionTimestamp(header.timestamp);
             if (header.id) sessionId = header.id;
             if (header.cwd) cwd = header.cwd;
             if (header.parentSession) parentSession = header.parentSession;
@@ -896,19 +896,19 @@ export class SessionIndex {
       const tail = Buffer.alloc(tailLength);
       const tailRead = await fd.read(tail, 0, tailLength, Math.max(0, stat.size - tailLength));
       let tailText = tail.subarray(0, tailRead.bytesRead).toString('utf8');
-      const startsAtFileBeginning = stat.size <= tailLength;
+      startsAtFileBeginning = stat.size <= tailLength;
       if (!startsAtFileBeginning) {
         const firstNewline = tailText.indexOf('\n');
         if (firstNewline < 0) tailText = '';
         else tailText = tailText.slice(firstNewline + 1);
       }
       const lines = tailText.split('\n');
-      if (!tailText.endsWith('\n')) lines.pop();
       for (const line of lines) {
         if (!line.trim()) continue;
         try {
           const entry = JSON.parse(line);
           if (entry.type === 'session') {
+            sessionTimestamp = parseSessionTimestamp(entry.timestamp);
             if (entry.id) sessionId = entry.id;
             if (entry.cwd) cwd = entry.cwd;
             if (entry.parentSession) parentSession = entry.parentSession;
@@ -926,7 +926,7 @@ export class SessionIndex {
             if (message.role === 'system') continue;
             const text = messageText(message);
             if (text) lastMessagePreview = text.slice(0, 100);
-            const timestamp = parseSessionTimestamp(message.timestamp) ?? parseSessionTimestamp(entry.timestamp);
+            const timestamp = conversationMessageTimestamp(message, entry.timestamp);
             if (timestamp !== undefined) lastMessageTimestamp = timestamp;
           }
         } catch {}
@@ -937,6 +937,12 @@ export class SessionIndex {
       }
     } finally {
       await fd.close();
+    }
+    // The tail can start inside a large message or contain only later metadata.
+    let lastActivityAt = lastMessageTimestamp ?? sessionTimestamp;
+    if (lastMessageTimestamp === undefined && !startsAtFileBeginning) {
+      const full = await this.parseSessionFileAsync(sessionId, filePath, stat, _dirName);
+      lastActivityAt = full?.lastActivityAt ?? lastActivityAt;
     }
     const firstUserPrompt = await this.readFirstUserPrompt(filePath);
     const freshStat = await fs.promises.stat(filePath);
@@ -950,7 +956,7 @@ export class SessionIndex {
       undefined,
       lastMessagePreview,
       firstUserPrompt,
-      lastMessageTimestamp
+      lastActivityAt
     );
   }
 
