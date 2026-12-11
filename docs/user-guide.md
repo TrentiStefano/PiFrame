@@ -129,6 +129,12 @@ On macOS `Cmd` replaces `Ctrl` unless noted. Shell shortcuts (rows marked "Shell
 
 **Conflicts.** The composer and text fields handle `Tab` and `Enter` before the shell, so `Ctrl+Tab` is not used while the slash command menu is open. The integrated terminal handles `Ctrl+C`, `Ctrl+L`, `Ctrl+V` and `Tab` first, so they stay with the terminal. `Ctrl+Shift+B` opens the side conversation, not the sessions sidebar, which stays on `Ctrl+B`.
 
+### Anchored action menus
+
+Action buttons such as **Attach** in the composer, the layout button, and the session actions button open a menu
+next to the button. Press **↑** or **↓** to move through available actions and **Enter** to choose. Press **Escape**
+or click outside the menu to close it. When space is tight, scroll the menu to reach more actions.
+
 ### Title bar
 
 The title bar has two groups separated by a thin vertical line:

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
+import 'frame_anchored_menu.dart';
 import 'frame_control_scale.dart';
 import 'frame_focus.dart';
+
+export 'frame_anchored_menu.dart' show FrameMenuEntry, FrameMenuItem, FrameMenuDivider;
 
 /// Opacity of the hover tint, drawn in the text colour over whatever surface
 /// the button sits on, so it shows on a pane, a pane header and the terminal
@@ -108,20 +111,15 @@ class FrameIconAction extends StatelessWidget {
   }
 }
 
-/// An icon button that opens a menu: the same size, shape and hover tint as
-/// [FrameIconAction], on a `surfaceElevated` menu with a `borderStrong` edge.
-///
-/// The menu arguments are those of [PopupMenuButton]. Passing
-/// `enabled: false` disables the button.
-class FrameIconMenu<T> extends StatelessWidget {
+/// An icon button that opens an anchored action menu.
+class FrameIconMenu<T> extends StatefulWidget {
   final FrameIcon icon;
   final String tooltip;
-  final PopupMenuItemBuilder<T> itemBuilder;
-  final PopupMenuItemSelected<T>? onSelected;
+  final List<FrameMenuEntry<T>> Function(BuildContext) itemBuilder;
+  final ValueChanged<T>? onSelected;
   final VoidCallback? onOpened;
-  final PopupMenuCanceled? onCanceled;
+  final VoidCallback? onCanceled;
   final T? initialValue;
-  final Offset offset;
   final bool enabled;
   final bool selected;
   final Color? color;
@@ -135,11 +133,56 @@ class FrameIconMenu<T> extends StatelessWidget {
     this.onOpened,
     this.onCanceled,
     this.initialValue,
-    this.offset = Offset.zero,
     this.enabled = true,
     this.selected = false,
     this.color,
   });
+
+  @override
+  State<FrameIconMenu<T>> createState() => _FrameIconMenuState<T>();
+}
+
+class _FrameIconMenuState<T> extends State<FrameIconMenu<T>> {
+  final _buttonKey = GlobalKey();
+  final _buttonFocus = FocusNode();
+  bool _open = false;
+
+  Future<void> _showMenu() async {
+    if (_open) return;
+    final entries = widget.itemBuilder(context);
+    if (entries.isEmpty) return;
+    final navigator = Navigator.of(context);
+    final overlay = navigator.overlay!.context;
+    _open = true;
+    widget.onOpened?.call();
+    final value = await navigator.push(
+      FrameAnchoredMenuRoute<T>(
+        name: widget.tooltip,
+        entries: entries,
+        initialValue: widget.initialValue,
+        anchorRect: () => frameMenuAnchorRect(_buttonKey.currentContext, overlay),
+        reducedMotion: MediaQuery.disableAnimationsOf(context),
+        barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        themes: InheritedTheme.capture(from: context, to: navigator.context),
+      ),
+    );
+    _open = false;
+    if (!mounted) return;
+    _buttonFocus.requestFocus();
+    // The route result arrives at pop, before the exit animation finishes.
+    // Browser file dialogs still have the user's activation at this point.
+    if (value == null) {
+      widget.onCanceled?.call();
+    } else {
+      widget.onSelected?.call(value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _buttonFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,30 +190,21 @@ class FrameIconMenu<T> extends StatelessWidget {
     final glyph = frameIconGlyphSize(context);
 
     return Semantics(
-      label: tooltip,
+      label: widget.tooltip,
       child: FrameFocusRing(
-        child: PopupMenuButton<T>(
-          tooltip: tooltip,
-          enabled: enabled,
-          initialValue: initialValue,
-          offset: offset,
-          onSelected: onSelected,
-          onOpened: onOpened,
-          onCanceled: onCanceled,
-          itemBuilder: itemBuilder,
+        child: IconButton(
+          key: _buttonKey,
+          focusNode: _buttonFocus,
+          tooltip: widget.tooltip,
+          onPressed: widget.enabled ? _showMenu : null,
           icon: Icon(
-            icon.resolve(selected: selected),
+            widget.icon.resolve(selected: widget.selected),
             size: glyph,
-            color: _glyphColor(tokens, enabled: enabled, selected: selected, color: color),
+            color: _glyphColor(tokens, enabled: widget.enabled, selected: widget.selected, color: widget.color),
           ),
           iconSize: glyph,
           padding: EdgeInsets.zero,
           style: frameIconButtonStyle(context),
-          color: tokens.surfaceElevated,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(tokens.radiusSm),
-            side: BorderSide(color: tokens.borderStrong),
-          ),
         ),
       ),
     );

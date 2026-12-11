@@ -150,6 +150,29 @@ void main() {
 
   ScaffoldState scaffold(WidgetTester tester) => tester.state<ScaffoldState>(find.byType(Scaffold).first);
 
+  testWidgets('switching compact panes closes the Attach menu while the composer stays mounted', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+    tester.view.physicalSize = const Size(760, 850);
+    await tester.pump();
+
+    const triggerKey = ValueKey('composer-attach-popup-btn');
+    final option = find.byKey(const ValueKey('attach-option-repo'));
+    final switchToFile = tester.widget<TextButton>(find.widgetWithText(TextButton, 'File')).onPressed!;
+    await tester.tap(find.byKey(triggerKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
+    expect(option, findsOneWidget);
+
+    // Drive the pane selection callback while the modal barrier owns pointer input.
+    switchToFile();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(triggerKey, skipOffstage: false), findsOneWidget);
+    expect(option, findsNothing);
+  });
+
   testWidgets('Tab from the composer visits the regions in order', (tester) async {
     final container = _container();
     addTearDown(container.dispose);

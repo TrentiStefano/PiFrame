@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart' show Color, Colors;
+
 /// Spacing scale in logical pixels (root DESIGN.md, section "Layout").
 ///
 /// These values do not vary by theme, so they are plain constants.
@@ -35,4 +37,24 @@ abstract final class FrameSize {
 
   /// Height of a pane header.
   static const double paneHeader = 40;
+}
+
+/// Styling scoped to the anchored action card (DESIGN.md, Components).
+abstract final class FrameMenuTokens {
+  static const double width = 248;
+  static const double horizontalMargin = FrameSpace.x2;
+  static const double anchorGap = 20;
+  static const double radius = FrameSpace.x6;
+  static const double elevation = 12;
+  static const double outlineWidth = 1;
+  static const double outlineOpacity = 0.4;
+  static const double dividerThickness = 1;
+  static const Color surfaceTint = Colors.transparent;
+  static final Color shadowColor = Colors.black.withValues(alpha: 0.3);
+  static final Color scrimColor = Colors.black.withValues(alpha: 0.12);
+  static const double cardPadding = FrameSpace.x2;
+  static const double rowHorizontalPadding = 20;
+  static const double rowVerticalPadding = 14;
+  static const double iconSize = FrameSpace.x6;
+  static const double iconGap = FrameSpace.x4;
 }

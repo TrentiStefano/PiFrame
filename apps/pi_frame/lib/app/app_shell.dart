@@ -939,28 +939,7 @@ class _AppShellState extends ConsumerState<AppShell>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (width >= 900 && activeId != null && !settings)
-                                    FrameIconMenu<WorkspacePane>(
-                                      key: const ValueKey('shell-layout-button'),
-                                      tooltip: strings.togglePanelsTooltip,
-                                      icon: FrameIcons.columns,
-                                      onSelected: _togglePane,
-                                      itemBuilder: (context) => [
-                                        for (final pane in WorkspacePane.values)
-                                          PopupMenuItem(
-                                            value: pane,
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
-                                                  size: FrameSize.iconLg,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(_paneLabel(pane)),
-                                              ],
-                                            ),
-                                          ),
-                                      ],
-                                    ),
+                                    _layoutMenu(const ValueKey('shell-layout-button'), strings.togglePanelsTooltip),
                                   FrameIconAction(
                                     key: const ValueKey('shell-theme-toggle'),
                                     tooltip: Theme.of(context).brightness == Brightness.light
@@ -1876,6 +1855,22 @@ class _AppShellState extends ConsumerState<AppShell>
     });
   }
 
+  Widget _layoutMenu(Key key, String tooltip) => FrameIconMenu<WorkspacePane>(
+    key: key,
+    tooltip: tooltip,
+    icon: FrameIcons.columns,
+    onSelected: _togglePane,
+    itemBuilder: (_) => [
+      for (final pane in WorkspacePane.values)
+        FrameMenuItem(
+          value: pane,
+          checked: _paneVisibility[pane] == true,
+          icon: FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
+          label: _paneLabel(pane),
+        ),
+    ],
+  );
+
   Widget _paneSelector(
     List<WorkspacePane> panes,
     WorkspacePane selected,
@@ -1952,28 +1947,7 @@ class _AppShellState extends ConsumerState<AppShell>
                 ),
               ),
             ),
-          if (showLayoutMenu)
-            FrameIconMenu<WorkspacePane>(
-              tooltip: strings.togglePanelsTooltip,
-              icon: FrameIcons.columns,
-              onSelected: _togglePane,
-              itemBuilder: (context) => [
-                for (final pane in WorkspacePane.values)
-                  PopupMenuItem(
-                    value: pane,
-                    child: Row(
-                      children: [
-                        Icon(
-                          FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
-                          size: FrameSize.iconLg,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(_paneLabel(pane)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+          if (showLayoutMenu) _layoutMenu(const ValueKey('shell-compact-layout-button'), strings.togglePanelsTooltip),
         ],
       ),
     );

@@ -6,6 +6,7 @@ import '../../data/daemon/daemon_providers.dart';
 import '../../data/daemon/pcp_client.dart';
 import '../../data/language/language_settings.dart';
 import '../../ui/frame_icon_action.dart';
+import '../../ui/frame_middle_ellipsis.dart';
 import 'branch_picker_dialog.dart' show worktreeFolderName;
 import 'workspace_change_paths.dart';
 
@@ -154,13 +155,14 @@ class WorkspaceFolderBar extends ConsumerWidget {
           tooltip: switchBlockedReason ?? strings.worktreePickerTooltip,
           enabled: !blocked,
           selected: shown != null,
+          initialValue: shown ?? folders.where((folder) => folder.isSessionFolder).firstOrNull?.path,
           onSelected: (path) {
             final folder = folders.where((folder) => folder.path == path).firstOrNull;
             show(folder == null || folder.isSessionFolder ? null : folder.path);
           },
           itemBuilder: (_) => [
             for (final folder in folders)
-              PopupMenuItem<String>(
+              FrameMenuItem<String>.custom(
                 key: ValueKey(
                   'workspace-folder-${folder.isSessionFolder ? 'session' : worktreeFolderName(folder.path)}',
                 ),
@@ -209,20 +211,35 @@ class _FolderMenuItem extends ConsumerWidget {
     final icon = folder.isSessionFolder ? FrameIcons.folder : FrameIcons.gitBranch;
     return Tooltip(
       message: folder.path,
+      excludeFromSemantics: true,
       child: Row(
         children: [
           Icon(
             icon.resolve(selected: shown),
-            size: FrameSize.icon,
+            size: FrameMenuTokens.iconSize,
             color: shown ? tokens.accent : tokens.textMuted,
           ),
-          const SizedBox(width: FrameSpace.x2),
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.body.copyWith(color: shown ? tokens.accent : tokens.textPrimary),
+          const SizedBox(width: FrameMenuTokens.iconGap),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: text.body.copyWith(color: shown ? tokens.accent : tokens.textPrimary)),
+                Text(
+                  detail,
+                  style: text.caption.copyWith(
+                    color: folder.state == WorktreeState.ok ? tokens.textMuted : tokens.warning,
+                    fontFamily: folder.state == WorktreeState.ok && folder.branch != null
+                        ? tokens.monoFontFamily
+                        : null,
+                  ),
+                ),
+                FrameMiddleEllipsis(
+                  text: folder.path,
+                  style: text.caption.copyWith(color: tokens.textMuted, fontFamily: tokens.monoFontFamily),
+                ),
+              ],
             ),
           ),
           if (agent) ...[
@@ -237,14 +254,6 @@ class _FolderMenuItem extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(width: FrameSpace.x2),
-          Text(
-            detail,
-            style: text.caption.copyWith(
-              color: folder.state == WorktreeState.ok ? tokens.textMuted : tokens.warning,
-              fontFamily: folder.state == WorktreeState.ok && folder.branch != null ? tokens.monoFontFamily : null,
-            ),
-          ),
         ],
       ),
     );

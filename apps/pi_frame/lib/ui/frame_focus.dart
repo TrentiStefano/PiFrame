@@ -4,17 +4,20 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 /// Draws a keyboard focus ring around [child].
 ///
 /// The ring is a 2 px `focusRing` outline, drawn 2 px outside the child, with
-/// the child's corner radius grown to match. It is shown only while the
+/// the child's corner radius grown to match by default. It is shown only while the
 /// subtree has focus AND focus was reached by keyboard
 /// (`FocusHighlightMode.traditional`). Pointer and touch interaction never
 /// shows it.
 class FrameFocusRing extends StatefulWidget {
-  const FrameFocusRing({super.key, required this.child, this.borderRadius});
+  const FrameFocusRing({super.key, required this.child, this.borderRadius, this.inset = false});
 
   final Widget child;
 
   /// Corner radius of [child]. Defaults to the theme's `radiusSm`.
   final BorderRadius? borderRadius;
+
+  /// Draws the ring inside the child when the parent clips its contents.
+  final bool inset;
 
   static const double ringWidth = 2;
   static const double ringOffset = 2;
@@ -50,6 +53,7 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
     final radius = widget.borderRadius ?? BorderRadius.circular(tokens.radiusSm);
     const outside = FrameFocusRing.ringOffset + FrameFocusRing.ringWidth;
 
+    final edge = widget.inset ? FrameFocusRing.ringOffset : -outside;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -62,15 +66,15 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
           widget.child,
           if (_showRing)
             Positioned(
-              left: -outside,
-              top: -outside,
-              right: -outside,
-              bottom: -outside,
+              left: edge,
+              top: edge,
+              right: edge,
+              bottom: edge,
               child: IgnorePointer(
                 child: DecoratedBox(
                   key: const ValueKey<String>('frame-focus-ring'),
                   decoration: BoxDecoration(
-                    borderRadius: _grow(radius, outside),
+                    borderRadius: widget.inset ? radius : _grow(radius, outside),
                     border: Border.all(color: tokens.focusRing, width: FrameFocusRing.ringWidth),
                   ),
                 ),
