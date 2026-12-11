@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
+import 'package:flutter/rendering.dart' show RenderIndexedStack, RenderObject;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
+
+import 'frame_focus.dart';
 
 /// Entries for a button-triggered menu.
 sealed class FrameMenuEntry<T> {
@@ -12,34 +15,51 @@ sealed class FrameMenuEntry<T> {
 }
 
 /// A selectable action with shared typography, spacing and ink.
-final class FrameMenuItem<T> extends FrameMenuEntry<T> {
+sealed class FrameMenuItem<T> extends FrameMenuEntry<T> {
+  const FrameMenuItem._({this.key, required this.value, this.enabled = true, this.checked});
+
+  const factory FrameMenuItem({
+    Key? key,
+    required T value,
+    required String label,
+    required IconData icon,
+    Color? iconColor,
+    Color? textColor,
+    bool enabled,
+    bool? checked,
+  }) = _StandardMenuItem<T>;
+
+  const factory FrameMenuItem.custom({Key? key, required T value, required Widget child, bool enabled}) =
+      _CustomMenuItem<T>;
+
   final Key? key;
   final T value;
   final bool enabled;
   final bool? checked;
-  final String? label;
-  final IconData? icon;
-  final Color? iconColor;
-  final Color? textColor;
-  final Widget? child;
+}
 
-  const FrameMenuItem({
-    this.key,
-    required this.value,
-    required String this.label,
-    required IconData this.icon,
+final class _StandardMenuItem<T> extends FrameMenuItem<T> {
+  const _StandardMenuItem({
+    super.key,
+    required super.value,
+    required this.label,
+    required this.icon,
     this.iconColor,
     this.textColor,
-    this.enabled = true,
-    this.checked,
-  }) : child = null;
+    super.enabled,
+    super.checked,
+  }) : super._();
 
-  const FrameMenuItem.custom({this.key, required this.value, required Widget this.child, this.enabled = true})
-    : label = null,
-      icon = null,
-      iconColor = null,
-      textColor = null,
-      checked = null;
+  final String label;
+  final IconData icon;
+  final Color? iconColor;
+  final Color? textColor;
+}
+
+final class _CustomMenuItem<T> extends FrameMenuItem<T> {
+  const _CustomMenuItem({super.key, required super.value, required this.child, super.enabled}) : super._();
+
+  final Widget child;
 }
 
 final class FrameMenuDivider<T> extends FrameMenuEntry<T> {
@@ -73,18 +93,17 @@ class FrameAnchoredMenuRoute<T> extends PopupRoute<T> {
   @override
   bool get barrierDismissible => true;
   @override
-  Color get barrierColor => Colors.black.withValues(alpha: FrameMenuTokens.scrimOpacity);
+  Color get barrierColor => FrameMenuTokens.scrimColor;
   @override
   Duration get transitionDuration => FrameMotionTokens.anchoredMenu;
   @override
   Duration get reverseTransitionDuration => FrameMotionTokens.anchoredMenuExit;
 
   @override
-  AnimationController createAnimationController() => AnimationController(
+  AnimationController createAnimationController() => _MenuAnimationController(
     duration: transitionDuration,
     reverseDuration: reverseTransitionDuration,
     vsync: navigator!,
-    animationBehavior: AnimationBehavior.preserve,
   );
 
   double _enterScale(double t) {
@@ -115,7 +134,7 @@ class FrameAnchoredMenuRoute<T> extends PopupRoute<T> {
   bool didPop(T? result) {
     final t = animation!.value;
     _closingFrom = t;
-    _closingScale = math.min(1, _enterScale(t));
+    _closingScale = _enterScale(t);
     _closingOpacity = _enterOpacity(t);
     return super.didPop(result);
   }
@@ -123,6 +142,18 @@ class FrameAnchoredMenuRoute<T> extends PopupRoute<T> {
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
       themes.wrap(_AnchoredMenu<T>(route: this));
+}
+
+/// Keep the exit duration even if the opening animation has only just started.
+class _MenuAnimationController extends AnimationController {
+  _MenuAnimationController({required super.duration, required super.reverseDuration, required super.vsync})
+    : super(animationBehavior: AnimationBehavior.preserve);
+
+  @override
+  TickerFuture reverse({double? from}) {
+    if (from != null) value = from;
+    return animateBack(lowerBound, duration: reverseDuration);
+  }
 }
 
 class _AnchoredMenu<T> extends StatefulWidget {
@@ -137,7 +168,9 @@ class _AnchoredMenu<T> extends StatefulWidget {
 class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
   late final _items = widget.route.entries.whereType<FrameMenuItem<T>>().toList();
   late final _enabled = _items.where((item) => item.enabled).toList();
-  late final _focus = {for (final item in _enabled) item: FocusNode(debugLabel: item.label)};
+  late final _focus = {
+    for (final item in _enabled) item: FocusNode(debugLabel: item is _StandardMenuItem<T> ? item.label : null),
+  };
   late final _initial =
       _enabled.where((item) => item.value == widget.route.initialValue).firstOrNull ?? _enabled.firstOrNull;
   Rect? _anchor;
@@ -198,27 +231,10 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
   Widget _row(FrameMenuItem<T> item, FrameTokens tokens) {
     final focused = _focus[item];
     final selected = item.value == widget.route.initialValue;
-    final content =
-        item.child ??
-        Row(
-          children: [
-            ExcludeSemantics(
-              child: Icon(
-                item.icon,
-                size: FrameMenuTokens.iconSize,
-                color: item.enabled ? item.iconColor ?? tokens.textSecondary : tokens.textMuted,
-              ),
-            ),
-            const SizedBox(width: FrameMenuTokens.iconGap),
-            Flexible(
-              child: Text(
-                item.label!,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: item.enabled ? item.textColor ?? tokens.textPrimary : tokens.textMuted),
-              ),
-            ),
-          ],
-        );
+    final content = switch (item) {
+      _StandardMenuItem<T>() => _standardContent(item, tokens),
+      _CustomMenuItem<T>(:final child) => child,
+    };
     return Semantics(
       key: item.key,
       role: item.checked == null ? SemanticsRole.menuItem : SemanticsRole.menuItemCheckbox,
@@ -226,33 +242,56 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
       selected: selected ? true : null,
       enabled: item.enabled,
       button: true,
-      child: InkWell(
-        focusNode: focused,
-        autofocus: identical(item, _initial),
-        splashFactory: InkRipple.splashFactory,
-        onTap: item.enabled ? () => _choose(item.value) : null,
-        onFocusChange: (hasFocus) {
-          if (!hasFocus) return;
-          final target = focused?.context;
-          if (target != null) {
-            unawaited(
-              Scrollable.ensureVisible(target, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd),
-            );
-            unawaited(
-              Scrollable.ensureVisible(target, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart),
-            );
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: FrameMenuTokens.rowHorizontalPadding,
-            vertical: FrameMenuTokens.rowVerticalPadding,
+      child: FrameFocusRing(
+        inset: true,
+        child: InkWell(
+          focusNode: focused,
+          autofocus: identical(item, _initial),
+          splashFactory: InkRipple.splashFactory,
+          onTap: item.enabled ? () => _choose(item.value) : null,
+          onFocusChange: (hasFocus) {
+            if (!hasFocus) return;
+            final target = focused?.context;
+            if (target != null) {
+              unawaited(
+                Scrollable.ensureVisible(target, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd),
+              );
+              unawaited(
+                Scrollable.ensureVisible(target, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart),
+              );
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: FrameMenuTokens.rowHorizontalPadding,
+              vertical: FrameMenuTokens.rowVerticalPadding,
+            ),
+            child: content,
           ),
-          child: content,
         ),
       ),
     );
   }
+
+  Widget _standardContent(_StandardMenuItem<T> item, FrameTokens tokens) => Row(
+    children: [
+      ExcludeSemantics(
+        child: Icon(
+          item.icon,
+          size: FrameMenuTokens.iconSize,
+          color: item.enabled ? item.iconColor ?? tokens.textSecondary : tokens.textMuted,
+        ),
+      ),
+      const SizedBox(width: FrameMenuTokens.iconGap),
+      Flexible(
+        child: Text(
+          item.label,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: item.enabled ? item.textColor ?? tokens.textPrimary : tokens.textMuted),
+        ),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -277,9 +316,9 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
               explicitChildNodes: true,
               child: Material(
                 color: tokens.surfaceElevated,
-                surfaceTintColor: Colors.transparent,
+                surfaceTintColor: FrameMenuTokens.surfaceTint,
                 elevation: FrameMenuTokens.elevation,
-                shadowColor: Colors.black.withValues(alpha: FrameMenuTokens.shadowOpacity),
+                shadowColor: FrameMenuTokens.shadowColor,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(FrameMenuTokens.radius),
                   side: BorderSide(
@@ -298,7 +337,11 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
                       for (final entry in widget.route.entries)
                         switch (entry) {
                           FrameMenuItem<T>() => _row(entry, tokens),
-                          FrameMenuDivider<T>() => Divider(height: 1, thickness: 1, color: tokens.border),
+                          FrameMenuDivider<T>() => Divider(
+                            height: FrameMenuTokens.dividerThickness,
+                            thickness: FrameMenuTokens.dividerThickness,
+                            color: tokens.border,
+                          ),
                         },
                     ],
                   ),
@@ -328,7 +371,7 @@ class _MenuPlacement<T> extends FlowDelegate {
   BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) {
     final width = math.min(
       FrameMenuTokens.width,
-      math.max(0.0, constraints.maxWidth - padding.horizontal - 2 * FrameMenuTokens.screenMargin),
+      math.max(0.0, constraints.maxWidth - padding.horizontal - 2 * FrameMenuTokens.horizontalMargin),
     );
     return BoxConstraints.tightFor(width: width).copyWith(maxHeight: math.max(_above, _below(constraints.biggest)));
   }
@@ -337,8 +380,8 @@ class _MenuPlacement<T> extends FlowDelegate {
   void paintChildren(FlowPaintingContext context) {
     final size = context.getChildSize(0)!;
     final below = size.height > _above && _below(context.size) > _above;
-    final left = padding.left + FrameMenuTokens.screenMargin;
-    final right = math.max(left, context.size.width - padding.right - FrameMenuTokens.screenMargin - size.width);
+    final left = padding.left + FrameMenuTokens.horizontalMargin;
+    final right = math.max(left, context.size.width - padding.right - FrameMenuTokens.horizontalMargin - size.width);
     final x = anchor.left.clamp(left, right);
     final y = below ? anchor.bottom + FrameMenuTokens.anchorGap : anchor.top - FrameMenuTokens.anchorGap;
     final t = route.animation!.value;
@@ -361,6 +404,16 @@ Rect? frameMenuAnchorRect(BuildContext? trigger, BuildContext overlay) {
   final space = overlay.findRenderObject();
   if (button is! RenderBox || space is! RenderBox || !button.attached || !button.hasSize || !space.attached) {
     return null;
+  }
+  // A trigger can retain layout while its pane is no longer painted.
+  for (RenderObject child = button; child != space;) {
+    final parent = child.parent;
+    if (parent == null || !parent.paintsChild(child)) return null;
+    if (parent is RenderIndexedStack) {
+      final index = parent.index;
+      if (index == null || parent.getChildrenAsList()[index] != child) return null;
+    }
+    child = parent;
   }
   final rect = MatrixUtils.transformRect(button.getTransformTo(space), Offset.zero & button.size);
   return rect.isFinite ? rect : null;

@@ -1225,7 +1225,7 @@ class _TokenMenuDivider extends PopupMenuEntry<String> {
   const _TokenMenuDivider({required this.color});
 
   @override
-  double get height => 1;
+  double get height => FrameMenuTokens.dividerThickness;
 
   @override
   bool represents(String? value) => false;
@@ -1237,9 +1237,18 @@ class _TokenMenuDivider extends PopupMenuEntry<String> {
 class _TokenMenuDividerState extends State<_TokenMenuDivider> {
   @override
   Widget build(BuildContext context) {
-    return Divider(height: 1, thickness: 1, color: widget.color);
+    return Divider(height: widget.height, thickness: widget.height, color: widget.color);
   }
 }
+
+typedef _SessionMenuAction = ({
+  String value,
+  IconData icon,
+  String label,
+  Color iconColor,
+  Color textColor,
+  bool separatorBefore,
+});
 
 class _SessionTile extends ConsumerWidget {
   final Map<String, dynamic> session;
@@ -1281,71 +1290,68 @@ class _SessionTile extends ConsumerWidget {
   });
 
   /// Session actions only. Repository actions live on the repository row.
-  List<({String value, IconData icon, String label})> _menuActions(AppStrings strings) => [
-    (value: 'pin', icon: FrameIcons.pin.regular, label: isPinned ? strings.unpinAction : strings.pinAction),
-    (value: 'rename', icon: FrameIcons.edit.regular, label: strings.renameAction),
-    (value: 'tree', icon: FrameIcons.tree.regular, label: strings.branchTreeAction),
-    (value: 'clone', icon: FrameIcons.copy.regular, label: strings.duplicateAction),
-    (value: 'delete', icon: FrameIcons.delete.regular, label: strings.deleteSessionAction),
-  ];
+  List<_SessionMenuAction> _menuActions(FrameTokens tokens, AppStrings strings) {
+    _SessionMenuAction action(
+      String value,
+      FrameIcon icon,
+      String label, {
+      Color? iconColor,
+      bool destructive = false,
+    }) => (
+      value: value,
+      icon: icon.regular,
+      label: label,
+      iconColor: destructive ? tokens.danger : iconColor ?? tokens.textSecondary,
+      textColor: destructive ? tokens.danger : tokens.textPrimary,
+      separatorBefore: destructive,
+    );
 
-  Color _actionIconColor(String value, FrameTokens tokens) => switch (value) {
-    'pin' => tokens.accent,
-    'delete' => tokens.danger,
-    _ => tokens.textSecondary,
-  };
+    return [
+      action('pin', FrameIcons.pin, isPinned ? strings.unpinAction : strings.pinAction, iconColor: tokens.accent),
+      action('rename', FrameIcons.edit, strings.renameAction),
+      action('tree', FrameIcons.tree, strings.branchTreeAction),
+      action('clone', FrameIcons.copy, strings.duplicateAction),
+      action('delete', FrameIcons.delete, strings.deleteSessionAction, destructive: true),
+    ];
+  }
 
   List<FrameMenuEntry<String>> _anchoredMenuItems(FrameTokens tokens, AppStrings strings) => [
-    for (final action in _menuActions(strings)) ...[
-      if (action.value == 'delete') const FrameMenuDivider(),
+    for (final action in _menuActions(tokens, strings)) ...[
+      if (action.separatorBefore) const FrameMenuDivider(),
       FrameMenuItem(
         value: action.value,
         label: action.label,
         icon: action.icon,
-        iconColor: _actionIconColor(action.value, tokens),
-        textColor: action.value == 'delete' ? tokens.danger : tokens.textPrimary,
+        iconColor: action.iconColor,
+        textColor: action.textColor,
       ),
     ],
   ];
 
   List<PopupMenuEntry<String>> _contextMenuItems(BuildContext context, FrameTokens tokens, AppStrings strings) => [
-    for (final action in _menuActions(strings)) ...[
-      if (action.value == 'delete') _TokenMenuDivider(color: tokens.border),
-      _menuAction(
-        context,
-        value: action.value,
-        icon: action.icon,
-        iconColor: _actionIconColor(action.value, tokens),
-        label: action.label,
-        textColor: action.value == 'delete' ? tokens.danger : tokens.textPrimary,
-      ),
+    for (final action in _menuActions(tokens, strings)) ...[
+      if (action.separatorBefore) _TokenMenuDivider(color: tokens.border),
+      _menuAction(context, action),
     ],
   ];
 
-  PopupMenuItem<String> _menuAction(
-    BuildContext context, {
-    required String value,
-    required IconData icon,
-    required Color iconColor,
-    required String label,
-    required Color textColor,
-  }) {
+  PopupMenuItem<String> _menuAction(BuildContext context, _SessionMenuAction action) {
     final text = FrameText.of(context);
     return PopupMenuItem(
-      value: value,
+      value: action.value,
       height: FrameSize.rowForm,
       padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: FrameSize.icon, color: iconColor),
+          Icon(action.icon, size: FrameSize.icon, color: action.iconColor),
           const SizedBox(width: FrameSpace.x2),
           Flexible(
             child: Text(
-              label,
+              action.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: text.label.copyWith(color: textColor),
+              style: text.label.copyWith(color: action.textColor),
             ),
           ),
         ],

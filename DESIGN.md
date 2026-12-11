@@ -713,9 +713,10 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
 - **Anchored menus** — see [ADR 0023](docs/adr/0023-own-themes-and-surface-grammar.md#decision). An elevated
   `surfaceElevated` card with a 1 px `borderStrong` outline at 40% opacity, a scoped 24 px corner radius, elevation
   12 and a 30% black shadow. Its anti-aliased shape clips row ink. The backdrop is 12% black. The card is 248 px
-  wide where space allows, with 8 px screen margins and a 20 px gap above or below the button. Actions scroll
-  when space is limited. The card has 8 px vertical padding. Standard rows have 20 px horizontal and 14 px
-  vertical padding, a 24 px outlined icon, a 16 px gap and a flexible title-medium label.
+  wide where space allows, with 8 px horizontal screen margins and a 20 px gap above or below the button. Actions
+  scroll when space is limited. The card has 8 px vertical padding. Standard rows have 20 px horizontal and 14 px
+  vertical padding, a 24 px outlined icon, a 16 px gap and a flexible title-medium label. Keyboard-focused rows draw
+  the 2 px `focusRing` outline inside the row.
 - **Composer** — the chat pane's input card. Idle: the text field, then the model and thinking-level pickers, expand,
   attach and the send button. During a run it collapses to a one-line strip ("Agent is responding… Hover or click to
   type", timer, Stop) with an animated border; expanded during a run it offers Stop, steer and follow-up instead of

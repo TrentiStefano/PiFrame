@@ -26,7 +26,7 @@ Widget _host({
   String? initialValue,
   ValueChanged<String>? onSelected,
   VoidCallback? onCanceled,
-  ValueNotifier<bool>? showTrigger,
+  Widget Function(Widget)? wrapTrigger,
   bool reduceMotion = false,
 }) {
   final trigger = FrameIconMenu<String>(
@@ -45,15 +45,7 @@ Widget _host({
       child: child!,
     ),
     home: Scaffold(
-      body: Align(
-        alignment: alignment,
-        child: showTrigger == null
-            ? trigger
-            : ValueListenableBuilder<bool>(
-                valueListenable: showTrigger,
-                builder: (_, show, _) => show ? trigger : const SizedBox.shrink(),
-              ),
-      ),
+      body: Align(alignment: alignment, child: wrapTrigger?.call(trigger) ?? trigger),
     ),
   );
 }
@@ -169,13 +161,57 @@ void main() {
     final show = ValueNotifier(true);
     addTearDown(show.dispose);
     final choices = <String>[];
-    await tester.pumpWidget(_host(showTrigger: show, onSelected: choices.add));
+    await tester.pumpWidget(
+      _host(
+        onSelected: choices.add,
+        wrapTrigger: (trigger) => ValueListenableBuilder<bool>(
+          valueListenable: show,
+          builder: (_, visible, _) => visible ? trigger : const SizedBox.shrink(),
+        ),
+      ),
+    );
     await _open(tester);
 
     show.value = false;
     await tester.pumpAndSettle();
     expect(_firstRow, findsNothing);
     expect(choices, isEmpty);
+  });
+
+  final hidingWidgets = <String, Widget Function(Widget, bool)>{
+    'IndexedStack': (trigger, visible) =>
+        IndexedStack(index: visible ? 0 : 1, children: [trigger, const SizedBox.shrink()]),
+    'Offstage': (trigger, visible) => Offstage(offstage: !visible, child: trigger),
+  };
+  for (final entry in hidingWidgets.entries) {
+    testWidgets('closes the menu when ${entry.key} hides the mounted trigger', (tester) async {
+      final show = ValueNotifier(true);
+      addTearDown(show.dispose);
+      var canceled = 0;
+      await tester.pumpWidget(
+        _host(
+          onCanceled: () => canceled++,
+          wrapTrigger: (trigger) => ValueListenableBuilder<bool>(
+            valueListenable: show,
+            builder: (_, visible, _) => entry.value(trigger, visible),
+          ),
+        ),
+      );
+      await _open(tester);
+      expect(_firstRow, findsOneWidget);
+
+      show.value = false;
+      await tester.pumpAndSettle();
+      expect(find.byKey(_anchor, skipOffstage: false), findsOneWidget);
+      expect(_firstRow, findsNothing);
+      expect(canceled, 1);
+    });
+  }
+
+  testWidgets('keeps the menu open for a painted trigger excluded from semantics', (tester) async {
+    await tester.pumpWidget(_host(wrapTrigger: (trigger) => ExcludeSemantics(child: trigger)));
+    await _open(tester);
+    expect(_firstRow, findsOneWidget);
   });
 
   testWidgets('backdrop and Escape cancel; the trigger can reopen by keyboard', (tester) async {
@@ -242,6 +278,23 @@ void main() {
     expect(_triggerHasFocus(tester), isTrue);
   });
 
+  testWidgets('shows a 2 px focus ring on the action reached by keyboard', (tester) async {
+    await tester.pumpWidget(_host());
+    await _open(tester);
+
+    Finder rowRing(Finder row) =>
+        find.descendant(of: row, matching: find.byKey(const ValueKey<String>('frame-focus-ring')));
+    expect(rowRing(_firstRow), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(rowRing(_firstRow), findsNothing);
+    final decoration = tester.widget<DecoratedBox>(rowRing(_lastRow)).decoration as BoxDecoration;
+    final border = decoration.border! as Border;
+    expect(border.top.width, 2);
+    expect(border.top.color, FrameTokens.dark.focusRing);
+  });
+
   testWidgets('uses the first enabled action when the selected item is disabled', (tester) async {
     final choices = <String>[];
     await tester.pumpWidget(_host(initialValue: 'disabled', onSelected: choices.add));
@@ -279,6 +332,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(_firstRow, findsNothing);
   });
+
+  for (final openingMilliseconds in [80, 160]) {
+    testWidgets('dismissing at ${openingMilliseconds}ms closes from the painted state over 160ms', (tester) async {
+      await tester.pumpWidget(_host());
+      await tester.tap(_button);
+      await tester.pump();
+      await tester.pump(Duration(milliseconds: openingMilliseconds));
+      final openingWidth = tester.getRect(_card).width;
+      final openingOpacity = openingMilliseconds == 80 ? Curves.easeOut.transform(0.5) : 1.0;
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(tester.getRect(_card).width, closeTo(openingWidth, 0.01));
+      if (openingOpacity < 1) _expectOpacity(tester, openingOpacity);
+
+      await tester.pump(const Duration(milliseconds: 80));
+      final half = Curves.easeIn.transform(0.5);
+      const closedWidth = 248 * 0.6;
+      expect(tester.getRect(_card).width, closeTo(closedWidth + (openingWidth - closedWidth) * half, 0.01));
+      _expectOpacity(tester, openingOpacity * half);
+      await tester.pump(const Duration(milliseconds: 79));
+      expect(_firstRow, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(tester.layers.whereType<OpacityLayer>().every((layer) => layer.alpha == 0 || layer.alpha == 255), isTrue);
+      await tester.pumpAndSettle();
+      expect(_firstRow, findsNothing);
+    });
+  }
 
   testWidgets('reduced motion keeps the fade and holds the card at full size', (tester) async {
     await tester.pumpWidget(_host(reduceMotion: true));
