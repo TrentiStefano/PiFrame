@@ -85,35 +85,6 @@ String? extractPiReleaseNotesRange(String markdown, {String? currentVersion, req
   return formatPiReleaseNotesEntries(entries, currentVersion: currentVersion, latestVersion: latestVersion);
 }
 
-/// Extracts the Markdown body for [version] from a Pi `CHANGELOG.md` document.
-String? extractPiReleaseNotesSection(String markdown, String version) {
-  final normalizedTarget = version.trim().replaceFirst(RegExp(r'^v'), '');
-  if (normalizedTarget.isEmpty) return null;
-
-  final lines = markdown.replaceAll('\r\n', '\n').split('\n');
-  final buffer = StringBuffer();
-  var inTargetSection = false;
-
-  for (final line in lines) {
-    final trimmed = line.trim();
-    final match = _sectionHeadingRegex.firstMatch(trimmed);
-    if (match != null) {
-      if (inTargetSection) break;
-      if (match.group(1) == normalizedTarget) {
-        inTargetSection = true;
-      }
-      continue;
-    }
-    if (inTargetSection) {
-      if (trimmed.startsWith('# ')) break;
-      buffer.writeln(line);
-    }
-  }
-
-  final body = buffer.toString().trim();
-  return body.isEmpty ? null : body;
-}
-
 /// Cache key for Pi release notes requests, keyed by the `current → latest` version pair.
 class PiReleaseNotesQuery {
   final String? currentVersion;
