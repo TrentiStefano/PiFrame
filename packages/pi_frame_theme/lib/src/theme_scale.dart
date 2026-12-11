@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Color, Colors;
+import 'package:material_ui/material_ui.dart' show Color, Colors;
 
 /// Spacing scale in logical pixels (root DESIGN.md, section "Layout").
 ///
