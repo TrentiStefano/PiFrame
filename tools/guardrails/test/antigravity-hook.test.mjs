@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const hooksDir = fileURLToPath(new URL('../../../.agents/', import.meta.url));
 const script = fileURLToPath(new URL('../../../.agents/hooks/guard-command.mjs', import.meta.url));
 
-const runHook = (commandLine) => {
+const runHookRaw = (commandLine) => {
   const payload = {
     conversationId: 'test',
     hookEventName: 'PreToolUse',
@@ -18,8 +18,10 @@ const runHook = (commandLine) => {
   };
   const result = spawnSync(process.execPath, [script], { input: JSON.stringify(payload), encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout);
+  return result.stdout;
 };
+
+const runHook = (commandLine) => JSON.parse(runHookRaw(commandLine));
 
 test('denies a command that applies the approval label, with the guard reason', () => {
   const output = runHook(['gh pr edit 1 --add-label', 'human-approved'].join(' '));
@@ -32,8 +34,10 @@ test('denies editing labels', () => {
 });
 
 test('leaves an allowed command to the normal permissions', () => {
-  // No decision: Antigravity applies the user's own permission settings.
-  assert.deepEqual(runHook('gh pr view 1'), {});
+  // No output at all: Antigravity then applies the user's own permission settings. Any JSON object, even {},
+  // is read as a decision, and an empty decision denies the call (#206).
+  assert.equal(runHookRaw('gh pr view 1'), '');
+  assert.equal(runHookRaw('Get-ChildItem apps -Name'), '');
 });
 
 test('hooks.json runs the script before every run_command', () => {
