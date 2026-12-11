@@ -154,6 +154,10 @@ _Avoid_: command tag, slash text
 The collapsible block in the transcript that gathers a turn's intermediate steps (thinking, tool calls and intermediate text) and keeps the final answer outside it.
 _Avoid_: accordion, steps block
 
+**Anchored menu**:
+A list of actions attached to the button that opens it, such as Attach in the composer or the actions for a session in the sidebar.
+_Avoid_: dropdown
+
 ### Remote access
 
 **Remote access**:

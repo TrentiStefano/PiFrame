@@ -946,18 +946,11 @@ class _AppShellState extends ConsumerState<AppShell>
                                       onSelected: _togglePane,
                                       itemBuilder: (context) => [
                                         for (final pane in WorkspacePane.values)
-                                          PopupMenuItem(
+                                          FrameMenuItem(
                                             value: pane,
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
-                                                  size: FrameSize.iconLg,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(_paneLabel(pane)),
-                                              ],
-                                            ),
+                                            checked: _paneVisibility[pane] == true,
+                                            icon: FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
+                                            label: _paneLabel(pane),
                                           ),
                                       ],
                                     ),
@@ -1954,23 +1947,17 @@ class _AppShellState extends ConsumerState<AppShell>
             ),
           if (showLayoutMenu)
             FrameIconMenu<WorkspacePane>(
+              key: const ValueKey('shell-compact-layout-button'),
               tooltip: strings.togglePanelsTooltip,
               icon: FrameIcons.columns,
               onSelected: _togglePane,
               itemBuilder: (context) => [
                 for (final pane in WorkspacePane.values)
-                  PopupMenuItem(
+                  FrameMenuItem(
                     value: pane,
-                    child: Row(
-                      children: [
-                        Icon(
-                          FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
-                          size: FrameSize.iconLg,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(_paneLabel(pane)),
-                      ],
-                    ),
+                    checked: _paneVisibility[pane] == true,
+                    icon: FrameIcons.checkbox.resolve(selected: _paneVisibility[pane] == true),
+                    label: _paneLabel(pane),
                   ),
               ],
             ),

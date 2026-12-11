@@ -150,8 +150,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('workspace-folder-session')), findsOneWidget);
     expect(find.byKey(const ValueKey('workspace-folder-repo-side')), findsOneWidget);
-    final gone = tester.widget<PopupMenuItem<String>>(find.byKey(const ValueKey('workspace-folder-repo-gone')));
-    expect(gone.enabled, isFalse);
+    final gone = find.byKey(const ValueKey('workspace-folder-repo-gone'));
+    final ink = find.descendant(of: gone, matching: find.byType(InkWell));
+    expect(tester.widget<InkWell>(ink).onTap, isNull);
+    await tester.tap(gone);
+    await tester.pumpAndSettle();
+    expect(gone, findsOneWidget);
   });
 
   testWidgets('choosing a worktree switches both panes, and their calls carry the folder', (tester) async {

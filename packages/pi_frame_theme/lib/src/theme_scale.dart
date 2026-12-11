@@ -36,3 +36,22 @@ abstract final class FrameSize {
   /// Height of a pane header.
   static const double paneHeader = 40;
 }
+
+/// Measurements scoped to the anchored action card (DESIGN.md, Components).
+abstract final class FrameMenuTokens {
+  static const double width = 248;
+  static const double screenMargin = FrameSpace.x2;
+  static const double anchorGap = 20;
+  static const double radius = FrameSpace.x6;
+  static const double elevation = 12;
+  static const double outlineWidth = 1;
+  static const double outlineOpacity = 0.4;
+  static const double shadowOpacity = 0.3;
+  static const double scrimOpacity = 0.12;
+  static const double focusOpacity = 0.2;
+  static const double cardPadding = FrameSpace.x2;
+  static const double rowHorizontalPadding = 20;
+  static const double rowVerticalPadding = 14;
+  static const double iconSize = FrameSpace.x6;
+  static const double iconGap = FrameSpace.x4;
+}

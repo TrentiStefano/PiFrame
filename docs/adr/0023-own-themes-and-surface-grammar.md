@@ -14,6 +14,11 @@ The first design rounds used a borrowed palette and square, borderless surfaces 
 2. One surface grammar holds across the whole app, not only the main panes: flat surfaces, a 1 px hairline border and the semantic radii (6, 10 and 14 px) on panes, settings sections, rows, transcript blocks, the composer, dialogs, menus and inputs. No square borderless cards, glass, gradients or nested card stacks.
 3. The design no longer follows any external product's visual language; PiFrame keeps its own name, mark and bundled typography.
 
+4. Button-triggered action menus use `surfaceElevated` and a 40% `borderStrong` outline on a scoped 24 px radius
+   and elevation 12. A 30% black shadow and 12% black backdrop distinguish the card from the workspace. Its
+   320 ms spring entrance and 160 ms exit connect it to its button. Reduced motion keeps the fade and holds
+   the scale at 100%. The [design system](../../DESIGN.md#components) records the measurements.
+
 ## Consequences
 
 The tokens in `DESIGN.md` mirror the two theme files, and the gate checks that they match. User themes and imported VS Code themes map onto the same roles, so they restyle the app without changing its shapes.

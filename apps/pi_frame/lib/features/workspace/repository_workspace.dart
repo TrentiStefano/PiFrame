@@ -370,15 +370,17 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                     }
                   },
                   itemBuilder: (_) => [
-                    PopupMenuItem<String>(
+                    FrameMenuItem<String>(
                       key: const ValueKey('repository-tree-collapse-all'),
                       value: 'collapse',
-                      child: Text(strings.collapseAllFoldersTooltip),
+                      icon: FrameIcons.collapseAll.regular,
+                      label: strings.collapseAllFoldersTooltip,
                     ),
-                    PopupMenuItem<String>(
+                    FrameMenuItem<String>(
                       key: const ValueKey('repository-tree-expand-all'),
                       value: 'expand',
-                      child: Text(strings.expandAllFoldersTooltip),
+                      icon: FrameIcons.expandAll.regular,
+                      label: strings.expandAllFoldersTooltip,
                     ),
                   ],
                 ),

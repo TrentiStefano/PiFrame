@@ -1281,51 +1281,46 @@ class _SessionTile extends ConsumerWidget {
   });
 
   /// Session actions only. Repository actions live on the repository row.
-  List<PopupMenuEntry<String>> _buildMenuItems(BuildContext context, FrameTokens tokens, AppStrings strings) {
-    return [
+  List<({String value, IconData icon, String label})> _menuActions(AppStrings strings) => [
+    (value: 'pin', icon: FrameIcons.pin.regular, label: isPinned ? strings.unpinAction : strings.pinAction),
+    (value: 'rename', icon: FrameIcons.edit.regular, label: strings.renameAction),
+    (value: 'tree', icon: FrameIcons.tree.regular, label: strings.branchTreeAction),
+    (value: 'clone', icon: FrameIcons.copy.regular, label: strings.duplicateAction),
+    (value: 'delete', icon: FrameIcons.delete.regular, label: strings.deleteSessionAction),
+  ];
+
+  Color _actionIconColor(String value, FrameTokens tokens) => switch (value) {
+    'pin' => tokens.accent,
+    'delete' => tokens.danger,
+    _ => tokens.textSecondary,
+  };
+
+  List<FrameMenuEntry<String>> _anchoredMenuItems(FrameTokens tokens, AppStrings strings) => [
+    for (final action in _menuActions(strings)) ...[
+      if (action.value == 'delete') const FrameMenuDivider(),
+      FrameMenuItem(
+        value: action.value,
+        label: action.label,
+        icon: action.icon,
+        iconColor: _actionIconColor(action.value, tokens),
+        textColor: action.value == 'delete' ? tokens.danger : tokens.textPrimary,
+      ),
+    ],
+  ];
+
+  List<PopupMenuEntry<String>> _contextMenuItems(BuildContext context, FrameTokens tokens, AppStrings strings) => [
+    for (final action in _menuActions(strings)) ...[
+      if (action.value == 'delete') _TokenMenuDivider(color: tokens.border),
       _menuAction(
         context,
-        value: 'pin',
-        icon: FrameIcons.pin.regular,
-        iconColor: tokens.accent,
-        label: isPinned ? strings.unpinAction : strings.pinAction,
-        textColor: tokens.textPrimary,
+        value: action.value,
+        icon: action.icon,
+        iconColor: _actionIconColor(action.value, tokens),
+        label: action.label,
+        textColor: action.value == 'delete' ? tokens.danger : tokens.textPrimary,
       ),
-      _menuAction(
-        context,
-        value: 'rename',
-        icon: FrameIcons.edit.regular,
-        iconColor: tokens.textSecondary,
-        label: strings.renameAction,
-        textColor: tokens.textPrimary,
-      ),
-      _menuAction(
-        context,
-        value: 'tree',
-        icon: FrameIcons.tree.regular,
-        iconColor: tokens.textSecondary,
-        label: strings.branchTreeAction,
-        textColor: tokens.textPrimary,
-      ),
-      _menuAction(
-        context,
-        value: 'clone',
-        icon: FrameIcons.copy.regular,
-        iconColor: tokens.textSecondary,
-        label: strings.duplicateAction,
-        textColor: tokens.textPrimary,
-      ),
-      _TokenMenuDivider(color: tokens.border),
-      _menuAction(
-        context,
-        value: 'delete',
-        icon: FrameIcons.delete.regular,
-        iconColor: tokens.danger,
-        label: strings.deleteSessionAction,
-        textColor: tokens.danger,
-      ),
-    ];
-  }
+    ],
+  ];
 
   PopupMenuItem<String> _menuAction(
     BuildContext context, {
@@ -1389,7 +1384,7 @@ class _SessionTile extends ConsumerWidget {
         side: BorderSide(color: tokens.border),
       ),
       position: menuPositionFor(context, anchor),
-      items: _buildMenuItems(context, tokens, strings),
+      items: _contextMenuItems(context, tokens, strings),
     );
     if (action != null) _handleAction(action, id, name);
   }
@@ -1453,7 +1448,7 @@ class _SessionTile extends ConsumerWidget {
           selected: isSelected,
           color: metaColor,
           onSelected: (action) => _handleAction(action, id, chosenName),
-          itemBuilder: (ctx) => _buildMenuItems(ctx, tokens, strings),
+          itemBuilder: (_) => _anchoredMenuItems(tokens, strings),
         ),
       ],
       onTap: onTap,
