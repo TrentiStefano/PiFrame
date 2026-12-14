@@ -34,6 +34,8 @@ const _allowedTimerConstants = <String>{
   // lib/harness/harness_window.dart: polling the view size after a resize.
   'lib/harness/harness_window.dart#_resizePollInterval',
   'lib/harness/harness_window.dart#_resizeSettleDelay',
+  // lib/data/metrics/launch_timings.dart: how long a frame summary collects frames (#227).
+  'lib/data/metrics/launch_timings.dart#kFrameSummaryWindow',
 };
 
 final _fontSizeLiteral = RegExp(r'fontSize:\s*(\d+(?:\.\d+)?)');
