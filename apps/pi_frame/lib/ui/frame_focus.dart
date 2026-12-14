@@ -9,9 +9,10 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 /// (`FocusHighlightMode.traditional`). Pointer and touch interaction never
 /// shows it.
 class FrameFocusRing extends StatefulWidget {
-  const FrameFocusRing({super.key, required this.child, this.borderRadius, this.inset = false});
+  const FrameFocusRing({super.key, required this.child, this.borderRadius, this.enabled = true, this.inset = false});
 
   final Widget child;
+  final bool enabled;
 
   /// Corner radius of [child]. Defaults to the theme's `radiusSm`.
   final BorderRadius? borderRadius;
@@ -64,7 +65,7 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
         clipBehavior: Clip.none,
         children: [
           widget.child,
-          if (_showRing)
+          if (widget.enabled && _showRing)
             Positioned(
               left: edge,
               top: edge,

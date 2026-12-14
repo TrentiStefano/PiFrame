@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import 'frame_focus.dart';
+import 'frame_icon_action.dart';
 import 'frame_middle_ellipsis.dart';
 
 /// A compact list row: optional leading icon, [name] in primary text, an
@@ -79,6 +80,8 @@ class FrameListRow extends StatefulWidget {
 class _FrameListRowState extends State<FrameListRow> {
   bool _hovered = false;
   bool _focusWithin = false;
+  bool _actionFocused = false;
+  bool _menuOpen = false;
 
   /// Name first, at its full width when the row allows it, then the secondary
   /// text in what is left. The name is only cut when it does not fit alone.
@@ -137,7 +140,11 @@ class _FrameListRowState extends State<FrameListRow> {
                 : tokens.textSecondary,
           );
     final revealActions =
-        widget.revealActionsAlways || _hovered || _focusWithin || (widget.revealActionsWhenSelected && widget.selected);
+        widget.revealActionsAlways ||
+        _menuOpen ||
+        _hovered ||
+        _focusWithin ||
+        (widget.revealActionsWhenSelected && widget.selected);
     final transparent = tokens.surface.withValues(alpha: 0);
     final background = widget.selected
         ? tokens.surfaceElevated
@@ -149,7 +156,18 @@ class _FrameListRowState extends State<FrameListRow> {
       opacity: revealActions ? 1 : 0,
       child: IgnorePointer(
         ignoring: !revealActions,
-        child: Row(mainAxisSize: MainAxisSize.min, children: widget.actions),
+        child: NotificationListener<FrameMenuVisibility>(
+          onNotification: (menu) {
+            setState(() => _menuOpen = menu.open);
+            return true;
+          },
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: (focused) => setState(() => _actionFocused = focused),
+            child: Row(mainAxisSize: MainAxisSize.min, children: widget.actions),
+          ),
+        ),
       ),
     );
     final title = widget.inlineSecondary
@@ -185,6 +203,7 @@ class _FrameListRowState extends State<FrameListRow> {
         child: Semantics(
           selected: widget.selected,
           child: FrameFocusRing(
+            enabled: !_actionFocused,
             child: InkWell(
               canRequestFocus: widget.focusable,
               onTap: widget.onTap,
