@@ -25,7 +25,10 @@ const RUNS = Number(process.env.PF_MEASURE_RUNS ?? 3);
 const SESSION_MESSAGES = 40;
 
 const env = createRemoteEnv({ link: LINK });
-const SHOTS = path.resolve(process.env.PF_E2E_SHOTS || path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), 'shots'));
+const SHOTS = path.resolve(
+  process.env.PF_E2E_SHOTS ||
+    path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), 'shots')
+);
 
 /** The first prompt, and so the list name, of the session a run opens: each run opens its own, not yet loaded. */
 const sessionName = (device, run) => `Measure ${device} run ${run}`;
@@ -133,6 +136,10 @@ async function expectTiming(page, step, from, kind, interaction) {
     const file = path.join(SHOTS, `measure-${step.replace(/\W+/g, '-')}.png`);
     await page.screenshot({ path: file }).catch(() => {});
     console.log(`no ${kind} timing for ${step}; screenshot: ${file}`);
+    const seen = logSince(from)
+      .text.split('\n')
+      .filter((l) => l.includes(' timing '));
+    console.log(seen.length ? `timing lines seen instead:\n  ${seen.join('\n  ')}` : 'no timing lines were logged');
   }
   return timing;
 }
@@ -213,7 +220,9 @@ function printDevice(device, runs) {
   console.log('| launch | page start | bootstrap done | first frame | session list usable |');
   console.log('| :--- | ---: | ---: | ---: | ---: |');
   ['first launch', 'repeat launch', 'return to app'].forEach((launch, i) => {
-    const marks = ['pageStart', 'bootstrapDone', 'firstFrame', 'sessionListUsable'].map((m) => cell(runs, (r) => r.rows[i]?.[m]));
+    const marks = ['pageStart', 'bootstrapDone', 'firstFrame', 'sessionListUsable'].map((m) =>
+      cell(runs, (r) => r.rows[i]?.[m])
+    );
     console.log(`| ${launch} | ${marks.join(' | ')} |`);
   });
   const opens = runs.filter((r) => r.open);

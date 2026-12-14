@@ -15,9 +15,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
 const WS_REQUIRE = createRequire(path.join(REPO, 'apps/agentd/package.json'));
 const WebSocket = WS_REQUIRE('ws');
-export const playwright = createRequire(path.join(process.env.PF_E2E_DIR || path.join(os.homedir(), '.pf-e2e'), 'x.js'))(
-  'playwright'
-);
+export const playwright = createRequire(
+  path.join(process.env.PF_E2E_DIR || path.join(os.homedir(), '.pf-e2e'), 'x.js')
+)('playwright');
 
 export const HOST = 'pf-remote.test';
 const REMOTE_PORT = 47811;

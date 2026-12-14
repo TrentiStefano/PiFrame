@@ -190,6 +190,28 @@ void main() {
     }
   });
 
+  // #228: the sessions list subscribes to every visible row, so a tapped session usually has its messages already.
+  // Its summary must still be sent, ending once those messages are drawn.
+  testWidgets('opening a session whose messages are already loaded still sends a sessionOpen summary', (tester) async {
+    final client = _RecordingClient();
+    final app = setUpApp(client, sessionOpen: false, nerdStats: true);
+    app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 3);
+    await pumpPhone(tester, app.container);
+
+    app.container.read(activeSessionIdProvider.notifier).state = 'session_1';
+    await tester.pump();
+    await tester.pump();
+
+    final opens = [
+      for (final report in client.timingReports)
+        if (report['report'] == 'frames' && (report['frames'] as Map)['interaction'] == 'sessionOpen')
+          report['frames'] as Map<String, dynamic>,
+    ];
+    expect(opens, hasLength(1));
+    expect(opens.single['durationMs'] as double, greaterThan(0));
+    await tearDownApp(tester, app.container);
+  });
+
   // #228: on the web the app drew Flutter's grey error screen at launch. A new client made the session list refresh
   // the connection state it depends on; the connection listener then read the session list in the middle of that
   // refresh ("Concurrent modification during iteration"). The real providers are kept here for that reason.

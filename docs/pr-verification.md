@@ -287,6 +287,22 @@ The logic is `checkDesignTokens` in `tools/guardrails/src/design-tokens.mjs` (pu
 
 `pnpm run guardrails:status` (`node tools/scripts/guardrails-status.mjs`) prints the progress toward zero of the three committed baselines: the escape-hatch counts, the import-boundary baseline entries and the diagnostics counts, in total and per package (the audited package names, such as `agentd` or `pi_frame`). A package is `done` when all three count zero there, and the report says `All clear` when every baseline is zero. It is a report, not a gate step: it always exits 0, and it is not in the step list, so `check`, `verify` and CI do not run it. The logic is `guardrailsStatus` in `tools/guardrails/src/status.mjs` (pure, tested in `tools/guardrails/test/status.test.mjs`); the script only reads the three baseline files.
 
+## Measurement report
+
+`pnpm run measure:iphone` (`tools/remote-e2e/measure-iphone.mjs`) measures how fast the phone web app launches and opens a session. It is a report, not a gate step: `check`, `verify` and CI never run it, and its numbers compare builds on one machine, not iPhones. It runs the real web build against a local daemon in Playwright WebKit with the iPhone 12, iPhone 18 Pro and iPhone 18 Pro Max profiles at full-screen viewports, as in the home-screen app, behind a simulated tunnel. It needs the same builds and Playwright install as the remote end-to-end test ([tools/remote-e2e/README.md](../tools/remote-e2e/README.md)) and takes about 15 minutes with the defaults.
+
+The times are the app's own timing marks, read from the daemon log (`client.reportTimings`, PCP spec section 4.6). For each profile it prints the median of the runs for page start, bootstrap done, first frame and session list usable, at first launch (empty HTTP cache), repeat launch (reload) and return to app (new page in the same browser), and tap to messages (a `sessionOpen` summary from tapping a session row until its messages are drawn).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `PF_MEASURE_DEVICES` | `iPhone 12,iPhone 18 Pro,iPhone 18 Pro Max` | profiles, comma-separated |
+| `PF_MEASURE_RUNS` | `3` | runs per profile; the table shows medians |
+| `PF_MEASURE_RTT_MS` | `80` | simulated tunnel round trip |
+| `PF_MEASURE_DOWN_MBPS` / `PF_MEASURE_UP_MBPS` | `20` / `5` | simulated tunnel bandwidth, shared by all connections |
+| `PF_MEASURE_TIMEOUT_MS` | `60000` | how long to wait for each timing line |
+
+The tunnel defaults are an assumption, not a measurement: set them to your own link. The script pairs once and reuses the saved credential, because the daemon limits pairings, and each run opens a session it has not loaded yet. The frame counts beside tap to messages read 0 on the web for now: the Flutter web engine hands frame timings to the app only on a frame drawn more than 100 ms after its last hand-over, which a short summary does not wait for. The durations are not affected. When a timing line does not arrive, it saves a screenshot to `tools/remote-e2e/shots/`, prints the timing lines it saw, and exits non-zero.
+
 ## Guardrail approval
 
 `.github/workflows/guardrails-approval.yml` runs on every pull-request event (`opened`, `synchronize`, `reopened`, `labeled`, `unlabeled`). It is a separate workflow, not a `ci.yml` job, because `ci.yml`'s jobs must equal the step list's `ci` tier. It fails while the PR changes a guardrail without a current `human-approved` label:

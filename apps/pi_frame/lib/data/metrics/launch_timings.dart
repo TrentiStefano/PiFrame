@@ -87,12 +87,14 @@ class LaunchTimings {
     _sessionWatch?.close();
     _sessionWatch = null;
     if (id == null) return;
+    beginInteraction('sessionOpen', window: kSessionOpenTimeout, onTimeout: _dropInteraction);
+    // The sessions list subscribes to its visible rows, so a tapped session often has its messages already: then the
+    // summary ends once they are drawn.
     final initial = _ref.read(sessionStateFamily(id));
     if (initial.entries.isNotEmpty || initial.lastAppliedSeq > 0) {
       _afterFrame(_sessionDrawn);
       return;
     }
-    beginInteraction('sessionOpen', window: kSessionOpenTimeout, onTimeout: _dropInteraction);
     // The first state after the empty one is the session's snapshot.
     _sessionWatch = _ref.listen<SessionState>(sessionStateFamily(id), (previous, next) {
       if (identical(previous, next)) return;

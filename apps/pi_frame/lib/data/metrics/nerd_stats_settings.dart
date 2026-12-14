@@ -44,9 +44,8 @@ class NerdStatsSettingsNotifier extends StateNotifier<NerdStatsSettings> {
   final NerdStatsWebStorage? _webStorage;
 
   /// [webStorage] is the browser's storage, used instead of ~/.piframe on the web.
-  NerdStatsSettingsNotifier({File? storageFile, NerdStatsWebStorage? webStorage = platformNerdStatsWebStorage})
+  NerdStatsSettingsNotifier({File? storageFile, this._webStorage = platformNerdStatsWebStorage})
     : _customStorageFile = storageFile,
-      _webStorage = webStorage,
       super(const NerdStatsSettings()) {
     _load();
   }
