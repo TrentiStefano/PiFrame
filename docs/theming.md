@@ -5,7 +5,7 @@ PiFrame has a theme engine based on JSON files (`version: 1`). It supports hot r
 ## Theme directories
 
 PiFrame looks for themes in three places:
-1. **Built-in themes (assets):** `piframe-dark.json`, `piframe-light.json`.
+1. **Bundled themes (assets):** `piframe-dark.json`, `piframe-light.json`, and the bundled presets in `themes/bundled/` (`catppuccin-latte.json`, `catppuccin-mocha.json`, `nord-dark.json`, `rose-pine.json`, `rose-pine-dawn.json`, `rose-pine-moon.json`, `solar-light.json`, `vscode-dark-modern.json`), mirrored under `apps/pi_frame/assets/themes/`.
 2. **Global user themes:** `~/.piframe/themes/*.json`.
 3. **Workspace themes:** `<workspace>/.piframe/themes/*.json`.
 
@@ -41,7 +41,7 @@ With `$schema: "https://pi-frame.dev/theme.schema.json"`, editors such as VS Cod
 ## Color tokens: `inputBorder` and `focusRing`
 
 - `inputBorder` is the outline of text fields, the composer and search fields. It must have at least **3:1** contrast against `surface` (WCAG non-text contrast). The `border` outline stays for compartments.
-- `focusRing` must also have at least **3:1** contrast against `surface`. The test in `apps/pi_frame/test/design_tokens_test.dart` checks both `inputBorder` and `focusRing` on the official `piframe-dark` and `piframe-light` themes. That test does not check user themes.
+- `focusRing` must also have at least **3:1** contrast against `surface`. The test in `apps/pi_frame/test/design_tokens_test.dart` checks both `inputBorder` and `focusRing` on all bundled themes (`piframe-dark`, `piframe-light`, and `themes/bundled/*.json`). That test does not check user themes.
 - The official themes declare `inputBorder` explicitly (`#627699` on dark, `#7d8aa0` on light).
 - A theme that does not declare `inputBorder` derives it: it starts from `borderStrong` and moves toward `textPrimary` until it reaches 3:1 on `surface`.
 

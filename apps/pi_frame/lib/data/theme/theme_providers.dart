@@ -33,7 +33,21 @@ final themeRepositoryProvider = Provider<ThemeRepository>((ref) {
   // Load bundled asset themes & user themes
   unawaited(
     Future.microtask(() async {
-      final assetThemes = ['assets/themes/piframe-dark.json', 'assets/themes/piframe-light.json'];
+      var assetThemes = <String>[];
+      try {
+        final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+        assetThemes =
+            manifest
+                .listAssets()
+                .where(
+                  (path) =>
+                      path.startsWith('assets/themes/') && path.endsWith('.json') && !path.endsWith('.schema.json'),
+                )
+                .toList()
+              ..sort();
+      } catch (_) {
+        assetThemes = ['assets/themes/piframe-dark.json', 'assets/themes/piframe-light.json'];
+      }
       for (final path in assetThemes) {
         try {
           final content = await rootBundle.loadString(path);

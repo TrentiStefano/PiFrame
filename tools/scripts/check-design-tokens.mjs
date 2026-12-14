@@ -17,7 +17,9 @@ const read = (file) => ({ file, text: readFileSync(join(REPO, file), 'utf8') });
 const { ok, problems } = checkDesignTokens({
   design: read(DESIGN_PATH).text,
   parseYaml: parse,
-  themeFiles: readdirSync(join(REPO, 'themes')).map((name) => read(`themes/${name}`)),
+  themeFiles: readdirSync(join(REPO, 'themes'), { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => read(`themes/${entry.name}`)),
   text: read(THEME_PACKAGE_FILES.text),
   motion: read(THEME_PACKAGE_FILES.motion),
   scale: read(THEME_PACKAGE_FILES.scale)

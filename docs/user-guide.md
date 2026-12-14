@@ -284,7 +284,7 @@ The integrated terminal runs PowerShell, bash, zsh or WSL. Its processes use pip
 
 In windows at least 900 px wide, **Settings** shows a navigation column on the left with three groups: **General** (Appearance, Terminal, Updates), **Pi** (Pi CLI, Packages, Agents) and **System** (Daemon, Diagnostics, Remote access; privacy is under Diagnostics). In narrower windows the navigation becomes a scrollable row of tabs. The ↑/↓ arrows move the selection between sections, Esc closes Settings, and the header shows the state of the active session (for example *Running*) even while you are in Settings.
 
-- **Appearance → Theme**: a single control with three choices, **System**, **Light** and **Dark**. With *System*, both the *Default dark theme* and *Default light theme* pickers appear; with *Light* or *Dark*, only the picker for that mode appears.
+- **Appearance → Theme**: a single control with three choices, **System**, **Light** and **Dark**. With *System*, both the *Default dark theme* and *Default light theme* pickers appear; with *Light* or *Dark*, only the picker for that mode appears. PiFrame ships with **PiFrame Dark**, **PiFrame Light**, **Catppuccin Mocha**, **Catppuccin Latte**, **Nord Dark**, **Solar Light**, **Rosé Pine**, **Rosé Pine Moon**, **Rosé Pine Dawn**, and **VS Code Dark Modern** out of the box, and also loads any **User themes** from `~/.piframe/themes/*.json`.
 - **Diagnostics**: also holds the privacy text and the zero-telemetry note.
 - **Terminal**: the list of native terminal apps is disabled until you choose *Native OS terminal*.
 - **Daemon → Restart daemon**: the text under the button says that *running sessions will reconnect*. If an agent is running, PiFrame asks for confirmation before restarting.
