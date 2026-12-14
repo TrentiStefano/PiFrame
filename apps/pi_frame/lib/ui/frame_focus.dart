@@ -1,6 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
+/// Desktop mouse focus also uses traditional mode. A menu can suppress its
+/// focus indicators until the user navigates with the keyboard.
+class FrameFocusVisibility extends InheritedWidget {
+  const FrameFocusVisibility({super.key, required this.visible, required super.child});
+  final bool visible;
+
+  @override
+  bool updateShouldNotify(FrameFocusVisibility oldWidget) => visible != oldWidget.visible;
+}
+
 /// Draws a keyboard focus ring around [child].
 ///
 /// The ring is a 2 px `focusRing` outline, drawn 2 px outside the child, with
@@ -9,9 +19,10 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 /// (`FocusHighlightMode.traditional`). Pointer and touch interaction never
 /// shows it.
 class FrameFocusRing extends StatefulWidget {
-  const FrameFocusRing({super.key, required this.child, this.borderRadius, this.inset = false});
+  const FrameFocusRing({super.key, required this.child, this.borderRadius, this.enabled = true, this.inset = false});
 
   final Widget child;
+  final bool enabled;
 
   /// Corner radius of [child]. Defaults to the theme's `radiusSm`.
   final BorderRadius? borderRadius;
@@ -45,7 +56,10 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
     if (mounted) setState(() {});
   }
 
-  bool get _showRing => _hasFocus && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+  bool get _showRing =>
+      _hasFocus &&
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional &&
+      (context.dependOnInheritedWidgetOfExactType<FrameFocusVisibility>()?.visible ?? true);
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +78,7 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
         clipBehavior: Clip.none,
         children: [
           widget.child,
-          if (_showRing)
+          if (widget.enabled && _showRing)
             Positioned(
               left: edge,
               top: edge,

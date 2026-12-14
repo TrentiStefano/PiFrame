@@ -1,5 +1,6 @@
 import 'dart:ui' show SemanticsRole, Tristate;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show OpacityLayer;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,7 +99,26 @@ void main() {
     expect(material.elevation, 12);
     expect(material.shadowColor, Colors.black.withValues(alpha: 0.3));
     expect(material.clipBehavior, Clip.antiAlias);
-    expect(tester.getSize(_firstRow), const Size(248, 52));
+    final row = tester.getRect(_firstRow);
+    expect(row.width, 232);
+    expect(row.height, lessThanOrEqualTo(40));
+    expect(row.topLeft, card.topLeft + const Offset(8, 8));
+    final ink = tester.widget<InkWell>(find.descendant(of: _firstRow, matching: find.byType(InkWell)));
+    expect(ink.borderRadius, BorderRadius.circular(16));
+  });
+
+  testWidgets('mouse hover leaves no keyboard outline', (tester) async {
+    await tester.pumpWidget(_host());
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    final point = tester.getCenter(_button);
+    await mouse.down(point);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    await mouse.moveTo(tester.getCenter(_firstRow));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('frame-focus-ring')), findsNothing);
   });
 
   testWidgets('flips below near the top and clamps to the right margin', (tester) async {
@@ -304,7 +324,7 @@ void main() {
     expect(choices, ['first']);
   });
 
-  testWidgets('springs and fades from the corner, then reverses without overshoot', (tester) async {
+  testWidgets('opens in 200ms on the standard enter curve without overshoot, then reverses', (tester) async {
     await tester.pumpWidget(_host());
     final anchor = tester.getRect(_button);
     await tester.tap(_button);
@@ -313,12 +333,20 @@ void main() {
     expect(tester.getRect(_card).bottomLeft, Offset(anchor.left, anchor.top - 20));
     expect(tester.getRect(_card).width, closeTo(248 * 0.6, 0.01));
 
-    await tester.pump(const Duration(milliseconds: 80));
+    expect(FrameMotionTokens.anchoredMenu, const Duration(milliseconds: 200));
+    expect(FrameMotionTokens.anchoredMenuEnterCurve, FrameMotionTokens.enterCurve);
+    await tester.pump(const Duration(milliseconds: 50));
     _expectOpacity(tester, Curves.easeOut.transform(0.5));
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(tester.getRect(_card).width, greaterThan(248));
+    expect(
+      tester.getRect(_card).width,
+      closeTo(248 * (0.6 + 0.4 * FrameMotionTokens.enterCurve.transform(0.25)), 0.01),
+    );
+    for (var elapsed = 60; elapsed <= 190; elapsed += 10) {
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(tester.getRect(_card).width, lessThanOrEqualTo(248), reason: 'overshoot at ${elapsed}ms');
+    }
     expect(tester.layers.whereType<OpacityLayer>().every((layer) => layer.alpha == 255), isTrue);
-    await tester.pump(const Duration(milliseconds: 160));
+    await tester.pump(const Duration(milliseconds: 10));
     expect(tester.getRect(_card).width, 248);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -333,14 +361,14 @@ void main() {
     expect(_firstRow, findsNothing);
   });
 
-  for (final openingMilliseconds in [80, 160]) {
+  for (final openingMilliseconds in [50, 200]) {
     testWidgets('dismissing at ${openingMilliseconds}ms closes from the painted state over 160ms', (tester) async {
       await tester.pumpWidget(_host());
       await tester.tap(_button);
       await tester.pump();
       await tester.pump(Duration(milliseconds: openingMilliseconds));
       final openingWidth = tester.getRect(_card).width;
-      final openingOpacity = openingMilliseconds == 80 ? Curves.easeOut.transform(0.5) : 1.0;
+      final openingOpacity = openingMilliseconds == 50 ? Curves.easeOut.transform(0.5) : 1.0;
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
@@ -366,7 +394,7 @@ void main() {
     await tester.tap(_button);
     await tester.pump();
     expect(tester.getRect(_card).width, 248);
-    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 50));
     expect(tester.getRect(_card).width, 248);
     _expectOpacity(tester, Curves.easeOut.transform(0.5));
 

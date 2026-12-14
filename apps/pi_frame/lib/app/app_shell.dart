@@ -49,6 +49,7 @@ import '../features/session_changes/session_changes_pane.dart';
 import '../data/pi_install/pi_install_service.dart';
 import '../features/dialogs/pi_install_dialog.dart';
 import '../features/side/side_provider.dart';
+import '../data/metrics/launch_timings.dart';
 import '../data/metrics/nerd_stats_settings.dart';
 import '../data/metrics/system_metrics_controller.dart';
 import '../features/metrics/nerd_stats_bar.dart';
@@ -401,6 +402,7 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   void _selectCompactPane(WorkspacePane pane) {
+    ref.read(launchTimingsProvider).beginInteraction('paneSwitch');
     setState(() => _compactPane = pane);
     _persistLayout();
   }
@@ -470,6 +472,8 @@ class _AppShellState extends ConsumerState<AppShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _applyPersistedLayout();
+    // Marks the first frame and reports this launch's timings to the daemon log (#227).
+    ref.read(launchTimingsProvider);
     final desktopLifecycle = ref.read(desktopWindowLifecycleProvider);
     _handlesNativeClose = desktopLifecycle && defaultTargetPlatform != TargetPlatform.windows;
     _hasWindowListener = desktopLifecycle;

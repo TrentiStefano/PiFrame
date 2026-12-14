@@ -51,6 +51,39 @@ class PcpCommand extends PcpEnvelope {
     );
   }
 
+  /// `client.reportTimings` (PCP spec 4.6): one launch report or one interaction's frame summary, which the
+  /// daemon writes to its local log. Give [marks] for a launch report, [frames] for a frame summary.
+  static PcpCommand clientReportTimings({
+    required String commandId,
+    required String displayMode,
+    required ({double width, double height, double pixelRatio}) viewport,
+    required String version,
+    Map<String, double>? marks,
+    ({String interaction, int count, int dropped, double worstMs, double durationMs})? frames,
+  }) {
+    assert((marks == null) != (frames == null), 'A timing report carries either marks or frames.');
+    return PcpCommand.create(
+      commandId: commandId,
+      sessionId: '@daemon',
+      type: 'client.reportTimings',
+      payload: {
+        'report': marks != null ? 'launch' : 'frames',
+        'displayMode': displayMode,
+        'viewport': {'width': viewport.width, 'height': viewport.height, 'pixelRatio': viewport.pixelRatio},
+        'version': version,
+        'marks': ?marks,
+        if (frames != null)
+          'frames': {
+            'interaction': frames.interaction,
+            'count': frames.count,
+            'dropped': frames.dropped,
+            'worstMs': frames.worstMs,
+            'durationMs': frames.durationMs,
+          },
+      },
+    );
+  }
+
   static PcpCommand workspaceListBranches({required String commandId, required String sessionId, String? folder}) {
     return PcpCommand.create(
       commandId: commandId,

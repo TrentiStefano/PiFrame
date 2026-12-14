@@ -1,6 +1,14 @@
 (function () {
   'use strict';
 
+  // Launch marks the app reports to the daemon log (client.reportTimings, #227).
+  function markLaunch(name) {
+    try {
+      performance.mark(name);
+    } catch (e) {}
+  }
+  markLaunch('pf:page-start');
+
   var TOKEN_KEY = 'pcp_device_token';
   var isItalian = /^it/i.test(navigator.language || '');
   var T = isItalian
@@ -447,6 +455,7 @@
   function startFlutter() {
     if (flutterStarted) return;
     flutterStarted = true;
+    markLaunch('pf:bootstrap-done');
     var script = document.createElement('script');
     script.src = 'flutter_bootstrap.js';
     script.async = true;

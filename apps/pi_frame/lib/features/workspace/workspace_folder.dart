@@ -6,7 +6,6 @@ import '../../data/daemon/daemon_providers.dart';
 import '../../data/daemon/pcp_client.dart';
 import '../../data/language/language_settings.dart';
 import '../../ui/frame_icon_action.dart';
-import '../../ui/frame_middle_ellipsis.dart';
 import 'branch_picker_dialog.dart' show worktreeFolderName;
 import 'workspace_change_paths.dart';
 
@@ -130,6 +129,19 @@ class WorkspaceFolderBar extends ConsumerWidget {
     final hasOthers = folders.any((folder) => !folder.isSessionFolder);
     if (!hasOthers && shown == null) return path;
 
+    final names = <String>{'session'};
+    final repeated = <String>{};
+    for (final folder in folders.where((f) => !f.isSessionFolder)) {
+      final name = worktreeFolderName(folder.path);
+      if (!names.add(name)) repeated.add(name);
+    }
+
+    String folderKey(WorkspaceFolderInfo folder) {
+      if (folder.isSessionFolder) return 'session';
+      final name = worktreeFolderName(folder.path);
+      return repeated.contains(name) ? folder.path : name;
+    }
+
     final blocked = switchBlockedReason != null;
     void show(String? folder) => ref.read(shownFolderProvider(sessionId).notifier).state = folder;
 
@@ -163,13 +175,12 @@ class WorkspaceFolderBar extends ConsumerWidget {
           itemBuilder: (_) => [
             for (final folder in folders)
               FrameMenuItem<String>.custom(
-                key: ValueKey(
-                  'workspace-folder-${folder.isSessionFolder ? 'session' : worktreeFolderName(folder.path)}',
-                ),
+                key: ValueKey('workspace-folder-${folderKey(folder)}'),
                 value: folder.path,
                 enabled: folder.state == WorktreeState.ok,
                 child: _FolderMenuItem(
                   folder: folder,
+                  showParent: repeated.contains(worktreeFolderName(folder.path)),
                   shown: folder.isSessionFolder ? shown == null : shown == folder.path,
                   agent: agentPaths.contains(folder.path),
                 ),
@@ -189,8 +200,9 @@ class WorkspaceFolderBar extends ConsumerWidget {
 }
 
 class _FolderMenuItem extends ConsumerWidget {
-  const _FolderMenuItem({required this.folder, required this.shown, required this.agent});
+  const _FolderMenuItem({required this.showParent, required this.folder, required this.shown, required this.agent});
 
+  final bool showParent;
   final WorkspaceFolderInfo folder;
   final bool shown;
 
@@ -202,7 +214,9 @@ class _FolderMenuItem extends ConsumerWidget {
     final tokens = context.tokens;
     final text = FrameText.of(context);
     final strings = ref.watch(appStringsProvider);
-    final name = folder.isSessionFolder ? strings.worktreeSessionFolder : worktreeFolderName(folder.path);
+    final name = folder.isSessionFolder
+        ? strings.worktreeSessionFolder
+        : worktreeFolderName(folder.path, includeParent: showParent);
     final detail = switch (folder.state) {
       WorktreeState.ok => folder.branch ?? strings.worktreeDetached,
       WorktreeState.brokenLinks => strings.worktreeBrokenLinks,
@@ -211,7 +225,6 @@ class _FolderMenuItem extends ConsumerWidget {
     final icon = folder.isSessionFolder ? FrameIcons.folder : FrameIcons.gitBranch;
     return Tooltip(
       message: folder.path,
-      excludeFromSemantics: true,
       child: Row(
         children: [
           Icon(
@@ -225,19 +238,22 @@ class _FolderMenuItem extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: text.body.copyWith(color: shown ? tokens.accent : tokens.textPrimary)),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.body.copyWith(color: shown ? tokens.accent : tokens.textPrimary),
+                ),
                 Text(
                   detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: text.caption.copyWith(
                     color: folder.state == WorktreeState.ok ? tokens.textMuted : tokens.warning,
                     fontFamily: folder.state == WorktreeState.ok && folder.branch != null
                         ? tokens.monoFontFamily
                         : null,
                   ),
-                ),
-                FrameMiddleEllipsis(
-                  text: folder.path,
-                  style: text.caption.copyWith(color: tokens.textMuted, fontFamily: tokens.monoFontFamily),
                 ),
               ],
             ),

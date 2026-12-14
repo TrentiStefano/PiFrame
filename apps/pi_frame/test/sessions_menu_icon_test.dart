@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +23,7 @@ void main() {
     ('light', FrameTokens.light, ThemeData.light()),
     ('dark', FrameTokens.dark, ThemeData.dark()),
   ]) {
-    testWidgets('selected session menu icon stays regular and uses metaColor, not filled accent ($label)', (
+    testWidgets('selected session keeps its regular menu icon, open actions and a single focus ring ($label)', (
       tester,
     ) async {
       final sessions = [
@@ -54,6 +55,21 @@ void main() {
         expect(icon.icon, FrameIcons.more.regular);
         expect(icon.color, tokens.displayText.withValues(alpha: 0.8));
       }
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer();
+      addTearDown(mouse.removePointer);
+      final point = tester.getCenter(menuFinder.first);
+      await mouse.moveTo(point);
+      await tester.pumpAndSettle();
+      await mouse.down(point);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Delete session'), findsOneWidget);
+      await mouse.down(const Offset(2, 2));
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Delete session'), findsNothing);
+      expect(find.byKey(const ValueKey('frame-focus-ring')), findsOneWidget);
     });
   }
 }

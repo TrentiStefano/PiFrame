@@ -12,6 +12,7 @@ import 'session_actions.dart';
 import 'session_titles.dart';
 import '../../data/daemon/daemon_providers.dart';
 import '../../ui/frame_activity_indicator.dart';
+import '../../ui/frame_anchored_menu.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_list_row.dart';
 import '../../ui/frame_snack_bar.dart';
@@ -918,79 +919,29 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                               // this InkWell only adds the right-click menu, so it is not a
                               // second Tab stop.
                               Future<void> openFolderMenu(Rect anchor) async {
-                                final action = await showMenu<String>(
+                                final action = await showFrameMenu<String>(
                                   context: context,
-                                  color: tokens.surfaceElevated,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(tokens.radiusSm),
-                                    side: BorderSide(color: tokens.border),
-                                  ),
-                                  position: menuPositionFor(context, anchor),
-                                  items: [
-                                    PopupMenuItem(
+                                  name: folder,
+                                  anchor: anchor,
+                                  entries: [
+                                    FrameMenuItem(
                                       value: 'instructions',
-                                      height: 32,
-                                      padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            FrameIcons.file.regular,
-                                            size: FrameSize.icon,
-                                            color: tokens.textSecondary,
-                                          ),
-                                          const SizedBox(width: FrameSpace.x2),
-                                          Flexible(
-                                            child: Text(
-                                              strings.repoInstructionsAction,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: text.label.copyWith(color: tokens.textPrimary),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                      icon: FrameIcons.file.regular,
+                                      label: strings.repoInstructionsAction,
                                     ),
-                                    PopupMenuItem(
+                                    FrameMenuItem(
                                       value: 'new_session',
-                                      height: 32,
-                                      padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(FrameIcons.add.regular, size: FrameSize.icon, color: tokens.accent),
-                                          const SizedBox(width: FrameSpace.x2),
-                                          Flexible(
-                                            child: Text(
-                                              strings.newSessionAction,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: text.label.copyWith(color: tokens.textPrimary),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                      icon: FrameIcons.add.regular,
+                                      iconColor: tokens.accent,
+                                      label: strings.newSessionAction,
                                     ),
-                                    const PopupMenuDivider(height: 1),
-                                    PopupMenuItem(
+                                    const FrameMenuDivider(),
+                                    FrameMenuItem(
                                       value: 'remove_repo',
-                                      height: 32,
-                                      padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(FrameIcons.close.regular, size: FrameSize.icon, color: tokens.danger),
-                                          const SizedBox(width: FrameSpace.x2),
-                                          Flexible(
-                                            child: Text(
-                                              strings.removeRepoFromSidebarAction,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: text.label.copyWith(color: tokens.danger),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                      icon: FrameIcons.close.regular,
+                                      iconColor: tokens.danger,
+                                      textColor: tokens.danger,
+                                      label: strings.removeRepoFromSidebarAction,
                                     ),
                                   ],
                                 );
@@ -1219,29 +1170,6 @@ class _UnreadDot extends StatelessWidget {
   }
 }
 
-/// Divider between popup-menu groups, in the token border colour.
-class _TokenMenuDivider extends PopupMenuEntry<String> {
-  final Color color;
-
-  const _TokenMenuDivider({required this.color});
-
-  @override
-  double get height => FrameMenuTokens.dividerThickness;
-
-  @override
-  bool represents(String? value) => false;
-
-  @override
-  State<_TokenMenuDivider> createState() => _TokenMenuDividerState();
-}
-
-class _TokenMenuDividerState extends State<_TokenMenuDivider> {
-  @override
-  Widget build(BuildContext context) {
-    return Divider(height: widget.height, thickness: widget.height, color: widget.color);
-  }
-}
-
 typedef _SessionMenuAction = ({
   String value,
   IconData icon,
@@ -1329,37 +1257,6 @@ class _SessionTile extends ConsumerWidget {
     ],
   ];
 
-  List<PopupMenuEntry<String>> _contextMenuItems(BuildContext context, FrameTokens tokens, AppStrings strings) => [
-    for (final action in _menuActions(tokens, strings)) ...[
-      if (action.separatorBefore) _TokenMenuDivider(color: tokens.border),
-      _menuAction(context, action),
-    ],
-  ];
-
-  PopupMenuItem<String> _menuAction(BuildContext context, _SessionMenuAction action) {
-    final text = FrameText.of(context);
-    return PopupMenuItem(
-      value: action.value,
-      height: FrameSize.rowForm,
-      padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x3),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(action.icon, size: FrameSize.icon, color: action.iconColor),
-          const SizedBox(width: FrameSpace.x2),
-          Flexible(
-            child: Text(
-              action.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.label.copyWith(color: action.textColor),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _handleAction(String action, String id, String name) {
     switch (action) {
       case 'pin':
@@ -1383,15 +1280,11 @@ class _SessionTile extends ConsumerWidget {
     String id,
     String name,
   ) async {
-    final action = await showMenu<String>(
+    final action = await showFrameMenu<String>(
       context: context,
-      color: tokens.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusSm),
-        side: BorderSide(color: tokens.border),
-      ),
-      position: menuPositionFor(context, anchor),
-      items: _contextMenuItems(context, tokens, strings),
+      name: strings.sessionActionsTooltip,
+      anchor: anchor,
+      entries: _anchoredMenuItems(tokens, strings),
     );
     if (action != null) _handleAction(action, id, name);
   }

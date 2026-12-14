@@ -70,6 +70,86 @@ void main() {
     });
   }
 
+  const bundledThemeIds = [
+    'catppuccin-latte',
+    'catppuccin-mocha',
+    'nord-dark',
+    'rose-pine',
+    'rose-pine-dawn',
+    'rose-pine-moon',
+    'solar-light',
+    'vscode-dark-modern',
+  ];
+
+  test('bundled themes directory and assets stay in sync', () {
+    String basename(FileSystemEntity entity) => entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+
+    final sourceFiles = Directory(
+      '../../themes/bundled',
+    ).listSync().whereType<File>().map(basename).where((name) => name.endsWith('.json')).toList()..sort();
+    final assetFiles =
+        Directory('assets/themes')
+            .listSync()
+            .whereType<File>()
+            .map(basename)
+            .where(
+              (name) =>
+                  name.endsWith('.json') &&
+                  name != 'theme.schema.json' &&
+                  name != 'piframe-dark.json' &&
+                  name != 'piframe-light.json',
+            )
+            .toList()
+          ..sort();
+
+    final expectedFiles = bundledThemeIds.map((id) => '$id.json').toList()..sort();
+    expect(sourceFiles, expectedFiles);
+    expect(assetFiles, expectedFiles);
+  });
+
+  for (final id in bundledThemeIds) {
+    test('bundled theme $id matches source, schema basics, and WCAG contrast', () {
+      final bundledJson = jsonDecode(File('assets/themes/$id.json').readAsStringSync()) as Map<String, dynamic>;
+      final sourceJson = jsonDecode(File('../../themes/bundled/$id.json').readAsStringSync()) as Map<String, dynamic>;
+
+      expect(bundledJson['schemaVersion'], 1);
+      expect(bundledJson['id'], id);
+      expect((bundledJson['name'] as String?)?.isNotEmpty, isTrue);
+      expect(bundledJson['variant'], anyOf('dark', 'light'));
+
+      final normalizedBundled = Map<String, dynamic>.from(bundledJson)..remove(r'$schema');
+      final normalizedSource = Map<String, dynamic>.from(sourceJson)..remove(r'$schema');
+      expect(normalizedSource, normalizedBundled, reason: 'Source and bundled $id must stay synchronized.');
+
+      final tokens = ThemeSpec.fromJson(bundledJson).toTokens();
+      final effectiveUserBubble = Color.alphaBlend(tokens.userBubble, tokens.background);
+      for (final background in [tokens.background, tokens.surface, tokens.surfaceElevated, effectiveUserBubble]) {
+        for (final foreground in [tokens.textPrimary, tokens.textSecondary]) {
+          expect(contrast(foreground, background), greaterThanOrEqualTo(4.5));
+        }
+        expect(contrast(tokens.textMuted, background), greaterThanOrEqualTo(3.0));
+      }
+      expect(contrast(tokens.accentContrast, tokens.accent), greaterThanOrEqualTo(4.5));
+      expect(contrast(tokens.displayText, tokens.displaySurface), greaterThanOrEqualTo(4.5));
+      for (final foreground in [
+        tokens.syntaxKeyword,
+        tokens.syntaxString,
+        tokens.syntaxNumber,
+        tokens.syntaxComment,
+        tokens.syntaxFunction,
+        tokens.syntaxType,
+        tokens.syntaxVariable,
+        tokens.syntaxOperator,
+        tokens.syntaxPunctuation,
+        tokens.syntaxInvalid,
+      ]) {
+        expect(contrast(foreground, tokens.surface), greaterThanOrEqualTo(4.5));
+      }
+      expect(contrast(tokens.inputBorder, tokens.surface), greaterThanOrEqualTo(3.0));
+      expect(contrast(tokens.focusRing, tokens.surface), greaterThanOrEqualTo(3.0));
+    });
+  }
+
   test('spacing and size scales are fixed constants', () {
     expect(
       [FrameSpace.x1, FrameSpace.x2, FrameSpace.x3, FrameSpace.x4, FrameSpace.x6, FrameSpace.x8],

@@ -153,7 +153,8 @@ export type PcpCommandType =
   | 'side.open'
   | 'side.prompt'
   | 'side.abort'
-  | 'side.close';
+  | 'side.close'
+  | 'client.reportTimings';
 
 export interface PcpCommand<T = Record<string, unknown>> extends PcpEnvelope<T> {
   kind: 'command';
@@ -415,6 +416,28 @@ export interface PcpEvent<T = Record<string, unknown>> extends PcpEnvelope<T> {
 export type PcpSystemMetricsEvent = PcpEvent<SystemMetricsPayload> & {
   type: 'system.metrics';
 };
+
+/** `client.reportTimings` payload (PCP spec 4.6): one launch or one interaction, written to the daemon's local log. */
+export interface ClientReportTimingsPayload {
+  report: 'launch' | 'frames';
+  displayMode: 'standalone' | 'browser' | 'desktop';
+  viewport: { width: number; height: number; pixelRatio: number };
+  version: string;
+  marks?: Partial<Record<ClientLaunchMark, number>>;
+  frames?: ClientFrameSummary;
+}
+
+/** The launch marks a client reports, in milliseconds since the page's time origin. */
+export type ClientLaunchMark = 'pageStart' | 'bootstrapDone' | 'firstFrame' | 'sessionListUsable' | 'sessionOpened';
+
+/** Frame times of one interaction, such as a pane switch. */
+export interface ClientFrameSummary {
+  interaction: string;
+  count: number;
+  dropped: number;
+  worstMs: number;
+  durationMs: number;
+}
 
 export interface SideOpenPayload {
   sessionId: string;

@@ -53,8 +53,8 @@ abstract final class FrameMenuTokens {
   static final Color shadowColor = Colors.black.withValues(alpha: 0.3);
   static final Color scrimColor = Colors.black.withValues(alpha: 0.12);
   static const double cardPadding = FrameSpace.x2;
-  static const double rowHorizontalPadding = 20;
-  static const double rowVerticalPadding = 14;
-  static const double iconSize = FrameSpace.x6;
-  static const double iconGap = FrameSpace.x4;
+  static const double rowHorizontalPadding = FrameSpace.x3;
+  static const double rowVerticalPadding = FrameSpace.x2;
+  static const double iconSize = FrameSize.icon;
+  static const double iconGap = FrameSpace.x2;
 }
