@@ -480,8 +480,9 @@ class _BranchPickerDialogState extends ConsumerState<BranchPickerDialog> {
 }
 
 /// The last segment of a worktree folder path, Windows, UNC or POSIX.
-String worktreeFolderName(String folderPath) {
-  final parts = folderPath.split(RegExp(r'[\/]')).where((part) => part.isNotEmpty);
+String worktreeFolderName(String folderPath, {bool includeParent = false}) {
+  final parts = folderPath.split(RegExp(r'[\\/]')).where((part) => part.isNotEmpty).toList();
+  if (includeParent && parts.length > 1) return parts.sublist(parts.length - 2).join('/');
   return parts.isEmpty ? folderPath : parts.last;
 }
 

@@ -376,6 +376,10 @@ void main() {
     await tester.tap(find.text('Test Session'), buttons: kSecondaryMouseButton);
     await tester.pumpAndSettle();
 
+    expect(
+      ModalRoute.of(tester.element(find.text('Delete session')))?.transitionDuration,
+      FrameMotionTokens.anchoredMenu,
+    );
     // Session menu holds session actions only; repository actions moved to the repository row.
     expect(find.text('Delete session'), findsOneWidget);
     expect(find.text('Repository instructions'), findsNothing);

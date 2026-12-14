@@ -84,6 +84,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  final modelRows = find.byWidgetPredicate(
+    (w) => w.key == const ValueKey('model-option-0') || w.key == const ValueKey('model-option-1'),
+  );
+  testWidgets('effort choices use the anchored menu transition', (tester) async {
+    await mount(tester, _SlowPickerSession());
+    await tester.tap(find.byKey(const ValueKey('composer-thinking-picker-btn')));
+    await tester.pumpAndSettle();
+    final option = find.byKey(const ValueKey('thinking-level-option-low'));
+    expect(ModalRoute.of(tester.element(option))?.transitionDuration, FrameMotionTokens.anchoredMenu);
+  });
+
   final chip = find.byKey(const ValueKey('composer-model-picker-btn'));
 
   testWidgets('repeated taps while the model list loads open a single menu', (tester) async {
@@ -104,12 +115,13 @@ void main() {
     session.gate!.complete();
     await tester.pumpAndSettle();
 
-    expect(find.byType(PopupMenuItem<Map<String, dynamic>>), findsNWidgets(2));
+    expect(ModalRoute.of(tester.element(find.text('Model B')))?.transitionDuration, FrameMotionTokens.anchoredMenu);
+    expect(modelRows, findsNWidgets(2));
 
     await tester.tap(find.text('Model B'));
     await tester.pumpAndSettle();
     expect(session.selected, ['fixture/b']);
-    expect(find.byType(PopupMenuItem<Map<String, dynamic>>), findsNothing);
+    expect(modelRows, findsNothing);
   });
 
   testWidgets('same-name models mark and select only the active provider', (tester) async {
@@ -118,7 +130,7 @@ void main() {
 
     await tester.tap(chip);
     await tester.pumpAndSettle();
-    final menuItems = find.byType(PopupMenuItem<Map<String, dynamic>>);
+    final menuItems = modelRows;
     expect(menuItems, findsNWidgets(2));
     expect(find.descendant(of: menuItems, matching: find.byIcon(FrameIcons.check.regular)), findsOneWidget);
 
@@ -134,11 +146,11 @@ void main() {
     for (var round = 0; round < 2; round++) {
       await tester.tap(chip);
       await tester.pumpAndSettle();
-      expect(find.byType(PopupMenuItem<Map<String, dynamic>>), findsNWidgets(2));
+      expect(modelRows, findsNWidgets(2));
       // Dismiss through the barrier without choosing.
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
-      expect(find.byType(PopupMenuItem<Map<String, dynamic>>), findsNothing);
+      expect(modelRows, findsNothing);
     }
     expect(session.selected, isEmpty);
   });

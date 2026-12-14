@@ -1,5 +1,6 @@
 import 'dart:ui' show SemanticsRole, Tristate;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show OpacityLayer;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,7 +99,26 @@ void main() {
     expect(material.elevation, 12);
     expect(material.shadowColor, Colors.black.withValues(alpha: 0.3));
     expect(material.clipBehavior, Clip.antiAlias);
-    expect(tester.getSize(_firstRow), const Size(248, 52));
+    final row = tester.getRect(_firstRow);
+    expect(row.width, 232);
+    expect(row.height, lessThanOrEqualTo(40));
+    expect(row.topLeft, card.topLeft + const Offset(8, 8));
+    final ink = tester.widget<InkWell>(find.descendant(of: _firstRow, matching: find.byType(InkWell)));
+    expect(ink.borderRadius, BorderRadius.circular(16));
+  });
+
+  testWidgets('mouse hover leaves no keyboard outline', (tester) async {
+    await tester.pumpWidget(_host());
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    final point = tester.getCenter(_button);
+    await mouse.down(point);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    await mouse.moveTo(tester.getCenter(_firstRow));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('frame-focus-ring')), findsNothing);
   });
 
   testWidgets('flips below near the top and clamps to the right margin', (tester) async {

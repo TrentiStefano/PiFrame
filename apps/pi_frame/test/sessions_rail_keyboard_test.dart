@@ -88,7 +88,7 @@ void main() {
   testWidgets('Shift+F10 on the cursor session opens its context menu', (tester) async {
     await _pumpRail(tester);
 
-    expect(find.byType(PopupMenuItem<String>), findsNothing);
+    expect(find.text('Delete session'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('session-folder:/repos/alpha')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('session-folder:/repos/alpha')));
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The session menu is open: its items are the session actions.
-    expect(find.byType(PopupMenuItem<String>), findsWidgets);
+    expect(find.text('Delete session'), findsWidgets);
   });
 
   testWidgets('Shift+F10 on the cursor folder opens its context menu', (tester) async {
@@ -111,13 +111,13 @@ void main() {
     // The folder row is the cursor after a click on it.
     await tester.tap(find.byKey(const ValueKey('session-folder:/repos/alpha')));
     await tester.pumpAndSettle();
-    expect(find.byType(PopupMenuItem<String>), findsNothing);
+    expect(find.text('Repository instructions'), findsNothing);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.f10);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pumpAndSettle();
 
-    expect(find.byType(PopupMenuItem<String>), findsWidgets);
+    expect(find.text('Repository instructions'), findsWidgets);
   });
 
   testWidgets('the cursor ring is a keyboard cue: a click does not leave it on the card', (tester) async {

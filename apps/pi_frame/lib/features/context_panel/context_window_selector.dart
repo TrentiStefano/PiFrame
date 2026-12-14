@@ -8,6 +8,7 @@ import '../../data/language/strings_composer.dart';
 import '../../domain/session/context_pricing_helper.dart';
 import '../../domain/session/agent_status.dart';
 import 'context_size_label.dart';
+import '../../ui/frame_anchored_menu.dart';
 import '../../ui/frame_snack_bar.dart';
 
 final customContextModeProvider = StateProvider.family<bool?, String>((ref, id) => null);
@@ -17,8 +18,15 @@ class ContextWindowSelector extends ConsumerStatefulWidget {
   final String sessionId;
   final Map<String, dynamic> model;
   final bool readOnly;
+  final bool anchored;
 
-  const ContextWindowSelector({super.key, required this.sessionId, required this.model, this.readOnly = false});
+  const ContextWindowSelector({
+    super.key,
+    required this.sessionId,
+    required this.model,
+    this.readOnly = false,
+    this.anchored = false,
+  });
 
   @override
   ConsumerState<ContextWindowSelector> createState() => _ContextWindowSelectorState();
@@ -113,63 +121,101 @@ class _ContextWindowSelectorState extends ConsumerState<ContextWindowSelector> {
     final sliderValue =
         _draft ?? (activeSize ?? 100000).clamp(100000, sliderMaximum < 100000 ? 100000 : sliderMaximum).toDouble();
 
+    final choices = <Object, String>{
+      _custom: strings.contextWindowCustomOption,
+      for (final size in presets)
+        size: maximum == null
+            ? formatTokens(size)
+            : hasVariableContextPricing(widget.model)
+            ? formatContextSize(size, maximum, strings)
+            : '${formatTokens(size)} (Max)',
+    };
+    final hint = maximum == null ? strings.contextMaxNotAvailable : strings.contextSelectLimit;
+    Future<void> select(Object? value) async {
+      if (value == _custom && sliderEnabled) {
+        final current = activeSize ?? 100000;
+        final snapped = ((current / _step).round() * _step).clamp(100000, sliderMaximum);
+        await _save(snapped, custom: true);
+      } else if (value is int) {
+        await _save(value, custom: false);
+      }
+    }
+
+    const pickerKey = ValueKey('context-window-preset-dropdown');
+    final style = FrameText.of(context).body.copyWith(color: tokens.textPrimary, fontFamily: tokens.uiFontFamily);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: tokens.surfaceElevated,
-            borderRadius: BorderRadius.circular(tokens.radiusSm),
-            border: Border.all(color: tokens.border),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<Object>(
-              key: const ValueKey('context-window-preset-dropdown'),
-              isExpanded: true,
-              value: selected,
-              hint: Text(
-                maximum == null ? strings.contextMaxNotAvailable : strings.contextSelectLimit,
-                style: FrameText.of(context).label.copyWith(color: tokens.textMuted),
-              ),
-              borderRadius: BorderRadius.circular(tokens.radiusMd),
-              dropdownColor: tokens.surfaceElevated,
-              style: FrameText.of(context).body.copyWith(color: tokens.textPrimary, fontFamily: tokens.uiFontFamily),
-              items: [
-                DropdownMenuItem<Object>(
-                  value: _custom,
-                  enabled: sliderEnabled,
-                  child: Text(strings.contextWindowCustomOption),
-                ),
-                ...presets.map(
-                  (size) => DropdownMenuItem<Object>(
-                    value: size,
-                    child: Text(
-                      maximum == null
-                          ? formatTokens(size)
-                          : hasVariableContextPricing(widget.model)
-                          ? formatContextSize(size, maximum, strings)
-                          : '${formatTokens(size)} (Max)',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
+        if (widget.anchored)
+          TextButton(
+            key: pickerKey,
+            onPressed: disabled
+                ? null
+                : () async {
+                    final choice = await showFrameMenu<Object>(
+                      context: context,
+                      name: strings.contextSelectLimit,
+                      initialValue: selected,
+                      entries: [
+                        for (final entry in choices.entries)
+                          FrameMenuItem<Object>.custom(
+                            value: entry.key,
+                            enabled: entry.key != _custom || sliderEnabled,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    entry.value,
+                                    style: entry.key == _custom && !sliderEnabled
+                                        ? style.copyWith(color: tokens.textMuted)
+                                        : style,
+                                  ),
+                                ),
+                                if (entry.key == selected)
+                                  Icon(FrameIcons.check.regular, size: FrameSize.icon, color: tokens.accent),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                    if (mounted && choice != null) await select(choice);
+                  },
+            child: Row(
+              children: [
+                Expanded(child: Text(choices[selected] ?? hint, overflow: TextOverflow.ellipsis)),
+                Icon(FrameIcons.chevronDown.regular, size: FrameSize.icon),
               ],
-              onChanged: disabled
-                  ? null
-                  : (value) async {
-                      if (value == _custom) {
-                        if (!sliderEnabled) return;
-                        final current = activeSize ?? 100000;
-                        final snapped = ((current / _step).round() * _step).clamp(100000, sliderMaximum);
-                        await _save(snapped, custom: true);
-                      } else if (value is int) {
-                        await _save(value, custom: false);
-                      }
-                    },
+            ),
+          )
+        else
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: tokens.surfaceElevated,
+              borderRadius: BorderRadius.circular(tokens.radiusSm),
+              border: Border.all(color: tokens.border),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<Object>(
+                key: pickerKey,
+                isExpanded: true,
+                value: selected,
+                hint: Text(hint, style: FrameText.of(context).label.copyWith(color: tokens.textMuted)),
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
+                dropdownColor: tokens.surfaceElevated,
+                style: style,
+                items: [
+                  for (final entry in choices.entries)
+                    DropdownMenuItem<Object>(
+                      value: entry.key,
+                      enabled: entry.key != _custom || sliderEnabled,
+                      child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: disabled ? null : select,
+              ),
             ),
           ),
-        ),
         if (isCustom && sliderEnabled) ...[
           const SizedBox(height: 6),
           Text(
