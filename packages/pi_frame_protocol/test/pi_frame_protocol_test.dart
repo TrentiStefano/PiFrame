@@ -271,6 +271,43 @@ void main() {
       expect(unsub.payload, isEmpty);
     });
 
+    test('creates clientReportTimings launch and frames reports', () {
+      const viewport = (width: 390.0, height: 844.0, pixelRatio: 3.0);
+      final launch = PcpCommand.clientReportTimings(
+        commandId: 'cmd_t_01',
+        displayMode: 'standalone',
+        viewport: viewport,
+        version: '1.6.0',
+        marks: const {'firstFrame': 2410.5},
+      );
+      expect(launch.sessionId, '@daemon');
+      expect(launch.type, 'client.reportTimings');
+      expect(launch.payload, {
+        'report': 'launch',
+        'displayMode': 'standalone',
+        'viewport': {'width': 390.0, 'height': 844.0, 'pixelRatio': 3.0},
+        'version': '1.6.0',
+        'marks': {'firstFrame': 2410.5},
+      });
+
+      final frames = PcpCommand.clientReportTimings(
+        commandId: 'cmd_t_02',
+        displayMode: 'browser',
+        viewport: viewport,
+        version: '1.6.0',
+        frames: (interaction: 'paneSwitch', count: 18, dropped: 1, worstMs: 21.0, durationMs: 300.0),
+      );
+      expect(frames.payload['report'], 'frames');
+      expect(frames.payload.containsKey('marks'), isFalse);
+      expect(frames.payload['frames'], {
+        'interaction': 'paneSwitch',
+        'count': 18,
+        'dropped': 1,
+        'worstMs': 21.0,
+        'durationMs': 300.0,
+      });
+    });
+
     test('creates workspaceListBranches and workspaceSwitchBranch commands', () {
       final listCmd = PcpCommand.workspaceListBranches(commandId: 'cmd_lb_01', sessionId: 's_workspace_01');
       expect(listCmd.commandId, 'cmd_lb_01');

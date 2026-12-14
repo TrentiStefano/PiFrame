@@ -88,7 +88,8 @@
         "side.open",
         "side.prompt",
         "side.abort",
-        "side.close"
+        "side.close",
+        "client.reportTimings"
       ]
     },
     "payload": { "type": "object" }
@@ -294,6 +295,66 @@
               "sideId": { "type": "string", "minLength": 1 }
             },
             "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "client.reportTimings" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["report", "displayMode", "viewport", "version"],
+            "properties": {
+              "report": { "type": "string", "enum": ["launch", "frames"] },
+              "displayMode": { "type": "string", "enum": ["standalone", "browser", "desktop"] },
+              "viewport": {
+                "type": "object",
+                "required": ["width", "height", "pixelRatio"],
+                "properties": {
+                  "width": { "type": "number", "minimum": 0 },
+                  "height": { "type": "number", "minimum": 0 },
+                  "pixelRatio": { "type": "number", "exclusiveMinimum": 0 }
+                },
+                "additionalProperties": false
+              },
+              "version": { "type": "string", "maxLength": 64 },
+              "marks": {
+                "type": "object",
+                "properties": {
+                  "pageStart": { "type": "number", "minimum": 0 },
+                  "bootstrapDone": { "type": "number", "minimum": 0 },
+                  "firstFrame": { "type": "number", "minimum": 0 },
+                  "sessionListUsable": { "type": "number", "minimum": 0 },
+                  "sessionOpened": { "type": "number", "minimum": 0 }
+                },
+                "additionalProperties": false
+              },
+              "frames": {
+                "type": "object",
+                "required": ["interaction", "count", "dropped", "worstMs", "durationMs"],
+                "properties": {
+                  "interaction": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9.]{0,63}$" },
+                  "count": { "type": "integer", "minimum": 0 },
+                  "dropped": { "type": "integer", "minimum": 0 },
+                  "worstMs": { "type": "number", "minimum": 0 },
+                  "durationMs": { "type": "number", "minimum": 0 }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": { "properties": { "report": { "const": "launch" } }, "required": ["report"] },
+                "then": { "required": ["marks"], "properties": { "marks": true, "frames": false } }
+              },
+              {
+                "if": { "properties": { "report": { "const": "frames" } }, "required": ["report"] },
+                "then": { "required": ["frames"], "properties": { "frames": true, "marks": false } }
+              }
+            ]
           }
         }
       }

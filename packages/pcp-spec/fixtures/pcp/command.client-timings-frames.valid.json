@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "kind": "command",
+  "id": "msg_01HZCMD00000000000000091",
+  "ts": 1726640000100,
+  "commandId": "cmd_01HZTIMINGS000000000002",
+  "sessionId": "@daemon",
+  "type": "client.reportTimings",
+  "payload": {
+    "report": "frames",
+    "displayMode": "standalone",
+    "viewport": { "width": 390, "height": 844, "pixelRatio": 3 },
+    "version": "0.9.0",
+    "frames": { "interaction": "paneSwitch", "count": 18, "dropped": 0, "worstMs": 14.2, "durationMs": 300 }
+  }
+}

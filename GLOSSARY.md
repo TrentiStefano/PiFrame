@@ -129,6 +129,10 @@ _Avoid_: repo (on its own), project, workspace panel (that is the UI area)
 The main area of the window where a session's panes sit side by side: the chat pane and its companion panes.
 _Avoid_: workspace (on its own), Area di lavoro, layout
 
+**Single-pane layout**:
+The workspace panel showing one pane at a time on a narrow screen, with the sessions list before the chat pane and the companion panes after it; on a touch screen in the home-screen app, a swipe from the left or right edge moves one step through them.
+_Avoid_: mobile layout, phone mode, compact layout
+
 **Chat pane**:
 The pane that shows a session's transcript and composer.
 _Avoid_: conversation view, chat window
@@ -166,6 +170,10 @@ _Avoid_: dropdown
 **Remote access**:
 Using PiFrame from another device through a tunnel to a separate daemon listener, turned on by the user and off by default.
 _Avoid_: remote mode, cloud access
+
+**Home-screen app**:
+The PiFrame web build added to an iPhone's home screen and opened full screen, without Safari's toolbar.
+_Avoid_: PWA, standalone mode, web app (on its own)
 
 **Paired device**:
 A device that has redeemed a one-time pairing link and holds its own credential, with either view mode or control mode.
