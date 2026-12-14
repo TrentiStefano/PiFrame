@@ -29,11 +29,11 @@ abstract final class FrameMotionTokens {
   /// Dialog exit.
   static const Duration dialogExit = Duration(milliseconds: 120);
 
-  /// Anchored action menus spring from their trigger, then close more quickly.
-  static const Duration anchoredMenu = Duration(milliseconds: 320);
+  /// Anchored action menus grow from their trigger on the standard enter curve, with no overshoot, then close more quickly.
+  static const Duration anchoredMenu = Duration(milliseconds: 200);
   static const Duration anchoredMenuExit = Duration(milliseconds: 160);
   static const double anchoredMenuStartScale = 0.6;
-  static const Curve anchoredMenuEnterCurve = Curves.easeOutBack;
+  static const Curve anchoredMenuEnterCurve = enterCurve;
   static const Curve anchoredMenuFadeIn = Interval(0, 0.5, curve: Curves.easeOut);
   static const Curve anchoredMenuExitCurve = Curves.easeIn;
 
