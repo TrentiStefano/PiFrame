@@ -313,7 +313,12 @@ class PcpClient {
     );
   }
 
-  Future<Map<String, dynamic>> getHistory(String sessionId, {String? beforeId, int limit = 50}) {
+  Future<Map<String, dynamic>> getHistory(
+    String sessionId, {
+    String? beforeId,
+    int limit = 50,
+    bool byMessage = false,
+  }) {
     final cmd = PcpCommand(
       protocol: 1,
       id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
@@ -321,7 +326,7 @@ class PcpClient {
       sessionId: sessionId,
       commandId: newCommandId('gh'),
       type: 'session.getHistory',
-      payload: {'sessionId': sessionId, 'beforeId': ?beforeId, 'limit': limit},
+      payload: {'sessionId': sessionId, 'beforeId': ?beforeId, 'limit': limit, if (byMessage) 'unit': 'message'},
     );
     return sendCommand(cmd);
   }

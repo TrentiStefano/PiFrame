@@ -489,6 +489,8 @@ export interface TranscriptMeta {
   entries: Array<Record<string, unknown>>;
   leafId?: string | null;
   totalEntries?: number;
+  olderMessageCount?: number;
+  beforeId?: string;
   hasMore?: boolean;
 }
 

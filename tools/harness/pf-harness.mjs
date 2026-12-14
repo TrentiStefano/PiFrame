@@ -342,6 +342,7 @@ function writeSessionFixture(sessionsDir, { id, cwd, name, parentSession, count 
       JSON.stringify({
         type: 'message',
         id: `${id}-message-${index + 1}`,
+        parentId: index > 0 ? `${id}-message-${index}` : null,
         message: {
           role: index % 2 === 0 ? 'user' : 'assistant',
           content: `Harness fixture message ${index + 1} for ${name}.`,

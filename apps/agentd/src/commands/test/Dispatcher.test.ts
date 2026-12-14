@@ -718,6 +718,66 @@ test('Dispatcher: session.getHistory paginates historical entries backwards', as
   assert.equal(at(result2, 'payload', 'data', 'hasMore'), false);
 });
 
+test('Dispatcher: conversation history includes a whole reply at the page boundary', async () => {
+  const setup = createTestSetup();
+  try {
+    const session = await setup.registry.createSession({ cwd: os.tmpdir() });
+    session.entries.push(
+      { id: 'older', role: 'user', text: 'Older prompt' },
+      { id: 'partial', role: 'assistant', text: 'Interrupted output', stopReason: 'aborted' },
+      { id: 'prompt', role: 'user', text: 'Prompt for a long run' },
+      ...Array.from({ length: 110 }, (_, index) => ({
+        id: `step_${index}`,
+        role: 'assistant',
+        content: [
+          { type: 'text', text: 'Working' },
+          { type: 'toolCall', id: `call_${index}` }
+        ],
+        stopReason: 'toolUse'
+      })),
+      { id: 'answer', message: { role: 'assistant', content: [{ type: 'text', text: 'Final reply' }] } },
+      ...Array.from({ length: 19 }, (_, index) => ({
+        id: `steer_${index}`,
+        role: 'user',
+        text: 'A later user message'
+      }))
+    );
+
+    const snapshot = session.getSnapshot();
+    assert.equal(snapshot.transcript.entries[0]?.id, 'step_0');
+    assert.equal(at(snapshot, 'transcript', 'olderMessageCount'), 2);
+    assert.equal(at(snapshot, 'transcript', 'beforeId'), 'step_0');
+    const page = await sendCommand(setup, 'session.getHistory', session.id, { unit: 'message', limit: 20 });
+    const data = at(
+      page.find((m) => m.kind === 'result'),
+      'payload',
+      'data'
+    );
+    assert.equal(at(data, 'entries', '0', 'id'), 'step_0');
+    assert.equal(at(data, 'entries', 'length'), 130);
+    assert.equal(at(data, 'olderMessageCount'), 2);
+    assert.equal(at(data, 'beforeId'), 'step_0');
+
+    const older = await sendCommand(setup, 'session.getHistory', session.id, {
+      unit: 'message',
+      limit: 20,
+      beforeId: 'step_0'
+    });
+    const olderData = at(
+      older.find((m) => m.kind === 'result'),
+      'payload',
+      'data'
+    );
+    assert.equal(at(olderData, 'entries', '0', 'id'), 'older');
+    assert.equal(at(olderData, 'entries', '1', 'id'), 'partial');
+    assert.equal(at(olderData, 'entries', '2', 'id'), 'prompt');
+    assert.equal(at(olderData, 'olderMessageCount'), 0);
+    assert.equal(at(olderData, 'hasMore'), false);
+  } finally {
+    await setup.registry.closeAll();
+  }
+});
+
 test('Dispatcher: session.create starts the Pi worker in the background so the first prompt is not stalled', async () => {
   const repo = createGitRepo();
   const setup = createTestSetup();

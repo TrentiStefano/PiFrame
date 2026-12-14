@@ -67,6 +67,8 @@
           "required": ["entries"],
           "properties": {
             "entries": { "type": "array" },
+            "olderMessageCount": { "type": "integer", "minimum": 0 },
+            "beforeId": { "type": "string" },
             "leafId": { "type": ["string", "null"] }
           }
         },

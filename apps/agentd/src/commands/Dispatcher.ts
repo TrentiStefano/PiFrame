@@ -26,6 +26,7 @@ import { getCopilotEntitlements } from '../pi/copilotModels.js';
 import { PiPackageService, type PiPackageOperations } from '../pi/PiPackageService.js';
 import type { RemoteManager } from '../remote/RemoteManager.js';
 import { SnapshotBuilder } from '../journal/SnapshotBuilder.js';
+import { TRANSCRIPT_MESSAGE_PAGE_SIZE, transcriptMessagePage } from '../journal/transcriptMessagePage.js';
 import { SystemMetricsService } from '../metrics/SystemMetricsService.js';
 import { AgentsService } from '../pi/agents/AgentsService.js';
 import { StdioPiTransport } from '../pi/StdioPiTransport.js';
@@ -1621,6 +1622,17 @@ export class Dispatcher {
         const limit = Math.min(Math.max(Number(payload.limit) || 250, 1), 1000);
 
         const allEntries = session.entries;
+        if (payload.unit === 'message') {
+          const messageLimit = Math.min(limit, TRANSCRIPT_MESSAGE_PAGE_SIZE);
+          const page = transcriptMessagePage(allEntries, messageLimit, beforeId);
+          return {
+            ...page,
+            sessionId: session.id,
+            entries: page.entries.map(SnapshotBuilder.sanitizeEntry),
+            totalEntries: allEntries.length
+          };
+        }
+
         let endIndex = allEntries.length;
         if (beforeId) {
           const idx = allEntries.findIndex((e) => e.id === beforeId);

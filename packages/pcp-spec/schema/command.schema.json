@@ -34,6 +34,7 @@
         "session.clone",
         "session.getTree",
         "session.getEntries",
+        "session.getHistory",
         "session.getStats",
         "session.getForkPoints",
         "session.stopSubagent",
@@ -93,6 +94,21 @@
     "payload": { "type": "object" }
   },
   "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "session.getHistory" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "beforeId": { "type": "string" },
+              "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
+              "unit": { "const": "message" }
+            }
+          }
+        }
+      }
+    },
     {
       "if": { "properties": { "type": { "const": "pi.packages.list" } }, "required": ["type"] },
       "then": { "properties": { "payload": { "type": "object", "properties": { "checkUpdates": { "type": "boolean" } }, "additionalProperties": false } } }

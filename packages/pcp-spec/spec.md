@@ -153,6 +153,12 @@ When a command fails or is rejected, the daemon sends the detailed `kind: "error
 - `commandId` is cached for 10 minutes.
 - Re-sending an identical `commandId` returns `state: "deduplicated"` with original data without re-executing.
 
+### Session history
+
+A session snapshot includes recent transcript entries and may provide `olderMessageCount` and `beforeId`. The count covers older user messages and final agent replies. The cursor identifies the first raw entry of the returned page and is exclusive on the next request.
+
+Send `session.getHistory` with `{unit:"message", beforeId?, limit?}` to read up to 20 older messages. The response includes `entries`, `olderMessageCount`, `beforeId` when available, and `hasMore`. Entries are oldest first and include associated intermediate steps. An interrupted run contributes only its user message to the count. Requests without `unit` keep the existing raw-entry pagination.
+
 ### 4.1 Workspace commands
 
 Workspace commands require `sessionId`; daemon derives repository root from that registered session's cwd. Client-supplied cwd is not accepted. Paths are repository-relative and must not traverse outside the Git root.

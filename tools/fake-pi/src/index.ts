@@ -79,8 +79,31 @@ function flagValue(args: string[], flag: string): string | undefined {
   return args[idx + 1] || undefined;
 }
 
+function readSessionEntries(file: string | undefined): Array<{ id: string }> {
+  if (!file) return [];
+  try {
+    return fs
+      .readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => line.trim().length > 0)
+      .map((line): unknown => JSON.parse(line))
+      .filter(
+        (entry): entry is { id: string } =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          'type' in entry &&
+          entry.type !== 'session' &&
+          'id' in entry &&
+          typeof entry.id === 'string'
+      );
+  } catch {
+    return [];
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
+  const resumedSession = flagValue(args, '--session');
 
   // If env configured log file, record argv
   if (process.env.FAKE_PI_LOG_FILE) {
@@ -579,7 +602,11 @@ async function main() {
         success: true,
         data: (() => {
           const scenario = readScenario();
-          return { entries: scenario.entries || [], leafId: scenario.leafId ?? null };
+          const savedEntries = scenario.entries == null ? readSessionEntries(resumedSession) : [];
+          return {
+            entries: scenario.entries ?? savedEntries,
+            leafId: scenario.leafId ?? savedEntries.at(-1)?.id ?? null
+          };
         })()
       });
       return;

@@ -123,8 +123,17 @@ class TranscriptMeta {
   final String? leafId;
   final int? totalEntries;
   final bool? hasMore;
+  final int? olderMessageCount;
+  final String? beforeId;
 
-  const TranscriptMeta({required this.entries, this.leafId, this.totalEntries, this.hasMore});
+  const TranscriptMeta({
+    required this.entries,
+    this.leafId,
+    this.totalEntries,
+    this.hasMore,
+    this.olderMessageCount,
+    this.beforeId,
+  });
 
   factory TranscriptMeta.fromJson(Map<String, dynamic> json) {
     return TranscriptMeta(
@@ -132,6 +141,8 @@ class TranscriptMeta {
       leafId: json['leafId'] as String?,
       totalEntries: (json['totalEntries'] as num?)?.toInt(),
       hasMore: json['hasMore'] as bool?,
+      olderMessageCount: (json['olderMessageCount'] as num?)?.toInt(),
+      beforeId: json['beforeId'] as String?,
     );
   }
 }

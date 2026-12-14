@@ -1,4 +1,5 @@
 import type { PcpSnapshotPayload, SessionMeta, RuntimeMeta, TranscriptMeta } from '@piframe/pcp-ts';
+import { TRANSCRIPT_MESSAGE_PAGE_SIZE, transcriptMessagePage } from './transcriptMessagePage.js';
 
 export interface SnapshotContext {
   sessionMeta: SessionMeta;
@@ -26,7 +27,6 @@ export interface SnapshotContext {
 }
 
 export class SnapshotBuilder {
-  public static readonly MAX_SNAPSHOT_ENTRIES = 100;
   public static readonly MAX_ENTRY_TEXT_BYTES = 256 * 1024; // 256 KB max text per field
 
   public static sanitizeEntry(entry: Record<string, unknown>): Record<string, unknown> {
@@ -65,17 +65,14 @@ export class SnapshotBuilder {
     };
 
     const allEntries = ctx.entries ?? [];
-    const boundedEntries = (
-      allEntries.length > SnapshotBuilder.MAX_SNAPSHOT_ENTRIES
-        ? allEntries.slice(-SnapshotBuilder.MAX_SNAPSHOT_ENTRIES)
-        : allEntries
-    ).map(SnapshotBuilder.sanitizeEntry);
-
+    const page = transcriptMessagePage(allEntries, TRANSCRIPT_MESSAGE_PAGE_SIZE);
     const transcript: TranscriptMeta = {
-      entries: boundedEntries,
+      entries: page.entries.map(SnapshotBuilder.sanitizeEntry),
       leafId: null,
       totalEntries: allEntries.length,
-      hasMore: allEntries.length > boundedEntries.length
+      hasMore: page.hasMore,
+      olderMessageCount: page.olderMessageCount,
+      ...(page.beforeId === undefined ? {} : { beforeId: page.beforeId })
     };
 
     return {
