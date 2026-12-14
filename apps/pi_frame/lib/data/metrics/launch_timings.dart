@@ -17,6 +17,9 @@ export 'launch_clock_stub.dart' if (dart.library.html) 'launch_clock_web.dart' s
 /// How long a frame summary collects frames after an interaction starts, such as a pane switch (#227).
 const kFrameSummaryWindow = Duration(milliseconds: 600);
 
+/// How long a `sessionOpen` summary waits for the session's first messages; without them it is dropped.
+const kSessionOpenTimeout = Duration(seconds: 15);
+
 /// The frame budget when the display does not report its refresh rate: one frame at 60 Hz.
 const double _defaultFrameBudgetMs = 1000 / 60;
 
@@ -35,10 +38,16 @@ final launchTimingsProvider = Provider<LaunchTimings>((ref) {
 class LaunchTimings {
   LaunchTimings(this._ref) : _env = _ref.read(launchTimingsEnvironmentProvider) {
     SchedulerBinding.instance.addPostFrameCallback((_) => _mark('firstFrame'));
-    _ref.listen<AsyncValue<List<Map<String, dynamic>>>>(sessionListProvider, (_, _) => _checkSessionList());
-    _ref.listen<AsyncValue<DaemonConnectionState>>(connectionStateProvider, (_, _) => _checkSessionList());
-    _ref.listen<String?>(activeSessionIdProvider, (_, id) => _watchSession(id), fireImmediately: true);
+    // Listeners only schedule their work: they run while Riverpod refreshes providers, and reading the session list
+    // there, while it refreshes the connection state it depends on, broke the app at launch (#228).
+    _ref.listen<AsyncValue<List<Map<String, dynamic>>>>(sessionListProvider, (_, _) => _later(_checkSessionList));
+    _ref.listen<AsyncValue<DaemonConnectionState>>(connectionStateProvider, (_, _) => _later(_checkSessionList));
+    _ref.listen<String?>(activeSessionIdProvider, (_, id) => _later(() => _watchSession(id)), fireImmediately: true);
   }
+
+  void _later(void Function() action) => scheduleMicrotask(() {
+    if (!_disposed) action();
+  });
 
   final Ref _ref;
   final LaunchTimingsEnvironment _env;
@@ -72,22 +81,32 @@ class LaunchTimings {
     _afterFrame(() => _mark('sessionListUsable'));
   }
 
+  /// A session is open once its first messages are drawn. That ends the launch's `sessionOpened` mark (the first
+  /// time) and the `sessionOpen` summary, which measures tap-to-messages while Nerd stats is on (#228).
   void _watchSession(String? id) {
     _sessionWatch?.close();
     _sessionWatch = null;
-    if (id == null || _sent || _marks.containsKey('sessionOpened')) return;
+    if (id == null) return;
     final initial = _ref.read(sessionStateFamily(id));
     if (initial.entries.isNotEmpty || initial.lastAppliedSeq > 0) {
-      _afterFrame(() => _mark('sessionOpened'));
+      _afterFrame(_sessionDrawn);
       return;
     }
-    // The first state after the empty one is the session's snapshot: the session is open once that is drawn.
+    beginInteraction('sessionOpen', window: kSessionOpenTimeout, onTimeout: _dropInteraction);
+    // The first state after the empty one is the session's snapshot.
     _sessionWatch = _ref.listen<SessionState>(sessionStateFamily(id), (previous, next) {
       if (identical(previous, next)) return;
-      _sessionWatch?.close();
-      _sessionWatch = null;
-      _afterFrame(() => _mark('sessionOpened'));
+      _later(() {
+        _sessionWatch?.close();
+        _sessionWatch = null;
+        _afterFrame(_sessionDrawn);
+      });
     });
+  }
+
+  void _sessionDrawn() {
+    _mark('sessionOpened');
+    if (_interaction == 'sessionOpen') _finishInteraction();
   }
 
   void _afterFrame(void Function() action) {
@@ -116,22 +135,25 @@ class LaunchTimings {
     _sent = true;
     _connectionWatch?.close();
     _connectionWatch = null;
-    _sessionWatch?.close();
-    _sessionWatch = null;
     _send(client, marks: {..._env.pageMarks(), ..._marks});
   }
 
   /// Starts a frame summary for [interaction], such as `paneSwitch`, if Nerd stats is on. The summary covers the
-  /// frames drawn in the next [kFrameSummaryWindow]; a new interaction ends the current one first.
-  void beginInteraction(String interaction) {
+  /// frames drawn in the next [window], unless it is ended sooner; a new interaction ends the current one first.
+  /// A `sessionOpen` that another interaction interrupts is dropped: its duration would not be tap-to-messages.
+  void beginInteraction(String interaction, {Duration window = kFrameSummaryWindow, void Function()? onTimeout}) {
     if (_disposed || !_ref.read(nerdStatsSettingsProvider).enabled) return;
-    _finishInteraction();
+    if (_interaction == 'sessionOpen') {
+      _dropInteraction();
+    } else {
+      _finishInteraction();
+    }
     _interaction = interaction;
     _interactionStart = _env.now();
     _frames.clear();
     SchedulerBinding.instance.addTimingsCallback(_collect);
     _collectingFrames = true;
-    _interactionTimer = Timer(kFrameSummaryWindow, _finishInteraction);
+    _interactionTimer = Timer(window, onTimeout ?? _finishInteraction);
   }
 
   void _collect(List<FrameTiming> timings) => _frames.addAll(timings);
@@ -141,6 +163,11 @@ class LaunchTimings {
     _interactionTimer = null;
     if (_collectingFrames) SchedulerBinding.instance.removeTimingsCallback(_collect);
     _collectingFrames = false;
+  }
+
+  void _dropInteraction() {
+    _stopCollecting();
+    _interaction = null;
   }
 
   void _finishInteraction() {

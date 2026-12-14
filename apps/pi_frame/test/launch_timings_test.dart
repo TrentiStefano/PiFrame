@@ -65,14 +65,13 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
-  ({ProviderContainer container, SessionStateNotifier? session}) setUpApp(
+  ({ProviderContainer container, SessionStateNotifier session}) setUpApp(
     _RecordingClient client, {
     bool sessionOpen = true,
     bool nerdStats = false,
   }) {
-    final session = sessionOpen
-        ? (SessionStateNotifier('session_1', null)..state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo'))
-        : null;
+    final session = SessionStateNotifier('session_1', null)
+      ..state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo');
     final container = ProviderContainer(
       overrides: [
         desktopWindowLifecycleProvider.overrideWithValue(false),
@@ -86,8 +85,8 @@ void main() {
             {'id': 'session_1', 'name': 'Phone session', 'cwd': 'C:/repo'},
           ],
         ),
-        activeSessionIdProvider.overrideWith((ref) => session == null ? null : 'session_1'),
-        if (session != null) sessionStateFamily('session_1').overrideWith((ref) => session),
+        activeSessionIdProvider.overrideWith((ref) => sessionOpen ? 'session_1' : null),
+        sessionStateFamily('session_1').overrideWith((ref) => session),
         repositoryStateProvider('session_1').overrideWith((ref) => RepositoryController('session_1', () => null)),
       ],
     );
@@ -121,7 +120,7 @@ void main() {
 
     expect(client.timingReports, isEmpty, reason: 'the report waits for the session to open');
 
-    app.session!.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 7);
+    app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 7);
     await tester.pump();
     await tester.pump();
 
@@ -137,7 +136,7 @@ void main() {
     expect(marks['sessionListUsable']!, lessThanOrEqualTo(marks['sessionOpened']!));
 
     // Later changes to the session never send a second launch report.
-    app.session!.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 9);
+    app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 9);
     await tester.pump();
     await tester.pump();
     expect(client.timingReports, hasLength(1));
@@ -157,6 +156,62 @@ void main() {
     expect(marks.containsKey('sessionOpened'), isFalse);
 
     await tearDownApp(tester, app.container);
+  });
+
+  // #228: tap-to-messages. Opening a session sends a `sessionOpen` summary that lasts until its first messages are
+  // drawn, while Nerd stats is on.
+  testWidgets('opening a session sends a sessionOpen summary that ends when its messages are drawn', (tester) async {
+    for (final nerdStats in [false, true]) {
+      final client = _RecordingClient();
+      final app = setUpApp(client, sessionOpen: false, nerdStats: nerdStats);
+      await pumpPhone(tester, app.container);
+
+      app.container.read(activeSessionIdProvider.notifier).state = 'session_1';
+      await tester.pump();
+      await tester.pump();
+      List<Map<String, dynamic>> opens() => [
+        for (final report in client.timingReports)
+          if (report['report'] == 'frames' && (report['frames'] as Map)['interaction'] == 'sessionOpen')
+            report['frames'] as Map<String, dynamic>,
+      ];
+      expect(opens(), isEmpty, reason: 'the summary waits for the first messages');
+
+      app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 3);
+      await tester.pump();
+      await tester.pump();
+
+      if (nerdStats) {
+        expect(opens(), hasLength(1));
+        expect(opens().single['durationMs'] as double, greaterThan(0));
+      } else {
+        expect(opens(), isEmpty);
+      }
+      await tearDownApp(tester, app.container);
+    }
+  });
+
+  // #228: on the web the app drew Flutter's grey error screen at launch. A new client made the session list refresh
+  // the connection state it depends on; the connection listener then read the session list in the middle of that
+  // refresh ("Concurrent modification during iteration"). The real providers are kept here for that reason.
+  test('a new daemon client does not break the session list while launch timings listen', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final clientSwitch = StateProvider<PcpClient?>((ref) => null);
+    final container = ProviderContainer(
+      overrides: [
+        pcpClientProvider.overrideWith((ref) => ref.watch(clientSwitch)),
+        launchTimingsEnvironmentProvider.overrideWithValue(_environment),
+        nerdStatsSettingsProvider.overrideWith((ref) => _NerdStats(false)),
+        activeSessionIdProvider.overrideWith((ref) => null),
+      ],
+    );
+    container.listen(sessionListProvider, (_, _) {});
+    container.read(launchTimingsProvider);
+    await pumpEventQueue();
+
+    container.read(clientSwitch.notifier).state = _RecordingClient();
+    expect(() => container.read(sessionListProvider), returnsNormally);
+    await pumpEventQueue();
+    container.dispose();
   });
 
   testWidgets('a pane switch sends a frame summary only while Nerd stats is on', (tester) async {

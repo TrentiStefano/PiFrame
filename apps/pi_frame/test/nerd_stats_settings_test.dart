@@ -97,4 +97,26 @@ void main() {
       expect(notifier.state.enabled, isTrue);
     });
   });
+
+  // #228: the web client (the home-screen app) has no ~/.piframe, so Nerd stats lives in the browser's storage;
+  // without it the setting was lost at every launch and frame summaries could not be measured on a phone.
+  group('NerdStatsSettingsNotifier web storage', () {
+    test('saves to and restores from the browser storage it is given', () {
+      final stored = <String, String>{};
+      final storage = (read: () => stored['nerd'], write: (String value) => stored['nerd'] = value);
+
+      final first = NerdStatsSettingsNotifier(webStorage: storage);
+      expect(first.state.enabled, isFalse);
+      first.setEnabled(true);
+      expect(jsonDecode(stored['nerd']!), {'enabled': true});
+
+      final next = NerdStatsSettingsNotifier(webStorage: storage);
+      expect(next.state.enabled, isTrue);
+    });
+
+    test('ignores unreadable browser storage', () {
+      final notifier = NerdStatsSettingsNotifier(webStorage: (read: () => 'not json', write: (String _) {}));
+      expect(notifier.state.enabled, isFalse);
+    });
+  });
 }
