@@ -650,7 +650,7 @@ not yet accept the spec's `motion` group; the token match reads the table.
 | `panel-exit` | 180ms |  | Exit of panes and side panels |
 | `dialog` | 180ms |  | Dialog entrance |
 | `dialog-exit` | 120ms |  | Dialog exit |
-| `anchored-menu` | 320ms |  | Anchored action menu entrance |
+| `anchored-menu` | 200ms |  | Anchored action menu entrance |
 | `anchored-menu-exit` | 160ms |  | Anchored action menu exit |
 | `first-run` | 300ms |  | First-run and onboarding transitions |
 | `stagger` | 100ms |  | Delay between items of a staggered list |
@@ -667,8 +667,8 @@ Exits are faster than entrances. Pressed controls scale to 0.97; disabled contro
 animations" (Settings → Appearance, or the operating system setting) movement becomes a cross-fade of at most 150 ms
 and the three loops stop. Keyboard activation never waits for an animation.
 
-The anchored action menu is a scoped motion exception. It opens in 320 ms from 60% to 100% scale with
-`Curves.easeOutBack`, pivoting at the bottom-left corner above the button or the top-left corner below it.
+The anchored action menu is a scoped motion exception. It opens in 200 ms from 60% to 100% scale on
+the `enter-curve`, never passing 100%, pivoting at the bottom-left corner above the button or the top-left corner below it.
 An ease-out fade completes halfway through the entrance. The 160 ms exit uses `Curves.easeIn` for the
 reverse scale and fade. With reduced motion the same fade runs at a fixed 100% scale.
 

@@ -16,7 +16,7 @@ The first design rounds used a borrowed palette and square, borderless surfaces 
 
 4. Button-triggered action menus use `surfaceElevated` and a 40% `borderStrong` outline on a scoped 24 px radius
    and elevation 12. A 30% black shadow and 12% black backdrop distinguish the card from the workspace. Its
-   320 ms spring entrance and 160 ms exit connect it to its button. Reduced motion keeps the fade and holds
+   200 ms entrance and 160 ms exit connect it to its button. Reduced motion keeps the fade and holds
    the scale at 100%. The [design system](../../DESIGN.md#components) records the measurements.
 
 ## Consequences
