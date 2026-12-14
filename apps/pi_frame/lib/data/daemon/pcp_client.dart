@@ -28,6 +28,9 @@ class PcpClient {
   Stream<DaemonConnectionState> get connectionStateStream => _connectionStateController.stream;
   DaemonConnectionState get state => _state;
 
+  final _attachFailures = StreamController<String>.broadcast();
+  Stream<String> get attachFailures => _attachFailures.stream;
+
   // Session event streams
   final _eventControllers = <String, StreamController<PcpEvent>>{};
   final _snapshotControllers = <String, StreamController<PcpSnapshot>>{};
@@ -307,6 +310,7 @@ class PcpClient {
     );
     unawaited(
       sendCommand(cmd).catchError((Object error) {
+        if (!_disposed && error is PcpException) _attachFailures.add(sessionId);
         if (kDebugMode) debugPrint('Session attach failed: $error');
         return <String, dynamic>{};
       }),
@@ -1114,6 +1118,7 @@ class PcpClient {
     }
     _pendingCommands.clear();
     _inFlightCommands.clear();
+    unawaited(_attachFailures.close());
     unawaited(_connectionStateController.close());
     for (final c in _eventControllers.values) {
       unawaited(c.close());

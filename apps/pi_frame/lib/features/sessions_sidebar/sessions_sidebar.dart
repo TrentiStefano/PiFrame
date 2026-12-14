@@ -534,6 +534,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
           // Session list
           Expanded(
             child: sessionsAsync.when(
+              skipLoadingOnReload: true,
               data: (allSessions) {
                 final removedRepos = ref.watch(removedReposProvider);
                 final folderNames = folderDisplayNames(
@@ -1402,7 +1403,14 @@ class _SessionTile extends ConsumerWidget {
     final id = session['id'] as String? ?? 's';
     // A chosen name (rename or Pi title); empty for a provisional one.
     final chosenName = _chosenNameOf(session);
-    final prompt = ref.watch(sessionStateFamily(id).select(firstUserPrompt));
+    final isStaticActive = session['isActive'] == true;
+
+    // Sessions opened in this run stay subscribed, so their live state is
+    // shown after switching away; the daemon listing lags a running turn.
+    final unread = ref.read(unreadSessionsProvider.notifier);
+    final isLive = isPinned || isSelected || isStaticActive || unread.isFollowed(id);
+    if (isLive) unread.follow(id);
+    final prompt = isLive ? ref.watch(sessionStateFamily(id).select(firstUserPrompt)) : null;
     final title = sessionRailTitle(
       id: id,
       name: session['name'] as String?,
@@ -1414,13 +1422,6 @@ class _SessionTile extends ConsumerWidget {
       strings: strings,
     );
     final folder = _sessionFolder(session);
-    final isStaticActive = session['isActive'] == true;
-
-    // Sessions opened in this run stay subscribed, so their live state is
-    // shown after switching away; the daemon listing lags a running turn.
-    final unread = ref.read(unreadSessionsProvider.notifier);
-    final isLive = isPinned || isSelected || isStaticActive || unread.isFollowed(id);
-    if (isLive) unread.follow(id);
     final isWorking = isLive
         ? ref.watch(sessionStateFamily(id).select(agentAtWork)) ||
               // Waiting on background subagents or workflows still counts as running.

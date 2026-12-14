@@ -54,6 +54,7 @@ const INDEX_PROGRESS_EVENT_DELAY_MS = 1500;
 
 export class SessionRegistry {
   private sessions = new Map<string, Session>();
+  private opening = new Map<string, Promise<Session>>();
   private index: SessionIndex;
   private indexRefresh?: Promise<void>;
   private indexRefreshRequested = false;
@@ -435,6 +436,20 @@ export class SessionRegistry {
       return existing;
     }
 
+    // Workspace commands can arrive alongside the first attach. Share the
+    // file read and journal so a later completion cannot replace a live session.
+    const pending = this.opening.get(id);
+    if (pending) return pending;
+    const opening = this.openFromIndex(id, cwd);
+    this.opening.set(id, opening);
+    try {
+      return await opening;
+    } finally {
+      this.opening.delete(id);
+    }
+  }
+
+  private async openFromIndex(id: string, cwd?: string): Promise<Session> {
     // Try finding in session index
     let fast = await this.index.resolveFast(id);
     if (!fast) {
@@ -581,9 +596,9 @@ export class SessionRegistry {
     let session = this.sessions.get(sessionId);
     if (!session) {
       session = await this.openSession(sessionId);
-    }
-
-    if (session.sessionFile) {
+    } else if (session.sessionFile) {
+      // A cold open already checked ownership and read history. Only a
+      // subsequent attach needs a fresh view of external changes.
       await this.refreshTerminalOwnership(session);
       if (session.readOnly || !session.worker) {
         const text = await this.index.readSessionText(session.sessionFile);
@@ -595,9 +610,9 @@ export class SessionRegistry {
           if (meta.thinkingLevel && !session.thinkingLevel) session.thinkingLevel = meta.thinkingLevel;
         }
       }
-      // Without a Pi worker, the session file is the latest source of history.
-      if (session.readOnly || !session.worker) lastSeq = null;
     }
+    // A cold open and a resume both need the full file-backed snapshot.
+    if (session.sessionFile && (session.readOnly || !session.worker)) lastSeq = null;
     session.attachedClientIds.add(conn.id);
     conn.attachedSessions.add(sessionId);
 

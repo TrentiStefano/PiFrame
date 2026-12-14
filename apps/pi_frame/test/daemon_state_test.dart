@@ -11,6 +11,30 @@ import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/domain/session/snapshot_reducer.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
+class _AttachClient extends PcpClient {
+  _AttachClient() : super(port: 0, token: 'test');
+  final history = StreamController<PcpSnapshot>.broadcast();
+  bool rejected = false;
+
+  @override
+  Stream<PcpSnapshot> snapshots(String sessionId) => history.stream;
+
+  @override
+  Future<Map<String, dynamic>> sendCommand(PcpCommand command) async {
+    if (!rejected) {
+      rejected = true;
+      throw PcpException('session unavailable', code: 'SESSION_NOT_FOUND');
+    }
+    return {};
+  }
+
+  @override
+  void dispose() {
+    unawaited(history.close());
+    super.dispose();
+  }
+}
+
 class PromptClient extends PcpClient {
   final bool reject;
   final prompts = <String>[];
@@ -101,6 +125,36 @@ class StartupRaceClient extends ListClient {
 }
 
 void main() {
+  test('a rejected initial attach can be retried and an empty snapshot finishes loading', () async {
+    final client = _AttachClient();
+    final container = ProviderContainer(overrides: [pcpClientProvider.overrideWithValue(client)]);
+    addTearDown(() {
+      container.dispose();
+      client.dispose();
+    });
+    final provider = sessionStateFamily('saved');
+    expect(container.read(provider).historyLoad, HistoryLoad.pending);
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(provider).historyLoad, HistoryLoad.failed);
+    container.read(provider.notifier).retryHistory();
+    expect(container.read(provider).historyLoad, HistoryLoad.pending);
+    client.history.add(
+      const PcpSnapshot(
+        protocol: 1,
+        id: 'snapshot',
+        ts: 1,
+        sessionId: 'saved',
+        seq: 0,
+        payload: {
+          'session': {'readOnly': true},
+        },
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(provider).historyLoad, HistoryLoad.ready);
+    expect(container.read(provider).entries, isEmpty);
+  });
+
   test('session list loads when handshake completes during initial state delivery', () async {
     final client = StartupRaceClient();
     final container = ProviderContainer(overrides: [pcpClientProvider.overrideWithValue(client)]);
@@ -168,6 +222,15 @@ void main() {
       {'id': 'visible'},
     ]);
     expect(client.calls, 1);
+    changes.add(DaemonConnectionState.reconnecting);
+    await Future<void>.delayed(Duration.zero);
+    expect(await container.read(sessionListProvider.future), [
+      {'id': 'visible'},
+    ]);
+    changes.add(DaemonConnectionState.connected);
+    await Future<void>.delayed(Duration.zero);
+    await container.read(sessionListProvider.future);
+    expect(client.calls, 2);
     listener.close();
     container.dispose();
     client.dispose();

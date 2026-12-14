@@ -198,7 +198,10 @@ bool isInternalOrJunkMessageText(String text) {
   return false;
 }
 
+enum HistoryLoad { pending, ready, failed }
+
 class SessionState {
+  final HistoryLoad historyLoad;
   final String sessionId;
   final String? sessionName;
   final String cwd;
@@ -229,6 +232,7 @@ class SessionState {
   final ({String? beforeId, int olderMessageCount})? historyPage;
 
   const SessionState({
+    this.historyLoad = HistoryLoad.ready,
     required this.sessionId,
     this.sessionName,
     required this.cwd,
@@ -281,6 +285,7 @@ class SessionState {
       agentStatus == AgentStatus.working;
 
   SessionState copyWith({
+    HistoryLoad? historyLoad,
     String? sessionName,
     String? cwd,
     bool? readOnly,
@@ -312,6 +317,7 @@ class SessionState {
     ({String? beforeId, int olderMessageCount})? historyPage,
   }) {
     return SessionState(
+      historyLoad: historyLoad ?? this.historyLoad,
       sessionId: sessionId,
       sessionName: sessionName ?? this.sessionName,
       cwd: cwd ?? this.cwd,

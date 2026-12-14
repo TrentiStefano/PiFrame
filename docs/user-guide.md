@@ -29,6 +29,8 @@ When no session is open, the welcome screen is a place to pick work back up.
 
 ### Long histories
 
+While a conversation loads, PiFrame shows a progress indicator. If loading fails, select **Retry**. The Sessions pane keeps the last list visible while reconnecting and refreshes it when the daemon is back.
+
 When you open a session, PiFrame shows the latest 20 messages, including the intermediate steps that belong with them. Only your messages and final agent replies count toward the page size.
 
 Scroll upward near the top of the chat pane or select **Load earlier messages** to show the next 20. The new messages appear above your current view so you can keep reading from the same place. The button shows how many older messages remain.

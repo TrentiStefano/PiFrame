@@ -1704,7 +1704,21 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
               ),
               if (cleanEntries.isEmpty && !sessionState.isStreaming && !hasLoadBanner)
                 Positioned.fill(
-                  child: EmptyChatView(sessionId: widget.sessionId, cwd: sessionState.cwd),
+                  child: switch (sessionState.historyLoad) {
+                    HistoryLoad.pending => Center(
+                      child: Semantics(
+                        label: ref.watch(appStringsProvider).loadingConversation,
+                        child: FrameActivityIndicator(size: FrameSize.iconLg, color: tokens.accent, strokeWidth: 2),
+                      ),
+                    ),
+                    HistoryLoad.failed => Center(
+                      child: TextButton(
+                        onPressed: ref.read(sessionStateFamily(widget.sessionId).notifier).retryHistory,
+                        child: Text(ref.watch(appStringsProvider).retryConversation),
+                      ),
+                    ),
+                    HistoryLoad.ready => EmptyChatView(sessionId: widget.sessionId, cwd: sessionState.cwd),
+                  },
                 ),
             ],
           ),

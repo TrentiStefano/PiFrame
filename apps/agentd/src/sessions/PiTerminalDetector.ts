@@ -76,14 +76,17 @@ async function windowsPiProcesses(): Promise<PiProcessInfo[] | null> {
   const encodedScript = Buffer.from(
     `
 $ErrorActionPreference = 'Stop'
-Add-Type -TypeDefinition @'
-${windowsCwdScript}
-'@
-$items = @(Get-CimInstance Win32_Process | Where-Object {
+$candidates = @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe' OR Name = 'pi.exe' OR Name = 'node' OR Name = 'pi'" | Where-Object {
   $_.Name -match '^(node|pi)(\.exe)?$' -and $_.CommandLine -and
   $_.CommandLine -like '*pi-coding-agent*' -and
   $_.CommandLine -notlike '*--mode rpc*'
-} | ForEach-Object {
+})
+# Avoid compiling the directory reader when no interactive Pi process exists.
+if ($candidates.Count -eq 0) { Write-Output '[]'; exit 0 }
+Add-Type -TypeDefinition @'
+${windowsCwdScript}
+'@
+$items = @($candidates | ForEach-Object {
   $directory = [PiFrameProcessDirectory]::Read([int]$_.ProcessId)
   [PSCustomObject]@{ pid = [int]$_.ProcessId; cwd = $directory; commandLine = $_.CommandLine }
 })
@@ -180,8 +183,8 @@ export interface SharedProcessScan<T> {
 
 /**
  * Checks that run while a scan is in flight share it, and a scan finished less than `reuseMs` ago is
- * reused. On Windows each scan starts PowerShell and compiles a helper, and opening one session checks
- * ownership up to three times in a row (open, attach, worker start).
+ * reused. On Windows a scan starts PowerShell and may compile a helper. Opening a session and starting
+ * its worker both check ownership.
  * shortcut: a terminal started on the same session within `reuseMs` of a check is missed by that check.
  */
 export function sharedProcessScan<T>(

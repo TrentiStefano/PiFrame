@@ -62,8 +62,10 @@ final connectionStateProvider = StreamProvider<DaemonConnectionState>((ref) {
 final sessionListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final client = ref.watch(pcpClientProvider);
   final connection = ref.watch(connectionStateProvider);
-  if (client == null || connection.value != DaemonConnectionState.connected) {
-    return [];
+  if (client == null) return [];
+  if (connection.value != DaemonConnectionState.connected) {
+    // Keep the last successful list while this client re-establishes the connection.
+    return ref.state.valueOrNull ?? [];
   }
 
   final subscription = client.events('@daemon').listen((event) {
@@ -117,13 +119,27 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   StreamSubscription<PcpEvent>? _sub;
   StreamSubscription<PcpSnapshot>? _snapSub;
 
-  SessionStateNotifier(this.sessionId, this.client) : super(SessionState(sessionId: sessionId, cwd: '')) {
+  StreamSubscription<String>? _failureSub;
+
+  SessionStateNotifier(this.sessionId, this.client)
+    : super(
+        SessionState(
+          sessionId: sessionId,
+          cwd: '',
+          historyLoad: client == null ? HistoryLoad.ready : HistoryLoad.pending,
+        ),
+      ) {
     _init();
   }
 
   void _init() {
     if (client == null) return;
 
+    _failureSub = client!.attachFailures.listen((id) {
+      if (id == sessionId && state.historyLoad == HistoryLoad.pending) {
+        state = state.copyWith(historyLoad: HistoryLoad.failed);
+      }
+    });
     _snapSub = client!.snapshots(sessionId).listen((snapshot) {
       _historySnapshotGeneration++;
       final nextState = applySessionSnapshot(sessionId, snapshot.seq, snapshot.payload);
@@ -143,6 +159,12 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
         unawaited(refreshSessionStats());
       }
     });
+    client!.attach(sessionId);
+  }
+
+  void retryHistory() {
+    if (client == null || state.historyLoad != HistoryLoad.failed) return;
+    state = state.copyWith(historyLoad: HistoryLoad.pending);
     client!.attach(sessionId);
   }
 
@@ -641,6 +663,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   void dispose() {
     _defaultsTimer?.cancel();
     unawaited(_sub?.cancel());
+    unawaited(_failureSub?.cancel());
     unawaited(_snapSub?.cancel());
     super.dispose();
   }

@@ -3,7 +3,7 @@ import { acquireSingleInstanceLock } from './config/lock.js';
 import { loadConfig } from './config/config.js';
 import { generateAndSaveToken, writeRuntimeInfo, cleanupRuntimeFiles } from './config/runtime.js';
 import { discoverPi } from './pi/discovery.js';
-import { probeCapabilities } from './pi/capabilities.js';
+import { installationCapabilities } from './pi/capabilities.js';
 import { createHttpServer } from './server/httpServer.js';
 import { createWsServer } from './server/wsServer.js';
 import { findStaticDir } from './server/static.js';
@@ -46,7 +46,7 @@ async function main() {
   }
 
   const piCaps = piInstall.path
-    ? await probeCapabilities(piInstall.path, piInstall.version || '0.85.0', piInstall.supported)
+    ? installationCapabilities(piInstall.version || '0.85.0', piInstall.supported)
     : {
         version: '0.0.0',
         supported: false,
