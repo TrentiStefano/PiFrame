@@ -57,6 +57,11 @@ export function reportSlowCommand(type: string, sessionId: string | undefined, m
   if (logWrite && ms >= thresholdMs) logWrite('slow', `command ${type} session=${sessionId ?? '-'} took ${ms}ms`);
 }
 
+/** Records a client's timing report (`client.reportTimings`, #227) as one `timing` line; it stays local (ADR 0016). */
+export function reportClientTiming(line: string): void {
+  if (logWrite) logWrite('timing', line);
+}
+
 /** The size at which runtime/daemon.log rotates, and how many files it keeps (docs/install.md). */
 export const DAEMON_LOG_MAX_BYTES = 5 * 1024 * 1024;
 export const DAEMON_LOG_FILES = 5;

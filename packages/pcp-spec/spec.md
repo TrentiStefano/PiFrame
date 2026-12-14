@@ -211,6 +211,14 @@ Ephemeral, read-only side conversations allow the user to ask auxiliary question
 - `side.abort` payload `{sideId}` → `{aborted: true}`. Aborts any in-flight response generation in the side thread. Permitted in view and control modes.
 - `side.close` payload `{sideId}` → `{closed: true}`. Terminates the side thread, kills worker, and cleans up temporary runtime context files. Permitted in view and control modes.
 
+### 4.6 Client timing commands
+
+A client reports how long it took to launch and how smooth its interactions were, so a slow phone can be measured from the daemon's machine. The daemon writes each report as one `timing` line to its local log (`runtime/daemon.log`) and sends it nowhere else (ADR 0016). Permitted for local connections and for remote connections in view and control modes.
+
+- `client.reportTimings` target `sessionId: "@daemon"`, payload `{report, displayMode, viewport:{width,height,pixelRatio}, version, marks?, frames?}` → `{}`. `displayMode` is `standalone` (the home-screen app), `browser` or `desktop`; `viewport` is in logical pixels.
+  - `report: "launch"` carries `marks`, each optional, in milliseconds since the page's time origin (on desktop, since the app started): `pageStart`, `bootstrapDone`, `firstFrame`, `sessionListUsable`, `sessionOpened`. Sent once per launch.
+  - `report: "frames"` carries `frames: {interaction, count, dropped, worstMs, durationMs}` for one interaction, such as `paneSwitch`. A frame counts as dropped when it took longer than the display's frame budget. Sent only while the user has Nerd stats on.
+
 ---
 
 ## 5. Normalized Event Types

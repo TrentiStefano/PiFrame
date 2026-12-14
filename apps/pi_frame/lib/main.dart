@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/router.dart';
 import 'data/language/language_settings.dart';
+import 'data/metrics/launch_timings.dart';
 import 'data/theme/theme_providers.dart';
 import 'data/notifications/desktop_notification_service.dart';
 import 'data/platform/host_environment_service.dart';
@@ -24,6 +25,7 @@ import 'ui/startup_audio.dart';
 Future<void> main() => runPiFrame();
 
 Future<void> runPiFrame({Future<void> Function()? configureWindow, Widget Function(Widget child)? rootWrapper}) async {
+  startLaunchClock();
   WidgetsFlutterBinding.ensureInitialized();
   // Decide (and save) the language before anything else writes a settings
   // file, so a new install is not mistaken for an existing user.

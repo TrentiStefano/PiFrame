@@ -31,6 +31,8 @@ import { SystemMetricsService } from '../metrics/SystemMetricsService.js';
 import { AgentsService } from '../pi/agents/AgentsService.js';
 import { StdioPiTransport } from '../pi/StdioPiTransport.js';
 import { SideConversationManager } from '../side/SideConversationManager.js';
+import { reportClientTiming } from '../config/devLog.js';
+import { formatClientTimings, parseClientTimings } from './clientTimings.js';
 import type {
   PcpCommand,
   PcpAck,
@@ -553,7 +555,9 @@ export class Dispatcher {
         'workspace.listBranches',
         'workspace.listWorktrees',
         'side.abort',
-        'side.close'
+        'side.close',
+        // Writes only to the daemon's own log: how a paired phone measures its launch (#227).
+        'client.reportTimings'
       ]);
 
       // Additional commands permitted ONLY in 'control' mode
@@ -860,6 +864,14 @@ export class Dispatcher {
         } as PcpEvent);
 
         return updated;
+      }
+
+      // -----------------------------------------------------------------------
+      // Client timings (#227): written to the daemon's local log, sent nowhere.
+      // -----------------------------------------------------------------------
+      case 'client.reportTimings': {
+        reportClientTiming(formatClientTimings(parseClientTimings(payload), conn.isRemote));
+        return {};
       }
 
       // -----------------------------------------------------------------------
