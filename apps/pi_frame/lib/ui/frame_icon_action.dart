@@ -111,6 +111,12 @@ class FrameIconAction extends StatelessWidget {
   }
 }
 
+/// Lets a hover-revealed action strip stay painted while its menu owns focus.
+class FrameMenuVisibility extends Notification {
+  const FrameMenuVisibility(this.open);
+  final bool open;
+}
+
 /// An icon button that opens an anchored action menu.
 class FrameIconMenu<T> extends StatefulWidget {
   final FrameIcon icon;
@@ -154,6 +160,7 @@ class _FrameIconMenuState<T> extends State<FrameIconMenu<T>> {
     final navigator = Navigator.of(context);
     final overlay = navigator.overlay!.context;
     _open = true;
+    const FrameMenuVisibility(true).dispatch(context);
     widget.onOpened?.call();
     final value = await navigator.push(
       FrameAnchoredMenuRoute<T>(
@@ -168,6 +175,7 @@ class _FrameIconMenuState<T> extends State<FrameIconMenu<T>> {
     );
     _open = false;
     if (!mounted) return;
+    const FrameMenuVisibility(false).dispatch(context);
     _buttonFocus.requestFocus();
     // The route result arrives at pop, before the exit animation finishes.
     // Browser file dialogs still have the user's activation at this point.
