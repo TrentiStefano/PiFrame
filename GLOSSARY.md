@@ -161,6 +161,14 @@ _Avoid_: accordion, steps block
 A list of actions attached to the button that opens it, such as Attach in the composer or the actions for a session in the sidebar.
 _Avoid_: dropdown
 
+**Bundled theme**:
+A theme shipped with the **PiFrame app** and available on a fresh install.
+_Avoid_: built-in theme, asset theme, preset theme
+
+**User theme**:
+A custom theme added by the user outside the app bundle, loaded alongside **Bundled themes** and overriding one with the same id.
+_Avoid_: custom theme (when referring to storage), local theme
+
 ### Remote access
 
 **Remote access**:
