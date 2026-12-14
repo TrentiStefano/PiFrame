@@ -114,6 +114,28 @@ void main() {
     container.dispose();
   }
 
+  testWidgets('launch metrics allow the session list to refresh when the daemon appears', (tester) async {
+    final client = _RecordingClient();
+    addTearDown(client.dispose);
+    final endpointReady = StateProvider<bool>((ref) => false);
+    final container = ProviderContainer(
+      overrides: [
+        pcpClientProvider.overrideWith((ref) => ref.watch(endpointReady) ? client : null),
+        launchTimingsEnvironmentProvider.overrideWithValue(_environment),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(sessionListProvider, (_, _) {});
+    container.read(launchTimingsProvider);
+    await tester.pump();
+
+    container.read(endpointReady.notifier).state = true;
+    expect(() => container.read(sessionListProvider), returnsNormally);
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('one launch report is sent when the restored session has drawn its first messages', (tester) async {
     final client = _RecordingClient();
     final app = setUpApp(client);

@@ -35,8 +35,8 @@ final launchTimingsProvider = Provider<LaunchTimings>((ref) {
 class LaunchTimings {
   LaunchTimings(this._ref) : _env = _ref.read(launchTimingsEnvironmentProvider) {
     SchedulerBinding.instance.addPostFrameCallback((_) => _mark('firstFrame'));
-    _ref.listen<AsyncValue<List<Map<String, dynamic>>>>(sessionListProvider, (_, _) => _checkSessionList());
-    _ref.listen<AsyncValue<DaemonConnectionState>>(connectionStateProvider, (_, _) => _checkSessionList());
+    _ref.listen<AsyncValue<List<Map<String, dynamic>>>>(sessionListProvider, (_, _) => _scheduleSessionListCheck());
+    _ref.listen<AsyncValue<DaemonConnectionState>>(connectionStateProvider, (_, _) => _scheduleSessionListCheck());
     _ref.listen<String?>(activeSessionIdProvider, (_, id) => _watchSession(id), fireImmediately: true);
   }
 
@@ -60,6 +60,14 @@ class LaunchTimings {
 
   /// The launch marks recorded so far, by their PCP names.
   Map<String, double> get marks => Map.unmodifiable(_marks);
+
+  // A connection change can arrive while Riverpod is refreshing the session
+  // list's dependencies. Reading it synchronously re-enters that same refresh.
+  void _scheduleSessionListCheck() {
+    scheduleMicrotask(() {
+      if (!_disposed) _checkSessionList();
+    });
+  }
 
   /// The session list is usable once it has loaded over a live connection.
   void _checkSessionList() {
