@@ -26,6 +26,9 @@ class _WorktreeClient extends PcpClient {
     const WorkspaceFolderInfo(path: '/repo', branch: 'main', isSessionFolder: true),
     if (withWorktrees) ...const [
       WorkspaceFolderInfo(path: '/repo-side', branch: 'side'),
+      WorkspaceFolderInfo(path: r'\\server\share\very-long-folder\project\feature-worktree', branch: 'feature'),
+      WorkspaceFolderInfo(path: '/one/target', branch: 'a'),
+      WorkspaceFolderInfo(path: '/two/target', branch: 'b'),
       WorkspaceFolderInfo(path: '/repo-gone', branch: 'gone', state: WorktreeState.missing),
     ],
   ];
@@ -150,6 +153,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('workspace-folder-session')), findsOneWidget);
     expect(find.byKey(const ValueKey('workspace-folder-repo-side')), findsOneWidget);
+    expect(find.text('feature-worktree'), findsOneWidget);
+    expect(find.text('one/target'), findsOneWidget);
+    expect(find.text('two/target'), findsOneWidget);
+    expect(find.byTooltip(r'\\server\share\very-long-folder\project\feature-worktree'), findsOneWidget);
     final gone = find.byKey(const ValueKey('workspace-folder-repo-gone'));
     final ink = find.descendant(of: gone, matching: find.byType(InkWell));
     expect(tester.widget<InkWell>(ink).onTap, isNull);

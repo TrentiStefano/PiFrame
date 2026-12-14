@@ -46,6 +46,7 @@ import '../workspace/pane_drag_state.dart';
 import '../session_changes/session_changes_provider.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../../ui/frame_dialog.dart';
+import '../../ui/frame_anchored_menu.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/motion.dart';
 import '../context_panel/context_window_selector.dart';
@@ -1104,30 +1105,18 @@ class _ComposerState extends ConsumerState<Composer> {
       return;
     }
 
-    final renderBox = chipContext.findRenderObject() as RenderBox?;
-    final offset = renderBox?.localToGlobal(Offset.zero) ?? Offset.zero;
-
-    final selected = await showMenu<Map<String, dynamic>>(
-      context: context,
-      position: RelativeRect.fromLTRB(
-        offset.dx,
-        (offset.dy - (models.length * 40).clamp(100, 360).toDouble()).clamp(40.0, double.infinity),
-        offset.dx + 260,
-        offset.dy,
-      ),
-      color: tokens.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusSm),
-        side: BorderSide(color: tokens.borderStrong),
-      ),
-      items: models.asMap().entries.map((entry) {
+    final selected = await showFrameMenu<Map<String, dynamic>>(
+      context: chipContext,
+      name: ref.read(appStringsProvider).composerChangeModelTooltip,
+      initialValue: currentModelIndex < 0 ? null : models[currentModelIndex],
+      entries: models.asMap().entries.map((entry) {
         final m = entry.value;
         final id = m['id']?.toString() ?? '';
         final name = m['name']?.toString() ?? id;
         final isCurrent = entry.key == currentModelIndex;
-        return PopupMenuItem<Map<String, dynamic>>(
+        return FrameMenuItem<Map<String, dynamic>>.custom(
+          key: ValueKey('model-option-${entry.key}'),
           value: m,
-          height: 38,
           child: Row(
             children: [
               Icon(
@@ -1183,28 +1172,15 @@ class _ComposerState extends ConsumerState<Composer> {
     final tokens = context.tokens;
     final current = ref.read(sessionStateFamily(widget.sessionId)).currentThinkingLevel;
 
-    final renderBox = chipContext.findRenderObject() as RenderBox?;
-    final offset = renderBox?.localToGlobal(Offset.zero) ?? Offset.zero;
-
-    final selected = await showMenu<String>(
-      context: context,
-      position: RelativeRect.fromLTRB(
-        offset.dx,
-        (offset.dy - (effectiveLevels.length * 36).toDouble() - 10).clamp(40.0, double.infinity),
-        offset.dx + 160,
-        offset.dy,
-      ),
-      color: tokens.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusSm),
-        side: BorderSide(color: tokens.borderStrong),
-      ),
-      items: effectiveLevels.map((lvl) {
+    final selected = await showFrameMenu<String>(
+      context: chipContext,
+      name: ref.read(appStringsProvider).composerThinkingLevelTooltip,
+      initialValue: effectiveLevels.where((level) => level.toLowerCase() == current?.toLowerCase()).firstOrNull,
+      entries: effectiveLevels.map((lvl) {
         final isCurrent = lvl.toLowerCase() == (current ?? '').toLowerCase();
-        return PopupMenuItem<String>(
+        return FrameMenuItem<String>.custom(
           key: ValueKey('thinking-level-option-$lvl'),
           value: lvl,
-          height: 34,
           child: Row(
             children: [
               ThinkingLevelBars(level: lvl, litColor: isCurrent ? tokens.thinking : tokens.textSecondary),
@@ -1230,7 +1206,7 @@ class _ComposerState extends ConsumerState<Composer> {
     }
   }
 
-  Future<void> _showContextSizePicker() async {
+  Future<void> _showContextSizePicker(BuildContext chipContext) async {
     if (_isContextPickerLoading) return;
     final sessionId = widget.sessionId;
     setState(() => _isContextPickerLoading = true);
@@ -1248,15 +1224,34 @@ class _ComposerState extends ConsumerState<Composer> {
       }
       final strings = ref.read(appStringsProvider);
       setState(() => _isContextPickerLoading = false);
-      await showFrameDialog<void>(
-        context: context,
-        dialog: FrameDialog<void>(
-          key: const ValueKey('composer-context-size-dialog'),
-          title: strings.composerContextSizeTitle,
-          maxWidth: 340,
-          body: ContextWindowSelector(sessionId: sessionId, model: model),
-          actions: [FrameDialogAction<void>(label: strings.close, role: FrameDialogActionRole.cancel)],
-        ),
+      if (!chipContext.mounted) return;
+      await showFrameMenu<void>(
+        context: chipContext,
+        name: strings.composerContextSizeTitle,
+        entries: [
+          FrameMenuContent<void>(
+            Padding(
+              key: const ValueKey('composer-context-size-dialog'),
+              padding: const EdgeInsets.all(FrameSpace.x2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(strings.composerContextSizeTitle, style: FrameText.of(context).body),
+                  const SizedBox(height: FrameSpace.x2),
+                  ContextWindowSelector(sessionId: sessionId, model: model, anchored: true),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Builder(
+                      builder: (menuContext) =>
+                          TextButton(onPressed: () => Navigator.pop(menuContext), child: Text(strings.close)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       );
     } catch (error) {
       if (mounted) {
@@ -2285,7 +2280,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                               child: InkWell(
                                                                 key: const ValueKey('composer-context-size-picker-btn'),
                                                                 borderRadius: BorderRadius.circular(tokens.radiusSm),
-                                                                onTap: _showContextSizePicker,
+                                                                onTap: () => _showContextSizePicker(chipCtx),
                                                                 child: Container(
                                                                   height: 26,
                                                                   padding: const EdgeInsets.symmetric(

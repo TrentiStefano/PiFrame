@@ -81,11 +81,16 @@ void main() {
     expect(chip, findsOneWidget);
     await tester.tap(chip);
     await tester.pumpAndSettle();
+    expect(
+      ModalRoute.of(tester.element(find.byKey(const ValueKey('composer-context-size-dialog'))))?.transitionDuration,
+      FrameMotionTokens.anchoredMenu,
+    );
     expect(find.byKey(const ValueKey('composer-context-size-dialog')), findsOneWidget);
     expect(session.modelLoads, greaterThan(1));
     await tester.tap(find.byKey(const ValueKey('context-window-preset-dropdown')));
     await tester.pumpAndSettle();
     expect(find.text('Custom').last, findsOneWidget);
+    expect(ModalRoute.of(tester.element(find.text('Custom').last))?.transitionDuration, FrameMotionTokens.anchoredMenu);
     expect(find.text('272k (Base tier)').last, findsOneWidget);
     await tester.tap(find.text('1M (Max / extended tier)').last);
     await tester.pumpAndSettle();
@@ -123,6 +128,10 @@ void main() {
     final chip = find.byKey(const ValueKey('composer-context-size-picker-btn'));
     await tester.tap(chip);
     await tester.pumpAndSettle();
+    expect(
+      ModalRoute.of(tester.element(find.byKey(const ValueKey('composer-context-size-dialog'))))?.transitionDuration,
+      FrameMotionTokens.anchoredMenu,
+    );
     expect(find.byKey(const ValueKey('composer-context-size-dialog')), findsOneWidget);
     session.initialModels!.complete([]);
     await tester.pumpAndSettle();

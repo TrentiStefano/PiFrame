@@ -66,6 +66,39 @@ final class FrameMenuDivider<T> extends FrameMenuEntry<T> {
   const FrameMenuDivider();
 }
 
+/// Interactive controls (for example a context slider) own their taps and focus.
+final class FrameMenuContent<T> extends FrameMenuEntry<T> {
+  const FrameMenuContent(this.child);
+  final Widget child;
+}
+
+/// Opens the same card from a chip or from a global pointer/row rectangle.
+Future<T?> showFrameMenu<T>({
+  required BuildContext context,
+  required String name,
+  required List<FrameMenuEntry<T>> entries,
+  Rect? anchor,
+  T? initialValue,
+}) {
+  final navigator = Navigator.of(context);
+  final overlay = navigator.overlay!.context;
+  return navigator.push(
+    FrameAnchoredMenuRoute<T>(
+      name: name,
+      entries: entries,
+      initialValue: initialValue,
+      anchorRect: () {
+        if (anchor == null) return context.mounted ? frameMenuAnchorRect(context, overlay) : null;
+        final space = overlay.findRenderObject()! as RenderBox;
+        return space.globalToLocal(anchor.topLeft) & anchor.size;
+      },
+      reducedMotion: MediaQuery.disableAnimationsOf(context),
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+    ),
+  );
+}
+
 /// Positions an action card against its trigger and resolves with the chosen value.
 class FrameAnchoredMenuRoute<T> extends PopupRoute<T> {
   FrameAnchoredMenuRoute({
@@ -174,6 +207,11 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
   late final _initial =
       _enabled.where((item) => item.value == widget.route.initialValue).firstOrNull ?? _enabled.firstOrNull;
   Rect? _anchor;
+  bool _keyboardNavigation = false;
+
+  void _highlightKeyboard(bool value) {
+    if (_keyboardNavigation != value) setState(() => _keyboardNavigation = value);
+  }
 
   @override
   void initState() {
@@ -212,6 +250,9 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
   KeyEventResult _handleKey(FocusNode _, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.tab || key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowUp) {
+      _highlightKeyboard(true);
+    }
     if (key == LogicalKeyboardKey.escape) {
       _choose(null);
       return KeyEventResult.handled;
@@ -230,6 +271,7 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
 
   Widget _row(FrameMenuItem<T> item, FrameTokens tokens) {
     final focused = _focus[item];
+    final radius = BorderRadius.circular(FrameMenuTokens.radius - FrameMenuTokens.cardPadding);
     final selected = item.value == widget.route.initialValue;
     final content = switch (item) {
       _StandardMenuItem<T>() => _standardContent(item, tokens),
@@ -244,7 +286,11 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
       button: true,
       child: FrameFocusRing(
         inset: true,
+        borderRadius: radius,
         child: InkWell(
+          borderRadius: radius,
+          hoverColor: tokens.textPrimary.withValues(alpha: 0.08),
+          focusColor: tokens.surface.withValues(alpha: 0),
           focusNode: focused,
           autofocus: identical(item, _initial),
           splashFactory: InkRipple.splashFactory,
@@ -286,8 +332,8 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
       Flexible(
         child: Text(
           item.label,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(color: item.enabled ? item.textColor ?? tokens.textPrimary : tokens.textMuted),
+          style: FrameText.of(context).body
+              .copyWith(color: item.enabled ? item.textColor ?? tokens.textPrimary : tokens.textMuted),
         ),
       ),
     ],
@@ -314,36 +360,43 @@ class _AnchoredMenuState<T> extends State<_AnchoredMenu<T>> {
               role: SemanticsRole.menu,
               container: true,
               explicitChildNodes: true,
-              child: Material(
-                color: tokens.surfaceElevated,
-                surfaceTintColor: FrameMenuTokens.surfaceTint,
-                elevation: FrameMenuTokens.elevation,
-                shadowColor: FrameMenuTokens.shadowColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(FrameMenuTokens.radius),
-                  side: BorderSide(
-                    color: tokens.borderStrong.withValues(alpha: FrameMenuTokens.outlineOpacity),
-                    width: FrameMenuTokens.outlineWidth,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: SingleChildScrollView(
-                  primary: false,
-                  padding: const EdgeInsets.symmetric(vertical: FrameMenuTokens.cardPadding),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final entry in widget.route.entries)
-                        switch (entry) {
-                          FrameMenuItem<T>() => _row(entry, tokens),
-                          FrameMenuDivider<T>() => Divider(
-                            height: FrameMenuTokens.dividerThickness,
-                            thickness: FrameMenuTokens.dividerThickness,
-                            color: tokens.border,
-                          ),
-                        },
-                    ],
+              child: MouseRegion(
+                onHover: (_) => _highlightKeyboard(false),
+                child: FrameFocusVisibility(
+                  visible: _keyboardNavigation,
+                  child: Material(
+                    color: tokens.surfaceElevated,
+                    surfaceTintColor: FrameMenuTokens.surfaceTint,
+                    elevation: FrameMenuTokens.elevation,
+                    shadowColor: FrameMenuTokens.shadowColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(FrameMenuTokens.radius),
+                      side: BorderSide(
+                        color: tokens.borderStrong.withValues(alpha: FrameMenuTokens.outlineOpacity),
+                        width: FrameMenuTokens.outlineWidth,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: SingleChildScrollView(
+                      primary: false,
+                      padding: const EdgeInsets.all(FrameMenuTokens.cardPadding),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final entry in widget.route.entries)
+                            switch (entry) {
+                              FrameMenuItem<T>() => _row(entry, tokens),
+                              FrameMenuContent<T>() => entry.child,
+                              FrameMenuDivider<T>() => Divider(
+                                height: FrameMenuTokens.dividerThickness,
+                                thickness: FrameMenuTokens.dividerThickness,
+                                color: tokens.border,
+                              ),
+                            },
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

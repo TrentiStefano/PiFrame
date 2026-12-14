@@ -1,6 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
+/// Desktop mouse focus also uses traditional mode. A menu can suppress its
+/// focus indicators until the user navigates with the keyboard.
+class FrameFocusVisibility extends InheritedWidget {
+  const FrameFocusVisibility({super.key, required this.visible, required super.child});
+  final bool visible;
+
+  @override
+  bool updateShouldNotify(FrameFocusVisibility oldWidget) => visible != oldWidget.visible;
+}
+
 /// Draws a keyboard focus ring around [child].
 ///
 /// The ring is a 2 px `focusRing` outline, drawn 2 px outside the child, with
@@ -46,7 +56,10 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
     if (mounted) setState(() {});
   }
 
-  bool get _showRing => _hasFocus && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+  bool get _showRing =>
+      _hasFocus &&
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional &&
+      (context.dependOnInheritedWidgetOfExactType<FrameFocusVisibility>()?.visible ?? true);
 
   @override
   Widget build(BuildContext context) {
