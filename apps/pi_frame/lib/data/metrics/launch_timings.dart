@@ -20,6 +20,13 @@ const kFrameSummaryWindow = Duration(milliseconds: 600);
 /// How long a `sessionOpen` summary waits for the session's first messages; without them it is dropped.
 const kSessionOpenTimeout = Duration(seconds: 15);
 
+/// How long a finished frame summary waits for the timings of its frames. The engine hands timings over in batches
+/// (on the web, only on a frame drawn 100 ms after the last batch); past this the summary is sent with what arrived.
+const kFrameTimingsFlushTimeout = Duration(seconds: 2);
+
+/// How often a summary that waits for its frame timings asks for a frame, so the engine hands over its batch.
+const kFrameTimingsFlushInterval = Duration(milliseconds: 120);
+
 /// The frame budget when the display does not report its refresh rate: one frame at 60 Hz.
 const double _defaultFrameBudgetMs = 1000 / 60;
 
@@ -63,8 +70,17 @@ class LaunchTimings {
 
   String? _interaction;
   double _interactionStart = 0;
-  final List<FrameTiming> _frames = [];
+
+  /// The first frame the current interaction can draw: the one after the frame drawn last when it began.
+  int _interactionFirstFrame = 0;
   Timer? _interactionTimer;
+
+  /// Summaries that have ended and wait for the timings of their frames.
+  final List<_PendingSummary> _pending = [];
+
+  /// Frame timings received while an interaction runs or a summary waits, by frame number.
+  final Map<int, FrameTiming> _frames = {};
+  Timer? _flushTimer;
   bool _collectingFrames = false;
 
   /// The launch marks recorded so far, by their PCP names.
@@ -152,46 +168,109 @@ class LaunchTimings {
     }
     _interaction = interaction;
     _interactionStart = _env.now();
-    _frames.clear();
-    SchedulerBinding.instance.addTimingsCallback(_collect);
-    _collectingFrames = true;
+    _interactionFirstFrame = _env.frameNumber() + 1;
+    _startCollecting();
     _interactionTimer = Timer(window, onTimeout ?? _finishInteraction);
   }
 
-  void _collect(List<FrameTiming> timings) => _frames.addAll(timings);
+  void _startCollecting() {
+    if (_collectingFrames) return;
+    SchedulerBinding.instance.addTimingsCallback(_collect);
+    _collectingFrames = true;
+  }
 
-  void _stopCollecting() {
-    _interactionTimer?.cancel();
-    _interactionTimer = null;
+  /// Stops listening for frame timings once no interaction runs and no summary waits.
+  void _stopCollectingIfIdle() {
+    if (_interaction != null || _pending.isNotEmpty) return;
+    _flushTimer?.cancel();
+    _flushTimer = null;
     if (_collectingFrames) SchedulerBinding.instance.removeTimingsCallback(_collect);
     _collectingFrames = false;
+    _frames.clear();
+  }
+
+  void _collect(List<FrameTiming> timings) {
+    for (final timing in timings) {
+      _frames[timing.frameNumber] = timing;
+    }
+    _sendDeliveredSummaries();
   }
 
   void _dropInteraction() {
-    _stopCollecting();
+    _interactionTimer?.cancel();
+    _interactionTimer = null;
     _interaction = null;
+    _stopCollectingIfIdle();
   }
 
+  /// Ends the current interaction. Its summary covers the frames drawn since it began, and is sent once the engine
+  /// has handed over their timings, or after [kFrameTimingsFlushTimeout] with the timings that arrived (#228).
   void _finishInteraction() {
     final interaction = _interaction;
-    _stopCollecting();
+    _interactionTimer?.cancel();
+    _interactionTimer = null;
     _interaction = null;
     if (interaction == null) return;
-    final client = _connectedClient();
-    if (client == null) return;
+    final summary = _PendingSummary(
+      interaction: interaction,
+      durationMs: _env.now() - _interactionStart,
+      firstFrame: _interactionFirstFrame,
+      lastFrame: _env.frameNumber(),
+    );
+    _pending.add(summary);
+    summary.deadline = Timer(kFrameTimingsFlushTimeout, () => _sendSummary(summary));
+    _sendDeliveredSummaries();
+    if (_pending.isNotEmpty) {
+      // The engine hands over its batch only on a later frame, so ask for frames until it does.
+      _flushTimer ??= Timer.periodic(kFrameTimingsFlushInterval, (_) => SchedulerBinding.instance.scheduleFrame());
+    }
+  }
+
+  void _sendDeliveredSummaries() {
+    final latest = _frames.keys.fold<int>(-1, (latest, number) => number > latest ? number : latest);
+    for (final summary in [..._pending]) {
+      if (summary.lastFrame < summary.firstFrame || latest >= summary.lastFrame) _sendSummary(summary);
+    }
+  }
+
+  void _sendSummary(_PendingSummary summary) {
+    summary.deadline?.cancel();
+    if (!_pending.remove(summary)) return;
     final refreshRate = SchedulerBinding.instance.platformDispatcher.displays.firstOrNull?.refreshRate ?? 0;
     final budgetMs = refreshRate > 0 ? 1000 / refreshRate : _defaultFrameBudgetMs;
-    final spans = [for (final frame in _frames) frame.totalSpan.inMicroseconds / Duration.microsecondsPerMillisecond];
-    _send(
-      client,
-      frames: (
-        interaction: interaction,
-        count: spans.length,
-        dropped: spans.where((ms) => ms > budgetMs).length,
-        worstMs: spans.fold(0, (worst, ms) => ms > worst ? ms : worst),
-        durationMs: _env.now() - _interactionStart,
-      ),
-    );
+    final spans = [
+      for (final MapEntry(key: number, value: frame) in _frames.entries)
+        if (number >= summary.firstFrame && number <= summary.lastFrame)
+          frame.totalSpan.inMicroseconds / Duration.microsecondsPerMillisecond,
+    ];
+    final client = _connectedClient();
+    if (client != null) {
+      _send(
+        client,
+        frames: (
+          interaction: summary.interaction,
+          count: spans.length,
+          dropped: spans.where((ms) => ms > budgetMs).length,
+          worstMs: spans.fold(0, (worst, ms) => ms > worst ? ms : worst),
+          durationMs: summary.durationMs,
+        ),
+      );
+    }
+    // Keep only the frames a running interaction or another waiting summary can still use.
+    final needed = [
+      if (_interaction != null) _interactionFirstFrame,
+      for (final other in _pending) other.firstFrame,
+    ].fold<int?>(null, (lowest, first) => lowest == null || first < lowest ? first : lowest);
+    if (needed == null) {
+      _frames.clear();
+    } else {
+      _frames.removeWhere((number, _) => number < needed);
+    }
+    if (_pending.isEmpty) {
+      _flushTimer?.cancel();
+      _flushTimer = null;
+    }
+    _stopCollectingIfIdle();
   }
 
   PcpClient? _connectedClient() {
@@ -224,8 +303,30 @@ class LaunchTimings {
 
   void dispose() {
     _disposed = true;
-    _stopCollecting();
+    _interactionTimer?.cancel();
+    _interaction = null;
+    for (final summary in _pending) {
+      summary.deadline?.cancel();
+    }
+    _pending.clear();
+    _stopCollectingIfIdle();
     _sessionWatch?.close();
     _connectionWatch?.close();
   }
+}
+
+/// A frame summary that has ended and waits for the timings of frames [firstFrame] to [lastFrame].
+class _PendingSummary {
+  _PendingSummary({
+    required this.interaction,
+    required this.durationMs,
+    required this.firstFrame,
+    required this.lastFrame,
+  });
+
+  final String interaction;
+  final double durationMs;
+  final int firstFrame;
+  final int lastFrame;
+  Timer? deadline;
 }

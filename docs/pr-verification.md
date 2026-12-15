@@ -301,7 +301,7 @@ The times are the app's own timing marks, read from the daemon log (`client.repo
 | `PF_MEASURE_DOWN_MBPS` / `PF_MEASURE_UP_MBPS` | `20` / `5` | simulated tunnel bandwidth, shared by all connections |
 | `PF_MEASURE_TIMEOUT_MS` | `60000` | how long to wait for each timing line |
 
-The tunnel defaults are an assumption, not a measurement: set them to your own link. The script pairs once and reuses the saved credential, because the daemon limits pairings, and each run opens a session it has not loaded yet. The frame counts beside tap to messages read 0 on the web for now: the Flutter web engine hands frame timings to the app only on a frame drawn more than 100 ms after its last hand-over, which a short summary does not wait for. The durations are not affected. When a timing line does not arrive, it saves a screenshot to `tools/remote-e2e/shots/`, prints the timing lines it saw, and exits non-zero.
+The tunnel defaults are an assumption, not a measurement: set them to your own link. The script pairs once and reuses the saved credential, because the daemon limits pairings, and each run opens a session it has not loaded yet. Beside tap to messages it prints the summary's frames: how many were drawn, how many were over the frame budget, and the slowest. The engine hands frame timings over in batches (on the web, only on a frame drawn more than 100 ms after its last hand-over), so a summary waits up to `kFrameTimingsFlushTimeout` for its own frames, matched by frame number. When a timing line does not arrive, it saves a screenshot to `tools/remote-e2e/shots/`, prints the timing lines it saw, and exits non-zero.
 
 ## Guardrail approval
 

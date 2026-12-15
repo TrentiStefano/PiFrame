@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show FrameTiming;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,10 +46,25 @@ class _NerdStats extends NerdStatsSettingsNotifier {
 
 double _clock = 0;
 
+/// The number of the frame the engine drew last, as `PlatformDispatcher.frameData` reports it.
+int _frameNumber = 0;
+
 final _environment = LaunchTimingsEnvironment(
   now: () => _clock += 10,
   pageMarks: () => const {'pageStart': 4, 'bootstrapDone': 800},
   displayMode: () => 'standalone',
+  frameNumber: () => _frameNumber,
+);
+
+/// A frame timing as the engine reports it: frame [number] took [ms] from vsync to the end of rasterizing.
+FrameTiming _frame(int number, int ms) => FrameTiming(
+  vsyncStart: 0,
+  buildStart: 0,
+  buildFinish: 0,
+  rasterStart: 0,
+  rasterFinish: ms * Duration.microsecondsPerMillisecond,
+  rasterFinishWallTime: ms * Duration.microsecondsPerMillisecond,
+  frameNumber: number,
 );
 
 void main() {
@@ -56,6 +72,7 @@ void main() {
 
   setUp(() {
     _clock = 0;
+    _frameNumber = 0;
     tempDir = Directory.systemTemp.createTempSync('pi_frame_launch_timings_test_');
     LayoutStore.instance.setStorageFileForTesting(File('${tempDir.path}/layout.json'));
   });
@@ -245,6 +262,7 @@ void main() {
       await tester.tap(find.text('File').first);
       await tester.pump();
       await tester.pump(kFrameSummaryWindow);
+      await tester.pump(kFrameTimingsFlushTimeout);
 
       final frames = [
         for (final report in client.timingReports)
@@ -260,5 +278,38 @@ void main() {
 
       await tearDownApp(tester, app.container);
     }
+  });
+
+  // #228: the engine hands frame timings over in batches (on the web, only on a frame drawn 100 ms after the last
+  // batch), so they arrive after a short summary has ended. The summary waits for them and counts only its own frames.
+  testWidgets('a frame summary counts its own frames when the engine delivers them late', (tester) async {
+    final client = _RecordingClient();
+    final app = setUpApp(client, nerdStats: true);
+    await pumpPhone(tester, app.container);
+    List<Map<String, dynamic>> frames() => [
+      for (final report in client.timingReports)
+        if (report['report'] == 'frames') report['frames'] as Map<String, dynamic>,
+    ];
+
+    _frameNumber = 10;
+    await tester.tap(find.text('File').first);
+    _frameNumber = 14;
+    await tester.pump(kFrameSummaryWindow);
+    expect(frames(), isEmpty, reason: 'the summary waits for the timings of frames 11 to 14');
+
+    tester.binding.platformDispatcher.onReportTimings!([_frame(9, 90), _frame(11, 10), _frame(12, 40)]);
+    await tester.pump();
+    expect(frames(), isEmpty, reason: 'frame 14 has not been delivered yet');
+
+    tester.binding.platformDispatcher.onReportTimings!([_frame(14, 5), _frame(15, 70)]);
+    await tester.pump();
+    expect(frames(), hasLength(1));
+    final summary = frames().single;
+    expect(summary['interaction'], 'paneSwitch');
+    expect(summary['count'], 3, reason: 'frames 11, 12 and 14; not 9 or 15');
+    expect(summary['dropped'], 1);
+    expect(summary['worstMs'], 40);
+
+    await tearDownApp(tester, app.container);
   });
 }
