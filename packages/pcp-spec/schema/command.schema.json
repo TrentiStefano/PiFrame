@@ -35,6 +35,9 @@
         "session.getTree",
         "session.getEntries",
         "session.getHistory",
+        "session.getPins",
+        "session.pin",
+        "session.unpin",
         "session.getStats",
         "session.getForkPoints",
         "session.stopSubagent",
@@ -95,6 +98,19 @@
     "payload": { "type": "object" }
   },
   "allOf": [
+    {
+      "if": { "properties": { "type": { "enum": ["session.pin", "session.unpin"] } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["entryId"],
+            "properties": { "entryId": { "type": "string", "minLength": 1 } },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
     {
       "if": { "properties": { "type": { "const": "session.getHistory" } }, "required": ["type"] },
       "then": {
