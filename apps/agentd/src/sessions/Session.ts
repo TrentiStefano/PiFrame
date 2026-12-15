@@ -459,6 +459,7 @@ export class Session {
       case 'ui.title':
       case 'ui.widget':
       case 'worker.diagnostic':
+      case 'session.pinsChanged':
       case 'workspace.changed':
         break;
     }

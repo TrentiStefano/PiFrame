@@ -219,6 +219,22 @@ A client reports how long it took to launch and how smooth its interactions were
   - `report: "launch"` carries `marks`, each optional, in milliseconds since the page's time origin (on desktop, since the app started): `pageStart`, `bootstrapDone`, `firstFrame`, `sessionListUsable`, `sessionOpened`. Sent once per launch.
   - `report: "frames"` carries `frames: {interaction, count, dropped, worstMs, durationMs}` for one interaction, such as `paneSwitch`. A frame counts as dropped when it took longer than the display's frame budget. Sent only while the user has Nerd stats on.
 
+### 4.7 Pinned message commands
+
+The daemon keeps a session's pinned messages in its own file (`~/.piframe/pins/<sessionId>.json`), keyed by the session-file entry id, and never writes Pi's session file (ADR 0031). Each command returns the session's pin rail: `{messageCount, marks:[{entryId, role, position, excerpt, timestamp?, pinned}]}`, for the current branch only.
+
+- `messageCount` counts the branch's user and assistant messages; `position` is a message's index among them, so a client can place a mark before it loads that part of the history.
+- `marks` holds, in branch order, every user prompt and every pinned final answer. A final answer is the last assistant message with text before the next prompt; when it follows a text-less assistant message (tool calls only), it is named by that message's id, as the transcript merges the two. `excerpt` is the start of the message's text with whitespace collapsed.
+- A pin whose entry is not on the current branch stays stored and is not listed.
+
+Commands:
+
+- `session.getPins` payload `{}` → the pin rail. Permitted in remote view mode.
+- `session.pin` payload `{entryId}` → the pin rail. `entryId` must be a user prompt or a final answer of the session with a stored id; otherwise `COMMAND_REJECTED`. Control mode only for remote connections.
+- `session.unpin` payload `{entryId}` → the pin rail. Unpinning a message that is not pinned changes nothing. Control mode only for remote connections.
+
+After a change, the daemon sends `session.pinsChanged`, whose payload is the new pin rail, to every connection attached to the session. Like `workspace.changed`, it has `seq: 0` and is not journaled: a client reads the pins again with `session.getPins` when it attaches. Deleting a session deletes its pins; a fork or a clone starts with none.
+
 ---
 
 ## 5. Normalized Event Types
@@ -231,7 +247,7 @@ See Section 4.7 of the implementation plan for complete event catalogue:
 - `tool.started`, `tool.progress`, `tool.completed`
 - `queue.changed`, `compaction.started`, `compaction.ended`, `retry.started`, `retry.ended`
 - `ui.request`, `ui.claimed`, `ui.resolved`, `ui.notify`, `ui.status`, `ui.widget`, `ui.editorText`, `ui.title`
-- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `daemon.configChanged`, `remote.statusChanged`, `system.metrics`, `side.opened`, `side.closed`
+- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `daemon.configChanged`, `remote.statusChanged`, `system.metrics`, `side.opened`, `side.closed`
 
 ### 5.1 System Metrics Event (`system.metrics`)
 

@@ -640,6 +640,22 @@ class JournalGapEvent extends PcpEvent {
   }) : super(type: 'journal.gap');
 }
 
+/// A session's pinned messages changed: the new pin rail of its current branch (PCP spec 4.7). Not journaled.
+class SessionPinsChangedEvent extends PcpEvent {
+  int get messageCount => payload['messageCount'] as int? ?? 0;
+  List<Map<String, dynamic>> get marks =>
+      (payload['marks'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>().toList();
+
+  const SessionPinsChangedEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'session.pinsChanged');
+}
+
 class SessionIndexChangedEvent extends PcpEvent {
   List<dynamic> get added => (payload['added'] as List<dynamic>?) ?? const [];
   List<dynamic> get updated => (payload['updated'] as List<dynamic>?) ?? const [];

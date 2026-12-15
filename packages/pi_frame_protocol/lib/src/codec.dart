@@ -230,6 +230,15 @@ class PcpCodec {
           seq: seq,
           payload: payload,
         );
+      case 'session.pinsChanged':
+        return SessionPinsChangedEvent(
+          protocol: protocol,
+          id: id,
+          ts: ts,
+          sessionId: sessionId,
+          seq: seq,
+          payload: payload,
+        );
       case 'daemon.configChanged':
         return DaemonConfigChangedEvent(
           protocol: protocol,
