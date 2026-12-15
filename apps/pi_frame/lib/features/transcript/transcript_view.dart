@@ -37,6 +37,7 @@ import 'assistant_turn_frame.dart';
 import 'empty_chat_view.dart';
 import 'entry_elapsed.dart';
 import 'message_menu.dart';
+import 'pin_rail_overlay.dart';
 import 'rich_content.dart';
 import 'thinking_block.dart';
 import 'subagents_provider.dart';
@@ -194,6 +195,19 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   set _userScrolledUp(bool value) => _userScrolledUpNotifier.value = value;
 
   bool _isProgrammaticScroll = false;
+
+  /// The message the pin rail last jumped to, highlighted for [FrameMotionTokens.jumpHighlight].
+  String? _highlightedEntryId;
+  Timer? _highlightTimer;
+
+  /// Whether the transcript scrolls: the pin rail shows only then.
+  bool _canScroll = false;
+
+  /// The keys of the transcript items, top to bottom, as the last build laid them out.
+  List<String> _itemKeys = const [];
+
+  /// Frames a jump waits for its message to be laid out before it gives up.
+  static const int _maxJumpFrames = 8;
   String? _lastHandledUiRequestId;
 
   static const int _historyPageSize = 20;
@@ -480,6 +494,65 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _userScrolledUp = true;
   }
 
+  /// The pin rail's jump: loads older history pages until the message is there, scrolls it into view and
+  /// highlights it briefly.
+  Future<void> _jumpToEntry(String entryId) async {
+    final sessionId = widget.sessionId;
+    bool loaded() => ref.read(sessionStateFamily(sessionId)).entries.any((entry) => entry.id == entryId);
+    _pauseStreamFollowing();
+    while (mounted && widget.sessionId == sessionId && !loaded()) {
+      final before = ref.read(sessionStateFamily(sessionId));
+      if (!before.hasMoreHistory) break;
+      // No scroll anchor here, unlike a scroll to the top: the jump moves the view anyway.
+      setState(() => _loadingHistory = true);
+      await ref.read(sessionStateFamily(sessionId).notifier).loadOlderHistory(limit: _historyPageSize);
+      if (!mounted) return;
+      setState(() => _loadingHistory = false);
+      if (ref.read(sessionStateFamily(sessionId)).entries.length == before.entries.length) break;
+    }
+    if (!mounted || widget.sessionId != sessionId || !loaded()) return;
+    _highlightTimer?.cancel();
+    setState(() => _highlightedEntryId = entryId);
+    _highlightTimer = Timer(FrameMotionTokens.jumpHighlight, () {
+      if (mounted) setState(() => _highlightedEntryId = null);
+    });
+    await _scrollEntryIntoView(entryId);
+  }
+
+  /// Scrolls until the item of [entryId] is laid out, then brings it into view. An item that is not laid out yet
+  /// is first reached by the estimated offset of the items above it.
+  Future<void> _scrollEntryIntoView(String entryId) async {
+    for (var frame = 0; frame < _maxJumpFrames; frame++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final box = _itemBoxes[entryId];
+      if (box != null && box.attached) {
+        _isProgrammaticScroll = true;
+        await position.ensureVisible(box, alignment: 0.2);
+        _isProgrammaticScroll = false;
+        return;
+      }
+      final index = _itemKeys.indexOf(entryId);
+      if (index < 0) return;
+      final average = _entryHeights.isEmpty
+          ? 0.0
+          : _entryHeights.values.reduce((sum, height) => sum + height) / _entryHeights.length;
+      var offset = 0.0;
+      for (final key in _itemKeys.take(index)) {
+        offset += _entryHeights[key] ?? average;
+      }
+      _isProgrammaticScroll = true;
+      _scrollController.jumpTo(offset.clamp(position.minScrollExtent, position.maxScrollExtent));
+      _isProgrammaticScroll = false;
+    }
+  }
+
+  void _updateCanScroll(ScrollMetrics metrics) {
+    final canScroll = metrics.maxScrollExtent > metrics.minScrollExtent;
+    if (canScroll != _canScroll && mounted) setState(() => _canScroll = canScroll);
+  }
+
   void _followStream() {
     if (!_scrollController.hasClients || _userScrolledUp) return;
     final maxScroll = _scrollController.position.maxScrollExtent;
@@ -549,6 +622,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _renameController.dispose();
     _renameFocusNode.dispose();
     _wheelEdgeFeedback.dispose();
+    _highlightTimer?.cancel();
     _scrollController.dispose();
     _userScrolledUpNotifier.dispose();
     super.dispose();
@@ -1298,6 +1372,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     }
 
     final hasLoadBanner = sessionState.hasMoreHistory;
+    final showPinRail = MediaQuery.sizeOf(context).width >= kPinRailMinLayoutWidth && (_canScroll || hasLoadBanner);
     final visibleToolIds = {
       for (final entry in cleanEntries)
         for (final tool in entry.toolCalls)
@@ -1353,6 +1428,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         }
       }
     }
+    _itemKeys = itemKeys;
 
     // Initial scroll to bottom when opening session or receiving first entries
     if (!_initialScrollDone && sessionState.entries.isNotEmpty) {
@@ -1384,111 +1460,58 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
           child: Stack(
             children: [
               _historyScrollViewport(
-                child: Scrollbar(
-                  controller: _scrollController,
-                  thumbVisibility: true,
-                  trackVisibility: false,
-                  interactive: true,
-                  child: ListView.custom(
-                    key: const ValueKey('transcript-scroll'),
-                    physics: MediaQuery.disableAnimationsOf(context)
-                        ? const ClampingScrollPhysics()
-                        : const BouncingScrollPhysics(),
+                child: NotificationListener<ScrollMetricsNotification>(
+                  onNotification: (notification) {
+                    if (notification.depth == 0) _updateCanScroll(notification.metrics);
+                    return false;
+                  },
+                  child: Scrollbar(
                     controller: _scrollController,
-                    scrollCacheExtent: const ScrollCacheExtent.pixels(2000.0),
-                    padding: EdgeInsets.only(top: 10, bottom: isCompact ? 16 : 28),
-                    childrenDelegate: SmartTranscriptChildDelegate(
-                      itemKeys: itemKeys,
-                      heightCache: _entryHeights,
-                      itemBoxes: _itemBoxes,
-                      builder: (context, index) {
-                        if (hasLoadBanner && index == 0) {
-                          final remaining = sessionState.historyPage?.olderMessageCount;
-                          final label = remaining == null
-                              ? _currentStrings.transcriptLoadOlder
-                              : _currentStrings.transcriptLoadOlderLeft(remaining);
+                    thumbVisibility: true,
+                    trackVisibility: false,
+                    interactive: true,
+                    child: ListView.custom(
+                      key: const ValueKey('transcript-scroll'),
+                      physics: MediaQuery.disableAnimationsOf(context)
+                          ? const ClampingScrollPhysics()
+                          : const BouncingScrollPhysics(),
+                      controller: _scrollController,
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(2000.0),
+                      padding: EdgeInsets.only(top: 10, bottom: isCompact ? 16 : 28),
+                      childrenDelegate: SmartTranscriptChildDelegate(
+                        itemKeys: itemKeys,
+                        heightCache: _entryHeights,
+                        itemBoxes: _itemBoxes,
+                        builder: (context, index) {
+                          if (hasLoadBanner && index == 0) {
+                            final remaining = sessionState.historyPage?.olderMessageCount;
+                            final label = remaining == null
+                                ? _currentStrings.transcriptLoadOlder
+                                : _currentStrings.transcriptLoadOlderLeft(remaining);
 
-                          return _MeasureSize(
-                            onSizeChange: (s) => _entryHeights['banner'] = s.height,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Center(
-                                child: PressFeedback(
-                                  enabled: true,
-                                  child: OutlinedButton.icon(
-                                    style: OutlinedButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                      side: BorderSide(color: tokens.border),
-                                      foregroundColor: tokens.textSecondary,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(tokens.radiusSm),
-                                      ),
-                                    ),
-                                    icon: Icon(FrameIcons.history.regular, size: FrameSize.icon),
-                                    label: Text(
-                                      label,
-                                      style: TextStyle(fontSize: FrameText.of(context).caption.fontSize),
-                                    ),
-                                    onPressed: _loadingHistory ? null : _scheduleHistoryLoad,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        if (!isGroupedMode) {
-                          final entryIndex = index - (hasLoadBanner ? 1 : 0);
-                          if (entryIndex < cleanEntries.length) {
-                            final entry = cleanEntries[entryIndex];
-                            int? elapsedSeconds;
-                            if (entry.role != 'user') {
-                              elapsedSeconds = entryElapsedSeconds(cleanEntries, entryIndex);
-                              if (elapsedSeconds == null && entry.toolCalls.isNotEmpty) {
-                                int totalToolMs = 0;
-                                for (final t in entry.toolCalls) {
-                                  if (t.durationMs != null) {
-                                    totalToolMs += t.durationMs!;
-                                  }
-                                }
-                                if (totalToolMs >= 5000) {
-                                  elapsedSeconds = (totalToolMs / 1000).round();
-                                }
-                              }
-                            }
                             return _MeasureSize(
-                              onSizeChange: (s) => _entryHeights[entry.id] = s.height,
+                              onSizeChange: (s) => _entryHeights['banner'] = s.height,
                               child: Padding(
-                                key: ValueKey('entry_row_${entry.id}'),
-                                padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
+                                padding: const EdgeInsets.symmetric(vertical: 8),
                                 child: Center(
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 820),
-                                    child: RepaintBoundary(
-                                      key: ValueKey(entry.id),
-                                      child: _buildEntryItem(
-                                        entry.copyWith(
-                                          toolCalls: entry.toolCalls.map((tool) {
-                                            final live = tool.toolCallId.isEmpty
-                                                ? null
-                                                : sessionState.activeToolCalls[tool.toolCallId];
-                                            if (live == null) return tool;
-                                            return ToolExecutionState(
-                                              toolCallId: tool.toolCallId,
-                                              toolName: live.toolName.isEmpty ? tool.toolName : live.toolName,
-                                              args: live.args.isEmpty ? tool.args : live.args,
-                                              output: live.output.isEmpty ? tool.output : live.output,
-                                              isRunning: live.isRunning,
-                                              isError: live.isError || tool.isError,
-                                              durationMs: live.durationMs ?? tool.durationMs,
-                                              startedAt: live.startedAt ?? tool.startedAt,
-                                            );
-                                          }).toList(),
+                                  child: PressFeedback(
+                                    enabled: true,
+                                    child: OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        side: BorderSide(color: tokens.border),
+                                        foregroundColor: tokens.textSecondary,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(tokens.radiusSm),
                                         ),
-                                        tokens,
-                                        elapsedSeconds: elapsedSeconds,
                                       ),
+                                      icon: Icon(FrameIcons.history.regular, size: FrameSize.icon),
+                                      label: Text(
+                                        label,
+                                        style: TextStyle(fontSize: FrameText.of(context).caption.fontSize),
+                                      ),
+                                      onPressed: _loadingHistory ? null : _scheduleHistoryLoad,
                                     ),
                                   ),
                                 ),
@@ -1496,53 +1519,38 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                             );
                           }
 
-                          return _MeasureSize(
-                            onSizeChange: (s) => _entryHeights['livestream'] = s.height,
-                            child: Padding(
-                              key: const ValueKey('entry_row_livestream'),
-                              padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 820),
-                                  child: RepaintBoundary(
-                                    child: _buildLiveStream(
-                                      sessionState,
-                                      tokens,
-                                      liveThinking,
-                                      liveText,
-                                      hasActiveTools,
-                                      liveTools,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        // Grouped mode
-                        final blockIndex = index - (hasLoadBanner ? 1 : 0);
-                        if (blockIndex < blocks.length) {
-                          final block = blocks[blockIndex];
-                          switch (block) {
-                            case EntryBlock():
-                              final elapsedSeconds = entryElapsedSeconds(
-                                cleanEntries,
-                                cleanEntries.indexWhere((e) => e.id == block.entry.id),
-                              );
+                          if (!isGroupedMode) {
+                            final entryIndex = index - (hasLoadBanner ? 1 : 0);
+                            if (entryIndex < cleanEntries.length) {
+                              final entry = cleanEntries[entryIndex];
+                              int? elapsedSeconds;
+                              if (entry.role != 'user') {
+                                elapsedSeconds = entryElapsedSeconds(cleanEntries, entryIndex);
+                                if (elapsedSeconds == null && entry.toolCalls.isNotEmpty) {
+                                  int totalToolMs = 0;
+                                  for (final t in entry.toolCalls) {
+                                    if (t.durationMs != null) {
+                                      totalToolMs += t.durationMs!;
+                                    }
+                                  }
+                                  if (totalToolMs >= 5000) {
+                                    elapsedSeconds = (totalToolMs / 1000).round();
+                                  }
+                                }
+                              }
                               return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights[block.entry.id] = s.height,
+                                onSizeChange: (s) => _entryHeights[entry.id] = s.height,
                                 child: Padding(
-                                  key: ValueKey('entry_row_${block.entry.id}'),
+                                  key: ValueKey('entry_row_${entry.id}'),
                                   padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
                                   child: Center(
                                     child: ConstrainedBox(
                                       constraints: const BoxConstraints(maxWidth: 820),
                                       child: RepaintBoundary(
-                                        key: ValueKey(block.entry.id),
+                                        key: ValueKey(entry.id),
                                         child: _buildEntryItem(
-                                          block.entry.copyWith(
-                                            toolCalls: block.entry.toolCalls.map((tool) {
+                                          entry.copyWith(
+                                            toolCalls: entry.toolCalls.map((tool) {
                                               final live = tool.toolCallId.isEmpty
                                                   ? null
                                                   : sessionState.activeToolCalls[tool.toolCallId];
@@ -1567,122 +1575,203 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                                   ),
                                 ),
                               );
+                            }
 
-                            case StepsGroupBlock():
-                              return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights[itemKeys[index]] = s.height,
-                                child: Padding(
-                                  key: ValueKey('entry_row_${itemKeys[index]}'),
-                                  padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 820),
-                                      child: RepaintBoundary(
-                                        key: ValueKey(itemKeys[index]),
-                                        child: StepsGroup(
-                                          block: block,
-                                          sessionId: widget.sessionId,
-                                          tokens: tokens,
-                                          onExpansionChanged: _pauseStreamFollowing,
-                                        ),
+                            return _MeasureSize(
+                              onSizeChange: (s) => _entryHeights['livestream'] = s.height,
+                              child: Padding(
+                                key: const ValueKey('entry_row_livestream'),
+                                padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 820),
+                                    child: RepaintBoundary(
+                                      child: _buildLiveStream(
+                                        sessionState,
+                                        tokens,
+                                        liveThinking,
+                                        liveText,
+                                        hasActiveTools,
+                                        liveTools,
                                       ),
                                     ),
                                   ),
                                 ),
-                              );
+                              ),
+                            );
+                          }
 
-                            case IntermediateTextBlock():
-                              final elapsedSeconds = entryElapsedSeconds(
-                                cleanEntries,
-                                cleanEntries.indexWhere((e) => e.id == block.entry.id),
-                              );
-                              return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights[block.entry.id] = s.height,
-                                child: Padding(
-                                  key: ValueKey('entry_row_${block.entry.id}'),
-                                  padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 820),
-                                      child: RepaintBoundary(
-                                        key: ValueKey(block.entry.id),
-                                        child: _buildEntryItem(
-                                          block.entry,
-                                          tokens,
-                                          elapsedSeconds: elapsedSeconds,
-                                          isCard: false,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-
-                            case FinalTextBlock():
-                              final elapsedSeconds = entryElapsedSeconds(
-                                cleanEntries,
-                                cleanEntries.indexWhere((e) => e.id == block.entry.id),
-                              );
-                              return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights[block.entry.id] = s.height,
-                                child: Padding(
-                                  key: ValueKey('entry_row_${block.entry.id}'),
-                                  padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 820),
-                                      child: RepaintBoundary(
-                                        key: ValueKey(block.entry.id),
-                                        child: _buildEntryItem(
-                                          block.entry,
-                                          tokens,
-                                          elapsedSeconds: elapsedSeconds,
-                                          isCard: true,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-
-                            case LiveTailBlock():
-                              return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights['livestream'] = s.height,
-                                child: Padding(
-                                  key: const ValueKey('entry_row_livestream'),
-                                  padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 820),
-                                      child: RepaintBoundary(
-                                        child: _buildLiveStream(
-                                          sessionState,
-                                          tokens,
-                                          '',
-                                          block.text,
-                                          false,
-                                          const [],
-                                          isCard: false,
-                                          // The running step group above already
-                                          // shows a shimmering "Working…" header.
-                                          showLoadingIndicator: !blocks.any(
-                                            (b) => b is StepsGroupBlock && b.isRunning && b.turnId == block.turnId,
+                          // Grouped mode
+                          final blockIndex = index - (hasLoadBanner ? 1 : 0);
+                          if (blockIndex < blocks.length) {
+                            final block = blocks[blockIndex];
+                            switch (block) {
+                              case EntryBlock():
+                                final elapsedSeconds = entryElapsedSeconds(
+                                  cleanEntries,
+                                  cleanEntries.indexWhere((e) => e.id == block.entry.id),
+                                );
+                                return _MeasureSize(
+                                  onSizeChange: (s) => _entryHeights[block.entry.id] = s.height,
+                                  child: Padding(
+                                    key: ValueKey('entry_row_${block.entry.id}'),
+                                    padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 820),
+                                        child: RepaintBoundary(
+                                          key: ValueKey(block.entry.id),
+                                          child: _buildEntryItem(
+                                            block.entry.copyWith(
+                                              toolCalls: block.entry.toolCalls.map((tool) {
+                                                final live = tool.toolCallId.isEmpty
+                                                    ? null
+                                                    : sessionState.activeToolCalls[tool.toolCallId];
+                                                if (live == null) return tool;
+                                                return ToolExecutionState(
+                                                  toolCallId: tool.toolCallId,
+                                                  toolName: live.toolName.isEmpty ? tool.toolName : live.toolName,
+                                                  args: live.args.isEmpty ? tool.args : live.args,
+                                                  output: live.output.isEmpty ? tool.output : live.output,
+                                                  isRunning: live.isRunning,
+                                                  isError: live.isError || tool.isError,
+                                                  durationMs: live.durationMs ?? tool.durationMs,
+                                                  startedAt: live.startedAt ?? tool.startedAt,
+                                                );
+                                              }).toList(),
+                                            ),
+                                            tokens,
+                                            elapsedSeconds: elapsedSeconds,
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              );
-                          }
-                        }
+                                );
 
-                        return const SizedBox.shrink();
-                      },
+                              case StepsGroupBlock():
+                                return _MeasureSize(
+                                  onSizeChange: (s) => _entryHeights[itemKeys[index]] = s.height,
+                                  child: Padding(
+                                    key: ValueKey('entry_row_${itemKeys[index]}'),
+                                    padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 820),
+                                        child: RepaintBoundary(
+                                          key: ValueKey(itemKeys[index]),
+                                          child: StepsGroup(
+                                            block: block,
+                                            sessionId: widget.sessionId,
+                                            tokens: tokens,
+                                            onExpansionChanged: _pauseStreamFollowing,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+
+                              case IntermediateTextBlock():
+                                final elapsedSeconds = entryElapsedSeconds(
+                                  cleanEntries,
+                                  cleanEntries.indexWhere((e) => e.id == block.entry.id),
+                                );
+                                return _MeasureSize(
+                                  onSizeChange: (s) => _entryHeights[block.entry.id] = s.height,
+                                  child: Padding(
+                                    key: ValueKey('entry_row_${block.entry.id}'),
+                                    padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 820),
+                                        child: RepaintBoundary(
+                                          key: ValueKey(block.entry.id),
+                                          child: _buildEntryItem(
+                                            block.entry,
+                                            tokens,
+                                            elapsedSeconds: elapsedSeconds,
+                                            isCard: false,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+
+                              case FinalTextBlock():
+                                final elapsedSeconds = entryElapsedSeconds(
+                                  cleanEntries,
+                                  cleanEntries.indexWhere((e) => e.id == block.entry.id),
+                                );
+                                return _MeasureSize(
+                                  onSizeChange: (s) => _entryHeights[block.entry.id] = s.height,
+                                  child: Padding(
+                                    key: ValueKey('entry_row_${block.entry.id}'),
+                                    padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 820),
+                                        child: RepaintBoundary(
+                                          key: ValueKey(block.entry.id),
+                                          child: _buildEntryItem(
+                                            block.entry,
+                                            tokens,
+                                            elapsedSeconds: elapsedSeconds,
+                                            isCard: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+
+                              case LiveTailBlock():
+                                return _MeasureSize(
+                                  onSizeChange: (s) => _entryHeights['livestream'] = s.height,
+                                  child: Padding(
+                                    key: const ValueKey('entry_row_livestream'),
+                                    padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 820),
+                                        child: RepaintBoundary(
+                                          child: _buildLiveStream(
+                                            sessionState,
+                                            tokens,
+                                            '',
+                                            block.text,
+                                            false,
+                                            const [],
+                                            isCard: false,
+                                            // The running step group above already
+                                            // shows a shimmering "Working…" header.
+                                            showLoadingIndicator: !blocks.any(
+                                              (b) => b is StepsGroupBlock && b.isRunning && b.turnId == block.turnId,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                            }
+                          }
+
+                          return const SizedBox.shrink();
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
+              if (showPinRail)
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  child: PinRailOverlay(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id))),
+                ),
               // Floating Scroll-to-bottom Button
               ValueListenableBuilder<bool>(
                 valueListenable: _userScrolledUpNotifier,
@@ -2172,6 +2261,29 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   }
 
   Widget _buildEntryItem(SessionEntry entry, FrameTokens tokens, {int? elapsedSeconds, bool isCard = false}) {
+    final item = _buildEntryContent(entry, tokens, elapsedSeconds: elapsedSeconds, isCard: isCard);
+    // The highlight lies over the item, so showing and hiding it keeps the item's own state.
+    return Stack(
+      children: [
+        item,
+        if (_highlightedEntryId == entry.id)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                key: ValueKey('jump-highlight-${entry.id}'),
+                decoration: BoxDecoration(
+                  color: tokens.accent.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(tokens.radiusMd),
+                  border: Border.all(color: tokens.accent),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEntryContent(SessionEntry entry, FrameTokens tokens, {int? elapsedSeconds, bool isCard = false}) {
     if (entry.isJunkOrInternal) return const SizedBox.shrink();
     final cwd = ref.watch(sessionStateFamily(widget.sessionId).select((s) => s.cwd));
     final isUser = entry.role == 'user';
