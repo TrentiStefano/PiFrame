@@ -79,11 +79,16 @@ class _PinnedMessageRow extends StatelessWidget {
           children: [
             Icon(FrameIcons.pin.fill, size: FrameSize.iconSm, color: tokens.accent),
             const SizedBox(width: FrameSpace.x1),
-            Text(
-              mark.role == 'assistant' ? strings.transcriptAssistant : strings.transcriptYou,
-              style: text.label.copyWith(color: tokens.textSecondary, fontWeight: FontWeight.w600),
+            // The role gives way first, so the time stays whole with wide fonts or large text.
+            Expanded(
+              child: Text(
+                mark.role == 'assistant' ? strings.transcriptAssistant : strings.transcriptYou,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.label.copyWith(color: tokens.textSecondary, fontWeight: FontWeight.w600),
+              ),
             ),
-            const Spacer(),
+            const SizedBox(width: FrameSpace.x2),
             Text(pinMarkTime(context, mark.timestamp), style: text.caption.copyWith(color: tokens.textMuted)),
           ],
         ),

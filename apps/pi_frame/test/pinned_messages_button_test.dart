@@ -87,9 +87,12 @@ Future<_PagedSession> _pump(
   Size size = const Size(390, 844),
   List<SessionEntry>? loaded,
   List<SessionEntry> older = const [],
+  double textScale = 1,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final session = _PagedSession(older)
@@ -113,7 +116,7 @@ Future<_PagedSession> _pump(
       child: MaterialApp(
         theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
         home: MediaQuery(
-          data: MediaQueryData(size: size, disableAnimations: true),
+          data: MediaQueryData(size: size, disableAnimations: true, textScaler: TextScaler.linear(textScale)),
           child: const Scaffold(body: TranscriptView(sessionId: _sid)),
         ),
       ),
@@ -212,13 +215,17 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  // Larger text stands in for wider fonts too: CI's Linux test font overflowed a row that fit on Windows.
   for (final size in _phones) {
-    testWidgets('the button and the menu fit at ${size.width.toInt()}×${size.height.toInt()}', (tester) async {
+    testWidgets('the button and the menu fit at ${size.width.toInt()}×${size.height.toInt()}, also with 1.5× text', (
+      tester,
+    ) async {
       final pinned = {for (var i = 0; i < 8; i++) 'a$i'};
       await _pump(
         tester,
         rail: _rail(pinned: pinned),
         size: size,
+        textScale: 1.5,
       );
       final header = tester.getRect(_button);
       expect(header.left, greaterThanOrEqualTo(0));
