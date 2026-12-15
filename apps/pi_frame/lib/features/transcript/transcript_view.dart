@@ -39,6 +39,7 @@ import 'rich_content.dart';
 import 'thinking_block.dart';
 import 'subagents_provider.dart';
 import 'todo_provider.dart';
+import 'transcript_scrollbar.dart';
 import '../../data/transcript/step_grouping_settings.dart';
 import '../../domain/session/transcript_grouping.dart';
 import 'steps_group.dart';
@@ -79,14 +80,13 @@ class _MeasureSize extends SingleChildRenderObjectWidget {
 class SmartTranscriptChildDelegate extends SliverChildBuilderDelegate {
   final List<String> itemKeys;
   final Map<String, double> heightCache;
-  final bool backwards;
 
   SmartTranscriptChildDelegate({
     required IndexedWidgetBuilder builder,
     required this.itemKeys,
     required this.heightCache,
     int semanticStart = 0,
-    this.backwards = false,
+    bool backwards = false,
   }) : super(
          (context, index) => KeyedSubtree(key: ValueKey(itemKeys[index]), child: builder(context, index)),
          semanticIndexCallback: (_, index) => semanticStart + (backwards ? itemKeys.length - index - 1 : index),
@@ -107,20 +107,26 @@ class SmartTranscriptChildDelegate extends SliverChildBuilderDelegate {
     final total = itemKeys.length;
     if (total == 0) return null;
     if (lastIndex >= total - 1) return trailingScrollOffset;
-    // Older pages can have a very different mix of heights than recent replies.
-    // Use the laid-out range on that side of the center for unseen rows.
-    final avg = backwards && lastIndex >= firstIndex
-        ? (trailingScrollOffset - leadingScrollOffset) / (lastIndex - firstIndex + 1)
-        : heightCache.isEmpty
-        ? 120.0
-        : heightCache.values.reduce((sum, height) => sum + height) / heightCache.length;
-
-    double estimatedAfter = 0;
-    for (int i = lastIndex + 1; i < total; i++) {
-      estimatedAfter += heightCache[itemKeys[i]] ?? avg;
+    // Estimate from all measured rows on this side of the center. A tall
+    // message leaving the layout cache must not resize every unseen row.
+    var measured = 0;
+    var totalHeight = 0.0;
+    var unknown = 0;
+    var estimatedAfter = 0.0;
+    for (var i = 0; i < total; i++) {
+      final height = heightCache[itemKeys[i]];
+      if (height == null) {
+        if (i > lastIndex) unknown++;
+      } else {
+        if (i > lastIndex) estimatedAfter += height;
+        if (itemKeys[i] != 'banner') {
+          totalHeight += height;
+          measured++;
+        }
+      }
     }
-
-    return trailingScrollOffset + estimatedAfter;
+    final average = measured == 0 ? 120.0 : totalHeight / measured;
+    return trailingScrollOffset + estimatedAfter + unknown * average;
   }
 }
 
@@ -1359,11 +1365,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
           child: Stack(
             children: [
               _historyScrollViewport(
-                child: Scrollbar(
+                child: TranscriptScrollbar(
+                  key: ValueKey(widget.sessionId),
                   controller: _scrollController,
-                  thumbVisibility: true,
-                  trackVisibility: false,
-                  interactive: true,
                   child: _historyList(
                     itemKeys: itemKeys,
                     isCompact: isCompact,

@@ -80,7 +80,90 @@ Future<ScrollController> _pump(WidgetTester tester, _HistoryNotifier notifier, {
   return tester.widget<ScrollView>(find.byKey(const ValueKey('transcript-scroll'))).controller!;
 }
 
+// Sample the interactive thumb itself, including Flutter's minimum extent.
+Rect _thumb(WidgetTester tester) {
+  final view = find.byKey(const ValueKey('transcript-scroll'));
+  final area = tester.getRect(view);
+  final painter = tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .map((paint) => paint.foregroundPainter)
+      .whereType<ScrollbarPainter>()
+      .firstWhere(
+        (painter) => List.generate(area.height.floor(), (y) => y).any(
+          (y) => painter.hitTestOnlyThumbInteractive(Offset(area.width - 3, y.toDouble()), PointerDeviceKind.mouse),
+        ),
+      );
+  final hits = <double>[
+    for (double y = 0; y < area.height; y++)
+      if (painter.hitTestOnlyThumbInteractive(Offset(area.width - 3, y), PointerDeviceKind.mouse)) y,
+  ];
+  return Rect.fromLTRB(area.right - 6, area.top + hits.first, area.right, area.top + hits.last + 1);
+}
+
 void main() {
+  testWidgets('a page arriving during a drag keeps the thumb under the mouse until release', (tester) async {
+    final notifier = _HistoryNotifier();
+    final controller = await _pump(tester, notifier);
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(_historyButton);
+    await tester.pump();
+    final start = _thumb(tester);
+    final drag = await tester.startGesture(start.center, kind: PointerDeviceKind.mouse);
+    await drag.moveBy(const Offset(0, 60));
+    await tester.pump();
+    notifier.releasePage.complete();
+    await tester.pumpAndSettle();
+    expect(_thumb(tester).center.dy - start.center.dy, moreOrLessEquals(60, epsilon: 3));
+    await drag.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(_thumb(tester).center.dy - start.center.dy, moreOrLessEquals(30, epsilon: 3));
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(_thumb(tester).top, greaterThan(start.top + 100));
+  });
+
+  testWidgets('a page eases the thumb into its loaded range without moving the message', (tester) async {
+    final notifier = _HistoryNotifier();
+    final controller = await _pump(tester, notifier);
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(_historyButton);
+    await tester.pump();
+    final anchor = find.text('Message 20');
+    final messageTop = tester.getTopLeft(anchor).dy;
+    final start = _thumb(tester);
+    notifier.releasePage.complete();
+    final frames = <Rect>[start];
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      frames.add(_thumb(tester));
+      expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(messageTop, epsilon: 0.5));
+    }
+    final end = frames.last;
+    expect(end.top, greaterThan(start.top + 50));
+    expect(end.height, lessThan(start.height));
+    for (var i = 1; i < frames.length; i++) {
+      expect(frames[i].top - frames[i - 1].top, inInclusiveRange(0, (end.top - start.top) * 0.2));
+      expect(frames[i].height, lessThanOrEqualTo(frames[i - 1].height + 1));
+    }
+    final view = tester.getRect(find.byKey(const ValueKey('transcript-scroll')));
+    final position = controller.position;
+    final fraction = position.extentBefore / (position.extentBefore + position.extentAfter);
+    expect(end.top - view.top, moreOrLessEquals(fraction * (view.height - end.height), epsilon: 2));
+    final drag = await tester.startGesture(end.center, kind: PointerDeviceKind.mouse);
+    await drag.moveBy(const Offset(0, 40));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, 45));
+    await tester.pump();
+    expect(_thumb(tester).center.dy - end.center.dy, moreOrLessEquals(85, epsilon: 3));
+    await drag.moveBy(const Offset(0, -50));
+    await tester.pump();
+    expect(_thumb(tester).center.dy - end.center.dy, moreOrLessEquals(35, epsilon: 3));
+    await drag.up();
+    await tester.pumpAndSettle();
+  });
+
   for (final reducedMotion in [false, true]) {
     testWidgets('wheel bends at the newest message and springs back with reduced motion = $reducedMotion', (
       tester,
