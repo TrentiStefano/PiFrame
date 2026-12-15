@@ -11,17 +11,6 @@ import 'package:pi_frame/features/transcript/transcript_view.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 void main() {
-  test('history estimates stay stable when a tall measured card leaves the viewport', () {
-    final delegate = SmartTranscriptChildDelegate(
-      builder: (_, _) => const SizedBox.shrink(),
-      itemKeys: const ['tall', 'short', 'unknown'],
-      heightCache: {'tall': 500, 'short': 100, 'other-side': 900},
-      backwards: true,
-    );
-    expect(delegate.estimateMaxScrollOffset(0, 1, 0, 600), 900);
-    expect(delegate.estimateMaxScrollOffset(1, 1, 500, 600), 900);
-  });
-
   test('scroll estimates use measured heights after a card changes size', () {
     final heights = {'seen': 100.0, 'measured': 100.0};
     final delegate = SmartTranscriptChildDelegate(

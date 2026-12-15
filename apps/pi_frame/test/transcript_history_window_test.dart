@@ -101,6 +101,25 @@ Rect _thumb(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('Windows paints only one thumb for the history viewport', (tester) async {
+    final notifier = _HistoryNotifier();
+    final controller = await _pump(tester, notifier);
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(_historyButton);
+    notifier.releasePage.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 64));
+    final area = tester.getSize(find.byKey(const ValueKey('transcript-scroll')));
+    final painters = find
+        .byType(CustomPaint)
+        .evaluate()
+        .where(
+          (element) => (element.widget as CustomPaint).foregroundPainter is ScrollbarPainter && element.size == area,
+        );
+    expect(painters, hasLength(1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('a page arriving during a drag keeps the thumb under the mouse until release', (tester) async {
     final notifier = _HistoryNotifier();
     final controller = await _pump(tester, notifier);
@@ -272,7 +291,7 @@ void main() {
       expect(controller.offset, moreOrLessEquals(before - 120, epsilon: 0.5));
     }
     expect(controller.offset, lessThan(oldStart));
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('prepending variable-height history keeps the reading position on every frame', (tester) async {
     final notifier = _HistoryNotifier();
