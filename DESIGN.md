@@ -657,6 +657,7 @@ not yet accept the spec's `motion` group; the token match reads the table.
 | `cross-fade` | 120ms |  | Cross-fade that replaces movement under reduced motion |
 | `debounce` | 300ms |  | Wait after the last keystroke before a field re-validates |
 | `tooltip-wait` | 300ms |  | Hover wait before a tooltip opens |
+| `jump-highlight` | 1600ms |  | How long a message the pin rail jumped to stays highlighted |
 | `pulse-loop` | 1400ms |  | Startup overlay, working dot on running sessions, subagent orbit |
 | `shimmer-loop` | 3600ms |  | The animated border of the composer while a run is active |
 | `launch-reveal` | 620ms |  | Reveal of the launch surface |
@@ -724,6 +725,21 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
 - **Messages** (`user-bubble`, `pane`) — user messages are filled `user-bubble` cards aligned right with a "You" label;
   assistant messages are outlined cards with an "Assistant" label and a duration chip. Markdown renders headings,
   lists, tables, quotes, links and code blocks with a language tag and Copy action.
+- **Message menu** — a user prompt and a final answer replace the plain text-selection menu with their own: Copy
+  (only while text is selected), Copy message, and Pin message or Unpin message. A secondary click opens it; on a
+  touch screen a long press selects a word and opens it. Pin appears once the message has its session-file id and
+  never on a paired device in view mode. Text between steps keeps the plain menu. `MessageMenuRegion`.
+- **Pin marker** — a 14 px filled pin in `accent` after a pinned message's "You" or "Assistant" label. It only marks
+  the message and takes no input; an unpinned message's header keeps its layout. `PinnedMarker`.
+- **Pin rail** (GLOSSARY.md) — from 900 px up, and only while the transcript scrolls, a column of ticks lies over the
+  scrollbar track and adds no width. Each prompt of the current branch is a faint 2 px `text-muted` tick at 50%
+  opacity; each pinned message a 3 px `accent` tick, so a pin reads without colour too. A tick sits at its message's
+  position in the branch; ticks closer than 8 px merge into one, bright if any is pinned. Hovering a tick for
+  `tooltip-wait` opens a card styled like an anchored menu: role, time and a one-line excerpt per message, Jump, and
+  Unpin on a pinned one. A click or Enter jumps: older history loads until the message is there, the view scrolls to
+  it and a 1 px `accent` outline over an 8% `accent` tint marks it for `jump-highlight`. Ticks are buttons in tab
+  order, labelled "Pinned message: …" or "Prompt: …"; the context-menu key on a pinned tick opens Unpin.
+  `PinRailOverlay` ([pin rail](docs/design/screens/pin-rail-dark.png)).
 - **Command chip** (ADR 0025) — a Pi `/` command staged at the start of the composer instead of text: terminal
   icon, mono `/name`, a small source label (`Pi`, `extension`, `prompt`, `skill`) and a close control; the field's
   hint then names the arguments and "Enter runs /name". Its fill is an accent gradient (about 22% to 8%) with a 55%

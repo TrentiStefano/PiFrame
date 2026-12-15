@@ -212,6 +212,10 @@ extension TranscriptStrings on AppStrings {
   String get transcriptPinMessage => isItalian ? 'Fissa messaggio' : 'Pin message';
   String get transcriptUnpinMessage => isItalian ? 'Togli dai fissati' : 'Unpin message';
   String get transcriptPinnedMarker => isItalian ? 'Messaggio fissato' : 'Pinned message';
+  String pinRailPinnedLabel(String excerpt) => isItalian ? 'Messaggio fissato: $excerpt' : 'Pinned message: $excerpt';
+  String pinRailPromptLabel(String excerpt) => isItalian ? 'Prompt: $excerpt' : 'Prompt: $excerpt';
+  String get pinRailJump => isItalian ? 'Vai' : 'Jump';
+  String get pinRailUnpin => isItalian ? 'Togli' : 'Unpin';
   String get transcriptPinNeedsControl => isItalian
       ? 'Per fissare i messaggi questo dispositivo deve essere in modalità controllo'
       : 'Pinning messages needs this device in control mode';

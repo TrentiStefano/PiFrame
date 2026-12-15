@@ -52,6 +52,9 @@ abstract final class FrameMotionTokens {
   /// Hover wait before a tooltip opens.
   static const Duration tooltipWait = Duration(milliseconds: 300);
 
+  /// How long a message the pin rail jumped to stays highlighted.
+  static const Duration jumpHighlight = Duration(milliseconds: 1600);
+
   /// Period of the pulse loops: the startup assemble overlay, the working dot
   /// on running session rows and the subagent orbit. All three stop under
   /// reduced motion.
