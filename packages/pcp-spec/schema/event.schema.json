@@ -60,6 +60,7 @@
         "session.pinsChanged",
         "daemon.configChanged",
         "remote.statusChanged",
+        "remote.modeChanged",
         "system.metrics",
         "side.opened",
         "side.closed"
@@ -68,6 +69,23 @@
     "payload": { "type": "object" }
   },
   "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "remote.modeChanged" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "sessionId": { "const": "@daemon" },
+          "seq": { "const": 0 },
+          "payload": {
+            "type": "object",
+            "required": ["mode"],
+            "additionalProperties": false,
+            "properties": {
+              "mode": { "type": "string", "enum": ["view", "control"] }
+            }
+          }
+        }
+      }
+    },
     {
       "if": { "properties": { "type": { "const": "system.metrics" } }, "required": ["type"] },
       "then": {

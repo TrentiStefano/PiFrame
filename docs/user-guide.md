@@ -92,6 +92,16 @@ PiFrame shows the intermediate steps the agent takes during a turn (thinking blo
 - **Turn state**: a turn that reaches its final answer shows *Completed N steps*, with a warning icon if a step failed. *Stopped with errors* appears only if the turn itself ended in an error; *Stopped after N steps* if the user stopped it. The final answer always stays outside the group.
 - **Working header**: while a group is running, its header text has a slow shimmer and a three-dot progress indicator. With **Reduce animations** the shimmer stops and the text is drawn in the theme's primary text color.
 
+### Pinned messages
+
+Pin a prompt or a final answer to find it again without scrolling.
+
+- **Message menu**: right-click your prompt or the agent's final answer, or long-press it on a touch screen, for *Copy* (only while text is selected), *Copy message* and *Pin message*. On a pinned message the last item is *Unpin message*. Text between steps and the steps themselves keep the plain text-selection menu.
+- **When you can pin**: once the turn has ended. While a turn runs its messages offer only the copy items.
+- **Pin icon**: a pinned message shows a small pin after *You* or after the agent's label. The icon only marks the message; pin and unpin from the menu.
+- **Where pins live**: pins are kept by the daemon, so they survive a restart and every window and paired device shows the same ones. Deleting a session deletes its pins.
+- **Remote access**: a device in view mode sees the pins but its menu has no *Pin message* or *Unpin message*. Switching the device to control mode in Settings brings them back without reconnecting.
+
 ---
 
 ## 3. Keyboard shortcuts and title bar

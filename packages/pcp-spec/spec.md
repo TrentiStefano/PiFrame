@@ -99,6 +99,10 @@ Every message sent across the WebSocket conforms to the common envelope:
      }
    }
    ```
+5. A paired device (remote access) also gets `remoteMode`, `"view"` or `"control"`, in the welcome payload; the
+   desktop app's own connection has none. When the device's mode changes while it is connected, the daemon sends that
+   connection alone a `remote.modeChanged` event (section 5.4). A client uses the mode to hide actions that view mode
+   refuses with `REMOTE_FORBIDDEN`; the daemon still enforces it.
 
 ---
 
@@ -247,7 +251,7 @@ See Section 4.7 of the implementation plan for complete event catalogue:
 - `tool.started`, `tool.progress`, `tool.completed`
 - `queue.changed`, `compaction.started`, `compaction.ended`, `retry.started`, `retry.ended`
 - `ui.request`, `ui.claimed`, `ui.resolved`, `ui.notify`, `ui.status`, `ui.widget`, `ui.editorText`, `ui.title`
-- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `daemon.configChanged`, `remote.statusChanged`, `system.metrics`, `side.opened`, `side.closed`
+- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `daemon.configChanged`, `remote.statusChanged`, `remote.modeChanged`, `system.metrics`, `side.opened`, `side.closed`
 
 ### 5.1 System Metrics Event (`system.metrics`)
 
@@ -333,6 +337,26 @@ pages carry the entry id too. A client renames the message and treats its id as 
 
 - `provisionalId`: the id the live `message.completed` carried.
 - `entryId`: the id of the message's entry in Pi's session file.
+
+### 5.4 Remote Mode Changed Event (`remote.modeChanged`)
+
+Sent to one connection, a paired device's, when its mode changes while it is connected. It is not journaled
+(`seq: 0`) and goes to `@daemon`; a reconnect gets the current mode in the welcome instead (section 3.1).
+
+```json
+{
+  "protocol": 1,
+  "kind": "event",
+  "id": "ev_01...",
+  "ts": 1726640000000,
+  "sessionId": "@daemon",
+  "seq": 0,
+  "type": "remote.modeChanged",
+  "payload": { "mode": "control" }
+}
+```
+
+- `mode`: `view` (read and stop only) or `control` (everything a local client can do).
 
 ---
 

@@ -34,7 +34,11 @@ class RichContent extends ConsumerStatefulWidget {
   final String? cwd;
   final Color? textColor;
 
-  const RichContent({super.key, required this.text, this.cwd, this.textColor});
+  /// False when an enclosing [SelectionArea] owns the selection and its menu, as the message menu does for user
+  /// prompts and final answers.
+  final bool selectable;
+
+  const RichContent({super.key, required this.text, this.cwd, this.textColor, this.selectable = true});
 
   @override
   ConsumerState<RichContent> createState() => _RichContentState();
@@ -687,6 +691,7 @@ class _RichContentState extends ConsumerState<RichContent> {
   String? _cachedCwd;
   AppStrings? _cachedStrings;
   Color? _cachedTextColor;
+  bool? _cachedSelectable;
   Widget? _cachedBuiltWidget;
 
   @override
@@ -699,7 +704,8 @@ class _RichContentState extends ConsumerState<RichContent> {
         _cachedCwd == widget.cwd &&
         identical(_cachedTokens, tokens) &&
         _cachedStrings == strings &&
-        _cachedTextColor == widget.textColor) {
+        _cachedTextColor == widget.textColor &&
+        _cachedSelectable == widget.selectable) {
       return _cachedBuiltWidget!;
     }
 
@@ -713,6 +719,7 @@ class _RichContentState extends ConsumerState<RichContent> {
     _cachedCwd = widget.cwd;
     _cachedStrings = strings;
     _cachedTextColor = widget.textColor;
+    _cachedSelectable = widget.selectable;
 
     TapGestureRecognizer createTapRecognizer(VoidCallback onTap) {
       final recognizer = TapGestureRecognizer()..onTap = onTap;
@@ -722,32 +729,31 @@ class _RichContentState extends ConsumerState<RichContent> {
 
     final segments = RichContent._parseSegments(widget.text);
 
-    _cachedBuiltWidget = SelectionArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: segments.map((seg) {
-          if (seg is _CodeSegment) {
-            if (seg.language == 'diff') {
-              return DiffBlock(diffText: seg.code);
-            }
-            return CodeBlock(code: seg.code, language: seg.language);
-          } else if (seg is _TaskNotificationSegment) {
-            return TaskNotificationCard(data: seg.data, cwd: widget.cwd);
-          } else if (seg is _TextSegment) {
-            return RichContent._buildMarkdownText(
-              seg.content,
-              tokens,
-              cwd: widget.cwd,
-              strings: strings,
-              createTapRecognizer: createTapRecognizer,
-              opener: opener,
-              textColor: widget.textColor,
-            );
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: segments.map((seg) {
+        if (seg is _CodeSegment) {
+          if (seg.language == 'diff') {
+            return DiffBlock(diffText: seg.code);
           }
-          return const SizedBox.shrink();
-        }).toList(),
-      ),
+          return CodeBlock(code: seg.code, language: seg.language);
+        } else if (seg is _TaskNotificationSegment) {
+          return TaskNotificationCard(data: seg.data, cwd: widget.cwd);
+        } else if (seg is _TextSegment) {
+          return RichContent._buildMarkdownText(
+            seg.content,
+            tokens,
+            cwd: widget.cwd,
+            strings: strings,
+            createTapRecognizer: createTapRecognizer,
+            opener: opener,
+            textColor: widget.textColor,
+          );
+        }
+        return const SizedBox.shrink();
+      }).toList(),
     );
+    _cachedBuiltWidget = widget.selectable ? SelectionArea(child: content) : content;
 
     return _cachedBuiltWidget!;
   }

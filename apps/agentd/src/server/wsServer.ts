@@ -174,7 +174,7 @@ export function createWsServer(opts: WsServerOptions): { wss: WebSocketServer; m
     remoteManager.on('deviceModeChanged', ({ deviceId, mode }) => {
       for (const conn of manager.getAll()) {
         if (conn.deviceId === deviceId) {
-          conn.deviceMode = mode;
+          conn.setDeviceMode(mode);
         }
       }
     });

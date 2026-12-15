@@ -1,7 +1,13 @@
 import test from 'node:test';
 import * as assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Connection, type ConnectionSocket } from '../connection.js';
+import { RemoteAuthManager } from '../../remote/RemoteAuthManager.js';
+import { RemoteManager } from '../../remote/RemoteManager.js';
+import { DEFAULT_CONFIG } from '../../config/config.js';
 
 class MockWebSocket extends EventEmitter implements ConnectionSocket {
   public readyState = 1; // WebSocket.OPEN
@@ -177,5 +183,69 @@ test('Connection: a hello read right after a late handshake timer is accepted', 
   await nextTurn();
   assert.equal(ws.closedCode, undefined);
   assert.equal(conn.state, 'ready');
+  conn.close(1000, 'Normal');
+});
+
+// A client learns its remote-access mode so it can hide what view mode refuses (PCP spec 3.1 and 5.4).
+function pairedDevice(mode: 'view' | 'control') {
+  const auth = new RemoteAuthManager(join(mkdtempSync(join(tmpdir(), 'pcp-mode-')), 'devices.json'));
+  const pairing = auth.generatePairing();
+  const { deviceToken } = auth.pair(pairing.secret, 'phone', '127.0.0.1', mode);
+  return { remoteManager: new RemoteManager(DEFAULT_CONFIG, auth), deviceToken };
+}
+
+function helloWith(token: string): Buffer {
+  return frame({
+    kind: 'hello',
+    id: 'h',
+    type: 'connection.hello',
+    payload: { token, client: { name: 't', version: '1', platform: 'web' }, encoding: 'json', capabilities: [] }
+  });
+}
+
+test('Connection: a paired device learns its mode in the welcome; the desktop app gets none', () => {
+  const { remoteManager, deviceToken } = pairedDevice('view');
+  const device = new MockWebSocket();
+  const deviceConn = new Connection({
+    ws: device,
+    expectedToken: 'tok',
+    daemonVersion: '0.1.0',
+    startedAt: Date.now(),
+    piInfo: { path: 'pi', version: '0.85.1', supported: true },
+    remoteManager,
+    onCommand: async () => {},
+    onClose: () => {}
+  });
+  device.emit('message', helloWith(deviceToken));
+  assert.equal(JSON.parse(device.sentMessages[0]!).payload.remoteMode, 'view');
+
+  const { ws, conn } = readyConnection();
+  ws.emit('message', hello);
+  assert.equal('remoteMode' in JSON.parse(ws.sentMessages[0]!).payload, false);
+  deviceConn.close(1000, 'Normal');
+  conn.close(1000, 'Normal');
+});
+
+test('Connection: a mode change reaches the connected device as remote.modeChanged', () => {
+  const { remoteManager, deviceToken } = pairedDevice('view');
+  const device = new MockWebSocket();
+  const conn = new Connection({
+    ws: device,
+    expectedToken: 'tok',
+    daemonVersion: '0.1.0',
+    startedAt: Date.now(),
+    piInfo: { path: 'pi', version: '0.85.1', supported: true },
+    remoteManager,
+    onCommand: async () => {},
+    onClose: () => {}
+  });
+  device.emit('message', helloWith(deviceToken));
+  conn.setDeviceMode('control');
+  assert.equal(conn.deviceMode, 'control');
+  const event = JSON.parse(device.sentMessages.at(-1)!);
+  assert.equal(event.type, 'remote.modeChanged');
+  assert.equal(event.sessionId, '@daemon');
+  assert.equal(event.seq, 0);
+  assert.deepEqual(event.payload, { mode: 'control' });
   conn.close(1000, 'Normal');
 });
