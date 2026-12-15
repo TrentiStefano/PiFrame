@@ -532,10 +532,19 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
             ),
           ),
 
+          if (sessionsAsync.hasError && sessionsAsync.hasValue)
+            Padding(
+              padding: const EdgeInsets.all(FrameSpace.x2),
+              child: Text(
+                strings.sidebarErrorNotice(sessionsAsync.error!),
+                style: text.label.copyWith(color: tokens.danger),
+              ),
+            ),
           // Session list
           Expanded(
             child: sessionsAsync.when(
               skipLoadingOnReload: true,
+              skipError: true,
               data: (allSessions) {
                 final removedRepos = ref.watch(removedReposProvider);
                 final folderNames = folderDisplayNames(
@@ -816,12 +825,12 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
                               final hasWorking = folderSessions.any((s) {
                                 final sId = s['id'] as String? ?? '';
                                 final isSel = sId == activeId;
-                                final isPin = pinnedIds.contains(sId);
-                                final isAct = s['isActive'] == true;
+                                final isAct =
+                                    s['isActive'] == true || (s['isActive'] == null && pinnedIds.contains(sId));
                                 // Same rule as the session rows: a session opened in
                                 // this run is followed live after switching away.
                                 final isFollowed = ref.read(unreadSessionsProvider.notifier).isFollowed(sId);
-                                if (isSel || isPin || isAct || isFollowed) {
+                                if (isSel || isAct || isFollowed) {
                                   final isWorking =
                                       ref.watch(
                                         sessionStateFamily(sId).select(
@@ -1296,12 +1305,13 @@ class _SessionTile extends ConsumerWidget {
     final id = session['id'] as String? ?? 's';
     // A chosen name (rename or Pi title); empty for a provisional one.
     final chosenName = _chosenNameOf(session);
-    final isStaticActive = session['isActive'] == true;
+    // Keep following pins from listings that omit activity metadata.
+    final isStaticActive = session['isActive'] == true || (isPinned && session['isActive'] == null);
 
     // Sessions opened in this run stay subscribed, so their live state is
     // shown after switching away; the daemon listing lags a running turn.
     final unread = ref.read(unreadSessionsProvider.notifier);
-    final isLive = isPinned || isSelected || isStaticActive || unread.isFollowed(id);
+    final isLive = isSelected || isStaticActive || unread.isFollowed(id);
     if (isLive) unread.follow(id);
     final prompt = isLive ? ref.watch(sessionStateFamily(id).select(firstUserPrompt)) : null;
     final title = sessionRailTitle(

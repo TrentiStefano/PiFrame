@@ -105,7 +105,12 @@ export class SessionRegistry {
     return this.piExecutablePath;
   }
 
-  public async listSessions(query?: string, limit = 50, includeSubsessions = false): Promise<SessionSummary[]> {
+  public async listSessions(
+    query?: string,
+    limit = 50,
+    includeSubsessions = false,
+    waitForInitialIndex = false
+  ): Promise<SessionSummary[]> {
     const activeIds = new Set(
       this.getAllSessions()
         .filter((s) => !s.readOnly)
@@ -119,6 +124,10 @@ export class SessionRegistry {
       sessions = this.index.getCachedSnapshot(activeIds);
       if (sessions.length) {
         refreshFast = true;
+      } else if (waitForInitialIndex) {
+        const initial = await this.index.scanFast(activeIds);
+        sessions = initial.sessions;
+        needsRefresh = initial.needsRefresh;
       } else {
         fastScan = this.index.scanFast(activeIds);
         let timer: NodeJS.Timeout | undefined;
@@ -494,6 +503,8 @@ export class SessionRegistry {
       if (meta.thinkingLevel) session.thinkingLevel = meta.thinkingLevel;
     }
     this.sessions.set(id, session);
+    // Other clients may be following this pin without having opened its file.
+    if (!session.readOnly && this.connectionManager.getAll().length > 1) this.announceSession(session);
     if (found.isProvisional && found.sessionFile) {
       this.pendingSessionNames.set(id, { file: found.sessionFile, name: session.name || id });
       if (this.indexRefresh) {

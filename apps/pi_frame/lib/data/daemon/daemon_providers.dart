@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
@@ -46,7 +47,10 @@ final pcpClientProvider = Provider<PcpClient?>((ref) {
 
 final connectionStateProvider = StreamProvider<DaemonConnectionState>((ref) {
   final client = ref.watch(pcpClientProvider);
-  if (client == null) return Stream.value(DaemonConnectionState.disconnected);
+  if (client == null) {
+    final locating = ref.exists(daemonEndpointProvider) && ref.watch(daemonEndpointProvider).isLoading;
+    return Stream.value(locating ? DaemonConnectionState.connecting : DaemonConnectionState.disconnected);
+  }
 
   return Stream.multi((controller) {
     final subscription = client.connectionStateStream.listen(
@@ -57,6 +61,22 @@ final connectionStateProvider = StreamProvider<DaemonConnectionState>((ref) {
     controller.add(client.state);
     controller.onCancel = subscription.cancel;
   });
+});
+
+// Keep activity metadata and its page in one snapshot, including live pins
+// outside the visible page. Older daemons only report activity on each row.
+class _SessionListing extends UnmodifiableListView<Map<String, dynamic>> {
+  _SessionListing(super.rows, this.activeIds);
+  final Set<String> activeIds;
+}
+
+final liveSessionIdsProvider = Provider<Set<String>>((ref) {
+  final rows = ref.watch(sessionListProvider).valueOrNull;
+  if (rows is _SessionListing) return rows.activeIds;
+  return {
+    for (final row in rows ?? const <Map<String, dynamic>>[])
+      if (row['isActive'] == true && row['id'] is String) row['id'] as String,
+  };
 });
 
 final sessionListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -73,11 +93,27 @@ final sessionListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asy
       ref.invalidateSelf();
     }
   });
-  ref.onDispose(subscription.cancel);
+  var disposed = false;
+  ref.onDispose(() {
+    disposed = true;
+    unawaited(subscription.cancel());
+  });
 
-  final res = await client.listSessions().timeout(const Duration(seconds: 8));
-  final data = res['data'] as Map<String, dynamic>? ?? res;
-  return (data['sessions'] as List? ?? res['sessions'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+  // Retry only transient reads. A connection change or manual refresh owns
+  // its own request and cancels this generation's retry.
+  for (var attempt = 0; ; attempt++) {
+    try {
+      final res = await client.listSessions();
+      final data = res['data'] as Map<String, dynamic>? ?? res;
+      final rows =
+          (data['sessions'] as List? ?? res['sessions'] as List?)?.cast<Map<String, dynamic>>() ??
+          <Map<String, dynamic>>[];
+      final ids = data['activeSessionIds'];
+      return ids is List ? _SessionListing(rows, ids.whereType<String>().toSet()) : rows;
+    } on TimeoutException {
+      if (disposed || attempt >= 1) rethrow;
+    }
+  }
 });
 
 final sessionDisplayNamesProvider = Provider<Map<String, String>>((ref) {

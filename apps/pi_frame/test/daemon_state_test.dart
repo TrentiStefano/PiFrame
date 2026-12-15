@@ -247,6 +247,7 @@ void main() {
         if (message['kind'] == 'hello') {
           socket.add(jsonEncode({'kind': 'welcome'}));
         } else if (message['type'] == 'session.list') {
+          expect(message['payload'], containsPair('waitForInitialIndex', true));
           socket.add(
             jsonEncode({
               'kind': 'result',

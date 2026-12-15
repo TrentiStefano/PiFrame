@@ -96,6 +96,10 @@
   },
   "allOf": [
     {
+      "if": { "properties": { "type": { "const": "session.list" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "type": "object", "properties": { "waitForInitialIndex": { "type": "boolean" } } } } }
+    },
+    {
       "if": { "properties": { "type": { "const": "session.getHistory" } }, "required": ["type"] },
       "then": {
         "properties": {

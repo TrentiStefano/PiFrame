@@ -1002,9 +1002,17 @@ class PcpClient {
       sessionId: '@daemon',
       commandId: newCommandId('lss'),
       type: 'session.list',
-      payload: {'query': ?query, 'limit': ?limit},
+      payload: {'query': ?query, 'limit': ?limit, 'waitForInitialIndex': true},
     );
-    return sendCommand(cmd);
+    return sendCommand(cmd).timeout(
+      const Duration(seconds: 8),
+      onTimeout: () {
+        // Expired reads must not be replayed alongside a fresh list on reconnect.
+        _pendingCommands.remove(cmd.commandId);
+        _inFlightCommands.remove(cmd.commandId);
+        throw TimeoutException('session.list');
+      },
+    );
   }
 
   Future<Map<String, dynamic>> renameSession(String sessionId, String name) {

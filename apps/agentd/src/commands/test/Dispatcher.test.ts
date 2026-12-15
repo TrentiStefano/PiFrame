@@ -127,6 +127,60 @@ test(
   }
 );
 
+test(
+  'Dispatcher: startup lists the first page once even when discovery exceeds the fast fallback',
+  { timeout: 10000 },
+  async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-cold-list-'));
+    const dir = path.join(root, 'sessions');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(
+      path.join(dir, 'saved.jsonl'),
+      JSON.stringify({ type: 'session', id: 'saved', cwd: process.cwd() })
+    );
+    const index = new SessionIndex({ sessionsDir: dir, cachePath: path.join(root, 'index.json') });
+    const setup = createTestSetup(undefined, index);
+    const scan = index.scanFast.bind(index);
+    let release!: () => void;
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    index.scanFast = async (...args) => {
+      await blocked;
+      return scan(...args);
+    };
+    try {
+      const startup = sendCommand(setup, 'session.list', '@daemon', { waitForInitialIndex: true });
+      // A legacy caller may still take the bounded fallback on the same cold directory.
+      const fallback = await setup.registry.listSessions();
+      assert.deepEqual(fallback, []);
+      release();
+      const result = await startup;
+      assert.equal(at(result[1], 'payload', 'data', 'sessions', '0', 'id'), 'saved');
+    } finally {
+      release();
+      await setup.registry.closeAll();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
+
+test('Dispatcher: session.list identifies live pins outside the page without opening their history', async () => {
+  const index = new SessionIndex({
+    sessionsDir: path.join(temporaryHome, 'empty-sessions'),
+    cachePath: path.join(temporaryHome, 'pins-index.json')
+  });
+  const setup = createTestSetup(undefined, index);
+  try {
+    const session = await setup.registry.createSession({ cwd: temporaryHome, name: 'Live' });
+    const result = await sendCommand(setup, 'session.list', '@daemon', { query: 'unmatched' });
+    assert.deepEqual(at(result[1], 'payload', 'data', 'sessions'), []);
+    assert.deepEqual(at(result[1], 'payload', 'data', 'activeSessionIds'), [session.id]);
+  } finally {
+    await setup.registry.closeAll();
+  }
+});
+
 test('Dispatcher: workspace commands require session scope and ignore client cwd', async () => {
   const repoA = createGitRepo();
   const repoB = createGitRepo();

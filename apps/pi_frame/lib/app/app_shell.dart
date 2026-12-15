@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import '../ui/escape_layers.dart';
 import '../ui/frame_focus.dart';
+import '../ui/frame_activity_indicator.dart';
 import '../ui/frame_icon_action.dart';
 import '../ui/motion.dart';
 import '../ui/phone_corners.dart';
@@ -280,6 +281,7 @@ class _AppShellState extends ConsumerState<AppShell>
     with WindowListener, WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _closingWindow = false;
+  bool _workspaceReady = false;
   late final bool _handlesNativeClose;
   late final bool _hasWindowListener;
   bool _creating = false;
@@ -780,9 +782,28 @@ class _AppShellState extends ConsumerState<AppShell>
     final strings = ref.watch(appStringsProvider);
     final activeId = ref.watch(activeSessionIdProvider);
     final settings = ref.watch(showSettingsProvider);
-    final connection = ref.watch(connectionStateProvider).value ?? DaemonConnectionState.disconnected;
+    final connectionState = ref.watch(connectionStateProvider);
+    final connection =
+        connectionState.valueOrNull ??
+        (connectionState.hasError ? DaemonConnectionState.disconnected : DaemonConnectionState.connecting);
     final connected = connection == DaemonConnectionState.connected;
-    final connectionLabel = connected ? strings.localPi : strings.disconnected;
+    // Only gate initial startup. Keep mounted panes, drafts and scroll positions
+    // through later reconnects and background index refreshes.
+    if (!_workspaceReady && connected && !ref.watch(sessionListProvider).isLoading) {
+      _workspaceReady = true;
+    }
+    final starting =
+        !_workspaceReady &&
+        !settings &&
+        !connectionState.hasError &&
+        (connected ||
+            connection == DaemonConnectionState.connecting ||
+            connection == DaemonConnectionState.authenticating);
+    final connectionLabel = connected
+        ? strings.localPi
+        : starting
+        ? strings.startingDaemon
+        : strings.disconnected;
     final width = MediaQuery.sizeOf(context).width;
     final showSessionRail = width >= kSessionRailMinWidth;
     final bannerInRail = showSessionRail && !_sidebarCollapsed && !settings;
@@ -859,7 +880,7 @@ class _AppShellState extends ConsumerState<AppShell>
             children: [
               const SessionNotificationWatcher(),
               const UpdatesPeriodicWatcher(),
-              const StartupUpdatesWatcher(),
+              if (_workspaceReady) const StartupUpdatesWatcher(),
               const StartupChangelogWatcher(),
               SafeArea(
                 // Rounded-corner phones: the web view reports no safe area, so leave the same margin
@@ -1054,7 +1075,7 @@ class _AppShellState extends ConsumerState<AppShell>
                         ),
                       ),
                     ),
-                    if (!connected)
+                    if (!connected && !starting)
                       Container(
                         color: tokens.signalWarning.withValues(alpha: 0.16),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -1080,31 +1101,50 @@ class _AppShellState extends ConsumerState<AppShell>
                       ),
                     // Full-width notice under the title bar when the sessions
                     // rail is not showing; the rail hosts it otherwise.
-                    if (!bannerInRail) const StartupUpdateBanner(),
-                    Expanded(
-                      child: settings
-                          ? SettingsView(
-                              key: ValueKey('settings-view-$_settingsEpoch'),
-                              initialTabIndex: ref.watch(settingsTabIndexProvider),
-                              initialSection: _settingsSection,
-                              onClose: () => ref.read(showSettingsProvider.notifier).state = false,
-                            )
-                          : Row(
-                              children: [
-                                if (showSessionRail)
-                                  FocusRegionMarker(
-                                    region: FocusRegion.sessions,
-                                    regionKey: _regionKeys[FocusRegion.sessions]!,
-                                    child: _sidebarCollapsed ? _collapsedSidebarStrip(tokens) : _sessionsSidebar(width),
+                    if (!bannerInRail && !starting) const StartupUpdateBanner(),
+                    if (starting)
+                      Expanded(
+                        child: Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FrameActivityIndicator(size: FrameSize.iconLg, color: tokens.accent, strokeWidth: 2),
+                              const SizedBox(width: FrameSpace.x3),
+                              Text(
+                                connected ? strings.loadingSessions : strings.startingDaemon,
+                                style: FrameText.of(context).body.copyWith(color: tokens.textPrimary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: settings
+                            ? SettingsView(
+                                key: ValueKey('settings-view-$_settingsEpoch'),
+                                initialTabIndex: ref.watch(settingsTabIndexProvider),
+                                initialSection: _settingsSection,
+                                onClose: () => ref.read(showSettingsProvider.notifier).state = false,
+                              )
+                            : Row(
+                                children: [
+                                  if (showSessionRail)
+                                    FocusRegionMarker(
+                                      region: FocusRegion.sessions,
+                                      regionKey: _regionKeys[FocusRegion.sessions]!,
+                                      child: _sidebarCollapsed
+                                          ? _collapsedSidebarStrip(tokens)
+                                          : _sessionsSidebar(width),
+                                    ),
+                                  Expanded(
+                                    child: activeId == null
+                                        ? RepaintBoundary(child: workArea())
+                                        : _workspace(activeId, width, workArea),
                                   ),
-                                Expanded(
-                                  child: activeId == null
-                                      ? RepaintBoundary(child: workArea())
-                                      : _workspace(activeId, width, workArea),
-                                ),
-                              ],
-                            ),
-                    ),
+                                ],
+                              ),
+                      ),
                   ],
                 ),
               ),
