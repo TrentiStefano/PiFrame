@@ -80,6 +80,11 @@ class SessionEntry {
     );
   }
 
+  /// Whether [id] is the message's entry id in Pi's session file, which a reload gives it too. A prompt the user
+  /// just sent has a local id, and a live message keeps a provisional one until the daemon identifies it
+  /// (`message.identified`, PCP spec 5.3). Read it on user prompts and assistant answers.
+  bool get hasStableId => metadata?[provisionalIdKey] != true && !id.startsWith(optimisticPromptIdPrefix);
+
   bool get isJunkOrInternal {
     if (role == 'system' || role == 'toolResult' || role == 'tool') return true;
     if (role == 'custom' && metadata?['display'] == false) return true;
@@ -137,6 +142,31 @@ List<SessionEntry>? applyTerminalStop(List<SessionEntry> entries, Map<String, dy
 /// Metadata key that records how many leading tool calls precede the text.
 const toolsBeforeTextKey = 'toolsBeforeText';
 
+/// Message and metadata key of a live message whose id is still provisional (PCP spec 5.3).
+const provisionalIdKey = 'provisional';
+
+/// Prefix of the local id a prompt has from the moment it is sent until Pi echoes it.
+const optimisticPromptIdPrefix = 'usr_';
+
+/// [entries] with the entry whose id is [provisionalId] renamed to [entryId] and no longer provisional, or null
+/// when no entry has that id.
+List<SessionEntry>? identifyEntry(List<SessionEntry> entries, String provisionalId, String entryId) {
+  final index = entries.indexWhere((entry) => entry.id == provisionalId);
+  if (index < 0) return null;
+  final entry = entries[index];
+  final metadata = entry.metadata == null ? null : (Map<String, dynamic>.of(entry.metadata!)..remove(provisionalIdKey));
+  return List<SessionEntry>.of(entries)
+    ..[index] = SessionEntry(
+      id: entryId,
+      role: entry.role,
+      text: entry.text,
+      thinking: entry.thinking,
+      toolCalls: entry.toolCalls,
+      timestamp: entry.timestamp,
+      metadata: metadata,
+    );
+}
+
 /// Merges an assistant [entry] that has text into the preceding text-less
 /// assistant entry [prev] (tool calls and/or thinking only), so the classic
 /// transcript shows them as one bubble.
@@ -163,7 +193,10 @@ SessionEntry mergeTextIntoTextlessAssistant(SessionEntry prev, SessionEntry entr
     thinking: combinedThinking,
     toolCalls: mergedTools,
     timestamp: prev.timestamp,
-    metadata: {...?prev.metadata, ...?entry.metadata, toolsBeforeTextKey: prev.toolCalls.length},
+    // The merged entry keeps [prev]'s id, so it is provisional exactly when [prev] is.
+    metadata: {...?prev.metadata, ...?entry.metadata, toolsBeforeTextKey: prev.toolCalls.length}
+      ..remove(provisionalIdKey)
+      ..addAll({if (prev.metadata?[provisionalIdKey] == true) provisionalIdKey: true}),
   );
 }
 

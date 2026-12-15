@@ -225,7 +225,7 @@ A client reports how long it took to launch and how smooth its interactions were
 
 See Section 4.7 of the implementation plan for complete event catalogue:
 - `session.status`, `run.started`, `run.ended`, `run.settled`, `turn.started`, `turn.ended`
-- `message.started`, `message.completed`, `text.started`, `text.delta`, `text.completed`
+- `message.started`, `message.completed`, `message.identified`, `text.started`, `text.delta`, `text.completed`
 - `thinking.started`, `thinking.delta`, `thinking.completed`
 - `toolcall.started`, `toolcall.argsDelta`, `toolcall.completed`
 - `tool.started`, `tool.progress`, `tool.completed`
@@ -293,6 +293,30 @@ The daemon watches a repository while at least one connection is attached to one
 once per burst of file changes and sends the event only when the status, or a changed file's size or modification
 time, differs from the last read. Where the tree cannot be watched cheaply (Linux, WSL paths), it polls instead.
 See ADR 0028.
+
+### 5.3 Message Identified Event (`message.identified`)
+
+Pi's live `message_end` carries no id; the session file gives each message an entry id only when Pi writes it. A live
+`message.completed` therefore carries a provisional id (`msg_<timestamp>`) and `provisional: true` on its message. When
+a turn ends, the daemon reads the entries Pi wrote and sends one `message.identified` per message it can match, in the
+session's journal like any other event, so a replay renames the same messages. From then on, the snapshot and history
+pages carry the entry id too. A client renames the message and treats its id as stable (ADR 0031).
+
+```json
+{
+  "protocol": 1,
+  "kind": "event",
+  "id": "evt_01...",
+  "ts": 1726640000000,
+  "sessionId": "ses_01",
+  "seq": 42,
+  "type": "message.identified",
+  "payload": { "provisionalId": "msg_1726639999000", "entryId": "a1b2c3d4" }
+}
+```
+
+- `provisionalId`: the id the live `message.completed` carried.
+- `entryId`: the id of the message's entry in Pi's session file.
 
 ---
 

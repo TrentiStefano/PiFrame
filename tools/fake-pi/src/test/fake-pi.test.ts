@@ -20,6 +20,11 @@ interface RpcMessage {
   [key: string]: unknown;
 }
 
+/** A property of a JSON value, or undefined when the value is not an object. */
+function readProperty(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null && key in value ? Reflect.get(value, key) : undefined;
+}
+
 function tempDir(): string {
   return fs.mkdtempSync(path.join(process.env.TEMP || process.env.TMP || process.cwd(), 'fake-pi-test-'));
 }
@@ -181,6 +186,43 @@ describe('fake-pi simulator', () => {
     assert.ok(echoed);
     const echoedAt = echoed.message?.timestamp;
     assert.ok(typeof echoedAt === 'number' && Date.now() - echoedAt < 60_000);
+    assert.strictEqual(await closed(p), 0);
+    fs.rmSync(cwd, { recursive: true, force: true });
+  });
+
+  // Like Pi, the messages of a prompt become entries with ids, read back with get_entries after a known id (#246).
+  it('records each message of a prompt as an entry that get_entries returns after a known id', async () => {
+    const cwd = tempDir();
+    const p = spawn(process.execPath, [fakePiBin, '--mode', 'rpc', '--no-session'], {
+      cwd,
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    const observed = observeJsonLines(p);
+    p.stdin.write(JSON.stringify({ type: 'prompt', id: 'p1', message: 'First' }) + '\n');
+    await observed.waitFor((message) => message.type === 'agent_settled');
+    p.stdin.write(JSON.stringify({ type: 'get_entries', id: 'all' }) + '\n');
+    const all = await observed.waitFor((message) => message.id === 'all');
+    const entries = readProperty(all.data, 'entries');
+    assert.ok(Array.isArray(entries));
+    const roles = entries.map((entry) => readProperty(readProperty(entry, 'message'), 'role'));
+    assert.deepStrictEqual(roles, ['user', 'assistant']);
+    const firstId = readProperty(entries[0], 'id');
+    assert.ok(typeof firstId === 'string' && firstId.length > 0);
+    assert.strictEqual(readProperty(entries[1], 'parentId'), firstId);
+
+    p.stdin.write(JSON.stringify({ type: 'get_entries', id: 'since', since: firstId }) + '\n');
+    const since = await observed.waitFor((message) => message.id === 'since');
+    const after = readProperty(since.data, 'entries');
+    assert.ok(Array.isArray(after));
+    assert.deepStrictEqual(
+      after.map((entry) => readProperty(entry, 'id')),
+      [readProperty(entries[1], 'id')]
+    );
+
+    p.stdin.write(JSON.stringify({ type: 'get_entries', id: 'unknown', since: 'nope' }) + '\n');
+    const unknown = await observed.waitFor((message) => message.id === 'unknown');
+    assert.strictEqual(unknown.success, false);
+    p.stdin.end();
     assert.strictEqual(await closed(p), 0);
     fs.rmSync(cwd, { recursive: true, force: true });
   });

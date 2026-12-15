@@ -105,6 +105,12 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
     case TurnEndedEvent():
       return current.copyWith(streamingTextBlocks: const {}, lastAppliedSeq: nextSeq);
 
+    case MessageIdentifiedEvent(:final provisionalId, :final entryId):
+      final identified = identifyEntry(current.entries, provisionalId, entryId);
+      return identified == null
+          ? current.copyWith(lastAppliedSeq: nextSeq)
+          : current.copyWith(entries: identified, lastAppliedSeq: nextSeq);
+
     case RunSettledEvent():
       var updatedEntries = _mergeRecordedTools(current.entries, current.activeToolCalls, settledAt: event.ts);
       final recordedIds = {
@@ -460,7 +466,12 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         thinking: thinking,
         toolCalls: turnTools.values.toList(),
         timestamp: (msg['timestamp'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
-        metadata: {'model': ?entryModel, 'usage': ?entryUsage, 'stopReason': ?msg['stopReason']?.toString()},
+        metadata: {
+          'model': ?entryModel,
+          'usage': ?entryUsage,
+          'stopReason': ?msg['stopReason']?.toString(),
+          if (msg[provisionalIdKey] == true) provisionalIdKey: true,
+        },
       );
 
       final isTaskNotif = text.contains('<task-notification>');
@@ -472,7 +483,10 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
       final nextEntries = _mergeRecordedTools(current.entries, current.activeToolCalls);
       if (role == 'user') {
         final optimisticIndex = nextEntries.lastIndexWhere(
-          (existing) => existing.role == 'user' && existing.id.startsWith('usr_') && existing.text == entry.text,
+          (existing) =>
+              existing.role == 'user' &&
+              existing.id.startsWith(optimisticPromptIdPrefix) &&
+              existing.text == entry.text,
         );
         if (optimisticIndex >= 0) {
           final existing = nextEntries[optimisticIndex];

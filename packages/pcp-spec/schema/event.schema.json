@@ -22,6 +22,7 @@
         "turn.ended",
         "message.started",
         "message.completed",
+        "message.identified",
         "text.started",
         "text.delta",
         "text.completed",
@@ -130,6 +131,22 @@
             "required": ["rootPath"],
             "properties": {
               "rootPath": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "message.identified" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["provisionalId", "entryId"],
+            "properties": {
+              "provisionalId": { "type": "string", "minLength": 1 },
+              "entryId": { "type": "string", "minLength": 1 }
             },
             "additionalProperties": false
           }
