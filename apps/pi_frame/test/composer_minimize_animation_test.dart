@@ -381,7 +381,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final scrollController = tester.widget<ListView>(find.byKey(const ValueKey('transcript-scroll'))).controller!;
+      final scrollController = tester.widget<ScrollView>(find.byKey(const ValueKey('transcript-scroll'))).controller!;
       final initialOffset = scrollController.offset;
       final initialMax = scrollController.position.maxScrollExtent;
       expect((initialMax - initialOffset).abs(), lessThan(5.0));

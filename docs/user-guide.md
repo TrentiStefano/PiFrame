@@ -35,7 +35,9 @@ While a conversation loads, PiFrame shows a progress indicator. If loading fails
 
 When you open a session, PiFrame shows the latest 20 messages, including the intermediate steps that belong with them. Only your messages and final agent replies count toward the page size.
 
-Scroll upward near the top of the chat pane or select **Load earlier messages** to show the next 20. The new messages appear above your current view so you can keep reading from the same place. The button shows how many older messages remain.
+Scroll upward near the top of the chat pane or select **Load earlier messages** to show the next 20. Older messages appear above the one you’re reading, even if you keep scrolling while they load. The button shows how many older messages remain.
+
+Scrolling past the latest message with the mouse wheel gives the chat a small bounce. This effect is disabled when reduced motion is on.
 
 If you stop a run before the agent replies, any partial output and intermediate steps stay with your message. You can scroll back to the start of the session.
 

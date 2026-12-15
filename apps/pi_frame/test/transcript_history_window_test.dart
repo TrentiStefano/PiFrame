@@ -25,17 +25,19 @@ List<SessionEntry> _messages(int start) => List.generate(
 );
 
 class _HistoryNotifier extends SessionStateNotifier {
-  _HistoryNotifier({this.failFirst = false}) : super(_sessionId, null) {
+  _HistoryNotifier({this.failFirst = false, this.twoPages = false, int initialCount = 20}) : super(_sessionId, null) {
     state = SessionState(
       sessionId: _sessionId,
       cwd: '/repo',
-      entries: _messages(20),
+      entries: _messages(20).take(initialCount).toList(),
       hasMoreHistory: true,
       historyPage: (beforeId: 'entry-20', olderMessageCount: 20),
     );
   }
 
   final bool failFirst;
+  final bool twoPages;
+  final secondPage = Completer<void>();
   final releasePage = Completer<void>();
   final requests = <int>[];
 
@@ -43,8 +45,12 @@ class _HistoryNotifier extends SessionStateNotifier {
   Future<int> loadOlderHistory({int limit = 20}) async {
     requests.add(limit);
     if (failFirst && requests.length == 1) return 0;
-    await releasePage.future;
-    state = state.copyWith(entries: [..._messages(0), ...state.entries], hasMoreHistory: false);
+    final second = twoPages && requests.length == 2;
+    await (second ? secondPage : releasePage).future;
+    state = state.copyWith(
+      entries: [..._messages(second ? -20 : 0), ...state.entries],
+      hasMoreHistory: twoPages && !second,
+    );
     return 20;
   }
 }
@@ -71,15 +77,33 @@ Future<ScrollController> _pump(WidgetTester tester, _HistoryNotifier notifier, {
     ),
   );
   await tester.pumpAndSettle();
-  return tester.widget<ListView>(find.byKey(const ValueKey('transcript-scroll'))).controller!;
+  return tester.widget<ScrollView>(find.byKey(const ValueKey('transcript-scroll'))).controller!;
 }
 
 void main() {
   for (final reducedMotion in [false, true]) {
+    testWidgets('wheel bends at the newest message and springs back with reduced motion = $reducedMotion', (
+      tester,
+    ) async {
+      final notifier = _HistoryNotifier();
+      final controller = await _pump(tester, notifier, reducedMotion: reducedMotion);
+      final last = find.text('Message 39');
+      final before = tester.getTopLeft(last).dy;
+      final position = tester.getCenter(find.byKey(const ValueKey('transcript-scroll')));
+      await tester.sendEventToBinding(PointerScrollEvent(position: position, scrollDelta: const Offset(0, 60)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getTopLeft(last).dy, reducedMotion ? before : lessThan(before));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(last).dy, before);
+      expect(controller.position.extentAfter, 0);
+      expect(notifier.requests, isEmpty);
+    });
+
     testWidgets('a wheel tick at the top loads history with reduced motion = $reducedMotion', (tester) async {
       final notifier = _HistoryNotifier();
       final controller = await _pump(tester, notifier, reducedMotion: reducedMotion);
-      controller.jumpTo(0);
+      controller.jumpTo(controller.position.minScrollExtent);
       await tester.pumpAndSettle();
       final anchor = find.text('Message 20');
       final before = tester.getTopLeft(anchor).dy;
@@ -96,10 +120,68 @@ void main() {
       expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before, epsilon: 1));
     });
   }
+  testWidgets('prepending variable-height history keeps the reading position on every frame', (tester) async {
+    final notifier = _HistoryNotifier();
+    final controller = await _pump(tester, notifier);
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(_historyButton);
+    await tester.pump();
+    controller.jumpTo(controller.position.minScrollExtent + 114);
+    await tester.pumpAndSettle();
+    final anchor = find.text('Message 22');
+    final before = tester.getTopLeft(anchor).dy;
+    notifier.releasePage.complete();
+    for (var frame = 0; frame < 8; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(anchor, findsOneWidget, reason: 'message disappeared on frame $frame');
+      expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before, epsilon: 0.5), reason: 'frame $frame');
+    }
+    expect(controller.position.extentBefore, greaterThan(114));
+  });
+
+  testWidgets('the next older page preserves a drag already in progress', (tester) async {
+    final notifier = _HistoryNotifier(twoPages: true);
+    final controller = await _pump(tester, notifier);
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(_historyButton);
+    await tester.pump();
+    notifier.releasePage.complete();
+    await tester.pumpAndSettle();
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(_historyButton);
+    await tester.pump();
+    controller.jumpTo(controller.position.minScrollExtent + 180);
+    await tester.pumpAndSettle();
+    final anchor = find.text('Message 2');
+    final gesture = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('transcript-scroll'))));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    final before = tester.getTopLeft(anchor).dy;
+    notifier.secondPage.complete();
+    await tester.pump();
+    expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before, epsilon: 0.5));
+    await gesture.moveBy(const Offset(0, 24));
+    await tester.pump();
+    expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before + 24, epsilon: 0.5));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(notifier.requests, [20, 20]);
+  });
+
+  testWidgets('a short first page keeps the history button visible', (tester) async {
+    final notifier = _HistoryNotifier(initialCount: 2);
+    await _pump(tester, notifier);
+    expect(_historyButton.hitTestable(), findsOneWidget);
+    expect(find.text('Message 21').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('scrolling up near the top requests one page and preserves the visible message', (tester) async {
     final notifier = _HistoryNotifier();
     final controller = await _pump(tester, notifier);
-    controller.jumpTo(220);
+    controller.jumpTo(controller.position.minScrollExtent + 220);
     await tester.pumpAndSettle();
     expect(notifier.requests, isEmpty, reason: 'programmatic scrolling does not load a page');
 
@@ -117,8 +199,8 @@ void main() {
 
     expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before, epsilon: 1));
     expect(_historyButton, findsNothing);
-    expect(controller.offset, greaterThan(0));
-    controller.jumpTo(0);
+    expect(controller.position.extentBefore, greaterThan(0));
+    controller.jumpTo(controller.position.minScrollExtent);
     await tester.pumpAndSettle();
     expect(find.text('Message 0'), findsOneWidget);
     expect(notifier.requests, [20]);
@@ -127,7 +209,7 @@ void main() {
   testWidgets('the history button stays available after a failed request', (tester) async {
     final notifier = _HistoryNotifier(failFirst: true);
     final controller = await _pump(tester, notifier);
-    controller.jumpTo(0);
+    controller.jumpTo(controller.position.minScrollExtent);
     await tester.pumpAndSettle();
 
     await tester.tap(_historyButton);
@@ -147,7 +229,7 @@ void main() {
   testWidgets('the history button loads the same page and keeps the anchor', (tester) async {
     final notifier = _HistoryNotifier();
     final controller = await _pump(tester, notifier);
-    controller.jumpTo(0);
+    controller.jumpTo(controller.position.minScrollExtent);
     await tester.pumpAndSettle();
     final anchor = find.text('Message 20');
     final before = tester.getTopLeft(anchor).dy;
