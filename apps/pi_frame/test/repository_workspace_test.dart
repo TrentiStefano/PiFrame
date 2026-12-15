@@ -26,6 +26,8 @@ class _FakeWorkspaceClient extends PcpClient {
   String diskContent = 'original\n';
   String diskRevision = 'revision-1';
   bool unsupportedList = false;
+  final fileRequests = <String?>[];
+  Completer<Map<String, dynamic>>? pendingFiles;
   String? requestedDiff;
   final gitActions = <Map<String, dynamic>>[];
 
@@ -66,6 +68,8 @@ class _FakeWorkspaceClient extends PcpClient {
 
   @override
   Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async {
+    fileRequests.add(folder);
+    if (pendingFiles != null) return pendingFiles!.future;
     if (unsupportedList) {
       throw StateError('Unsupported command type: workspace.listFiles');
     }
@@ -264,6 +268,27 @@ Future<void> _hoverAndTap(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  test('concurrent file loads share discovery and late errors cannot replace a new worktree', () async {
+    final client = _FakeWorkspaceClient();
+    final pending = Completer<Map<String, dynamic>>();
+    client.pendingFiles = pending;
+    String? folder;
+    final repo = RepositoryController('session-a', () => client, null, () => folder);
+    addTearDown(repo.dispose);
+    final first = repo.loadFiles();
+    final duplicate = repo.loadFiles();
+    expect(client.fileRequests, [null]);
+    folder = '/repo';
+    client.pendingFiles = null;
+    await repo.showFolder();
+    pending.completeError(StateError('No Git repository'));
+    await Future.wait([first, duplicate]);
+    expect(client.fileRequests, [null, '/repo']);
+    expect(repo.currentState.rootPath, '/repo');
+    expect(repo.currentState.files, hasLength(2));
+    expect(repo.currentState.error, isNull);
+  });
+
   test('stale daemon workspace command shows a safe rebuild and restart hint', () async {
     final client = _FakeWorkspaceClient()..unsupportedList = true;
     final container = ProviderContainer(overrides: [pcpClientProvider.overrideWithValue(client)]);

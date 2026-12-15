@@ -6,6 +6,31 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import { execFileSync } from 'node:child_process';
 
+test('repository discovery retries a timed out probe once with a larger budget', async () => {
+  const budgets: number[] = [];
+  const repo = await checkIsGitRepo(process.cwd(), async (_args, _cwd, _accepted, timeout) => {
+    budgets.push(timeout ?? 0);
+    if (budgets.length === 1) throw Object.assign(new Error('timeout'), { killed: true });
+    return process.cwd() + '\n';
+  });
+  assert.equal(repo.rootPath, process.cwd());
+  assert.equal(budgets.length, 2);
+  const [first, retry] = budgets;
+  assert.ok(first && retry && retry > first);
+});
+
+test('repository discovery reports persistent timeouts instead of claiming the folder is not a repository', async () => {
+  let calls = 0;
+  await assert.rejects(
+    checkIsGitRepo(process.cwd(), async () => {
+      calls++;
+      throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
+    }),
+    { code: 'GIT_FAILED', message: /timed out/ }
+  );
+  assert.equal(calls, 2);
+});
+
 test('gitClient: detects current repository status', async () => {
   const currentCwd = process.cwd();
   const repoCheck = await checkIsGitRepo(currentCwd);

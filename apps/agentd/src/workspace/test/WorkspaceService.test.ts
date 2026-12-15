@@ -19,6 +19,32 @@ function createRepo(): { root: string; cleanup: () => void } {
   return { root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
 }
 
+test('files discover a repository that became available after an initial negative probe', async (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-late-repo-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const service = new WorkspaceService();
+  await assert.rejects(service.listFiles(cwd), { code: 'WORKSPACE_NOT_REPOSITORY' });
+  execFileSync('git', ['init', '-q'], { cwd });
+  const [files, status] = await Promise.all([service.listFiles(cwd), service.getStatus(cwd)]);
+  assert.equal(files.rootPath, fs.realpathSync(cwd));
+  assert.equal(status.isRepository, true);
+});
+
+test('a failed Git lookup is not cached as a missing repository', async () => {
+  const service = new WorkspaceService();
+  const cwd = process.cwd();
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-empty-path-'));
+  const previous = process.env.PATH;
+  try {
+    process.env.PATH = empty;
+    await assert.rejects(service.resolveRepositoryRoot(cwd), { code: 'GIT_FAILED' });
+  } finally {
+    process.env.PATH = previous;
+    fs.rmdirSync(empty);
+  }
+  assert.ok(await service.resolveRepositoryRoot(cwd));
+});
+
 test('WorkspaceService reads text, reports SHA-256 revision, and rejects stale saves', async () => {
   const repo = createRepo();
   try {

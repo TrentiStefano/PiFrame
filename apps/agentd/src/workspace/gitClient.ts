@@ -171,9 +171,32 @@ export async function runRemoteGitAction(cwd: string, action: string): Promise<v
   }
 }
 
-export async function checkIsGitRepo(cwd: string): Promise<{ isRepo: boolean; rootPath?: string }> {
+// A cold WSL launch can exhaust the normal Git budget before the distro is ready.
+// Only retry these idempotent reads. Never replay a mutation on timeout.
+const COLD_READ_TIMEOUT_MS = 20_000;
+
+export async function readWorkspaceGit(args: string[], cwd: string, run = executeGit): Promise<string> {
+  for (const timeout of [EXEC_TIMEOUT_MS, COLD_READ_TIMEOUT_MS]) {
+    try {
+      return await run(args, cwd, [], timeout);
+    } catch (error) {
+      if (readProperty(error, 'killed') === true || errorCode(error) === 'ETIMEDOUT') continue;
+      const message = String(readProperty(error, 'stderr') || errorMessage(error) || 'Git command failed').trim();
+      throw createCodedError(message, 'GIT_FAILED');
+    }
+  }
+  throw createCodedError('Git repository read timed out.', 'GIT_FAILED');
+}
+
+export async function checkIsGitRepo(cwd: string, run = executeGit): Promise<{ isRepo: boolean; rootPath?: string }> {
   const wslInfo = parseWslPath(cwd);
-  const root = await runGit(['rev-parse', '--show-toplevel'], cwd);
+  let root: string;
+  try {
+    root = (await readWorkspaceGit(['rev-parse', '--show-toplevel'], cwd, run)).trim();
+  } catch (error) {
+    if (/not a git repository|must be run in a work tree/i.test(errorMessage(error) ?? '')) return { isRepo: false };
+    throw error;
+  }
   if (!root) return { isRepo: false };
   if (wslInfo && root.startsWith('/')) {
     return { isRepo: true, rootPath: toWslUncPath(root, wslInfo.uncPrefix) };
