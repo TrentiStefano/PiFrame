@@ -22,6 +22,7 @@
         "turn.ended",
         "message.started",
         "message.completed",
+        "message.identified",
         "text.started",
         "text.delta",
         "text.completed",
@@ -56,6 +57,7 @@
         "worker.crashed",
         "journal.gap",
         "session.indexChanged",
+        "session.pinsChanged",
         "daemon.configChanged",
         "remote.statusChanged",
         "system.metrics",
@@ -130,6 +132,54 @@
             "required": ["rootPath"],
             "properties": {
               "rootPath": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "session.pinsChanged" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "seq": { "const": 0 },
+          "payload": {
+            "type": "object",
+            "required": ["messageCount", "marks"],
+            "properties": {
+              "messageCount": { "type": "integer", "minimum": 0 },
+              "marks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["entryId", "role", "position", "excerpt", "pinned"],
+                  "properties": {
+                    "entryId": { "type": "string", "minLength": 1 },
+                    "role": { "type": "string", "enum": ["user", "assistant"] },
+                    "position": { "type": "integer", "minimum": 0 },
+                    "excerpt": { "type": "string" },
+                    "timestamp": { "type": ["integer", "null"] },
+                    "pinned": { "type": "boolean" }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "message.identified" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["provisionalId", "entryId"],
+            "properties": {
+              "provisionalId": { "type": "string", "minLength": 1 },
+              "entryId": { "type": "string", "minLength": 1 }
             },
             "additionalProperties": false
           }

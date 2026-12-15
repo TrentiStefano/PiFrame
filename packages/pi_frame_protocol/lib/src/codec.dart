@@ -69,6 +69,15 @@ class PcpCodec {
           seq: seq,
           payload: payload,
         );
+      case 'message.identified':
+        return MessageIdentifiedEvent(
+          protocol: protocol,
+          id: id,
+          ts: ts,
+          sessionId: sessionId,
+          seq: seq,
+          payload: payload,
+        );
       case 'text.started':
         return TextStartedEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
       case 'text.delta':
@@ -214,6 +223,15 @@ class PcpCodec {
         return JournalGapEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
       case 'session.indexChanged':
         return SessionIndexChangedEvent(
+          protocol: protocol,
+          id: id,
+          ts: ts,
+          sessionId: sessionId,
+          seq: seq,
+          payload: payload,
+        );
+      case 'session.pinsChanged':
+        return SessionPinsChangedEvent(
           protocol: protocol,
           id: id,
           ts: ts,

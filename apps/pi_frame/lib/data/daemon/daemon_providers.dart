@@ -392,7 +392,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
 
   String _newPromptEntryId() {
     final now = DateTime.now().millisecondsSinceEpoch;
-    var id = 'usr_$now';
+    var id = '$optimisticPromptIdPrefix$now';
     while (state.entries.any((entry) => entry.id == id)) {
       id = '${id}_';
     }

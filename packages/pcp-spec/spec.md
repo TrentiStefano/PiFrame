@@ -219,6 +219,22 @@ A client reports how long it took to launch and how smooth its interactions were
   - `report: "launch"` carries `marks`, each optional, in milliseconds since the page's time origin (on desktop, since the app started): `pageStart`, `bootstrapDone`, `firstFrame`, `sessionListUsable`, `sessionOpened`. Sent once per launch.
   - `report: "frames"` carries `frames: {interaction, count, dropped, worstMs, durationMs}` for one interaction, such as `paneSwitch`. A frame counts as dropped when it took longer than the display's frame budget. Sent only while the user has Nerd stats on.
 
+### 4.7 Pinned message commands
+
+The daemon keeps a session's pinned messages in its own file (`~/.piframe/pins/<sessionId>.json`), keyed by the session-file entry id, and never writes Pi's session file (ADR 0031). Each command returns the session's pin rail: `{messageCount, marks:[{entryId, role, position, excerpt, timestamp?, pinned}]}`, for the current branch only.
+
+- `messageCount` counts the branch's user and assistant messages; `position` is a message's index among them, so a client can place a mark before it loads that part of the history.
+- `marks` holds, in branch order, every user prompt and every pinned final answer. A final answer is the last assistant message with text before the next prompt; when it follows a text-less assistant message (tool calls only), it is named by that message's id, as the transcript merges the two. `excerpt` is the start of the message's text with whitespace collapsed.
+- A pin whose entry is not on the current branch stays stored and is not listed.
+
+Commands:
+
+- `session.getPins` payload `{}` → the pin rail. Permitted in remote view mode.
+- `session.pin` payload `{entryId}` → the pin rail. `entryId` must be a user prompt or a final answer of the session with a stored id; otherwise `COMMAND_REJECTED`. Control mode only for remote connections.
+- `session.unpin` payload `{entryId}` → the pin rail. Unpinning a message that is not pinned changes nothing. Control mode only for remote connections.
+
+After a change, the daemon sends `session.pinsChanged`, whose payload is the new pin rail, to every connection attached to the session. Like `workspace.changed`, it has `seq: 0` and is not journaled: a client reads the pins again with `session.getPins` when it attaches. Deleting a session deletes its pins; a fork or a clone starts with none.
+
 ---
 
 With `waitForInitialIndex: true`, `session.list` waits for fast discovery when the cache is empty. Otherwise the bounded fallback still applies. Cached rows are returned immediately in either case.
@@ -229,13 +245,13 @@ The `session.list` result includes `sessions` and an optional `activeSessionIds`
 
 See Section 4.7 of the implementation plan for complete event catalogue:
 - `session.status`, `run.started`, `run.ended`, `run.settled`, `turn.started`, `turn.ended`
-- `message.started`, `message.completed`, `text.started`, `text.delta`, `text.completed`
+- `message.started`, `message.completed`, `message.identified`, `text.started`, `text.delta`, `text.completed`
 - `thinking.started`, `thinking.delta`, `thinking.completed`
 - `toolcall.started`, `toolcall.argsDelta`, `toolcall.completed`
 - `tool.started`, `tool.progress`, `tool.completed`
 - `queue.changed`, `compaction.started`, `compaction.ended`, `retry.started`, `retry.ended`
 - `ui.request`, `ui.claimed`, `ui.resolved`, `ui.notify`, `ui.status`, `ui.widget`, `ui.editorText`, `ui.title`
-- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `daemon.configChanged`, `remote.statusChanged`, `system.metrics`, `side.opened`, `side.closed`
+- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `daemon.configChanged`, `remote.statusChanged`, `system.metrics`, `side.opened`, `side.closed`
 
 ### 5.1 System Metrics Event (`system.metrics`)
 
@@ -297,6 +313,30 @@ The daemon watches a repository while at least one connection is attached to one
 once per burst of file changes and sends the event only when the status, or a changed file's size or modification
 time, differs from the last read. Where the tree cannot be watched cheaply (Linux, WSL paths), it polls instead.
 See ADR 0028.
+
+### 5.3 Message Identified Event (`message.identified`)
+
+Pi's live `message_end` carries no id; the session file gives each message an entry id only when Pi writes it. A live
+`message.completed` therefore carries a provisional id (`msg_<timestamp>`) and `provisional: true` on its message. When
+a turn ends, the daemon reads the entries Pi wrote and sends one `message.identified` per message it can match, in the
+session's journal like any other event, so a replay renames the same messages. From then on, the snapshot and history
+pages carry the entry id too. A client renames the message and treats its id as stable (ADR 0031).
+
+```json
+{
+  "protocol": 1,
+  "kind": "event",
+  "id": "evt_01...",
+  "ts": 1726640000000,
+  "sessionId": "ses_01",
+  "seq": 42,
+  "type": "message.identified",
+  "payload": { "provisionalId": "msg_1726639999000", "entryId": "a1b2c3d4" }
+}
+```
+
+- `provisionalId`: the id the live `message.completed` carried.
+- `entryId`: the id of the message's entry in Pi's session file.
 
 ---
 

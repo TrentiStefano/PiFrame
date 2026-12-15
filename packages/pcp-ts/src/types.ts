@@ -99,6 +99,9 @@ export type PcpCommandType =
   | 'session.getTree'
   | 'session.getEntries'
   | 'session.getHistory'
+  | 'session.getPins'
+  | 'session.pin'
+  | 'session.unpin'
   | 'session.getStats'
   | 'session.getForkPoints'
   | 'session.subagents'
@@ -366,6 +369,7 @@ export type PcpEventType =
   | 'turn.ended'
   | 'message.started'
   | 'message.completed'
+  | 'message.identified'
   | 'text.started'
   | 'text.delta'
   | 'text.completed'
@@ -400,6 +404,7 @@ export type PcpEventType =
   | 'worker.crashed'
   | 'journal.gap'
   | 'session.indexChanged'
+  | 'session.pinsChanged'
   | 'daemon.configChanged'
   | 'remote.statusChanged'
   | 'system.metrics'
@@ -411,6 +416,24 @@ export interface PcpEvent<T = Record<string, unknown>> extends PcpEnvelope<T> {
   sessionId: string;
   seq: number;
   type: PcpEventType;
+}
+
+/** One mark of the pin rail: a user prompt, or a pinned message, on the session's current branch (PCP spec 4.7). */
+export interface PinRailMark {
+  entryId: string;
+  role: 'user' | 'assistant';
+  /** The message's index among the branch's user and assistant messages. */
+  position: number;
+  excerpt: string;
+  timestamp?: number | null;
+  pinned: boolean;
+}
+
+/** `session.getPins`, `session.pin` and `session.unpin` result, and the `session.pinsChanged` payload. */
+export interface PinRailPayload {
+  /** The number of user and assistant messages on the session's current branch. */
+  messageCount: number;
+  marks: PinRailMark[];
 }
 
 export type PcpSystemMetricsEvent = PcpEvent<SystemMetricsPayload> & {

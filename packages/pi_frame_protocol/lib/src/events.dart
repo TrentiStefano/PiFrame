@@ -128,6 +128,22 @@ class MessageCompletedEvent extends PcpEvent {
   }) : super(type: 'message.completed');
 }
 
+/// The daemon names the session-file entry id of a message that a live
+/// `message.completed` carried under a provisional id (PCP spec 5.3).
+class MessageIdentifiedEvent extends PcpEvent {
+  String get provisionalId => payload['provisionalId'] as String? ?? '';
+  String get entryId => payload['entryId'] as String? ?? '';
+
+  const MessageIdentifiedEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'message.identified');
+}
+
 class TextStartedEvent extends PcpEvent {
   int get contentIndex => payload['contentIndex'] as int? ?? 0;
 
@@ -622,6 +638,22 @@ class JournalGapEvent extends PcpEvent {
     required super.seq,
     required super.payload,
   }) : super(type: 'journal.gap');
+}
+
+/// A session's pinned messages changed: the new pin rail of its current branch (PCP spec 4.7). Not journaled.
+class SessionPinsChangedEvent extends PcpEvent {
+  int get messageCount => payload['messageCount'] as int? ?? 0;
+  List<Map<String, dynamic>> get marks =>
+      (payload['marks'] as List<dynamic>? ?? const []).whereType<Map<String, dynamic>>().toList();
+
+  const SessionPinsChangedEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'session.pinsChanged');
 }
 
 class SessionIndexChangedEvent extends PcpEvent {

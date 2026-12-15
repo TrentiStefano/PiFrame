@@ -3,7 +3,8 @@ import { isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
 import { PIFRAME_SUBAGENTS_STATUS_KEY, parseLiveSubagents, type LiveSubagentState } from './liveSubagents.js';
 import { EventJournal } from '../journal/EventJournal.js';
 import { SnapshotBuilder, type SnapshotContext } from '../journal/SnapshotBuilder.js';
-import { adaptPiEvent, type SessionContext } from '../pi/PiEventAdapter.js';
+import { adaptPiEvent, PROVISIONAL_KEY, type SessionContext } from '../pi/PiEventAdapter.js';
+import { identifyMessages, lastStoredId } from './messageIdentity.js';
 import type { StdioPiTransport } from '../pi/StdioPiTransport.js';
 import type { PcpEvent, PcpEventType, PcpSnapshotPayload, SessionMeta } from '@piframe/pcp-ts';
 import { isKnownPiEvent, type PiEvent, type PiModelInfo } from '../pi/piCommands.js';
@@ -226,6 +227,18 @@ export class Session {
     return this.liveSubagents?.anyRunning === true;
   }
 
+  /** The id of the last message with a stored id: Pi's entries after it hold the messages still provisional. */
+  public get storedCursor(): string | undefined {
+    return lastStoredId(this.entries);
+  }
+
+  /** Names each provisional message found among Pi's [stored] entries with a `message.identified` event. */
+  public identifyMessages(stored: readonly unknown[]): void {
+    for (const identification of identifyMessages(this.entries, stored)) {
+      this.emitCustomEvent('message.identified', { ...identification });
+    }
+  }
+
   public emitCustomEvent(type: PcpEventType, payload: EventPayload): PcpEvent {
     this.updateInternalState(type, payload);
     const event = this.journal.append({ type, payload });
@@ -276,6 +289,18 @@ export class Session {
 
   private updateInternalState(type: PcpEventType, payload: EventPayload): void {
     switch (type) {
+      case 'message.identified': {
+        const { provisionalId, entryId } = payload;
+        if (typeof provisionalId !== 'string' || typeof entryId !== 'string') break;
+        const entry = this.entries.find((candidate) => candidate.id === provisionalId);
+        if (entry) {
+          entry.id = entryId;
+          delete entry[PROVISIONAL_KEY];
+        }
+        if (this.leafId === provisionalId) this.leafId = entryId;
+        break;
+      }
+
       case 'message.started':
         this.liveMessage = { id: payload.messageId, role: payload.role, content: [] };
         break;
@@ -434,6 +459,7 @@ export class Session {
       case 'ui.title':
       case 'ui.widget':
       case 'worker.diagnostic':
+      case 'session.pinsChanged':
       case 'workspace.changed':
         break;
     }

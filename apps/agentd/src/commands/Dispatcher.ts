@@ -12,6 +12,7 @@ import { getPiFrameBaseDir, loadConfig, patchConfig } from '../config/config.js'
 import { WorkspaceService } from '../workspace/WorkspaceService.js';
 import { WorkspaceWatcher, createWorkspaceWatchDeps } from '../workspace/WorkspaceWatcher.js';
 import { SessionIndex } from '../sessions/SessionIndex.js';
+import { deletePins, isPinnable, pinRail, readPins, setPinned } from '../sessions/pinStore.js';
 import { applyContextPolicy, physicalModel } from '../pi/contextLimitExtension.js';
 import {
   DEFAULT_COMPACTION_RESERVE_PERCENT,
@@ -448,6 +449,11 @@ export class Dispatcher {
     } as PcpResult);
   }
 
+  /** The entry ids of a session's stored pins. */
+  private pinnedIds(sessionId: string): string[] {
+    return readPins(sessionId).map((pin) => pin.entryId);
+  }
+
   private async requireWorkspaceSession(
     sessionId?: string
   ): Promise<NonNullable<ReturnType<SessionRegistry['getSession']>>> {
@@ -539,6 +545,7 @@ export class Dispatcher {
         'session.getEntries',
         'session.getHistory',
         'session.getTree',
+        'session.getPins',
         'session.subagents',
         'session.getSubagentEntries',
         'agent.getModels',
@@ -582,6 +589,8 @@ export class Dispatcher {
         'session.fork',
         'session.clone',
         'session.closeWorker',
+        'session.pin',
+        'session.unpin',
         'workspace.saveFile',
         'workspace.gitAction',
         'workspace.switchBranch',
@@ -1038,6 +1047,7 @@ export class Dispatcher {
         if (!sessionId) throw new Error('sessionId is required for session.delete');
         await this.sideManager.onParentSessionClosed(sessionId);
         await this.registry.deleteSession(sessionId);
+        deletePins(sessionId);
         return { deleted: true, sessionId };
       }
 
@@ -1631,6 +1641,41 @@ export class Dispatcher {
           return res.data;
         }
         return { tree: [] };
+      }
+
+      case 'session.getPins': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        return pinRail(session.entries, this.pinnedIds(session.id));
+      }
+
+      case 'session.pin':
+      case 'session.unpin': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        const entryId = payload.entryId;
+        if (typeof entryId !== 'string' || !entryId) {
+          throw createCodedError('entryId is required.', 'COMMAND_REJECTED');
+        }
+        const pin = cmd.type === 'session.pin';
+        if (pin && !isPinnable(session.entries, entryId)) {
+          throw createCodedError(
+            'Only a user prompt or a final answer with a stored id can be pinned.',
+            'COMMAND_REJECTED'
+          );
+        }
+        setPinned(session.id, entryId, pin);
+        const rail = pinRail(session.entries, this.pinnedIds(session.id));
+        // Pins are not history: the change skips the journal, like workspace.changed; a client reads them on attach.
+        this.connectionManager.broadcast(session.id, {
+          protocol: 1,
+          kind: 'event',
+          id: `evt_${ulid()}`,
+          ts: Date.now(),
+          sessionId: session.id,
+          seq: 0,
+          type: 'session.pinsChanged',
+          payload: { ...rail }
+        });
+        return rail;
       }
 
       case 'session.getHistory': {
