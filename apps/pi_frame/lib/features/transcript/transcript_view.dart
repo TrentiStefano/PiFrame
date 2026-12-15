@@ -38,6 +38,7 @@ import 'empty_chat_view.dart';
 import 'entry_elapsed.dart';
 import 'message_menu.dart';
 import 'pin_rail_overlay.dart';
+import 'pinned_messages_button.dart';
 import 'rich_content.dart';
 import 'thinking_block.dart';
 import 'subagents_provider.dart';
@@ -2131,6 +2132,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     status: sessionState.agentStatus,
                     onDisplay: false,
                   ),
+                  // The single-pane layout's way to the pins, which the rail shows from 900 px up (#250).
+                  PinnedMessagesButton(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id))),
                 ],
               ),
             ),

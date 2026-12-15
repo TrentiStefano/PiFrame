@@ -216,6 +216,8 @@ extension TranscriptStrings on AppStrings {
   String pinRailPromptLabel(String excerpt) => isItalian ? 'Prompt: $excerpt' : 'Prompt: $excerpt';
   String get pinRailJump => isItalian ? 'Vai' : 'Jump';
   String get pinRailUnpin => isItalian ? 'Togli' : 'Unpin';
+  String get pinnedMessagesMenu => isItalian ? 'Messaggi fissati' : 'Pinned messages';
+  String pinnedMessagesButton(int count) => isItalian ? 'Messaggi fissati ($count)' : 'Pinned messages ($count)';
   String get transcriptPinNeedsControl => isItalian
       ? 'Per fissare i messaggi questo dispositivo deve essere in modalità controllo'
       : 'Pinning messages needs this device in control mode';
