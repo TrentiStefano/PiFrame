@@ -59,6 +59,21 @@ class PcpClient {
 
   bool hasCapability(String capability) => capabilities.contains(capability);
 
+  RemoteAccessMode _remoteMode = RemoteAccessMode.local;
+  final _remoteModeController = StreamController<RemoteAccessMode>.broadcast();
+
+  /// This connection's remote-access mode, from the welcome and each `remote.modeChanged` (PCP spec 3.1, 5.4).
+  RemoteAccessMode get remoteMode => _remoteMode;
+
+  /// Each change of [remoteMode].
+  Stream<RemoteAccessMode> get remoteModeStream => _remoteModeController.stream;
+
+  void _setRemoteMode(RemoteAccessMode mode) {
+    if (mode == _remoteMode) return;
+    _remoteMode = mode;
+    if (!_remoteModeController.isClosed) _remoteModeController.add(mode);
+  }
+
   PcpClient({this.host = '127.0.0.1', required this.port, required this.token, this.isSecure = false, this.rediscover});
 
   void connect() {
@@ -105,6 +120,7 @@ class PcpClient {
 
       if (kind == 'welcome') {
         _welcomePayload = map['payload'] as Map<String, dynamic>?;
+        _setRemoteMode(RemoteAccessMode.parse(_welcomePayload?['remoteMode']));
         _setConnectionState(DaemonConnectionState.connected);
         _reconnectDelaySeconds = 1;
 
@@ -202,6 +218,7 @@ class PcpClient {
             _attachedSessions[sessionId] = event.seq;
           }
         }
+        if (event is RemoteModeChangedEvent) _setRemoteMode(RemoteAccessMode.parse(event.mode));
         if (event.type == 'journal.gap') {
           // Re-sync by attaching without lastSeq to obtain a fresh full snapshot
           attach(sessionId, lastSeq: null);
@@ -330,6 +347,33 @@ class PcpClient {
     );
     return sendCommand(cmd);
   }
+
+  /// The pin rail of the session's current branch (PCP spec 4.7).
+  Future<Map<String, dynamic>> getPins(String sessionId) => sendCommand(
+    PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: sessionId,
+      commandId: newCommandId('pins'),
+      type: 'session.getPins',
+      payload: const {},
+    ),
+  );
+
+  /// Pins or unpins the message with [entryId]; the result is the new pin rail.
+  Future<Map<String, dynamic>> setMessagePinned(String sessionId, String entryId, {required bool pinned}) =>
+      sendCommand(
+        PcpCommand(
+          protocol: 1,
+          id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+          ts: DateTime.now().millisecondsSinceEpoch,
+          sessionId: sessionId,
+          commandId: newCommandId(pinned ? 'pin' : 'unpin'),
+          type: pinned ? 'session.pin' : 'session.unpin',
+          payload: {'entryId': entryId},
+        ),
+      );
 
   Future<Map<String, dynamic>> sendPrompt(
     String sessionId,
@@ -1115,6 +1159,7 @@ class PcpClient {
     _pendingCommands.clear();
     _inFlightCommands.clear();
     unawaited(_connectionStateController.close());
+    unawaited(_remoteModeController.close());
     for (final c in _eventControllers.values) {
       unawaited(c.close());
     }
@@ -1122,6 +1167,25 @@ class PcpClient {
       unawaited(c.close());
     }
   }
+}
+
+/// The remote-access mode of a connection (PCP spec 3.1): [local] for the desktop app's own connection, [view] or
+/// [control] for a paired device.
+enum RemoteAccessMode {
+  local,
+  view,
+  control;
+
+  /// The mode a welcome or `remote.modeChanged` names; anything else is the desktop app's own connection.
+  static RemoteAccessMode parse(Object? mode) => switch (mode) {
+    'view' => view,
+    'control' => control,
+    _ => local,
+  };
+
+  /// Whether the daemon accepts control actions, such as pinning, from this connection. View mode refuses them
+  /// with `REMOTE_FORBIDDEN`.
+  bool get canControl => this != view;
 }
 
 class PcpException extends StateError implements Exception {

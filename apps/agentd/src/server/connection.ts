@@ -268,6 +268,8 @@ export class Connection {
     // Send welcome frame
     const welcomePayload: PcpWelcomePayload = {
       clientId: this.id,
+      // A paired device learns its mode, to hide what view mode refuses (PCP spec 3.1).
+      ...(this.isRemote && this.deviceMode ? { remoteMode: this.deviceMode } : {}),
       daemon: {
         version: this.daemonVersion,
         startedAt: this.startedAt,
@@ -288,6 +290,22 @@ export class Connection {
       ts: Date.now(),
       type: 'connection.welcome',
       payload: welcomePayload
+    });
+  }
+
+  /** Records a paired device's new mode and tells the device, which hides or shows its control actions (PCP spec 5.4). */
+  public setDeviceMode(mode: RemoteDeviceMode): void {
+    this.deviceMode = mode;
+    if (this.state !== 'ready') return;
+    this.send({
+      protocol: 1,
+      kind: 'event',
+      id: `ev_${ulid()}`,
+      ts: Date.now(),
+      sessionId: '@daemon',
+      seq: 0,
+      type: 'remote.modeChanged',
+      payload: { mode }
     });
   }
 

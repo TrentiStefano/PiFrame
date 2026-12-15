@@ -36,6 +36,7 @@ import '../workspace/repository_workspace.dart';
 import 'assistant_turn_frame.dart';
 import 'empty_chat_view.dart';
 import 'entry_elapsed.dart';
+import 'message_menu.dart';
 import 'rich_content.dart';
 import 'thinking_block.dart';
 import 'subagents_provider.dart';
@@ -2208,6 +2209,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      PinnedMarker(sessionId: widget.sessionId, entryId: entry.id),
                     ],
                   ),
                   Flexible(
@@ -2252,7 +2254,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                   isEditable: false,
                 ),
               ],
-              if (cleanText.isNotEmpty) ...[const SizedBox(height: 8), RichContent(text: cleanText, cwd: cwd)],
+              if (cleanText.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                RichContent(text: cleanText, cwd: cwd, selectable: false),
+              ],
               if (sendError != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -2266,11 +2271,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         ),
       );
 
+      final menuBubble = MessageMenuRegion(sessionId: widget.sessionId, entry: entry, text: cleanText, child: bubble);
       if (sendError == null) {
         return Container(
           margin: EdgeInsets.only(left: screenWidth < 500 ? 12 : 48, bottom: 12),
           alignment: Alignment.centerRight,
-          child: bubble,
+          child: menuBubble,
         );
       }
 
@@ -2298,7 +2304,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                   child: InkWell(
                     key: ValueKey('failed-user-message-${entry.id}'),
                     onDoubleTap: () => _restoreFailedPrompt(entry.id),
-                    child: bubble,
+                    child: menuBubble,
                   ),
                 ),
               ),
@@ -2383,7 +2389,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     if (cleanText.isNotEmpty) const SizedBox(height: 8),
                   ],
                   if (cleanText.isNotEmpty)
-                    RichContent(text: cleanText, cwd: cwd, textColor: isCard ? null : tokens.textSecondary),
+                    RichContent(
+                      text: cleanText,
+                      cwd: cwd,
+                      textColor: isCard ? null : tokens.textSecondary,
+                      // A final answer's menu owns the selection (MessageMenuRegion below).
+                      selectable: !isCard,
+                    ),
                 ],
               );
             },
@@ -2406,38 +2418,43 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (hasText)
-            AssistantTurnFrame(
-              key: ValueKey('assistant_turn_${entry.id}'),
-              label: _currentStrings.transcriptAssistant,
-              statusTag: isAborted
-                  ? Container(
-                      key: ValueKey('entry_aborted_${entry.id}'),
-                      padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2 - 2, vertical: FrameSpace.x1 / 2),
-                      decoration: BoxDecoration(
-                        color: tokens.surfaceElevated,
-                        borderRadius: BorderRadius.circular(tokens.radiusSm),
-                        border: Border.all(color: tokens.border),
-                      ),
-                      child: Text(
-                        _currentStrings.transcriptAbortedBadge,
-                        style: FrameText.of(context).caption
-                            .copyWith(color: tokens.textMuted, fontWeight: FontWeight.w600),
-                      ),
-                    )
-                  : null,
-              elapsedChip: elapsedChip,
-              copyKey: ValueKey('entry_copy_${entry.id}'),
-              copyTooltip: _currentStrings.transcriptCopyMessage,
-              onCopy: () {
-                unawaited(Clipboard.setData(ClipboardData(text: entry.text)));
-                FrameSnackBar.show(
-                  context,
-                  message: _currentStrings.transcriptMessageCopied,
-                  duration: const Duration(seconds: 1),
-                );
-              },
-              isCard: isCard,
-              body: turnBody,
+            _answerMenu(
+              entry,
+              isFinalAnswer: isCard,
+              child: AssistantTurnFrame(
+                key: ValueKey('assistant_turn_${entry.id}'),
+                label: _currentStrings.transcriptAssistant,
+                statusTag: isAborted
+                    ? Container(
+                        key: ValueKey('entry_aborted_${entry.id}'),
+                        padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2 - 2, vertical: FrameSpace.x1 / 2),
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceElevated,
+                          borderRadius: BorderRadius.circular(tokens.radiusSm),
+                          border: Border.all(color: tokens.border),
+                        ),
+                        child: Text(
+                          _currentStrings.transcriptAbortedBadge,
+                          style: FrameText.of(context).caption
+                              .copyWith(color: tokens.textMuted, fontWeight: FontWeight.w600),
+                        ),
+                      )
+                    : null,
+                marker: isCard ? PinnedMarker(sessionId: widget.sessionId, entryId: entry.id) : null,
+                elapsedChip: elapsedChip,
+                copyKey: ValueKey('entry_copy_${entry.id}'),
+                copyTooltip: _currentStrings.transcriptCopyMessage,
+                onCopy: () {
+                  unawaited(Clipboard.setData(ClipboardData(text: entry.text)));
+                  FrameSnackBar.show(
+                    context,
+                    message: _currentStrings.transcriptMessageCopied,
+                    duration: const Duration(seconds: 1),
+                  );
+                },
+                isCard: isCard,
+                body: turnBody,
+              ),
             )
           else
             turnBody,
@@ -2455,6 +2472,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       ),
     );
   }
+
+  /// A final answer gets the message menu (Copy, Copy message, Pin); text between steps keeps the plain one.
+  Widget _answerMenu(SessionEntry entry, {required bool isFinalAnswer, required Widget child}) => isFinalAnswer
+      ? MessageMenuRegion(sessionId: widget.sessionId, entry: entry, text: entry.text, child: child)
+      : child;
 
   Widget _buildBashExecutionItem(SessionEntry entry, FrameTokens tokens) {
     final command = entry.metadata?['command']?.toString() ?? '!command';

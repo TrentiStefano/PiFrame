@@ -697,6 +697,21 @@ class RemoteStatusChangedEvent extends PcpEvent {
   }) : super(type: 'remote.statusChanged');
 }
 
+/// A paired device's remote-access mode changed while it was connected (PCP spec 5.4).
+class RemoteModeChangedEvent extends PcpEvent {
+  /// `view` or `control`.
+  String get mode => payload['mode'] == 'control' ? 'control' : 'view';
+
+  const RemoteModeChangedEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'remote.modeChanged');
+}
+
 class SystemMetricsEvent extends PcpEvent {
   int get sampledAt => payload['sampledAt'] as int? ?? 0;
   Map<String, dynamic>? get cpu => payload['cpu'] as Map<String, dynamic>?;
