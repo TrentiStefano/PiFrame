@@ -150,7 +150,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   static const int _historyPageSize = 20;
   // Fetch ahead while the reader is still moving through the current page.
   static const double _historyPrefetchScreens = 3;
-  static const Duration _wheelQuietPeriod = Duration(milliseconds: 240);
+  static const Duration _wheelQuietPeriod = FrameMotion.panel;
   Timer? _wheelRelease;
   bool _loadingHistory = false;
 
