@@ -214,7 +214,12 @@ List<SessionEntry> parseSessionEntries(Iterable<Map<String, dynamic>> rawList) {
       thinking: thinking.isNotEmpty ? thinking : null,
       toolCalls: entryToolCalls,
       timestamp: timestamp,
-      metadata: {'model': ?entryModel, 'usage': ?entryUsage, 'stopReason': ?entryStopReason},
+      metadata: {
+        'model': ?entryModel,
+        'usage': ?entryUsage,
+        'stopReason': ?entryStopReason,
+        if (message[provisionalIdKey] == true || raw[provisionalIdKey] == true) provisionalIdKey: true,
+      },
     );
 
     // If previous entry was an assistant entry with empty text and this is an assistant entry with text,

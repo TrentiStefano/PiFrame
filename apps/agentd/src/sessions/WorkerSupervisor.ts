@@ -1,4 +1,4 @@
-import { modelInfoOf } from '../pi/piCommands.js';
+import { isKnownPiEvent, modelInfoOf } from '../pi/piCommands.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getPiFrameBaseDir } from '../config/config.js';
@@ -8,7 +8,7 @@ import type { PiCapabilities } from '../pi/piCommands.js';
 import { SessionIndex } from './SessionIndex.js';
 import { ensureContextLimitExtension, applyContextPolicy, physicalModel } from '../pi/contextLimitExtension.js';
 import { DEFAULT_COMPACTION_RESERVE_PERCENT, writeContextPolicy } from '../pi/contextPolicy.js';
-import { errorMessage } from '../errors/errors.js';
+import { errorMessage, readProperty } from '../errors/errors.js';
 
 export interface WorkerSupervisorOptions {
   piExecutablePath: string;
@@ -29,6 +29,7 @@ export class WorkerSupervisor {
   private workerSessions = new Map<StdioPiTransport, Session>();
   private stoppingWorkers = new Set<StdioPiTransport>();
   private stoppingTasks = new Map<string, Promise<void>>();
+  private identifications = new Map<string, Promise<void>>();
   private shuttingDown = false;
 
   constructor(opts: WorkerSupervisorOptions) {
@@ -191,6 +192,7 @@ export class WorkerSupervisor {
         session = this.workerSessions.get(worker) || session;
         this.touch(session.id);
         session.dispatchPiEvent(event);
+        if (isKnownPiEvent(event) && event.type === 'turn_end') this.queueIdentification(session, worker);
       }
     } catch (err: unknown) {
       session.emitCustomEvent('worker.diagnostic', {
@@ -248,6 +250,42 @@ export class WorkerSupervisor {
     }
   }
 
+  /**
+   * Once a turn ends Pi has written its messages: read the entries after the last stored id and name the live
+   * messages by their entry ids. Runs one at a time per session, so turns are identified in order, and never holds
+   * up the event pump.
+   */
+  private queueIdentification(session: Session, worker: StdioPiTransport): void {
+    const previous = this.identifications.get(session.id) ?? Promise.resolve();
+    const task = previous.then(() => this.identifyTurn(session, worker));
+    this.identifications.set(session.id, task);
+    void task.finally(() => {
+      if (this.identifications.get(session.id) === task) this.identifications.delete(session.id);
+    });
+  }
+
+  private async identifyTurn(session: Session, worker: StdioPiTransport): Promise<void> {
+    if (!worker.health().alive) return;
+    const since = session.storedCursor;
+    try {
+      const response = await worker
+        .send({ command: 'get_entries', arguments: since ? { since } : {} })
+        // Pi refuses a cursor it does not know (a tree move can leave it off the list): read everything instead.
+        .catch((err: unknown) => {
+          if (!since) throw err;
+          return worker.send({ command: 'get_entries', arguments: {} });
+        });
+      const entries: unknown = readProperty(response.data, 'entries');
+      if (Array.isArray(entries)) session.identifyMessages(entries);
+    } catch (err: unknown) {
+      session.emitCustomEvent('worker.diagnostic', {
+        level: 'warn',
+        message: `Could not read message ids: ${errorMessage(err)}`,
+        source: 'supervisor'
+      });
+    }
+  }
+
   public async reconcileAndRespawn(session: Session): Promise<void> {
     // 1. Ensure worker is spawned for this session
     const worker = await this.ensureWorker(session);
@@ -256,7 +294,7 @@ export class WorkerSupervisor {
     try {
       const res = await worker.send({
         command: 'get_entries',
-        arguments: session.leafId ? { since: session.leafId } : {}
+        arguments: session.storedCursor ? { since: session.storedCursor } : {}
       });
 
       if (res && res.data) {

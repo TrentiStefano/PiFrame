@@ -128,6 +128,22 @@ class MessageCompletedEvent extends PcpEvent {
   }) : super(type: 'message.completed');
 }
 
+/// The daemon names the session-file entry id of a message that a live
+/// `message.completed` carried under a provisional id (PCP spec 5.3).
+class MessageIdentifiedEvent extends PcpEvent {
+  String get provisionalId => payload['provisionalId'] as String? ?? '';
+  String get entryId => payload['entryId'] as String? ?? '';
+
+  const MessageIdentifiedEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'message.identified');
+}
+
 class TextStartedEvent extends PcpEvent {
   int get contentIndex => payload['contentIndex'] as int? ?? 0;
 

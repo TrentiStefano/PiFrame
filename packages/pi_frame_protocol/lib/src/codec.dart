@@ -69,6 +69,15 @@ class PcpCodec {
           seq: seq,
           payload: payload,
         );
+      case 'message.identified':
+        return MessageIdentifiedEvent(
+          protocol: protocol,
+          id: id,
+          ts: ts,
+          sessionId: sessionId,
+          seq: seq,
+          payload: payload,
+        );
       case 'text.started':
         return TextStartedEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
       case 'text.delta':

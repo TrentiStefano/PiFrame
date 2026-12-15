@@ -161,6 +161,14 @@ _Avoid_: command tag, slash text
 The collapsible block in the transcript that gathers a turn's intermediate steps (thinking, tool calls and intermediate text) and keeps the final answer outside it.
 _Avoid_: accordion, steps block
 
+**Pinned message**:
+A user prompt or an agent's final answer that the user marked in a session to find again without scrolling; every client of the session sees the same pinned messages (ADR 0031).
+_Avoid_: pin (on its own, which also means a pinned session or a package version pin), bookmark, label (that is Pi's own entry marker), starred message
+
+**Pin rail**:
+The column of ticks in the transcript's scrollbar track that marks each user prompt faintly and each pinned message brightly, placed by the message's position in the session, so the user can jump to it.
+_Avoid_: minimap, scroll markers, outline, pinned bar
+
 **Anchored menu**:
 A list of actions attached to the button that opens it, such as Attach in the composer or the actions for a session in the sidebar.
 _Avoid_: dropdown

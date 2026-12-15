@@ -366,6 +366,7 @@ export type PcpEventType =
   | 'turn.ended'
   | 'message.started'
   | 'message.completed'
+  | 'message.identified'
   | 'text.started'
   | 'text.delta'
   | 'text.completed'

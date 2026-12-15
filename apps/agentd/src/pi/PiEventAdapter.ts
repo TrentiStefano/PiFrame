@@ -2,6 +2,9 @@ import { ulid } from 'ulid';
 import { isKnownPiEvent, type PiEvent, type PiMessage, type PiUsage } from './piCommands.js';
 import type { PcpEventType } from '@piframe/pcp-ts';
 
+/** The key a live message carries while its id is provisional: Pi names a message only in its session file. */
+export const PROVISIONAL_KEY = 'provisional';
+
 export interface SessionContext {
   sessionId: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
@@ -122,11 +125,16 @@ export function adaptPiEvent(
       results.push({
         type: 'message.completed',
         payload: {
+          // Pi names a message only in its session file: until the daemon reads that id (message.identified),
+          // the message travels under a provisional one.
           message: rawEvent.message
-            ? {
-                ...rawEvent.message,
-                id: rawEvent.message.id || `msg_${rawEvent.message.timestamp ?? ulid()}`
-              }
+            ? rawEvent.message.id
+              ? rawEvent.message
+              : {
+                  ...rawEvent.message,
+                  id: `msg_${rawEvent.message.timestamp ?? ulid()}`,
+                  [PROVISIONAL_KEY]: true
+                }
             : undefined
         }
       });

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import * as fs from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
@@ -77,6 +78,26 @@ function flagValue(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
   if (idx === -1) return undefined;
   return args[idx + 1] || undefined;
+}
+
+/** A property of a JSON value, or undefined when the value is not an object. */
+function readProperty(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
+}
+
+/** The `id` of a session entry, or undefined when it has none. */
+function readId(entry: unknown): unknown {
+  return readProperty(entry, 'id');
+}
+
+/** The `type` of an RPC event. */
+function readType(event: unknown): unknown {
+  return readProperty(event, 'type');
+}
+
+/** The `message` of an RPC event. */
+function readMessage(event: unknown): unknown {
+  return readProperty(event, 'message');
 }
 
 function readSessionEntries(file: string | undefined): Array<{ id: string }> {
@@ -403,6 +424,17 @@ async function main() {
 
   let isStreaming = false;
   let abortRequested = false;
+  // Like Pi, every message of a prompt is written as a session entry with its own id; get_entries reads them back.
+  const liveEntries: Array<Record<string, unknown>> = [];
+  const recordMessage = (message: unknown, parentId: unknown): void => {
+    liveEntries.push({
+      type: 'message',
+      id: randomBytes(4).toString('hex'),
+      parentId: liveEntries.at(-1)?.id ?? parentId ?? null,
+      timestamp: new Date().toISOString(),
+      message
+    });
+  };
   const queue = { steering: [] as string[], followUp: [] as string[] };
 
   // LF-only line reader (no readline)
@@ -595,19 +627,26 @@ async function main() {
     }
 
     if (type === 'get_entries') {
+      const scenario = readScenario();
+      const savedEntries = scenario.entries == null ? readSessionEntries(resumedSession) : [];
+      const base: unknown[] = Array.isArray(scenario.entries) ? scenario.entries : savedEntries;
+      const entries = [...base, ...liveEntries];
+      // Like Pi: `since` returns the entries after a known id, and an unknown id is an error.
+      const since = cmd.since;
+      const at = since === undefined ? -1 : entries.findIndex((entry) => readId(entry) === since);
+      if (since !== undefined && at === -1) {
+        send({ id, type: 'response', command: 'get_entries', success: false, error: `Entry not found: ${since}` });
+        return;
+      }
       send({
         id,
         type: 'response',
         command: 'get_entries',
         success: true,
-        data: (() => {
-          const scenario = readScenario();
-          const savedEntries = scenario.entries == null ? readSessionEntries(resumedSession) : [];
-          return {
-            entries: scenario.entries ?? savedEntries,
-            leafId: scenario.leafId ?? savedEntries.at(-1)?.id ?? null
-          };
-        })()
+        data: {
+          entries: entries.slice(at + 1),
+          leafId: liveEntries.at(-1)?.id ?? scenario.leafId ?? savedEntries.at(-1)?.id ?? null
+        }
       });
       return;
     }
@@ -780,6 +819,15 @@ async function main() {
         { delayMs: 10, event: { type: 'agent_settled' } }
       ];
 
+      // Pi writes the user's prompt even when a scenario does not echo it; an echoed prompt is recorded when sent.
+      const baseLeaf = readId(
+        (Array.isArray(scenarioConfig.entries) ? scenarioConfig.entries : readSessionEntries(resumedSession)).at(-1)
+      );
+      const echoesPrompt = events.some(
+        (step) => readType(step.event) === 'message_end' && readProperty(readMessage(step.event), 'role') === 'user'
+      );
+      if (!echoesPrompt) recordMessage({ role: 'user', content: cmd.message, timestamp: Date.now() }, baseLeaf);
+
       for (const step of events) {
         if (abortRequested) break;
         if (step.delayMs) {
@@ -801,17 +849,17 @@ async function main() {
           // those slots with {{prompt}} and "{{now}}".
           const prompt = typeof cmd.message === 'string' ? cmd.message : '';
           const raw = JSON.stringify(step.event);
-          send(
-            raw.includes('{{')
-              ? JSON.parse(
-                  raw
-                    .split('{{prompt}}')
-                    .join(JSON.stringify(prompt).slice(1, -1))
-                    .split('"{{now}}"')
-                    .join(String(Date.now()))
-                )
-              : step.event
-          );
+          const event: unknown = raw.includes('{{')
+            ? JSON.parse(
+                raw
+                  .split('{{prompt}}')
+                  .join(JSON.stringify(prompt).slice(1, -1))
+                  .split('"{{now}}"')
+                  .join(String(Date.now()))
+              )
+            : step.event;
+          if (readType(event) === 'message_end') recordMessage(readMessage(event), baseLeaf);
+          send(event);
         }
       }
 
