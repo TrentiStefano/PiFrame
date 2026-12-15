@@ -36,6 +36,8 @@ const _allowedTimerConstants = <String>{
   'lib/harness/harness_window.dart#_resizeSettleDelay',
   // lib/data/metrics/launch_timings.dart: how long a frame summary collects frames (#227).
   'lib/data/metrics/launch_timings.dart#kFrameSummaryWindow',
+  // lib/data/metrics/launch_timings.dart: how often a summary asks for a frame while it waits for its timings (#228).
+  'lib/data/metrics/launch_timings.dart#kFrameTimingsFlushInterval',
 };
 
 final _fontSizeLiteral = RegExp(r'fontSize:\s*(\d+(?:\.\d+)?)');
