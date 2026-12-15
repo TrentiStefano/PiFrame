@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' show BoxWidthStyle;
 
 import 'package:material_ui/material_ui.dart';
@@ -149,7 +148,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   String? _lastHandledUiRequestId;
 
   static const int _historyPageSize = 20;
-  static const double _historyLoadDistance = 160;
+  // Fetch ahead while the reader is still moving through the current page.
+  static const double _historyPrefetchScreens = 3;
+  static const Duration _wheelQuietPeriod = Duration(milliseconds: 240);
+  Timer? _wheelRelease;
   bool _loadingHistory = false;
 
   late final AnimationController _wheelEdgeFeedback = AnimationController(vsync: this, duration: FrameMotion.small);
@@ -220,6 +222,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       _cachedBentoHeader = null;
       _cachedHeaderExtStatuses = null;
       _expandedThinkingBlocks.clear();
+      _wheelRelease?.cancel();
       _wheelEdgeFeedback.reset();
       _lastEntryId = null;
       _loadingHistory = false;
@@ -304,16 +307,35 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     final delta = event.scrollDelta.dy;
     if (delta == 0 || event.scrollDelta.dx.abs() > delta.abs()) return;
     final position = _scrollController.position;
-    if (delta < 0) {
-      if (position.extentBefore > 0) return;
-      _scheduleHistoryLoad();
-    } else if (position.extentAfter >= delta) {
+    final atTop = delta < 0 && position.extentBefore == 0;
+    final atBottom = delta > 0 && position.extentAfter < delta;
+    if (!atTop && !atBottom) {
+      _releaseWheelEdge();
       return;
     }
-    if (!FrameMotion.reduced(context) && !_wheelEdgeFeedback.isAnimating) {
-      _wheelDirection = -delta.sign;
-      unawaited(_wheelEdgeFeedback.forward(from: 0));
+    if (atTop && ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory) {
+      // The next page is still in flight, not a physical edge.
+      _scheduleHistoryLoad();
+      return;
     }
+    if (FrameMotion.reduced(context)) return;
+
+    // Wheel events arrive in bursts. Hold one stretch until the last tick
+    // instead of starting another bounce each time the animation finishes.
+    if (_wheelDirection != -delta.sign) _wheelEdgeFeedback.reset();
+    _wheelDirection = -delta.sign;
+    if (_wheelEdgeFeedback.status != AnimationStatus.forward && !_wheelEdgeFeedback.isCompleted) {
+      unawaited(_wheelEdgeFeedback.animateTo(1, duration: FrameMotion.micro, curve: Curves.easeOutCubic));
+    }
+    _wheelRelease?.cancel();
+    _wheelRelease = Timer(_wheelQuietPeriod, _releaseWheelEdge);
+  }
+
+  void _releaseWheelEdge() {
+    _wheelRelease?.cancel();
+    _wheelRelease = null;
+    if (_wheelEdgeFeedback.isDismissed || _wheelEdgeFeedback.status == AnimationStatus.reverse) return;
+    unawaited(_wheelEdgeFeedback.animateBack(0, duration: FrameMotion.panel, curve: Curves.easeOutCubic));
   }
 
   Widget _historyList({
@@ -370,8 +392,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         animation: _wheelEdgeFeedback,
         builder: (context, child) {
           const maxBounce = 6.0;
-          final progress = math.sin(math.pi * _wheelEdgeFeedback.value);
-          final offset = FrameMotion.reduced(context) ? 0.0 : _wheelDirection * maxBounce * progress * progress;
+          final offset = FrameMotion.reduced(context) ? 0.0 : _wheelDirection * maxBounce * _wheelEdgeFeedback.value;
           return Transform.translate(offset: Offset(0, offset), child: child);
         },
         child: NotificationListener<ScrollNotification>(onNotification: _handleScrollNotification, child: child),
@@ -388,7 +409,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       OverscrollNotification(:final overscroll, :final dragDetails) => overscroll < 0 && dragDetails != null,
       _ => false,
     };
-    if (userScrollsUp && notification.metrics.extentBefore <= _historyLoadDistance) {
+    final prefetchDistance = notification.metrics.viewportDimension * _historyPrefetchScreens;
+    if (userScrollsUp && notification.metrics.extentBefore <= prefetchDistance) {
       _scheduleHistoryLoad();
     }
 
@@ -500,6 +522,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   void dispose() {
     _renameController.dispose();
     _renameFocusNode.dispose();
+    _wheelRelease?.cancel();
     _wheelEdgeFeedback.dispose();
     _scrollController.dispose();
     _userScrolledUpNotifier.dispose();

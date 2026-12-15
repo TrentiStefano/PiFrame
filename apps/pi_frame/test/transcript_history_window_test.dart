@@ -94,6 +94,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
       expect(tester.getTopLeft(last).dy, reducedMotion ? before : lessThan(before));
+      await tester.pump(const Duration(milliseconds: 240));
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(last).dy, before);
       expect(controller.position.extentAfter, 0);
@@ -114,12 +115,82 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
 
       expect(notifier.requests, [20]);
-      expect(tester.getTopLeft(anchor).dy, reducedMotion ? before : greaterThan(before));
+      expect(tester.getTopLeft(anchor).dy, before, reason: 'a page boundary is not the start of the chat');
       notifier.releasePage.complete();
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before, epsilon: 1));
     });
   }
+  for (final newest in [false, true]) {
+    testWidgets('continuous wheel input holds one stretch at the ${newest ? "newest" : "oldest"} message', (
+      tester,
+    ) async {
+      final notifier = _HistoryNotifier();
+      final controller = await _pump(tester, notifier);
+      final position = tester.getCenter(find.byKey(const ValueKey('transcript-scroll')));
+      if (!newest) {
+        controller.jumpTo(controller.position.minScrollExtent);
+        await tester.pumpAndSettle();
+        await tester.tap(_historyButton);
+        await tester.pump();
+        notifier.releasePage.complete();
+        await tester.pumpAndSettle();
+        controller.jumpTo(controller.position.minScrollExtent);
+        await tester.pumpAndSettle();
+      }
+      final anchor = find.text(newest ? 'Message 39' : 'Message 0');
+      final before = tester.getTopLeft(anchor).dy;
+      final delta = Offset(0, newest ? 60 : -60);
+      Future<void> tick() async {
+        await tester.sendEventToBinding(PointerScrollEvent(position: position, scrollDelta: delta));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+
+      await tick();
+      await tick();
+      final held = tester.getTopLeft(anchor).dy;
+      expect(held, newest ? lessThan(before) : greaterThan(before));
+      for (var i = 0; i < 8; i++) {
+        await tick();
+        expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(held, epsilon: 0.1));
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(held, epsilon: 0.1));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(before, epsilon: 0.1));
+    });
+  }
+
+  testWidgets('wheel scroll crosses the old page boundary without waiting there', (tester) async {
+    final notifier = _HistoryNotifier();
+    final controller = await _pump(tester, notifier);
+    final position = tester.getCenter(find.byKey(const ValueKey('transcript-scroll')));
+    final oldStart = controller.position.minScrollExtent;
+    expect(notifier.requests, isEmpty);
+    Future<void> up() async {
+      await tester.sendEventToBinding(PointerScrollEvent(position: position, scrollDelta: const Offset(0, -120)));
+      await tester.pump(const Duration(milliseconds: 32));
+    }
+
+    await up();
+    expect(controller.position.extentBefore, greaterThan(controller.position.viewportDimension));
+    expect(notifier.requests, [20], reason: 'prefetch before reaching the first visible page');
+    for (var i = 0; i < 4; i++) {
+      await up();
+    }
+    expect(notifier.requests, [20]);
+    notifier.releasePage.complete();
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      final before = controller.offset;
+      await up();
+      expect(controller.offset, moreOrLessEquals(before - 120, epsilon: 0.5));
+    }
+    expect(controller.offset, lessThan(oldStart));
+  });
+
   testWidgets('prepending variable-height history keeps the reading position on every frame', (tester) async {
     final notifier = _HistoryNotifier();
     final controller = await _pump(tester, notifier);
