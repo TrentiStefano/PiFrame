@@ -236,7 +236,7 @@ export class WorkspaceService {
 
   async listFiles(cwd: string): Promise<{ rootPath: string; files: FileInfo[]; truncated: boolean }> {
     const root = await this.resolveRepositoryRoot(cwd);
-    const output = await readWorkspaceGit(['ls-files', '--cached', '--others', '--exclude-standard', '-z'], root);
+    const output = await readWorkspaceGit('files', root);
     const files: FileInfo[] = [];
     const realParents = new Map<string, Promise<string>>();
     let truncated = false;

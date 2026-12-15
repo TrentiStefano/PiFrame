@@ -122,6 +122,8 @@ test(
     } finally {
       release();
       await setup.registry.closeAll();
+      // Join any authoritative refresh started by the fallback before removing its directory.
+      await index.scan();
       fs.rmSync(root, { recursive: true, force: true });
     }
   }

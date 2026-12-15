@@ -175,10 +175,20 @@ export async function runRemoteGitAction(cwd: string, action: string): Promise<v
 // Only retry these idempotent reads. Never replay a mutation on timeout.
 const COLD_READ_TIMEOUT_MS = 20_000;
 
-export async function readWorkspaceGit(args: string[], cwd: string, run = executeGit): Promise<string> {
+export async function readWorkspaceGit(read: 'root' | 'files', cwd: string, run = executeGit): Promise<string> {
+  const args =
+    read === 'root'
+      ? ['rev-parse', '--show-toplevel']
+      : ['ls-files', '--cached', '--others', '--exclude-standard', '-z'];
   for (const timeout of [EXEC_TIMEOUT_MS, COLD_READ_TIMEOUT_MS]) {
+    const started = performance.now();
     try {
-      return await run(args, cwd, [], timeout);
+      const output = await run(args, cwd, [], timeout);
+      // When the event loop stalls past execFile's deadline, Windows can
+      // report exit 0 with no output. A root must be nonempty. An empty
+      // listing is valid unless the deadline could have cut off stdout.
+      if (read === 'root' ? !output.trim() : !output && performance.now() - started >= timeout) continue;
+      return output;
     } catch (error) {
       if (readProperty(error, 'killed') === true || errorCode(error) === 'ETIMEDOUT') continue;
       const message = String(readProperty(error, 'stderr') || errorMessage(error) || 'Git command failed').trim();
@@ -192,12 +202,11 @@ export async function checkIsGitRepo(cwd: string, run = executeGit): Promise<{ i
   const wslInfo = parseWslPath(cwd);
   let root: string;
   try {
-    root = (await readWorkspaceGit(['rev-parse', '--show-toplevel'], cwd, run)).trim();
+    root = (await readWorkspaceGit('root', cwd, run)).trim();
   } catch (error) {
     if (/not a git repository|must be run in a work tree/i.test(errorMessage(error) ?? '')) return { isRepo: false };
     throw error;
   }
-  if (!root) return { isRepo: false };
   if (wslInfo && root.startsWith('/')) {
     return { isRepo: true, rootPath: toWslUncPath(root, wslInfo.uncPrefix) };
   }

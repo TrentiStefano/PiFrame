@@ -1,10 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getGitStatus, getGitDiff, checkIsGitRepo, parseBranchHeader } from '../gitClient.js';
+import { getGitStatus, getGitDiff, checkIsGitRepo, parseBranchHeader, readWorkspaceGit } from '../gitClient.js';
 import * as path from 'path';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import { execFileSync } from 'node:child_process';
+
+test('repository discovery retries a successful but empty rev-parse after an event loop stall', async () => {
+  let calls = 0;
+  const repo = await checkIsGitRepo(process.cwd(), async () => {
+    calls++;
+    return calls === 1 ? '' : process.cwd() + '\n';
+  });
+  assert.equal(repo.rootPath, process.cwd());
+  assert.equal(calls, 2);
+});
+
+test('a genuinely empty file list is valid without a second Git process', async () => {
+  let calls = 0;
+  const output = await readWorkspaceGit('files', process.cwd(), async () => {
+    calls++;
+    return '';
+  });
+  assert.equal(output, '');
+  assert.equal(calls, 1);
+});
 
 test('repository discovery retries a timed out probe once with a larger budget', async () => {
   const budgets: number[] = [];
