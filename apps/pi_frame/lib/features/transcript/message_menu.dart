@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,13 +12,11 @@ import '../../data/language/strings_transcript.dart';
 import '../../domain/session/session_state.dart';
 import '../../ui/frame_snack_bar.dart';
 
-/// The pointers whose long press opens the message menu instead of starting a text selection.
-const _touchKinds = {PointerDeviceKind.touch, PointerDeviceKind.stylus, PointerDeviceKind.invertedStylus};
-
 /// The menu of a user prompt or a final answer (#248): Copy while text is selected, Copy message, and Pin message
-/// or Unpin message once the message has its session-file id and unless this is a paired device in view mode. A secondary click opens it, as does a long press on
-/// a touch screen; it replaces the plain text-selection menu, so [child] must not hold a [SelectionArea] of its own
-/// (build its text with `RichContent(selectable: false)`).
+/// or Unpin message once the message has its session-file id and unless this is a paired device in view mode. It is
+/// the selection area's own context menu: a secondary click opens it, and on a touch screen a long press, which also
+/// selects the word under the finger. It replaces the plain text-selection menu, so [child] must not hold a
+/// [SelectionArea] of its own (build its text with `RichContent(selectable: false)`).
 class MessageMenuRegion extends ConsumerStatefulWidget {
   final String sessionId;
   final SessionEntry entry;
@@ -41,14 +38,6 @@ class MessageMenuRegion extends ConsumerStatefulWidget {
 }
 
 class _MessageMenuRegionState extends ConsumerState<MessageMenuRegion> {
-  final _menu = ContextMenuController();
-
-  @override
-  void dispose() {
-    _menu.remove();
-    super.dispose();
-  }
-
   List<ContextMenuButtonItem> _items(List<ContextMenuButtonItem> selectionItems) {
     final strings = ref.read(appStringsProvider);
     final entry = widget.entry;
@@ -65,17 +54,6 @@ class _MessageMenuRegionState extends ConsumerState<MessageMenuRegion> {
           onPressed: () => unawaited(_setPinned(!pinned)),
         ),
     ];
-  }
-
-  void _showAt(Offset position) {
-    ContextMenuController.removeAny();
-    _menu.show(
-      context: context,
-      contextMenuBuilder: (context) => AdaptiveTextSelectionToolbar.buttonItems(
-        anchors: TextSelectionToolbarAnchors(primaryAnchor: position),
-        buttonItems: _items(const []),
-      ),
-    );
   }
 
   void _copyMessage() {
@@ -107,12 +85,7 @@ class _MessageMenuRegionState extends ConsumerState<MessageMenuRegion> {
         anchors: region.contextMenuAnchors,
         buttonItems: _items(region.contextMenuButtonItems),
       ),
-      // Inside the selection area, so this long press wins over the one that starts a selection.
-      child: GestureDetector(
-        supportedDevices: _touchKinds,
-        onLongPressStart: (details) => _showAt(details.globalPosition),
-        child: widget.child,
-      ),
+      child: widget.child,
     );
   }
 }

@@ -1,5 +1,5 @@
-// A user prompt and a final answer have a menu, on secondary click and on a long press on a touch screen: Copy (with
-// a selection), Copy message, and Pin message or Unpin message. Other transcript items keep the plain text-selection
+// A user prompt and a final answer have a menu, on secondary click and on a long press on a touch screen (which also
+// selects a word): Copy (with a selection), Copy message, and Pin message or Unpin message. Other transcript items keep the plain text-selection
 // menu, and a message still waiting for its session-file id offers no pin (#248).
 import 'dart:ui' show PointerDeviceKind;
 
@@ -152,12 +152,13 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a long press on a touch screen opens the menu instead of selecting text', (tester) async {
+  testWidgets('a long press on a touch screen selects a word and opens the menu', (tester) async {
     await _pump(tester);
     for (final message in [_prompt, _answer]) {
       await tester.longPress(_text(message));
       await tester.pump();
       expect(find.text('Pin message'), findsOneWidget, reason: message);
+      expect(find.text('Copy'), findsOneWidget, reason: 'the long press selected a word: $message');
       await _closeMenu(tester);
     }
     await tester.longPress(_text(_between));
