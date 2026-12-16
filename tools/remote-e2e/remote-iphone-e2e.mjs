@@ -295,6 +295,30 @@ try {
   await g.page.locator('#pf-retry-now').click();
   await g.page.waitForTimeout(400);
   check('G4. "Riprova ora" retries at once', bootstrapHits >= 3, `attempts=${bootstrapHits}`);
+  await g.ctx.close();
+
+  // H. a paired phone launched offline: the bootstrap check and the app download (which start together, #230)
+  // both fail; once the computer is reachable again, "Riprova ora" retries the download and the app starts.
+  {
+    const pairH = await generatePairing(d);
+    const urlH = pairH.payload?.url || pairH.payload?.data?.url;
+    const h = await newCtx();
+    await h.page.goto(`https://${HOST}/${new URL(urlH).hash}`, { waitUntil: 'commit' });
+    check('H0. paired phone loads before going offline', (await firstFrame(h.page)) > 0);
+    const offline = (r) => r.abort();
+    await h.page.route('**/api/session-bootstrap', offline);
+    await h.page.route('**/flutter_bootstrap.js', offline);
+    await h.page.goto(`https://${HOST}/`, { waitUntil: 'load' }).catch(() => {});
+    await h.page.waitForSelector('#pf-retry-now', { timeout: 20000 }).catch(() => {});
+    check('H1. offline launch shows the offline panel', (await h.page.locator('#pf-retry-now').count()) === 1);
+    await h.page.unroute('**/api/session-bootstrap', offline);
+    await h.page.unroute('**/flutter_bootstrap.js', offline);
+    await h.page.locator('#pf-retry-now').click();
+    const okH = await firstFrame(h.page);
+    check('H2. back online, the app downloads and reaches its first frame', okH > 0, `${okH}ms`);
+    await h.page.screenshot({ path: `${outDir}/H-back-online.png` });
+    await h.ctx.close();
+  }
 } catch (e) {
   console.log('HARNESS ERROR', e);
   results.push({ name: 'harness', ok: false });

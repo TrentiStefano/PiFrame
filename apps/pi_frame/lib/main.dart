@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:window_manager/window_manager.dart';
@@ -9,8 +11,10 @@ import 'ui/precision.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/router.dart';
+import 'app/startup_intro.dart';
 import 'data/language/language_settings.dart';
 import 'data/metrics/launch_timings.dart';
+import 'data/theme/deferred_fonts.dart';
 import 'data/theme/theme_providers.dart';
 import 'data/notifications/desktop_notification_service.dart';
 import 'data/platform/host_environment_service.dart';
@@ -19,7 +23,6 @@ import 'data/window/window_state_service.dart';
 import 'data/motion/reduced_motion_settings.dart';
 import 'data/motion/startup_animation_settings.dart';
 import 'ui/motion.dart';
-import 'ui/startup_assemble_animation.dart';
 import 'ui/startup_audio.dart';
 
 Future<void> main() => runPiFrame();
@@ -64,6 +67,8 @@ Future<void> runPiFrame({Future<void> Function()? configureWindow, Widget Functi
       child: app,
     ),
   );
+  // The italic face is not needed for the first screen; loading it later keeps it off the web launch path.
+  WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(loadDeferredFonts()));
 }
 
 class PiFrameApp extends ConsumerWidget {
@@ -94,15 +99,14 @@ class PiFrameApp extends ConsumerWidget {
             child: LaunchReveal(
               // The 1.4 s assemble intro only on the first run or when the
               // "Animazione di avvio" setting is on; other launches get the
-              // 620 ms reveal alone.
-              child: playStartupIntro
-                  ? StartupAssembleOverlay(
-                      // The intro is skipped under the test runner only; the web build plays it.
-                      skipIntro: ref.read(hostEnvironmentServiceProvider).variable('FLUTTER_TEST') != null,
-                      onSound: (sound) => ref.read(nativeAudioServiceProvider).playWav(StartupAudio.wavFor(sound)),
-                      child: child ?? const SizedBox.shrink(),
-                    )
-                  : (child ?? const SizedBox.shrink()),
+              // 620 ms reveal alone. Never in the single-pane layout.
+              child: StartupIntro(
+                plays: playStartupIntro,
+                // The intro is skipped under the test runner only; the web build plays it.
+                skipIntro: ref.read(hostEnvironmentServiceProvider).variable('FLUTTER_TEST') != null,
+                onSound: (sound) => ref.read(nativeAudioServiceProvider).playWav(StartupAudio.wavFor(sound)),
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           );
         }

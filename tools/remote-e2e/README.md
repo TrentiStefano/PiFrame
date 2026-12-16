@@ -4,7 +4,7 @@ Runs the real daemon + the real Flutter web build behind an HTTPS host (`pf-remo
 it with a Playwright WebKit mobile profile (DPR 3, touch). Defaults to iPhone 12; set `PF_E2E_DEVICE`
 to another Playwright device name. `iPhone 18 Pro` uses the iPhone 17 Pro descriptor because Playwright
 has no iPhone 18 profile yet; its viewport dimensions match Apple's published 18 Pro display resolution.
-Covers pairing, reload, daemon restart (update), lost credential, offline panel, compression, service
+Covers pairing, reload, daemon restart (update), lost credential, offline panel, offline launch recovery, compression, service
 worker, page pinning and tap coordinates.
 
 The daemon runs with a fresh temporary `PI_FRAME_HOME`, `HOME`, `USERPROFILE`, and Pi session directory,
