@@ -50,12 +50,8 @@ class AppearanceSection extends ConsumerWidget {
 
     // Defaults fall back to the first theme of their variant when the saved
     // id no longer exists.
-    final darkValue = darkThemes.any((t) => t.id == settings.defaultDarkThemeId)
-        ? settings.defaultDarkThemeId
-        : (darkThemes.isNotEmpty ? darkThemes.first.id : null);
-    final lightValue = lightThemes.any((t) => t.id == settings.defaultLightThemeId)
-        ? settings.defaultLightThemeId
-        : (lightThemes.isNotEmpty ? lightThemes.first.id : null);
+    final darkValue = variantThemeId(themes, 'dark', settings.defaultDarkThemeId);
+    final lightValue = variantThemeId(themes, 'light', settings.defaultLightThemeId);
 
     void selectChoice(_ThemeChoice next) {
       final themeSettings = ref.read(themeSettingsProvider.notifier);

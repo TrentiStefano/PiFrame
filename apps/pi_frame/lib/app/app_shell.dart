@@ -975,10 +975,10 @@ class _AppShellState extends ConsumerState<AppShell>
                                         : FrameIcons.themeLight,
                                     onPressed: () => ref
                                         .read(activeThemeSpecProvider.notifier)
-                                        .setTheme(
+                                        .switchToVariant(
                                           Theme.of(context).brightness == Brightness.light
-                                              ? 'piframe-dark'
-                                              : 'piframe-light',
+                                              ? Brightness.dark
+                                              : Brightness.light,
                                         ),
                                   ),
                                 ],
