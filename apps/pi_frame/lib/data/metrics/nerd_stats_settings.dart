@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/runtime_mode.dart';
+import 'web_nerd_stats_store_stub.dart' if (dart.library.html) 'web_nerd_stats_store_html.dart';
+
+export 'web_nerd_stats_store_stub.dart' show NerdStatsWebStorage;
 
 @immutable
 class NerdStatsSettings {
@@ -38,8 +41,12 @@ class NerdStatsSettings {
 
 class NerdStatsSettingsNotifier extends StateNotifier<NerdStatsSettings> {
   final File? _customStorageFile;
+  final NerdStatsWebStorage? _webStorage;
 
-  NerdStatsSettingsNotifier({File? storageFile}) : _customStorageFile = storageFile, super(const NerdStatsSettings()) {
+  /// [webStorage] is the browser's storage, used instead of ~/.piframe on the web.
+  NerdStatsSettingsNotifier({File? storageFile, this._webStorage = platformNerdStatsWebStorage})
+    : _customStorageFile = storageFile,
+      super(const NerdStatsSettings()) {
     _load();
   }
 
@@ -60,6 +67,14 @@ class NerdStatsSettingsNotifier extends StateNotifier<NerdStatsSettings> {
   }
 
   void _load() {
+    final web = _webStorage;
+    if (web != null) {
+      try {
+        final map = jsonDecode(web.read() ?? '');
+        if (map is Map<String, dynamic>) state = NerdStatsSettings.fromJson(map);
+      } catch (_) {}
+      return;
+    }
     final file = _getStorageFile();
     if (file != null && file.existsSync()) {
       try {
@@ -73,6 +88,11 @@ class NerdStatsSettingsNotifier extends StateNotifier<NerdStatsSettings> {
   }
 
   void _save() {
+    final web = _webStorage;
+    if (web != null) {
+      web.write(jsonEncode(state.toJson()));
+      return;
+    }
     final file = _getStorageFile();
     if (file != null) {
       try {

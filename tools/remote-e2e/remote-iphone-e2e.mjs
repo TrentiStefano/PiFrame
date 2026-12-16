@@ -1,210 +1,22 @@
 // Emulated-iPhone end-to-end check of the remote (phone) web app. See README.md.
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
-import http from 'node:http';
-import https from 'node:https';
-import net from 'node:net';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { HOST, PROXY_PORT, createRemoteEnv, deviceProfile, playwright } from './remote-env.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../..');
-const WS_REQUIRE = createRequire(path.join(REPO, 'apps/agentd/package.json'));
-const WebSocket = WS_REQUIRE('ws');
-const { chromium, webkit, devices } = createRequire(
-  path.join(process.env.PF_E2E_DIR || path.join(os.homedir(), '.pf-e2e'), 'x.js')
-)('playwright');
-const HOST = 'pf-remote.test';
-const REMOTE_PORT = 47811;
-const TLS_PORT = 47812;
-const PROXY_PORT = 47813;
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-e2e-'));
-execFileSync(
-  'openssl',
-  [
-    'req',
-    '-x509',
-    '-newkey',
-    'rsa:2048',
-    '-nodes',
-    '-days',
-    '2',
-    '-subj',
-    '/CN=pf-remote.test',
-    '-addext',
-    'subjectAltName=DNS:pf-remote.test',
-    '-keyout',
-    path.join(tmp, 'key.pem'),
-    '-out',
-    path.join(tmp, 'cert.pem')
-  ],
-  { stdio: 'ignore', env: { ...process.env, MSYS_NO_PATHCONV: '1' } }
-);
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-home-'));
-fs.writeFileSync(
-  path.join(home, 'config.json'),
-  JSON.stringify({
-    remote: {
-      enabled: true,
-      tunnelProvider: 'custom',
-      customTunnelUrl: `https://${HOST}`,
-      defaultMode: 'control',
-      listenerPort: REMOTE_PORT
-    }
-  })
-);
+const { chromium, webkit } = playwright;
+const env = createRemoteEnv();
+const { startDaemon, stopDaemon, generatePairing } = env;
 const results = [];
 const check = (name, ok, extra = '') => {
   results.push({ name, ok });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} ${extra}`);
 };
 
-let daemon;
-async function startDaemon() {
-  const piAgentDir = path.join(home, 'pi-agent');
-  const sessionsDir = path.join(piAgentDir, 'sessions');
-  fs.mkdirSync(sessionsDir, { recursive: true });
-  daemon = spawn('node', [`${REPO}/apps/agentd/dist/pi-agentd.cjs`], {
-    env: {
-      ...process.env,
-      PI_FRAME_HOME: home,
-      PI_FRAME_WEB_DIR: `${REPO}/apps/pi_frame/build/web`,
-      PI_CODING_AGENT_DIR: piAgentDir,
-      PI_CODING_AGENT_SESSION_DIR: sessionsDir,
-      HOME: home,
-      USERPROFILE: home
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
-  daemon.stdout.on('data', (d) => process.env.PF_LOG && process.stdout.write('[d] ' + d));
-  daemon.stderr.on('data', (d) => process.stdout.write('[d!] ' + d));
-  const rt = path.join(home, 'runtime', 'daemon.json');
-  for (let i = 0; i < 100; i++) {
-    if (fs.existsSync(rt) && fs.existsSync(path.join(home, 'runtime', 'daemon.token'))) break;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  await new Promise((r) => setTimeout(r, 1200));
-  const info = JSON.parse(fs.readFileSync(rt, 'utf8'));
-  return { port: info.port, token: fs.readFileSync(path.join(home, 'runtime', 'daemon.token'), 'utf8').trim() };
-}
-async function stopDaemon() {
-  daemon.kill('SIGTERM');
-  await new Promise((r) => setTimeout(r, 1500));
-  try {
-    daemon.kill('SIGKILL');
-  } catch {}
-  await new Promise((r) => setTimeout(r, 500));
-}
-function generatePairing({ port, token }) {
-  return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${port}`);
-    ws.on('open', () =>
-      ws.send(
-        JSON.stringify({
-          protocol: 1,
-          kind: 'hello',
-          id: 'h1',
-          ts: Date.now(),
-          type: 'connection.hello',
-          payload: {
-            token,
-            client: { name: 'e2e', version: '0', platform: 'test' },
-            encoding: 'json',
-            capabilities: []
-          }
-        })
-      )
-    );
-    ws.on('message', (m) => {
-      const msg = JSON.parse(m.toString());
-      if (msg.kind === 'welcome')
-        ws.send(
-          JSON.stringify({
-            protocol: 1,
-            kind: 'command',
-            id: 'c1',
-            ts: Date.now(),
-            sessionId: '@daemon',
-            commandId: 'cmd_pair_1',
-            type: 'remote.generatePairing',
-            payload: {}
-          })
-        );
-      if (msg.kind === 'result' || msg.kind === 'error') {
-        ws.close();
-        resolve(msg);
-      }
-    });
-    ws.on('error', reject);
-    setTimeout(() => reject(new Error('pair timeout')), 8000);
-  });
-}
-
-// TLS terminator for pf-remote.test -> remote listener (keeps Host header), incl. WS upgrade
-const tls = https.createServer(
-  { key: fs.readFileSync(path.join(tmp, 'key.pem')), cert: fs.readFileSync(path.join(tmp, 'cert.pem')) },
-  (req, res) => {
-    const p = http.request(
-      { host: '127.0.0.1', port: REMOTE_PORT, path: req.url, method: req.method, headers: req.headers },
-      (r) => {
-        res.writeHead(r.statusCode, r.headers);
-        r.pipe(res);
-      }
-    );
-    p.on('error', () => {
-      res.writeHead(502);
-      res.end();
-    });
-    req.pipe(p);
-  }
-);
-tls.on('upgrade', (req, sock, head) => {
-  const up = net.connect(REMOTE_PORT, '127.0.0.1', () => {
-    up.write(
-      `${req.method} ${req.url} HTTP/1.1\r\n` +
-        Object.entries(req.headers)
-          .map(([k, v]) => `${k}: ${v}`)
-          .join('\r\n') +
-        '\r\n\r\n'
-    );
-    up.write(head);
-    up.pipe(sock);
-    sock.pipe(up);
-  });
-  up.on('error', () => sock.destroy());
-  sock.on('error', () => up.destroy());
-});
-tls.listen(TLS_PORT);
-// Forward proxy: every CONNECT goes to the TLS terminator
-const proxy = http.createServer((q, s) => {
-  s.writeHead(405);
-  s.end();
-});
-proxy.on('connect', (req, sock, head) => {
-  const up = net.connect(TLS_PORT, '127.0.0.1', () => {
-    sock.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-    up.write(head);
-    up.pipe(sock);
-    sock.pipe(up);
-  });
-  up.on('error', () => sock.destroy());
-  sock.on('error', () => up.destroy());
-});
-proxy.listen(PROXY_PORT);
-
 const deviceName = process.env.PF_E2E_DEVICE || 'iPhone 12';
-// Playwright has no iPhone 18 profile yet; its 18 Pro screen matches the 17 Pro descriptor.
-const deviceProfile = deviceName === 'iPhone 18 Pro' ? devices['iPhone 17 Pro'] : devices[deviceName];
-if (!deviceProfile) throw new Error(`Unknown Playwright device profile: ${deviceName}`);
 const fullScreenViewport = process.env.PF_E2E_FULL_SCREEN === '1';
-const iphone = {
-  ...deviceProfile,
-  viewport: fullScreenViewport ? { ...deviceProfile.screen } : { ...deviceProfile.viewport },
-  isMobile: fullScreenViewport ? false : deviceProfile.isMobile
-};
+const iphone = deviceProfile(deviceName, { fullScreen: fullScreenViewport });
 console.log(
   `Device profile: ${deviceName} (${iphone.viewport.width}x${iphone.viewport.height} CSS, DPR ${iphone.deviceScaleFactor}, ${fullScreenViewport ? 'full-screen viewport' : 'browser viewport'})`
 );
@@ -488,11 +300,7 @@ try {
   results.push({ name: 'harness', ok: false });
 } finally {
   await browser.close().catch(() => {});
-  try {
-    daemon.kill('SIGKILL');
-  } catch {}
-  tls.close();
-  proxy.close();
+  env.close();
   console.log(`\n${results.filter((r) => r.ok).length}/${results.length} passed`);
   process.exit(results.every((r) => r.ok) ? 0 : 1);
 }
