@@ -1266,6 +1266,7 @@ class _ComposerState extends ConsumerState<Composer> {
   Widget _buildAttachButton(FrameTokens tokens, AppStrings strings) {
     return FrameIconMenu<String>(
       key: const ValueKey('composer-attach-popup-btn'),
+      focusTriggerOnClose: false,
       tooltip: strings.composerAttachTooltip,
       icon: FrameIcons.paperclip,
       onSelected: _onAttachSelected,
