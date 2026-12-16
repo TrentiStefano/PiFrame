@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'theme_focus.dart';
 import 'theme_motion.dart';
 import 'theme_text.dart';
 import 'theme_tokens.dart';
@@ -16,24 +17,25 @@ Color _deriveInputBorder(Color surface, Color borderStrong, Color textPrimary) {
 }
 
 /// Keyboard focus overlay: a `focusRing` wash that stays distinct from the
-/// hover wash the widget already uses. Falls back to [base] for other states.
+/// hover wash the widget already uses. Falls back to [base] for other states,
+/// including focus given after a pointer press ([frameShowsFocus]).
 WidgetStateProperty<Color?> _focusOverlay(FrameTokens tokens, [WidgetStateProperty<Color?>? base]) {
   return WidgetStateProperty.resolveWith((states) {
-    if (states.contains(WidgetState.focused)) {
+    if (frameShowsFocus(states)) {
       return tokens.focusRing.withValues(alpha: 0.2);
     }
     return base?.resolve(states);
   });
 }
 
-/// Focus styling for Material buttons: a 2 px `focusRing` side while focused,
-/// plus the focus overlay above. Hover and pressed keep the base style.
+/// Focus styling for Material buttons: a 2 px `focusRing` side while focused by
+/// keyboard, plus the focus overlay above. Hover and pressed keep the base style.
 ButtonStyle _withFocusRing(FrameTokens tokens, [ButtonStyle? base]) {
   final style = base ?? const ButtonStyle();
   return style.copyWith(
     overlayColor: _focusOverlay(tokens, style.overlayColor),
     side: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.focused)) {
+      if (frameShowsFocus(states)) {
         return BorderSide(color: tokens.focusRing, width: 2);
       }
       return style.side?.resolve(states);

@@ -15,9 +15,10 @@ class FrameFocusVisibility extends InheritedWidget {
 ///
 /// The ring is a 2 px `focusRing` outline, drawn 2 px outside the child, with
 /// the child's corner radius grown to match by default. It is shown only while the
-/// subtree has focus AND focus was reached by keyboard
-/// (`FocusHighlightMode.traditional`). Pointer and touch interaction never
-/// shows it.
+/// subtree has focus AND the last input was the keyboard
+/// (`FocusHighlightMode.traditional` and [FrameKeyboardModality]). Pointer and
+/// touch interaction never shows it, even when a menu gives focus back to its
+/// trigger after a click.
 class FrameFocusRing extends StatefulWidget {
   const FrameFocusRing({super.key, required this.child, this.borderRadius, this.enabled = true, this.inset = false});
 
@@ -44,11 +45,14 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
   void initState() {
     super.initState();
     FocusManager.instance.addHighlightModeListener(_onHighlightModeChanged);
+    FrameKeyboardModality.ensureListening();
+    FrameKeyboardModality.active.addListener(_onModalityChanged);
   }
 
   @override
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_onHighlightModeChanged);
+    FrameKeyboardModality.active.removeListener(_onModalityChanged);
     super.dispose();
   }
 
@@ -56,9 +60,14 @@ class _FrameFocusRingState extends State<FrameFocusRing> {
     if (mounted) setState(() {});
   }
 
+  void _onModalityChanged() {
+    if (mounted && _hasFocus) setState(() {});
+  }
+
   bool get _showRing =>
       _hasFocus &&
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional &&
+      FrameKeyboardModality.active.value &&
       (context.dependOnInheritedWidgetOfExactType<FrameFocusVisibility>()?.visible ?? true);
 
   @override
