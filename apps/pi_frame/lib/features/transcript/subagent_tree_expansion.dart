@@ -10,7 +10,19 @@ class SubagentTreeExpansionState {
   final Set<String>? completedSeenIds;
   final Set<String> expandedIds;
 
-  const SubagentTreeExpansionState({this.completedSeenIds, this.expandedIds = const {}});
+  /// The part of [expandedIds] the user expanded inside the Completed subagents group: those stay in the group.
+  /// Any other expanded entry stays outside it until collapsed, so an agent read while it ran does not vanish
+  /// into the closed group when it finishes.
+  final Set<String> expandedInGroupIds;
+
+  const SubagentTreeExpansionState({
+    this.completedSeenIds,
+    this.expandedIds = const {},
+    this.expandedInGroupIds = const {},
+  });
+
+  /// Whether the entry [id] is kept outside the group because the user expanded it there.
+  bool keptOutsideGroup(String id) => expandedIds.contains(id) && !expandedInGroupIds.contains(id);
 
   /// Whether the group is open for a tree showing [currentIds].
   bool completedOpenFor(Set<String> currentIds) {
@@ -18,23 +30,29 @@ class SubagentTreeExpansionState {
     return seen != null && currentIds.every(seen.contains);
   }
 
-  SubagentTreeExpansionState copyWith({ValueGetter<Set<String>?>? completedSeenIds, Set<String>? expandedIds}) =>
-      SubagentTreeExpansionState(
-        completedSeenIds: completedSeenIds == null ? this.completedSeenIds : completedSeenIds(),
-        expandedIds: expandedIds ?? this.expandedIds,
-      );
+  SubagentTreeExpansionState copyWith({
+    ValueGetter<Set<String>?>? completedSeenIds,
+    Set<String>? expandedIds,
+    Set<String>? expandedInGroupIds,
+  }) => SubagentTreeExpansionState(
+    completedSeenIds: completedSeenIds == null ? this.completedSeenIds : completedSeenIds(),
+    expandedIds: expandedIds ?? this.expandedIds,
+    expandedInGroupIds: expandedInGroupIds ?? this.expandedInGroupIds,
+  );
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SubagentTreeExpansionState &&
           setEquals(completedSeenIds, other.completedSeenIds) &&
-          setEquals(expandedIds, other.expandedIds);
+          setEquals(expandedIds, other.expandedIds) &&
+          setEquals(expandedInGroupIds, other.expandedInGroupIds);
 
   @override
   int get hashCode => Object.hash(
     completedSeenIds == null ? null : Object.hashAllUnordered(completedSeenIds!),
     Object.hashAllUnordered(expandedIds),
+    Object.hashAllUnordered(expandedInGroupIds),
   );
 }
 
@@ -49,10 +67,15 @@ class SubagentTreeExpansionNotifier extends StateNotifier<SubagentTreeExpansionS
     );
   }
 
-  void toggleEntry(String id) {
+  /// Expands or collapses the entry [id]; [inGroup] says whether it is shown inside the Completed subagents group.
+  void toggleEntry(String id, {bool inGroup = false}) {
     final next = Set<String>.of(state.expandedIds);
-    if (!next.remove(id)) next.add(id);
-    state = state.copyWith(expandedIds: next);
+    final inGroupNext = Set<String>.of(state.expandedInGroupIds)..remove(id);
+    if (!next.remove(id)) {
+      next.add(id);
+      if (inGroup) inGroupNext.add(id);
+    }
+    state = state.copyWith(expandedIds: next, expandedInGroupIds: inGroupNext);
   }
 }
 
