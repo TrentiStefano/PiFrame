@@ -26,3 +26,22 @@ node tools/remote-e2e/remote-iphone-e2e.mjs             # ENGINE=chromium to use
 
 Playwright is looked up in `~/.pf-e2e` (override with `PF_E2E_DIR`). Requires `openssl` on PATH. Screenshots go to `tools/remote-e2e/shots/` (override with `PF_E2E_SHOTS`). `PF_E2E_DEVICE` selects a Playwright device descriptor; the default is `iPhone 12`. Use `PF_E2E_DEVICE='iPhone 18 Pro'` to use the 17 Pro geometry alias, and `PF_E2E_FULL_SCREEN=1` for the full logical display viewport.
 Exit code is non-zero if any check fails.
+
+## Measurement report
+
+```bash
+pnpm run measure:iphone                                  # same builds and Playwright install as above
+PF_MEASURE_DEVICES='iPhone 12' PF_MEASURE_RUNS=1 pnpm run measure:iphone   # a quick single run
+```
+
+`measure-iphone.mjs` measures launch and session-open times on the iPhone 12, 18 Pro and 18 Pro Max profiles, at
+full-screen viewports, behind a simulated tunnel. It prints a median table per profile, with first launch, repeat
+launch, return to app and tap to messages, all taken from the app's timing marks in the daemon log. It is a report, not
+a gate, and its numbers compare builds on this machine, not iPhones. Settings: `PF_MEASURE_DEVICES`, `PF_MEASURE_RUNS`
+(default 3), `PF_MEASURE_RTT_MS` (80), `PF_MEASURE_DOWN_MBPS` (20), `PF_MEASURE_UP_MBPS` (5) and
+`PF_MEASURE_TIMEOUT_MS` (60000). The tunnel defaults are an assumption, not a measurement. Details:
+[docs/pr-verification.md](../../docs/pr-verification.md#measurement-report).
+
+`remote-env.mjs` is the shared setup for both scripts: the real daemon, the HTTPS host and the forward proxy. It takes an
+optional simulated link `{ rttMs, downMbps, upMbps }`. The bandwidth is shared across connections, and each connection
+sends through one ordered queue, so large downloads are never cut off.

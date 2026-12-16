@@ -257,6 +257,15 @@ class PcpCodec {
           seq: seq,
           payload: payload,
         );
+      case 'remote.modeChanged':
+        return RemoteModeChangedEvent(
+          protocol: protocol,
+          id: id,
+          ts: ts,
+          sessionId: sessionId,
+          seq: seq,
+          payload: payload,
+        );
       case 'system.metrics':
         return SystemMetricsEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
       case 'side.opened':

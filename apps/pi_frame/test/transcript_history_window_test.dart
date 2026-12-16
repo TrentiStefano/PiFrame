@@ -330,8 +330,14 @@ void main() {
     await tester.pumpAndSettle();
     final anchor = find.text('Message 2');
     final gesture = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('transcript-scroll'))));
+    // The message menu also handles touch. Get past gesture recognition
+    // and the physics motion threshold before completing the page.
+    final initialOffset = controller.offset;
     await gesture.moveBy(const Offset(0, 40));
     await tester.pump();
+    await gesture.moveBy(const Offset(0, 24));
+    await tester.pump();
+    expect(controller.offset, lessThan(initialOffset));
     final before = tester.getTopLeft(anchor).dy;
     notifier.secondPage.complete();
     await tester.pump();

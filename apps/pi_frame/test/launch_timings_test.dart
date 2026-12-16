@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show FrameTiming;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,10 +67,25 @@ class _NerdStats extends NerdStatsSettingsNotifier {
 
 double _clock = 0;
 
+/// The number of the frame the engine drew last, as `PlatformDispatcher.frameData` reports it.
+int _frameNumber = 0;
+
 final _environment = LaunchTimingsEnvironment(
   now: () => _clock += 10,
   pageMarks: () => const {'pageStart': 4, 'bootstrapDone': 800},
   displayMode: () => 'standalone',
+  frameNumber: () => _frameNumber,
+);
+
+/// A frame timing as the engine reports it: frame [number] took [ms] from vsync to the end of rasterizing.
+FrameTiming _frame(int number, int ms) => FrameTiming(
+  vsyncStart: 0,
+  buildStart: 0,
+  buildFinish: 0,
+  rasterStart: 0,
+  rasterFinish: ms * Duration.microsecondsPerMillisecond,
+  rasterFinishWallTime: ms * Duration.microsecondsPerMillisecond,
+  frameNumber: number,
 );
 
 void main() {
@@ -77,6 +93,7 @@ void main() {
 
   setUp(() {
     _clock = 0;
+    _frameNumber = 0;
     tempDir = Directory.systemTemp.createTempSync('pi_frame_launch_timings_test_');
     LayoutStore.instance.setStorageFileForTesting(File('${tempDir.path}/layout.json'));
   });
@@ -86,14 +103,13 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
-  ({ProviderContainer container, SessionStateNotifier? session}) setUpApp(
+  ({ProviderContainer container, SessionStateNotifier session}) setUpApp(
     _RecordingClient client, {
     bool sessionOpen = true,
     bool nerdStats = false,
   }) {
-    final session = sessionOpen
-        ? (SessionStateNotifier('session_1', null)..state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo'))
-        : null;
+    final session = SessionStateNotifier('session_1', null)
+      ..state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo');
     final container = ProviderContainer(
       overrides: [
         desktopWindowLifecycleProvider.overrideWithValue(false),
@@ -107,8 +123,8 @@ void main() {
             {'id': 'session_1', 'name': 'Phone session', 'cwd': 'C:/repo'},
           ],
         ),
-        activeSessionIdProvider.overrideWith((ref) => session == null ? null : 'session_1'),
-        if (session != null) sessionStateFamily('session_1').overrideWith((ref) => session),
+        activeSessionIdProvider.overrideWith((ref) => sessionOpen ? 'session_1' : null),
+        sessionStateFamily('session_1').overrideWith((ref) => session),
         repositoryStateProvider('session_1').overrideWith((ref) => RepositoryController('session_1', () => null)),
       ],
     );
@@ -257,7 +273,7 @@ void main() {
 
     expect(client.timingReports, isEmpty, reason: 'the report waits for the session to open');
 
-    app.session!.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 7);
+    app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 7);
     await tester.pump();
     await tester.pump();
 
@@ -273,7 +289,7 @@ void main() {
     expect(marks['sessionListUsable']!, lessThanOrEqualTo(marks['sessionOpened']!));
 
     // Later changes to the session never send a second launch report.
-    app.session!.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 9);
+    app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 9);
     await tester.pump();
     await tester.pump();
     expect(client.timingReports, hasLength(1));
@@ -295,6 +311,84 @@ void main() {
     await tearDownApp(tester, app.container);
   });
 
+  // #228: tap-to-messages. Opening a session sends a `sessionOpen` summary that lasts until its first messages are
+  // drawn, while Nerd stats is on.
+  testWidgets('opening a session sends a sessionOpen summary that ends when its messages are drawn', (tester) async {
+    for (final nerdStats in [false, true]) {
+      final client = _RecordingClient();
+      final app = setUpApp(client, sessionOpen: false, nerdStats: nerdStats);
+      await pumpPhone(tester, app.container);
+
+      app.container.read(activeSessionIdProvider.notifier).state = 'session_1';
+      await tester.pump();
+      await tester.pump();
+      List<Map<String, dynamic>> opens() => [
+        for (final report in client.timingReports)
+          if (report['report'] == 'frames' && (report['frames'] as Map)['interaction'] == 'sessionOpen')
+            report['frames'] as Map<String, dynamic>,
+      ];
+      expect(opens(), isEmpty, reason: 'the summary waits for the first messages');
+
+      app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 3);
+      await tester.pump();
+      await tester.pump();
+
+      if (nerdStats) {
+        expect(opens(), hasLength(1));
+        expect(opens().single['durationMs'] as double, greaterThan(0));
+      } else {
+        expect(opens(), isEmpty);
+      }
+      await tearDownApp(tester, app.container);
+    }
+  });
+
+  // #228: the sessions list subscribes to every visible row, so a tapped session usually has its messages already.
+  // Its summary must still be sent, ending once those messages are drawn.
+  testWidgets('opening a session whose messages are already loaded still sends a sessionOpen summary', (tester) async {
+    final client = _RecordingClient();
+    final app = setUpApp(client, sessionOpen: false, nerdStats: true);
+    app.session.state = const SessionState(sessionId: 'session_1', cwd: 'C:/repo', lastAppliedSeq: 3);
+    await pumpPhone(tester, app.container);
+
+    app.container.read(activeSessionIdProvider.notifier).state = 'session_1';
+    await tester.pump();
+    await tester.pump();
+
+    final opens = [
+      for (final report in client.timingReports)
+        if (report['report'] == 'frames' && (report['frames'] as Map)['interaction'] == 'sessionOpen')
+          report['frames'] as Map<String, dynamic>,
+    ];
+    expect(opens, hasLength(1));
+    expect(opens.single['durationMs'] as double, greaterThan(0));
+    await tearDownApp(tester, app.container);
+  });
+
+  // #228: on the web the app drew Flutter's grey error screen at launch. A new client made the session list refresh
+  // the connection state it depends on; the connection listener then read the session list in the middle of that
+  // refresh ("Concurrent modification during iteration"). The real providers are kept here for that reason.
+  test('a new daemon client does not break the session list while launch timings listen', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final clientSwitch = StateProvider<PcpClient?>((ref) => null);
+    final container = ProviderContainer(
+      overrides: [
+        pcpClientProvider.overrideWith((ref) => ref.watch(clientSwitch)),
+        launchTimingsEnvironmentProvider.overrideWithValue(_environment),
+        nerdStatsSettingsProvider.overrideWith((ref) => _NerdStats(false)),
+        activeSessionIdProvider.overrideWith((ref) => null),
+      ],
+    );
+    container.listen(sessionListProvider, (_, _) {});
+    container.read(launchTimingsProvider);
+    await pumpEventQueue();
+
+    container.read(clientSwitch.notifier).state = _RecordingClient();
+    expect(() => container.read(sessionListProvider), returnsNormally);
+    await pumpEventQueue();
+    container.dispose();
+  });
+
   testWidgets('a pane switch sends a frame summary only while Nerd stats is on', (tester) async {
     for (final nerdStats in [false, true]) {
       final client = _RecordingClient();
@@ -304,6 +398,7 @@ void main() {
       await tester.tap(find.text('File').first);
       await tester.pump();
       await tester.pump(kFrameSummaryWindow);
+      await tester.pump(kFrameTimingsFlushTimeout);
 
       final frames = [
         for (final report in client.timingReports)
@@ -319,5 +414,38 @@ void main() {
 
       await tearDownApp(tester, app.container);
     }
+  });
+
+  // #228: the engine hands frame timings over in batches (on the web, only on a frame drawn 100 ms after the last
+  // batch), so they arrive after a short summary has ended. The summary waits for them and counts only its own frames.
+  testWidgets('a frame summary counts its own frames when the engine delivers them late', (tester) async {
+    final client = _RecordingClient();
+    final app = setUpApp(client, nerdStats: true);
+    await pumpPhone(tester, app.container);
+    List<Map<String, dynamic>> frames() => [
+      for (final report in client.timingReports)
+        if (report['report'] == 'frames') report['frames'] as Map<String, dynamic>,
+    ];
+
+    _frameNumber = 10;
+    await tester.tap(find.text('File').first);
+    _frameNumber = 14;
+    await tester.pump(kFrameSummaryWindow);
+    expect(frames(), isEmpty, reason: 'the summary waits for the timings of frames 11 to 14');
+
+    tester.binding.platformDispatcher.onReportTimings!([_frame(9, 90), _frame(11, 10), _frame(12, 40)]);
+    await tester.pump();
+    expect(frames(), isEmpty, reason: 'frame 14 has not been delivered yet');
+
+    tester.binding.platformDispatcher.onReportTimings!([_frame(14, 5), _frame(15, 70)]);
+    await tester.pump();
+    expect(frames(), hasLength(1));
+    final summary = frames().single;
+    expect(summary['interaction'], 'paneSwitch');
+    expect(summary['count'], 3, reason: 'frames 11, 12 and 14; not 9 or 15');
+    expect(summary['dropped'], 1);
+    expect(summary['worstMs'], 40);
+
+    await tearDownApp(tester, app.container);
   });
 }

@@ -15,6 +15,7 @@
       "required": ["clientId", "daemon", "pi", "capabilities", "limits"],
       "properties": {
         "clientId": { "type": "string" },
+        "remoteMode": { "type": "string", "enum": ["view", "control"] },
         "daemon": {
           "type": "object",
           "required": ["version", "startedAt", "pid"],

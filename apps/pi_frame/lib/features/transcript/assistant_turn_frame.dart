@@ -34,6 +34,9 @@ class AssistantTurnFrame extends StatelessWidget {
   /// neutral "Interrotto" tag.
   final Widget? statusTag;
 
+  /// Optional marker after the label, for example the pin icon of a pinned message. It brings its own leading gap.
+  final Widget? marker;
+
   /// Optional elapsed chip. While streaming this is the live timer; once
   /// settled it is the final duration.
   final Widget? elapsedChip;
@@ -52,6 +55,7 @@ class AssistantTurnFrame extends StatelessWidget {
     required this.label,
     required this.body,
     this.statusTag,
+    this.marker,
     this.elapsedChip,
     this.onCopy,
     this.copyTooltip,
@@ -91,6 +95,7 @@ class AssistantTurnFrame extends StatelessWidget {
                               style: text.label.copyWith(color: tokens.textSecondary),
                             ),
                           ),
+                          ?marker,
                           const Spacer(),
                           if (statusTag != null) ...[statusTag!, const SizedBox(width: FrameSpace.x2)],
                           if (elapsedChip != null) ...[elapsedChip!, const SizedBox(width: FrameSpace.x2)],

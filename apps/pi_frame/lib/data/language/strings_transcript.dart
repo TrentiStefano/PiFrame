@@ -213,6 +213,21 @@ extension TranscriptStrings on AppStrings {
   String get transcriptAbortedBadge => isItalian ? 'Interrotto' : 'Interrupted';
   String get transcriptCopyMessage => isItalian ? 'Copia messaggio' : 'Copy message';
   String get transcriptMessageCopied => isItalian ? 'Messaggio copiato negli appunti' : 'Message copied to clipboard';
+  String get transcriptPinMessage => isItalian ? 'Fissa messaggio' : 'Pin message';
+  String get transcriptUnpinMessage => isItalian ? 'Togli dai fissati' : 'Unpin message';
+  String get transcriptPinnedMarker => isItalian ? 'Messaggio fissato' : 'Pinned message';
+  String pinRailPinnedLabel(String excerpt) => isItalian ? 'Messaggio fissato: $excerpt' : 'Pinned message: $excerpt';
+  String pinRailPromptLabel(String excerpt) => isItalian ? 'Prompt: $excerpt' : 'Prompt: $excerpt';
+  String get pinRailJump => isItalian ? 'Vai' : 'Jump';
+  String get pinRailUnpin => isItalian ? 'Togli' : 'Unpin';
+  String get pinnedMessagesMenu => isItalian ? 'Messaggi fissati' : 'Pinned messages';
+  String pinnedMessagesButton(int count) => isItalian ? 'Messaggi fissati ($count)' : 'Pinned messages ($count)';
+  String get transcriptPinNeedsControl => isItalian
+      ? 'Per fissare i messaggi questo dispositivo deve essere in modalità controllo'
+      : 'Pinning messages needs this device in control mode';
+  String transcriptPinFailed(Object err) => isItalian
+      ? failureText(this, 'Impossibile cambiare i messaggi fissati', err)
+      : failureText(this, 'Could not change the pinned messages', err);
   String get transcriptCancelledBadge => isItalian ? 'annullato' : 'cancelled';
   String get transcriptCopyOutput => isItalian ? 'Copia output' : 'Copy output';
   String get transcriptOutputCopied => isItalian ? 'Output copiato' : 'Output copied';

@@ -73,6 +73,21 @@ test('a pin off the current branch stays stored but has no mark', () => {
   );
 });
 
+test('a time written as an ISO string reaches the rail as milliseconds', () => {
+  const iso = '2026-12-15T13:30:31.261Z';
+  const rail = pinRail(
+    [
+      { id: 'u1', role: 'user', content: 'Plan', timestamp: iso },
+      { id: 'u2', role: 'user', content: 'Ship', timestamp: 'soon' }
+    ],
+    []
+  );
+  assert.deepEqual(
+    rail.marks.map((mark) => mark.timestamp),
+    [Date.parse(iso), null]
+  );
+});
+
 test('a long excerpt is cut', () => {
   const long = [{ id: 'u', role: 'user', content: 'word '.repeat(100), timestamp: 1 }];
   const [mark] = pinRail(long, []).marks;

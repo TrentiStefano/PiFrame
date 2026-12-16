@@ -59,8 +59,13 @@ export interface ProtocolLimits {
   journalMaxEvents: number;
 }
 
+/** The remote-access mode of a paired device's connection (PCP spec 3.1). */
+export type PcpRemoteMode = 'view' | 'control';
+
 export interface PcpWelcomePayload {
   clientId: string;
+  /** Present only on a paired device's connection. */
+  remoteMode?: PcpRemoteMode;
   daemon: DaemonInfo;
   pi: PiInfo;
   capabilities: string[];
@@ -407,6 +412,7 @@ export type PcpEventType =
   | 'session.pinsChanged'
   | 'daemon.configChanged'
   | 'remote.statusChanged'
+  | 'remote.modeChanged'
   | 'system.metrics'
   | 'side.opened'
   | 'side.closed';

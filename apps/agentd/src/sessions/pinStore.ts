@@ -144,6 +144,14 @@ export function isPinnable(entries: readonly TranscriptEntry[], entryId: string)
   return finalAnswers(messages).some((answer) => idOf(answer.named.entry) === entryId);
 }
 
+/** A message time in milliseconds: Pi writes a number, some session files an ISO string. */
+function timeOf(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'string') return null;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
 /** The pin rail of [entries]: every user prompt and every pinned final answer, in branch order. */
 export function pinRail(entries: readonly TranscriptEntry[], pinnedIds: readonly string[]): PinRailPayload {
   const pinned = new Set(pinnedIds);
@@ -162,7 +170,7 @@ export function pinRail(entries: readonly TranscriptEntry[], pinnedIds: readonly
       role: isPrompt ? 'user' : 'assistant',
       position: message.position,
       excerpt: excerptOf(isPrompt ? message.text : (answerText ?? '')),
-      timestamp: typeof timestamp === 'number' ? timestamp : null,
+      timestamp: timeOf(timestamp),
       pinned: pinned.has(entryId)
     });
   }
