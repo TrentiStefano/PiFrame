@@ -101,6 +101,27 @@ Rect _thumb(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('only scrolled content fades under the header and the fade passes through wheel input', (tester) async {
+    final controller = await _pump(tester, _HistoryNotifier());
+    final view = tester.getRect(find.byKey(const ValueKey('transcript-scroll')));
+    final fade = find.byKey(const ValueKey('history-header-fade'));
+    expect(fade, findsOneWidget);
+    final rect = tester.getRect(fade);
+    expect(rect.top, view.top);
+    expect(rect.height, inInclusiveRange(16, 24));
+    final gradient = (tester.widget<DecoratedBox>(fade).decoration as BoxDecoration).gradient! as LinearGradient;
+    expect(gradient.colors.first, FrameTokens.dark.surface);
+    expect(gradient.colors.last.a, 0);
+    final before = controller.offset;
+    await tester.sendEventToBinding(PointerScrollEvent(position: rect.center, scrollDelta: const Offset(0, -60)));
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(before - 60, 1));
+    controller.jumpTo(controller.position.minScrollExtent);
+    await tester.pumpAndSettle();
+    expect(fade, findsNothing);
+    expect(_historyButton.hitTestable(), findsOneWidget);
+  });
+
   testWidgets('Windows paints only one thumb for the history viewport', (tester) async {
     final notifier = _HistoryNotifier();
     final controller = await _pump(tester, notifier);
