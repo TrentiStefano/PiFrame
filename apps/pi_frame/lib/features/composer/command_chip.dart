@@ -6,22 +6,23 @@ import '../../ui/frame_icon_action.dart';
 import '../../ui/motion.dart';
 
 /// A Pi slash command staged in the composer. It is a separate token, never text: what is left in
-/// the text field is only the command's arguments.
+/// the text field is only the command's arguments. Without [onRemove] it is the read-only chip a sent
+/// message shows for the command it ran: no remove control and no entrance animation.
 class ComposerCommandChip extends StatefulWidget {
   const ComposerCommandChip({
     super.key,
     required this.name,
     required this.sourceLabel,
-    required this.removeTooltip,
-    required this.running,
-    required this.onRemove,
+    this.removeTooltip,
+    this.running = false,
+    this.onRemove,
   });
 
   final String name;
   final String sourceLabel;
-  final String removeTooltip;
+  final String? removeTooltip;
   final bool running;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   State<ComposerCommandChip> createState() => _ComposerCommandChipState();
@@ -29,7 +30,9 @@ class ComposerCommandChip extends StatefulWidget {
 
 class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTickerProviderStateMixin {
   // One pass: pop in (first 40%), then the accent glow fades out.
-  late final AnimationController _intro = AnimationController(vsync: this, duration: FrameMotion.panel)..forward();
+  late final AnimationController _intro = AnimationController(vsync: this, duration: FrameMotion.panel)
+    ..value = widget.onRemove == null ? 1 : 0
+    ..forward();
   late final Animation<double> _scale = CurvedAnimation(
     parent: _intro,
     curve: const Interval(0, 0.4, curve: FrameMotion.enterCurve),
@@ -83,7 +86,9 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
           duration: FrameMotion.small,
           curve: FrameMotion.enterCurve,
           // No vertical padding: the 28 px remove control sets the chip height.
-          padding: const EdgeInsets.fromLTRB(6, 0, 2, 0),
+          padding: widget.onRemove == null
+              ? const EdgeInsets.fromLTRB(6, 4, 6, 4)
+              : const EdgeInsets.fromLTRB(6, 0, 2, 0),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -139,14 +144,16 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
                       .copyWith(color: tokens.accent, fontWeight: FontWeight.w600, letterSpacing: 0.3),
                 ),
               ),
-              const SizedBox(width: 2),
-              // A focusable 28 px control (plan 6.1, 2.6): reachable by Tab and Enter.
-              FrameIconAction(
-                key: const ValueKey('composer-command-chip-remove'),
-                icon: FrameIcons.close,
-                tooltip: widget.removeTooltip,
-                onPressed: widget.running ? null : widget.onRemove,
-              ),
+              if (widget.onRemove case final onRemove?) ...[
+                const SizedBox(width: 2),
+                // A focusable 28 px control (plan 6.1, 2.6): reachable by Tab and Enter.
+                FrameIconAction(
+                  key: const ValueKey('composer-command-chip-remove'),
+                  icon: FrameIcons.close,
+                  tooltip: widget.removeTooltip ?? '',
+                  onPressed: widget.running ? null : onRemove,
+                ),
+              ],
             ],
           ),
         ),

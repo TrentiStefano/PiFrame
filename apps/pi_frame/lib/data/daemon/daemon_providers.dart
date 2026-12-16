@@ -618,6 +618,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     await client!.piAuthLogout(sessionId);
   }
 
+  /// Pi's commands for this session; the composer keeps [sessionCommandsProvider] up to date with them.
   Future<List<Map<String, dynamic>>> getCommands() async {
     if (client == null) return [];
     try {
@@ -704,3 +705,17 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     super.dispose();
   }
 }
+
+/// The last command list Pi gave for a session (`agent.getCommands`), as the
+/// composer loaded it. Prompt templates carry their body in `content`.
+final sessionCommandsProvider = StateProvider.family<List<Map<String, dynamic>>, String>((ref, sessionId) => const []);
+
+/// Each prompt template of a session, by name, with its body: what Pi stores
+/// when the user runs the template.
+final sessionPromptTemplatesProvider = Provider.family<Map<String, String>, String>((ref, sessionId) {
+  return {
+    for (final command in ref.watch(sessionCommandsProvider(sessionId)))
+      if (command['source'] == 'prompt' && command['name'] is String && command['content'] is String)
+        command['name'] as String: command['content'] as String,
+  };
+});

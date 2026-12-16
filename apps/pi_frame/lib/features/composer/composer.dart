@@ -286,6 +286,7 @@ class _ComposerState extends ConsumerState<Composer> {
     final notifier = ref.read(sessionStateFamily(widget.sessionId).notifier);
     final cmds = await notifier.getCommands();
     // A failed refresh returns []: keep the list we have instead of forgetting Pi's commands.
+    if (mounted && cmds.isNotEmpty) ref.read(sessionCommandsProvider(widget.sessionId).notifier).state = cmds;
     if (mounted && (cmds.isNotEmpty || _availableCommands.length <= 2)) {
       setState(() {
         _availableCommands = _mergeLocalCommands(cmds);
