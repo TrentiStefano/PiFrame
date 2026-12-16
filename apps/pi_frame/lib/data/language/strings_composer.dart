@@ -27,9 +27,6 @@ extension ComposerStrings on AppStrings {
       ? (isItalian ? 'Riduci area di testo' : 'Collapse text area')
       : (isItalian ? 'Ingrandisci area di testo' : 'Expand text area');
 
-  String composerEnlargeLabel(bool enlarged) =>
-      enlarged ? (isItalian ? 'Riduci' : 'Collapse') : (isItalian ? 'Ingrandisci' : 'Expand');
-
   String composerUploadingAttachments(int count) => isItalian
       ? (count == 1 ? 'Caricamento allegato…' : 'Caricamento di $count allegati…')
       : (count == 1 ? 'Uploading attachment…' : 'Uploading $count attachments…');

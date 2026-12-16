@@ -73,7 +73,9 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(tester.widget<EditableText>(find.byType(EditableText).first).controller.text, draft);
-    expect(find.text('Expand'), findsOneWidget);
+    // #282: a long draft keeps a single expand action, the one beside Attach.
+    expect(find.byKey(const ValueKey('composer-enlarge-prompt-btn')), findsNothing);
+    expect(find.byTooltip('Expand text area'), findsOneWidget);
   });
 
   testWidgets('Pi built-ins appear in slash menu and run as local actions', (tester) async {
