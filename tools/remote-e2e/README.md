@@ -36,7 +36,9 @@ PF_MEASURE_DEVICES='iPhone 12' PF_MEASURE_RUNS=1 pnpm run measure:iphone   # a q
 
 `measure-iphone.mjs` measures launch and session-open times on the iPhone 12, 18 Pro and 18 Pro Max profiles, at
 full-screen viewports, behind a simulated tunnel. It prints a median table per profile, with first launch, repeat
-launch, return to app and tap to messages, all taken from the app's timing marks in the daemon log. It is a report, not
+launch, return to app, tap to messages and pane switches while a reply streams, all taken from the app's timing marks in
+the daemon log. For the streamed reply the daemon is restarted with the fake Pi (`tools/fake-pi`, its `fast-stream`
+scenario), so no model is called. It is a report, not
 a gate, and its numbers compare builds on this machine, not iPhones. Settings: `PF_MEASURE_DEVICES`, `PF_MEASURE_RUNS`
 (default 3), `PF_MEASURE_RTT_MS` (80), `PF_MEASURE_DOWN_MBPS` (20), `PF_MEASURE_UP_MBPS` (5) and
 `PF_MEASURE_TIMEOUT_MS` (60000). The tunnel defaults are an assumption, not a measurement. Details:

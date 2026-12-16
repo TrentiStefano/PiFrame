@@ -1,0 +1,8115 @@
+{
+  "name": "fast-stream",
+  "description": "A 20-second reply streamed in 500 fragments, for frame times during a streamed reply.",
+  "events": [
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": []
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 1,
+          "total": 101
+        },
+        "assistantMessageEvent": {
+          "type": "text_start",
+          "contentIndex": 0
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 1,
+          "total": 101
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 1"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 2,
+          "total": 102
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 2"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 3,
+          "total": 103
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 3"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 4,
+          "total": 104
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 4"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 5,
+          "total": 105
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 5"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 6,
+          "total": 106
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 6"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 7,
+          "total": 107
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 7"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 8,
+          "total": 108
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 8"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 9,
+          "total": 109
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 9"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 10,
+          "total": 110
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 10"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 11,
+          "total": 111
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 11"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 12,
+          "total": 112
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 12"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 13,
+          "total": 113
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 13"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 14,
+          "total": 114
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 14"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 15,
+          "total": 115
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 15"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 16,
+          "total": 116
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 16"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 17,
+          "total": 117
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 17"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 18,
+          "total": 118
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 18"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 19,
+          "total": 119
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 19"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 20,
+          "total": 120
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 20"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 21,
+          "total": 121
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 21"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 22,
+          "total": 122
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 22"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 23,
+          "total": 123
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 23"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 24,
+          "total": 124
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 24"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 25,
+          "total": 125
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 25.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 26,
+          "total": 126
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 26"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 27,
+          "total": 127
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 27"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 28,
+          "total": 128
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 28"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 29,
+          "total": 129
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 29"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 30,
+          "total": 130
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 30"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 31,
+          "total": 131
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 31"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 32,
+          "total": 132
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 32"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 33,
+          "total": 133
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 33"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 34,
+          "total": 134
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 34"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 35,
+          "total": 135
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 35"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 36,
+          "total": 136
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 36"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 37,
+          "total": 137
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 37"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 38,
+          "total": 138
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 38"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 39,
+          "total": 139
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 39"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 40,
+          "total": 140
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 40"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 41,
+          "total": 141
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 41"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 42,
+          "total": 142
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 42"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 43,
+          "total": 143
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 43"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 44,
+          "total": 144
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 44"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 45,
+          "total": 145
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 45"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 46,
+          "total": 146
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 46"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 47,
+          "total": 147
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 47"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 48,
+          "total": 148
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 48"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 49,
+          "total": 149
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 49"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 50,
+          "total": 150
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 50.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 51,
+          "total": 151
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 51"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 52,
+          "total": 152
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 52"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 53,
+          "total": 153
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 53"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 54,
+          "total": 154
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 54"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 55,
+          "total": 155
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 55"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 56,
+          "total": 156
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 56"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 57,
+          "total": 157
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 57"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 58,
+          "total": 158
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 58"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 59,
+          "total": 159
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 59"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 60,
+          "total": 160
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 60"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 61,
+          "total": 161
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 61"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 62,
+          "total": 162
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 62"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 63,
+          "total": 163
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 63"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 64,
+          "total": 164
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 64"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 65,
+          "total": 165
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 65"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 66,
+          "total": 166
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 66"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 67,
+          "total": 167
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 67"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 68,
+          "total": 168
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 68"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 69,
+          "total": 169
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 69"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 70,
+          "total": 170
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 70"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 71,
+          "total": 171
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 71"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 72,
+          "total": 172
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 72"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 73,
+          "total": 173
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 73"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 74,
+          "total": 174
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 74"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 75,
+          "total": 175
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 75.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 76,
+          "total": 176
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 76"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 77,
+          "total": 177
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 77"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 78,
+          "total": 178
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 78"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 79,
+          "total": 179
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 79"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 80,
+          "total": 180
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 80"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 81,
+          "total": 181
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 81"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 82,
+          "total": 182
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 82"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 83,
+          "total": 183
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 83"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 84,
+          "total": 184
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 84"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 85,
+          "total": 185
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 85"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 86,
+          "total": 186
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 86"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 87,
+          "total": 187
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 87"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 88,
+          "total": 188
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 88"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 89,
+          "total": 189
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 89"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 90,
+          "total": 190
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 90"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 91,
+          "total": 191
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 91"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 92,
+          "total": 192
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 92"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 93,
+          "total": 193
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 93"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 94,
+          "total": 194
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 94"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 95,
+          "total": 195
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 95"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 96,
+          "total": 196
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 96"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 97,
+          "total": 197
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 97"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 98,
+          "total": 198
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 98"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 99,
+          "total": 199
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 99"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 100,
+          "total": 200
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 100.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 101,
+          "total": 201
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 101"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 102,
+          "total": 202
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 102"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 103,
+          "total": 203
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 103"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 104,
+          "total": 204
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 104"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 105,
+          "total": 205
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 105"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 106,
+          "total": 206
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 106"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 107,
+          "total": 207
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 107"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 108,
+          "total": 208
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 108"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 109,
+          "total": 209
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 109"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 110,
+          "total": 210
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 110"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 111,
+          "total": 211
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 111"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 112,
+          "total": 212
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 112"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 113,
+          "total": 213
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 113"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 114,
+          "total": 214
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 114"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 115,
+          "total": 215
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 115"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 116,
+          "total": 216
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 116"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 117,
+          "total": 217
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 117"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 118,
+          "total": 218
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 118"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 119,
+          "total": 219
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 119"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 120,
+          "total": 220
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 120"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 121,
+          "total": 221
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 121"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 122,
+          "total": 222
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 122"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 123,
+          "total": 223
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 123"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 124,
+          "total": 224
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 124"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 125,
+          "total": 225
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 125.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 126,
+          "total": 226
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 126"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 127,
+          "total": 227
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 127"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 128,
+          "total": 228
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 128"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 129,
+          "total": 229
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 129"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 130,
+          "total": 230
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 130"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 131,
+          "total": 231
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 131"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 132,
+          "total": 232
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 132"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 133,
+          "total": 233
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 133"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 134,
+          "total": 234
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 134"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 135,
+          "total": 235
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 135"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 136,
+          "total": 236
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 136"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 137,
+          "total": 237
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 137"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 138,
+          "total": 238
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 138"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 139,
+          "total": 239
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 139"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 140,
+          "total": 240
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 140"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 141,
+          "total": 241
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 141"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 142,
+          "total": 242
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 142"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 143,
+          "total": 243
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 143"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 144,
+          "total": 244
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 144"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 145,
+          "total": 245
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 145"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 146,
+          "total": 246
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 146"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 147,
+          "total": 247
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 147"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 148,
+          "total": 248
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 148"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 149,
+          "total": 249
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 149"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 150,
+          "total": 250
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 150.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 151,
+          "total": 251
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 151"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 152,
+          "total": 252
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 152"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 153,
+          "total": 253
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 153"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 154,
+          "total": 254
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 154"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 155,
+          "total": 255
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 155"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 156,
+          "total": 256
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 156"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 157,
+          "total": 257
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 157"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 158,
+          "total": 258
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 158"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 159,
+          "total": 259
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 159"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 160,
+          "total": 260
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 160"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 161,
+          "total": 261
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 161"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 162,
+          "total": 262
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 162"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 163,
+          "total": 263
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 163"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 164,
+          "total": 264
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 164"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 165,
+          "total": 265
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 165"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 166,
+          "total": 266
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 166"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 167,
+          "total": 267
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 167"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 168,
+          "total": 268
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 168"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 169,
+          "total": 269
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 169"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 170,
+          "total": 270
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 170"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 171,
+          "total": 271
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 171"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 172,
+          "total": 272
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 172"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 173,
+          "total": 273
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 173"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 174,
+          "total": 274
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 174"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 175,
+          "total": 275
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 175.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 176,
+          "total": 276
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 176"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 177,
+          "total": 277
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 177"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 178,
+          "total": 278
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 178"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 179,
+          "total": 279
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 179"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 180,
+          "total": 280
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 180"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 181,
+          "total": 281
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 181"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 182,
+          "total": 282
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 182"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 183,
+          "total": 283
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 183"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 184,
+          "total": 284
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 184"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 185,
+          "total": 285
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 185"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 186,
+          "total": 286
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 186"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 187,
+          "total": 287
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 187"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 188,
+          "total": 288
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 188"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 189,
+          "total": 289
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 189"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 190,
+          "total": 290
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 190"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 191,
+          "total": 291
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 191"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 192,
+          "total": 292
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 192"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 193,
+          "total": 293
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 193"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 194,
+          "total": 294
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 194"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 195,
+          "total": 295
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 195"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 196,
+          "total": 296
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 196"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 197,
+          "total": 297
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 197"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 198,
+          "total": 298
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 198"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 199,
+          "total": 299
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 199"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 200,
+          "total": 300
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 200.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 201,
+          "total": 301
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 201"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 202,
+          "total": 302
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 202"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 203,
+          "total": 303
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 203"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 204,
+          "total": 304
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 204"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 205,
+          "total": 305
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 205"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 206,
+          "total": 306
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 206"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 207,
+          "total": 307
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 207"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 208,
+          "total": 308
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 208"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 209,
+          "total": 309
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 209"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 210,
+          "total": 310
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 210"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 211,
+          "total": 311
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 211"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 212,
+          "total": 312
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 212"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 213,
+          "total": 313
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 213"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 214,
+          "total": 314
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 214"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 215,
+          "total": 315
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 215"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 216,
+          "total": 316
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 216"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 217,
+          "total": 317
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 217"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 218,
+          "total": 318
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 218"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 219,
+          "total": 319
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 219"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 220,
+          "total": 320
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 220"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 221,
+          "total": 321
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 221"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 222,
+          "total": 322
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 222"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 223,
+          "total": 323
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 223"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 224,
+          "total": 324
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 224"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 225,
+          "total": 325
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 225.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 226,
+          "total": 326
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 226"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 227,
+          "total": 327
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 227"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 228,
+          "total": 328
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 228"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 229,
+          "total": 329
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 229"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 230,
+          "total": 330
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 230"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 231,
+          "total": 331
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 231"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 232,
+          "total": 332
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 232"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 233,
+          "total": 333
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 233"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 234,
+          "total": 334
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 234"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 235,
+          "total": 335
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 235"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 236,
+          "total": 336
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 236"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 237,
+          "total": 337
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 237"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 238,
+          "total": 338
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 238"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 239,
+          "total": 339
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 239"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 240,
+          "total": 340
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 240"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 241,
+          "total": 341
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 241"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 242,
+          "total": 342
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 242"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 243,
+          "total": 343
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 243"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 244,
+          "total": 344
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 244"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 245,
+          "total": 345
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 245"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 246,
+          "total": 346
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 246"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 247,
+          "total": 347
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 247"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 248,
+          "total": 348
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 248"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 249,
+          "total": 349
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 249"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 250,
+          "total": 350
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 250.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 251,
+          "total": 351
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 251"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 252,
+          "total": 352
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 252"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 253,
+          "total": 353
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 253"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 254,
+          "total": 354
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 254"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 255,
+          "total": 355
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 255"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 256,
+          "total": 356
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 256"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 257,
+          "total": 357
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 257"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 258,
+          "total": 358
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 258"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 259,
+          "total": 359
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 259"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 260,
+          "total": 360
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 260"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 261,
+          "total": 361
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 261"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 262,
+          "total": 362
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 262"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 263,
+          "total": 363
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 263"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 264,
+          "total": 364
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 264"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 265,
+          "total": 365
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 265"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 266,
+          "total": 366
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 266"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 267,
+          "total": 367
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 267"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 268,
+          "total": 368
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 268"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 269,
+          "total": 369
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 269"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 270,
+          "total": 370
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 270"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 271,
+          "total": 371
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 271"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 272,
+          "total": 372
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 272"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 273,
+          "total": 373
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 273"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 274,
+          "total": 374
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 274"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 275,
+          "total": 375
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 275.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 276,
+          "total": 376
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 276"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 277,
+          "total": 377
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 277"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 278,
+          "total": 378
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 278"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 279,
+          "total": 379
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 279"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 280,
+          "total": 380
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 280"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 281,
+          "total": 381
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 281"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 282,
+          "total": 382
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 282"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 283,
+          "total": 383
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 283"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 284,
+          "total": 384
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 284"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 285,
+          "total": 385
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 285"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 286,
+          "total": 386
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 286"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 287,
+          "total": 387
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 287"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 288,
+          "total": 388
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 288"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 289,
+          "total": 389
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 289"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 290,
+          "total": 390
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 290"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 291,
+          "total": 391
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 291"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 292,
+          "total": 392
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 292"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 293,
+          "total": 393
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 293"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 294,
+          "total": 394
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 294"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 295,
+          "total": 395
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 295"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 296,
+          "total": 396
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 296"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 297,
+          "total": 397
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 297"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 298,
+          "total": 398
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 298"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 299,
+          "total": 399
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 299"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 300,
+          "total": 400
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 300.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 301,
+          "total": 401
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 301"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 302,
+          "total": 402
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 302"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 303,
+          "total": 403
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 303"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 304,
+          "total": 404
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 304"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 305,
+          "total": 405
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 305"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 306,
+          "total": 406
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 306"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 307,
+          "total": 407
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 307"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 308,
+          "total": 408
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 308"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 309,
+          "total": 409
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 309"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 310,
+          "total": 410
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 310"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 311,
+          "total": 411
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 311"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 312,
+          "total": 412
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 312"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 313,
+          "total": 413
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 313"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 314,
+          "total": 414
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 314"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 315,
+          "total": 415
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 315"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 316,
+          "total": 416
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 316"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 317,
+          "total": 417
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 317"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 318,
+          "total": 418
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 318"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 319,
+          "total": 419
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 319"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 320,
+          "total": 420
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 320"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 321,
+          "total": 421
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 321"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 322,
+          "total": 422
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 322"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 323,
+          "total": 423
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 323"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 324,
+          "total": 424
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 324"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 325,
+          "total": 425
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 325.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 326,
+          "total": 426
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 326"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 327,
+          "total": 427
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 327"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 328,
+          "total": 428
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 328"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 329,
+          "total": 429
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 329"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 330,
+          "total": 430
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 330"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 331,
+          "total": 431
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 331"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 332,
+          "total": 432
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 332"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 333,
+          "total": 433
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 333"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 334,
+          "total": 434
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 334"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 335,
+          "total": 435
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 335"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 336,
+          "total": 436
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 336"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 337,
+          "total": 437
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 337"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 338,
+          "total": 438
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 338"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 339,
+          "total": 439
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 339"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 340,
+          "total": 440
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 340"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 341,
+          "total": 441
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 341"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 342,
+          "total": 442
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 342"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 343,
+          "total": 443
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 343"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 344,
+          "total": 444
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 344"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 345,
+          "total": 445
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 345"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 346,
+          "total": 446
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 346"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 347,
+          "total": 447
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 347"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 348,
+          "total": 448
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 348"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 349,
+          "total": 449
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 349"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 350,
+          "total": 450
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 350.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 351,
+          "total": 451
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 351"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 352,
+          "total": 452
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 352"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 353,
+          "total": 453
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 353"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 354,
+          "total": 454
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 354"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 355,
+          "total": 455
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 355"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 356,
+          "total": 456
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 356"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 357,
+          "total": 457
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 357"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 358,
+          "total": 458
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 358"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 359,
+          "total": 459
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 359"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 360,
+          "total": 460
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 360"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 361,
+          "total": 461
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 361"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 362,
+          "total": 462
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 362"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 363,
+          "total": 463
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 363"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 364,
+          "total": 464
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 364"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 365,
+          "total": 465
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 365"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 366,
+          "total": 466
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 366"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 367,
+          "total": 467
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 367"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 368,
+          "total": 468
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 368"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 369,
+          "total": 469
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 369"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 370,
+          "total": 470
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 370"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 371,
+          "total": 471
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 371"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 372,
+          "total": 472
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 372"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 373,
+          "total": 473
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 373"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 374,
+          "total": 474
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 374"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 375,
+          "total": 475
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 375.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 376,
+          "total": 476
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 376"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 377,
+          "total": 477
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 377"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 378,
+          "total": 478
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 378"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 379,
+          "total": 479
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 379"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 380,
+          "total": 480
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 380"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 381,
+          "total": 481
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 381"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 382,
+          "total": 482
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 382"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 383,
+          "total": 483
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 383"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 384,
+          "total": 484
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 384"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 385,
+          "total": 485
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 385"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 386,
+          "total": 486
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 386"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 387,
+          "total": 487
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 387"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 388,
+          "total": 488
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 388"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 389,
+          "total": 489
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 389"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 390,
+          "total": 490
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 390"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 391,
+          "total": 491
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 391"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 392,
+          "total": 492
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 392"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 393,
+          "total": 493
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 393"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 394,
+          "total": 494
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 394"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 395,
+          "total": 495
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 395"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 396,
+          "total": 496
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 396"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 397,
+          "total": 497
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 397"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 398,
+          "total": 498
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 398"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 399,
+          "total": 499
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 399"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 400,
+          "total": 500
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 400.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 401,
+          "total": 501
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 401"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 402,
+          "total": 502
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 402"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 403,
+          "total": 503
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 403"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 404,
+          "total": 504
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 404"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 405,
+          "total": 505
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 405"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 406,
+          "total": 506
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 406"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 407,
+          "total": 507
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 407"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 408,
+          "total": 508
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 408"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 409,
+          "total": 509
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 409"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 410,
+          "total": 510
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 410"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 411,
+          "total": 511
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 411"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 412,
+          "total": 512
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 412"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 413,
+          "total": 513
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 413"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 414,
+          "total": 514
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 414"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 415,
+          "total": 515
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 415"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 416,
+          "total": 516
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 416"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 417,
+          "total": 517
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 417"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 418,
+          "total": 518
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 418"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 419,
+          "total": 519
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 419"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 420,
+          "total": 520
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 420"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 421,
+          "total": 521
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 421"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 422,
+          "total": 522
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 422"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 423,
+          "total": 523
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 423"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 424,
+          "total": 524
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 424"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 425,
+          "total": 525
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 425.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 426,
+          "total": 526
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 426"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 427,
+          "total": 527
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 427"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 428,
+          "total": 528
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 428"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 429,
+          "total": 529
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 429"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 430,
+          "total": 530
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 430"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 431,
+          "total": 531
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 431"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 432,
+          "total": 532
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 432"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 433,
+          "total": 533
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 433"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 434,
+          "total": 534
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 434"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 435,
+          "total": 535
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 435"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 436,
+          "total": 536
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 436"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 437,
+          "total": 537
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 437"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 438,
+          "total": 538
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 438"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 439,
+          "total": 539
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 439"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 440,
+          "total": 540
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 440"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 441,
+          "total": 541
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 441"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 442,
+          "total": 542
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 442"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 443,
+          "total": 543
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 443"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 444,
+          "total": 544
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 444"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 445,
+          "total": 545
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 445"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 446,
+          "total": 546
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 446"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 447,
+          "total": 547
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 447"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 448,
+          "total": 548
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 448"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 449,
+          "total": 549
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 449"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 450,
+          "total": 550
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 450.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 451,
+          "total": 551
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 451"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 452,
+          "total": 552
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 452"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 453,
+          "total": 553
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 453"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 454,
+          "total": 554
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 454"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 455,
+          "total": 555
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 455"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 456,
+          "total": 556
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 456"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 457,
+          "total": 557
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 457"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 458,
+          "total": 558
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 458"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 459,
+          "total": 559
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 459"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 460,
+          "total": 560
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 460"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 461,
+          "total": 561
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 461"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 462,
+          "total": 562
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 462"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 463,
+          "total": 563
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 463"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 464,
+          "total": 564
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 464"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 465,
+          "total": 565
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 465"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 466,
+          "total": 566
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 466"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 467,
+          "total": 567
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 467"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 468,
+          "total": 568
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 468"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 469,
+          "total": 569
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 469"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 470,
+          "total": 570
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 470"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 471,
+          "total": 571
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 471"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 472,
+          "total": 572
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 472"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 473,
+          "total": 573
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 473"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 474,
+          "total": 574
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 474"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 475,
+          "total": 575
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 475.\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 476,
+          "total": 576
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 476"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 477,
+          "total": 577
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 477"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 478,
+          "total": 578
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 478"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 479,
+          "total": 579
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 479"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 480,
+          "total": 580
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 480"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 481,
+          "total": 581
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 481"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 482,
+          "total": 582
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 482"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 483,
+          "total": 583
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 483"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 484,
+          "total": 584
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 484"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 485,
+          "total": 585
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 485"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 486,
+          "total": 586
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 486"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 487,
+          "total": 587
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 487"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 488,
+          "total": 588
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 488"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 489,
+          "total": 589
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 489"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 490,
+          "total": 590
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 490"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 491,
+          "total": 591
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 491"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 492,
+          "total": 592
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 492"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 493,
+          "total": 593
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 493"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 494,
+          "total": 594
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 494"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 495,
+          "total": 595
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 495"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 496,
+          "total": 596
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 496"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 497,
+          "total": 597
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 497"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 498,
+          "total": 598
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 498"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 499,
+          "total": 599
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 499"
+        }
+      }
+    },
+    {
+      "delayMs": 40,
+      "event": {
+        "type": "message_update",
+        "usage": {
+          "input": 100,
+          "output": 500,
+          "total": 600
+        },
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": " fragment 500.\n\n"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": " fragment 1 fragment 2 fragment 3 fragment 4 fragment 5 fragment 6 fragment 7 fragment 8 fragment 9 fragment 10 fragment 11 fragment 12 fragment 13 fragment 14 fragment 15 fragment 16 fragment 17 fragment 18 fragment 19 fragment 20 fragment 21 fragment 22 fragment 23 fragment 24 fragment 25.\n\n fragment 26 fragment 27 fragment 28 fragment 29 fragment 30 fragment 31 fragment 32 fragment 33 fragment 34 fragment 35 fragment 36 fragment 37 fragment 38 fragment 39 fragment 40 fragment 41 fragment 42 fragment 43 fragment 44 fragment 45 fragment 46 fragment 47 fragment 48 fragment 49 fragment 50.\n\n fragment 51 fragment 52 fragment 53 fragment 54 fragment 55 fragment 56 fragment 57 fragment 58 fragment 59 fragment 60 fragment 61 fragment 62 fragment 63 fragment 64 fragment 65 fragment 66 fragment 67 fragment 68 fragment 69 fragment 70 fragment 71 fragment 72 fragment 73 fragment 74 fragment 75.\n\n fragment 76 fragment 77 fragment 78 fragment 79 fragment 80 fragment 81 fragment 82 fragment 83 fragment 84 fragment 85 fragment 86 fragment 87 fragment 88 fragment 89 fragment 90 fragment 91 fragment 92 fragment 93 fragment 94 fragment 95 fragment 96 fragment 97 fragment 98 fragment 99 fragment 100.\n\n fragment 101 fragment 102 fragment 103 fragment 104 fragment 105 fragment 106 fragment 107 fragment 108 fragment 109 fragment 110 fragment 111 fragment 112 fragment 113 fragment 114 fragment 115 fragment 116 fragment 117 fragment 118 fragment 119 fragment 120 fragment 121 fragment 122 fragment 123 fragment 124 fragment 125.\n\n fragment 126 fragment 127 fragment 128 fragment 129 fragment 130 fragment 131 fragment 132 fragment 133 fragment 134 fragment 135 fragment 136 fragment 137 fragment 138 fragment 139 fragment 140 fragment 141 fragment 142 fragment 143 fragment 144 fragment 145 fragment 146 fragment 147 fragment 148 fragment 149 fragment 150.\n\n fragment 151 fragment 152 fragment 153 fragment 154 fragment 155 fragment 156 fragment 157 fragment 158 fragment 159 fragment 160 fragment 161 fragment 162 fragment 163 fragment 164 fragment 165 fragment 166 fragment 167 fragment 168 fragment 169 fragment 170 fragment 171 fragment 172 fragment 173 fragment 174 fragment 175.\n\n fragment 176 fragment 177 fragment 178 fragment 179 fragment 180 fragment 181 fragment 182 fragment 183 fragment 184 fragment 185 fragment 186 fragment 187 fragment 188 fragment 189 fragment 190 fragment 191 fragment 192 fragment 193 fragment 194 fragment 195 fragment 196 fragment 197 fragment 198 fragment 199 fragment 200.\n\n fragment 201 fragment 202 fragment 203 fragment 204 fragment 205 fragment 206 fragment 207 fragment 208 fragment 209 fragment 210 fragment 211 fragment 212 fragment 213 fragment 214 fragment 215 fragment 216 fragment 217 fragment 218 fragment 219 fragment 220 fragment 221 fragment 222 fragment 223 fragment 224 fragment 225.\n\n fragment 226 fragment 227 fragment 228 fragment 229 fragment 230 fragment 231 fragment 232 fragment 233 fragment 234 fragment 235 fragment 236 fragment 237 fragment 238 fragment 239 fragment 240 fragment 241 fragment 242 fragment 243 fragment 244 fragment 245 fragment 246 fragment 247 fragment 248 fragment 249 fragment 250.\n\n fragment 251 fragment 252 fragment 253 fragment 254 fragment 255 fragment 256 fragment 257 fragment 258 fragment 259 fragment 260 fragment 261 fragment 262 fragment 263 fragment 264 fragment 265 fragment 266 fragment 267 fragment 268 fragment 269 fragment 270 fragment 271 fragment 272 fragment 273 fragment 274 fragment 275.\n\n fragment 276 fragment 277 fragment 278 fragment 279 fragment 280 fragment 281 fragment 282 fragment 283 fragment 284 fragment 285 fragment 286 fragment 287 fragment 288 fragment 289 fragment 290 fragment 291 fragment 292 fragment 293 fragment 294 fragment 295 fragment 296 fragment 297 fragment 298 fragment 299 fragment 300.\n\n fragment 301 fragment 302 fragment 303 fragment 304 fragment 305 fragment 306 fragment 307 fragment 308 fragment 309 fragment 310 fragment 311 fragment 312 fragment 313 fragment 314 fragment 315 fragment 316 fragment 317 fragment 318 fragment 319 fragment 320 fragment 321 fragment 322 fragment 323 fragment 324 fragment 325.\n\n fragment 326 fragment 327 fragment 328 fragment 329 fragment 330 fragment 331 fragment 332 fragment 333 fragment 334 fragment 335 fragment 336 fragment 337 fragment 338 fragment 339 fragment 340 fragment 341 fragment 342 fragment 343 fragment 344 fragment 345 fragment 346 fragment 347 fragment 348 fragment 349 fragment 350.\n\n fragment 351 fragment 352 fragment 353 fragment 354 fragment 355 fragment 356 fragment 357 fragment 358 fragment 359 fragment 360 fragment 361 fragment 362 fragment 363 fragment 364 fragment 365 fragment 366 fragment 367 fragment 368 fragment 369 fragment 370 fragment 371 fragment 372 fragment 373 fragment 374 fragment 375.\n\n fragment 376 fragment 377 fragment 378 fragment 379 fragment 380 fragment 381 fragment 382 fragment 383 fragment 384 fragment 385 fragment 386 fragment 387 fragment 388 fragment 389 fragment 390 fragment 391 fragment 392 fragment 393 fragment 394 fragment 395 fragment 396 fragment 397 fragment 398 fragment 399 fragment 400.\n\n fragment 401 fragment 402 fragment 403 fragment 404 fragment 405 fragment 406 fragment 407 fragment 408 fragment 409 fragment 410 fragment 411 fragment 412 fragment 413 fragment 414 fragment 415 fragment 416 fragment 417 fragment 418 fragment 419 fragment 420 fragment 421 fragment 422 fragment 423 fragment 424 fragment 425.\n\n fragment 426 fragment 427 fragment 428 fragment 429 fragment 430 fragment 431 fragment 432 fragment 433 fragment 434 fragment 435 fragment 436 fragment 437 fragment 438 fragment 439 fragment 440 fragment 441 fragment 442 fragment 443 fragment 444 fragment 445 fragment 446 fragment 447 fragment 448 fragment 449 fragment 450.\n\n fragment 451 fragment 452 fragment 453 fragment 454 fragment 455 fragment 456 fragment 457 fragment 458 fragment 459 fragment 460 fragment 461 fragment 462 fragment 463 fragment 464 fragment 465 fragment 466 fragment 467 fragment 468 fragment 469 fragment 470 fragment 471 fragment 472 fragment 473 fragment 474 fragment 475.\n\n fragment 476 fragment 477 fragment 478 fragment 479 fragment 480 fragment 481 fragment 482 fragment 483 fragment 484 fragment 485 fragment 486 fragment 487 fragment 488 fragment 489 fragment 490 fragment 491 fragment 492 fragment 493 fragment 494 fragment 495 fragment 496 fragment 497 fragment 498 fragment 499 fragment 500.\n\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": " fragment 1 fragment 2 fragment 3 fragment 4 fragment 5 fragment 6 fragment 7 fragment 8 fragment 9 fragment 10 fragment 11 fragment 12 fragment 13 fragment 14 fragment 15 fragment 16 fragment 17 fragment 18 fragment 19 fragment 20 fragment 21 fragment 22 fragment 23 fragment 24 fragment 25.\n\n fragment 26 fragment 27 fragment 28 fragment 29 fragment 30 fragment 31 fragment 32 fragment 33 fragment 34 fragment 35 fragment 36 fragment 37 fragment 38 fragment 39 fragment 40 fragment 41 fragment 42 fragment 43 fragment 44 fragment 45 fragment 46 fragment 47 fragment 48 fragment 49 fragment 50.\n\n fragment 51 fragment 52 fragment 53 fragment 54 fragment 55 fragment 56 fragment 57 fragment 58 fragment 59 fragment 60 fragment 61 fragment 62 fragment 63 fragment 64 fragment 65 fragment 66 fragment 67 fragment 68 fragment 69 fragment 70 fragment 71 fragment 72 fragment 73 fragment 74 fragment 75.\n\n fragment 76 fragment 77 fragment 78 fragment 79 fragment 80 fragment 81 fragment 82 fragment 83 fragment 84 fragment 85 fragment 86 fragment 87 fragment 88 fragment 89 fragment 90 fragment 91 fragment 92 fragment 93 fragment 94 fragment 95 fragment 96 fragment 97 fragment 98 fragment 99 fragment 100.\n\n fragment 101 fragment 102 fragment 103 fragment 104 fragment 105 fragment 106 fragment 107 fragment 108 fragment 109 fragment 110 fragment 111 fragment 112 fragment 113 fragment 114 fragment 115 fragment 116 fragment 117 fragment 118 fragment 119 fragment 120 fragment 121 fragment 122 fragment 123 fragment 124 fragment 125.\n\n fragment 126 fragment 127 fragment 128 fragment 129 fragment 130 fragment 131 fragment 132 fragment 133 fragment 134 fragment 135 fragment 136 fragment 137 fragment 138 fragment 139 fragment 140 fragment 141 fragment 142 fragment 143 fragment 144 fragment 145 fragment 146 fragment 147 fragment 148 fragment 149 fragment 150.\n\n fragment 151 fragment 152 fragment 153 fragment 154 fragment 155 fragment 156 fragment 157 fragment 158 fragment 159 fragment 160 fragment 161 fragment 162 fragment 163 fragment 164 fragment 165 fragment 166 fragment 167 fragment 168 fragment 169 fragment 170 fragment 171 fragment 172 fragment 173 fragment 174 fragment 175.\n\n fragment 176 fragment 177 fragment 178 fragment 179 fragment 180 fragment 181 fragment 182 fragment 183 fragment 184 fragment 185 fragment 186 fragment 187 fragment 188 fragment 189 fragment 190 fragment 191 fragment 192 fragment 193 fragment 194 fragment 195 fragment 196 fragment 197 fragment 198 fragment 199 fragment 200.\n\n fragment 201 fragment 202 fragment 203 fragment 204 fragment 205 fragment 206 fragment 207 fragment 208 fragment 209 fragment 210 fragment 211 fragment 212 fragment 213 fragment 214 fragment 215 fragment 216 fragment 217 fragment 218 fragment 219 fragment 220 fragment 221 fragment 222 fragment 223 fragment 224 fragment 225.\n\n fragment 226 fragment 227 fragment 228 fragment 229 fragment 230 fragment 231 fragment 232 fragment 233 fragment 234 fragment 235 fragment 236 fragment 237 fragment 238 fragment 239 fragment 240 fragment 241 fragment 242 fragment 243 fragment 244 fragment 245 fragment 246 fragment 247 fragment 248 fragment 249 fragment 250.\n\n fragment 251 fragment 252 fragment 253 fragment 254 fragment 255 fragment 256 fragment 257 fragment 258 fragment 259 fragment 260 fragment 261 fragment 262 fragment 263 fragment 264 fragment 265 fragment 266 fragment 267 fragment 268 fragment 269 fragment 270 fragment 271 fragment 272 fragment 273 fragment 274 fragment 275.\n\n fragment 276 fragment 277 fragment 278 fragment 279 fragment 280 fragment 281 fragment 282 fragment 283 fragment 284 fragment 285 fragment 286 fragment 287 fragment 288 fragment 289 fragment 290 fragment 291 fragment 292 fragment 293 fragment 294 fragment 295 fragment 296 fragment 297 fragment 298 fragment 299 fragment 300.\n\n fragment 301 fragment 302 fragment 303 fragment 304 fragment 305 fragment 306 fragment 307 fragment 308 fragment 309 fragment 310 fragment 311 fragment 312 fragment 313 fragment 314 fragment 315 fragment 316 fragment 317 fragment 318 fragment 319 fragment 320 fragment 321 fragment 322 fragment 323 fragment 324 fragment 325.\n\n fragment 326 fragment 327 fragment 328 fragment 329 fragment 330 fragment 331 fragment 332 fragment 333 fragment 334 fragment 335 fragment 336 fragment 337 fragment 338 fragment 339 fragment 340 fragment 341 fragment 342 fragment 343 fragment 344 fragment 345 fragment 346 fragment 347 fragment 348 fragment 349 fragment 350.\n\n fragment 351 fragment 352 fragment 353 fragment 354 fragment 355 fragment 356 fragment 357 fragment 358 fragment 359 fragment 360 fragment 361 fragment 362 fragment 363 fragment 364 fragment 365 fragment 366 fragment 367 fragment 368 fragment 369 fragment 370 fragment 371 fragment 372 fragment 373 fragment 374 fragment 375.\n\n fragment 376 fragment 377 fragment 378 fragment 379 fragment 380 fragment 381 fragment 382 fragment 383 fragment 384 fragment 385 fragment 386 fragment 387 fragment 388 fragment 389 fragment 390 fragment 391 fragment 392 fragment 393 fragment 394 fragment 395 fragment 396 fragment 397 fragment 398 fragment 399 fragment 400.\n\n fragment 401 fragment 402 fragment 403 fragment 404 fragment 405 fragment 406 fragment 407 fragment 408 fragment 409 fragment 410 fragment 411 fragment 412 fragment 413 fragment 414 fragment 415 fragment 416 fragment 417 fragment 418 fragment 419 fragment 420 fragment 421 fragment 422 fragment 423 fragment 424 fragment 425.\n\n fragment 426 fragment 427 fragment 428 fragment 429 fragment 430 fragment 431 fragment 432 fragment 433 fragment 434 fragment 435 fragment 436 fragment 437 fragment 438 fragment 439 fragment 440 fragment 441 fragment 442 fragment 443 fragment 444 fragment 445 fragment 446 fragment 447 fragment 448 fragment 449 fragment 450.\n\n fragment 451 fragment 452 fragment 453 fragment 454 fragment 455 fragment 456 fragment 457 fragment 458 fragment 459 fragment 460 fragment 461 fragment 462 fragment 463 fragment 464 fragment 465 fragment 466 fragment 467 fragment 468 fragment 469 fragment 470 fragment 471 fragment 472 fragment 473 fragment 474 fragment 475.\n\n fragment 476 fragment 477 fragment 478 fragment 479 fragment 480 fragment 481 fragment 482 fragment 483 fragment 484 fragment 485 fragment 486 fragment 487 fragment 488 fragment 489 fragment 490 fragment 491 fragment 492 fragment 493 fragment 494 fragment 495 fragment 496 fragment 497 fragment 498 fragment 499 fragment 500.\n\n"
+            }
+          ]
+        },
+        "toolResults": []
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "agent_end",
+        "messages": [
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": " fragment 1 fragment 2 fragment 3 fragment 4 fragment 5 fragment 6 fragment 7 fragment 8 fragment 9 fragment 10 fragment 11 fragment 12 fragment 13 fragment 14 fragment 15 fragment 16 fragment 17 fragment 18 fragment 19 fragment 20 fragment 21 fragment 22 fragment 23 fragment 24 fragment 25.\n\n fragment 26 fragment 27 fragment 28 fragment 29 fragment 30 fragment 31 fragment 32 fragment 33 fragment 34 fragment 35 fragment 36 fragment 37 fragment 38 fragment 39 fragment 40 fragment 41 fragment 42 fragment 43 fragment 44 fragment 45 fragment 46 fragment 47 fragment 48 fragment 49 fragment 50.\n\n fragment 51 fragment 52 fragment 53 fragment 54 fragment 55 fragment 56 fragment 57 fragment 58 fragment 59 fragment 60 fragment 61 fragment 62 fragment 63 fragment 64 fragment 65 fragment 66 fragment 67 fragment 68 fragment 69 fragment 70 fragment 71 fragment 72 fragment 73 fragment 74 fragment 75.\n\n fragment 76 fragment 77 fragment 78 fragment 79 fragment 80 fragment 81 fragment 82 fragment 83 fragment 84 fragment 85 fragment 86 fragment 87 fragment 88 fragment 89 fragment 90 fragment 91 fragment 92 fragment 93 fragment 94 fragment 95 fragment 96 fragment 97 fragment 98 fragment 99 fragment 100.\n\n fragment 101 fragment 102 fragment 103 fragment 104 fragment 105 fragment 106 fragment 107 fragment 108 fragment 109 fragment 110 fragment 111 fragment 112 fragment 113 fragment 114 fragment 115 fragment 116 fragment 117 fragment 118 fragment 119 fragment 120 fragment 121 fragment 122 fragment 123 fragment 124 fragment 125.\n\n fragment 126 fragment 127 fragment 128 fragment 129 fragment 130 fragment 131 fragment 132 fragment 133 fragment 134 fragment 135 fragment 136 fragment 137 fragment 138 fragment 139 fragment 140 fragment 141 fragment 142 fragment 143 fragment 144 fragment 145 fragment 146 fragment 147 fragment 148 fragment 149 fragment 150.\n\n fragment 151 fragment 152 fragment 153 fragment 154 fragment 155 fragment 156 fragment 157 fragment 158 fragment 159 fragment 160 fragment 161 fragment 162 fragment 163 fragment 164 fragment 165 fragment 166 fragment 167 fragment 168 fragment 169 fragment 170 fragment 171 fragment 172 fragment 173 fragment 174 fragment 175.\n\n fragment 176 fragment 177 fragment 178 fragment 179 fragment 180 fragment 181 fragment 182 fragment 183 fragment 184 fragment 185 fragment 186 fragment 187 fragment 188 fragment 189 fragment 190 fragment 191 fragment 192 fragment 193 fragment 194 fragment 195 fragment 196 fragment 197 fragment 198 fragment 199 fragment 200.\n\n fragment 201 fragment 202 fragment 203 fragment 204 fragment 205 fragment 206 fragment 207 fragment 208 fragment 209 fragment 210 fragment 211 fragment 212 fragment 213 fragment 214 fragment 215 fragment 216 fragment 217 fragment 218 fragment 219 fragment 220 fragment 221 fragment 222 fragment 223 fragment 224 fragment 225.\n\n fragment 226 fragment 227 fragment 228 fragment 229 fragment 230 fragment 231 fragment 232 fragment 233 fragment 234 fragment 235 fragment 236 fragment 237 fragment 238 fragment 239 fragment 240 fragment 241 fragment 242 fragment 243 fragment 244 fragment 245 fragment 246 fragment 247 fragment 248 fragment 249 fragment 250.\n\n fragment 251 fragment 252 fragment 253 fragment 254 fragment 255 fragment 256 fragment 257 fragment 258 fragment 259 fragment 260 fragment 261 fragment 262 fragment 263 fragment 264 fragment 265 fragment 266 fragment 267 fragment 268 fragment 269 fragment 270 fragment 271 fragment 272 fragment 273 fragment 274 fragment 275.\n\n fragment 276 fragment 277 fragment 278 fragment 279 fragment 280 fragment 281 fragment 282 fragment 283 fragment 284 fragment 285 fragment 286 fragment 287 fragment 288 fragment 289 fragment 290 fragment 291 fragment 292 fragment 293 fragment 294 fragment 295 fragment 296 fragment 297 fragment 298 fragment 299 fragment 300.\n\n fragment 301 fragment 302 fragment 303 fragment 304 fragment 305 fragment 306 fragment 307 fragment 308 fragment 309 fragment 310 fragment 311 fragment 312 fragment 313 fragment 314 fragment 315 fragment 316 fragment 317 fragment 318 fragment 319 fragment 320 fragment 321 fragment 322 fragment 323 fragment 324 fragment 325.\n\n fragment 326 fragment 327 fragment 328 fragment 329 fragment 330 fragment 331 fragment 332 fragment 333 fragment 334 fragment 335 fragment 336 fragment 337 fragment 338 fragment 339 fragment 340 fragment 341 fragment 342 fragment 343 fragment 344 fragment 345 fragment 346 fragment 347 fragment 348 fragment 349 fragment 350.\n\n fragment 351 fragment 352 fragment 353 fragment 354 fragment 355 fragment 356 fragment 357 fragment 358 fragment 359 fragment 360 fragment 361 fragment 362 fragment 363 fragment 364 fragment 365 fragment 366 fragment 367 fragment 368 fragment 369 fragment 370 fragment 371 fragment 372 fragment 373 fragment 374 fragment 375.\n\n fragment 376 fragment 377 fragment 378 fragment 379 fragment 380 fragment 381 fragment 382 fragment 383 fragment 384 fragment 385 fragment 386 fragment 387 fragment 388 fragment 389 fragment 390 fragment 391 fragment 392 fragment 393 fragment 394 fragment 395 fragment 396 fragment 397 fragment 398 fragment 399 fragment 400.\n\n fragment 401 fragment 402 fragment 403 fragment 404 fragment 405 fragment 406 fragment 407 fragment 408 fragment 409 fragment 410 fragment 411 fragment 412 fragment 413 fragment 414 fragment 415 fragment 416 fragment 417 fragment 418 fragment 419 fragment 420 fragment 421 fragment 422 fragment 423 fragment 424 fragment 425.\n\n fragment 426 fragment 427 fragment 428 fragment 429 fragment 430 fragment 431 fragment 432 fragment 433 fragment 434 fragment 435 fragment 436 fragment 437 fragment 438 fragment 439 fragment 440 fragment 441 fragment 442 fragment 443 fragment 444 fragment 445 fragment 446 fragment 447 fragment 448 fragment 449 fragment 450.\n\n fragment 451 fragment 452 fragment 453 fragment 454 fragment 455 fragment 456 fragment 457 fragment 458 fragment 459 fragment 460 fragment 461 fragment 462 fragment 463 fragment 464 fragment 465 fragment 466 fragment 467 fragment 468 fragment 469 fragment 470 fragment 471 fragment 472 fragment 473 fragment 474 fragment 475.\n\n fragment 476 fragment 477 fragment 478 fragment 479 fragment 480 fragment 481 fragment 482 fragment 483 fragment 484 fragment 485 fragment 486 fragment 487 fragment 488 fragment 489 fragment 490 fragment 491 fragment 492 fragment 493 fragment 494 fragment 495 fragment 496 fragment 497 fragment 498 fragment 499 fragment 500.\n\n"
+              }
+            ]
+          }
+        ],
+        "willRetry": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

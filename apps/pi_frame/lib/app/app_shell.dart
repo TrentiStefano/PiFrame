@@ -1927,14 +1927,53 @@ class _AppShellState extends ConsumerState<AppShell>
     final isBrowser =
         ref.watch(browserPaneSupportedProvider) && ref.watch(rightPaneModeProvider) == RightPaneMode.browser;
     final strings = ref.watch(appStringsProvider);
-    // The run status rides on the Chat tab as a dot (task 10.3).
+    // The run status rides on the Chat tab as a dot (task 10.3). Only that tab
+    // watches it, and only whether the agent streams, so a streamed fragment
+    // rebuilds neither the shell nor the hidden panes (#231).
     final activeId = ref.watch(activeSessionIdProvider);
-    final running = activeId != null && ref.watch(sessionStateFamily(activeId)).isStreaming;
     String label(WorkspacePane pane) => switch (pane) {
       WorkspacePane.chat => strings.companionChatTab,
       WorkspacePane.repository => strings.companionFileTab,
       WorkspacePane.git => isBrowser ? strings.companionWebBrowserTab : strings.paletteGitPaneName,
     };
+    Widget tab(WorkspacePane pane, {required bool running}) => Semantics(
+      button: true,
+      selected: pane == selected,
+      label: running ? '${label(pane)}, ${strings.companionChatRunningLabel}' : null,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          foregroundColor: pane == selected ? tokens.accent : tokens.textPrimary,
+          backgroundColor: tokens.chassis,
+          shape: const RoundedRectangleBorder(),
+        ),
+        onPressed: () => onSelected(pane),
+        child: Container(
+          // Selected tab: accent text and a 2 px accent underline.
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: pane == selected ? tokens.accent : tokens.chassis, width: 2)),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(label(pane), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (running) ...[
+                const SizedBox(width: 6),
+                Container(
+                  key: const ValueKey('compact-chat-run-dot'),
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(color: tokens.accent, shape: BoxShape.circle),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+
     return Container(
       height: 44,
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 6, vertical: 2),
@@ -1948,47 +1987,12 @@ class _AppShellState extends ConsumerState<AppShell>
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(2),
-                child: Semantics(
-                  button: true,
-                  selected: pane == selected,
-                  label: pane == WorkspacePane.chat && running
-                      ? '${label(pane)}, ${strings.companionChatRunningLabel}'
-                      : null,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      foregroundColor: pane == selected ? tokens.accent : tokens.textPrimary,
-                      backgroundColor: tokens.chassis,
-                      shape: const RoundedRectangleBorder(),
-                    ),
-                    onPressed: () => onSelected(pane),
-                    child: Container(
-                      // Selected tab: accent text and a 2 px accent underline.
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: pane == selected ? tokens.accent : tokens.chassis, width: 2),
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(child: Text(label(pane), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          if (pane == WorkspacePane.chat && running) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              key: const ValueKey('compact-chat-run-dot'),
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(color: tokens.accent, shape: BoxShape.circle),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                child: pane == WorkspacePane.chat && activeId != null
+                    ? Consumer(
+                        builder: (context, ref, _) =>
+                            tab(pane, running: ref.watch(sessionStateFamily(activeId).select((s) => s.isStreaming))),
+                      )
+                    : tab(pane, running: false),
               ),
             ),
           if (showLayoutMenu) _layoutMenu(const ValueKey('shell-compact-layout-button'), strings.togglePanelsTooltip),

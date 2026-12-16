@@ -247,5 +247,13 @@
       "abort",
       "slow streaming"
     ]
+  },
+  {
+    "name": "fast-stream",
+    "description": "A 20-second reply streamed in 500 fragments, for frame times during a streamed reply.",
+    "covers": [
+      "fast streaming",
+      "measurement"
+    ]
   }
 ]

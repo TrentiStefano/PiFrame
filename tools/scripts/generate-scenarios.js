@@ -1406,5 +1406,45 @@ writeScenarioWithIndex(
   );
 }
 
+// 31. fast-stream (~20 seconds at 25 fragments a second, for the streamed-reply measurement in measure:iphone)
+{
+  const fragments = 500;
+  const text = [];
+  const events = [
+    ...promptStart(),
+    { event: { type: 'message_start', message: { role: 'assistant', content: [] } } },
+    {
+      event: {
+        type: 'message_update',
+        usage: { input: 100, output: 1, total: 101 },
+        assistantMessageEvent: { type: 'text_start', contentIndex: 0 }
+      }
+    }
+  ];
+  for (let i = 1; i <= fragments; i++) {
+    // A paragraph break every 25 fragments, so the reply grows in lines and paragraphs as a real one does.
+    const delta = i % 25 === 0 ? ` fragment ${i}.\n\n` : ` fragment ${i}`;
+    text.push(delta);
+    events.push({
+      delayMs: 40,
+      event: {
+        type: 'message_update',
+        usage: { input: 100, output: i, total: 100 + i },
+        assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta }
+      }
+    });
+  }
+  const reply = text.join('');
+  events.push({
+    event: { type: 'message_end', message: { role: 'assistant', content: [{ type: 'text', text: reply }] } }
+  });
+  writeScenarioWithIndex(
+    'fast-stream',
+    'A 20-second reply streamed in 500 fragments, for frame times during a streamed reply.',
+    ['fast streaming', 'measurement'],
+    { events: finish(events, reply) }
+  );
+}
+
 fs.writeFileSync(path.join(scenariosDir, 'index.json'), JSON.stringify(scenarioIndex, null, 2), 'utf8');
 console.log(`All ${scenarioIndex.length} fake-pi scenarios generated successfully.`);
