@@ -59,6 +59,7 @@ extension ComposerStrings on AppStrings {
 
   String get composerThinkingLevelTooltip => isItalian ? 'Livello thinking' : 'Thinking level';
 
+  String get composerLoadingContext => isItalian ? 'Caricamento dimensione contesto…' : 'Loading context size…';
   String get composerVariablePricingContextTooltip =>
       isItalian ? 'Dimensione contesto (pricing variabile)' : 'Context size (variable pricing)';
 

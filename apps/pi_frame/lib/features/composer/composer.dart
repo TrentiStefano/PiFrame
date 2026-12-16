@@ -136,6 +136,7 @@ class _ComposerState extends ConsumerState<Composer> {
   bool _hasText = false;
   bool _isInputEnlarged = false;
   List<Map<String, dynamic>> _models = [];
+  bool _catalogPending = true;
   bool _isContextPickerLoading = false;
   // Model/thinking menus load their options asynchronously before opening: ignore re-taps meanwhile.
   bool _isPickerBusy = false;
@@ -160,6 +161,8 @@ class _ComposerState extends ConsumerState<Composer> {
     final models = await notifier.getAvailableModels();
     if (mounted && widget.sessionId == sessionId && generation == _modelLoadGeneration) {
       setState(() {
+        _catalogPending = false;
+        if (models.isEmpty) return;
         _models = models.map((model) => Map<String, dynamic>.from(model)).toList();
       });
     }
@@ -1321,6 +1324,12 @@ class _ComposerState extends ConsumerState<Composer> {
     final chromeHeight = 110.0 + (attachments.isNotEmpty ? 66.0 : 0.0) + (_pendingUploads > 0 ? 24.0 : 0.0);
     final inputBudget = visibleHeight * (_isInputEnlarged ? 0.85 : 0.7) - chromeHeight;
     final maxInputLines = (inputBudget / 21).floor().clamp(2, 16);
+    // A session can mount before its daemon client. A new notifier gets
+    // its own lookup, guarded by the generation in _loadModels.
+    ref.listen(sessionStateFamily(widget.sessionId).notifier, (_, next) {
+      if (_models.isEmpty) setState(() => _catalogPending = true);
+      unawaited(_loadModels());
+    });
     ref.listen<int>(composerFocusRequestProvider(widget.sessionId), (previous, request) {
       if (request != previous) _focusNode.requestFocus();
     });
@@ -1451,6 +1460,8 @@ class _ComposerState extends ConsumerState<Composer> {
         hasVariableContextPricing(activeModelMap) ||
         (currentModel != null &&
             (currentModel.toLowerCase().contains('luna') || currentModel.toLowerCase().contains('haiku')));
+    final awaitingContext = _catalogPending && !isVariablePricing;
+    final showContext = isVariablePricing || awaitingContext;
     final effectiveContextWindow = contextOverride ?? modelContextWindow(activeModelMap);
     final isLongPrompt = _controller.text.length > 80 || _controller.text.contains('\n');
 
@@ -2141,7 +2152,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                           (compact ? kComposerChipArrowWidth : 0)) +
                                                       (showThinkingLabel ? kComposerThinkingLabelWidth : 0);
                                                   final showContextLabel = !compact;
-                                                  final contextWidth = isVariablePricing
+                                                  final contextWidth = showContext
                                                       ? kComposerChipGap +
                                                             (showContextLabel
                                                                 ? kComposerContextChipWidth
@@ -2273,15 +2284,19 @@ class _ComposerState extends ConsumerState<Composer> {
                                                             ),
                                                           ),
                                                         ),
-                                                        if (isVariablePricing) ...[
+                                                        if (showContext) ...[
                                                           const SizedBox(width: kComposerChipGap),
                                                           Builder(
                                                             builder: (chipCtx) => Tooltip(
-                                                              message: strings.composerVariablePricingContextTooltip,
+                                                              message: awaitingContext
+                                                                  ? strings.composerLoadingContext
+                                                                  : strings.composerVariablePricingContextTooltip,
                                                               child: InkWell(
                                                                 key: const ValueKey('composer-context-size-picker-btn'),
                                                                 borderRadius: BorderRadius.circular(tokens.radiusSm),
-                                                                onTap: () => _showContextSizePicker(chipCtx),
+                                                                onTap: awaitingContext
+                                                                    ? null
+                                                                    : () => _showContextSizePicker(chipCtx),
                                                                 child: Container(
                                                                   height: 26,
                                                                   padding: const EdgeInsets.symmetric(
@@ -2319,7 +2334,9 @@ class _ComposerState extends ConsumerState<Composer> {
                                                                       if (showContextLabel) ...[
                                                                         const SizedBox(width: 3),
                                                                         Text(
-                                                                          formatTokens(effectiveContextWindow),
+                                                                          awaitingContext
+                                                                              ? '…'
+                                                                              : formatTokens(effectiveContextWindow),
                                                                           maxLines: 1,
                                                                           style: FrameText.of(context).caption.copyWith(
                                                                             color: tokens.accent,

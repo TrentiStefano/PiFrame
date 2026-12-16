@@ -9,13 +9,8 @@ import 'package:pi_frame/features/composer/composer.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 class _PickerSession extends SessionStateNotifier {
-  _PickerSession({this.unavailable = false}) : super('picker', null) {
-    state = const SessionState(
-      sessionId: 'picker',
-      cwd: '/fixture',
-      currentModel: 'GPT-6 Luna',
-      contextWindowOverride: 272000,
-    );
+  _PickerSession({this.unavailable = false, String model = 'GPT-6 Luna'}) : super('picker', null) {
+    state = SessionState(sessionId: 'picker', cwd: '/fixture', currentModel: model, contextWindowOverride: 272000);
   }
   final bool unavailable;
   int modelLoads = 0;
@@ -72,6 +67,33 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  for (final supported in [true, false]) {
+    testWidgets('pending context slot resolves for supported=$supported', (tester) async {
+      final catalog = Completer<List<Map<String, dynamic>>>();
+      final session = _PickerSession(model: 'Fixture')..initialModels = catalog;
+      await mount(tester, session);
+      final chip = find.byKey(const ValueKey('composer-context-size-picker-btn'));
+      expect(chip, findsOneWidget);
+      expect(tester.widget<InkWell>(chip).onTap, isNull);
+      catalog.complete([
+        {
+          'name': 'Fixture',
+          'id': 'fixture',
+          'contextWindow': 272000,
+          if (supported)
+            'cost': {
+              'tiers': [
+                {'inputTokensAbove': 100000},
+              ],
+            },
+        },
+      ]);
+      await tester.pumpAndSettle();
+      expect(chip, supported ? findsOneWidget : findsNothing);
+      if (supported) expect(tester.widget<InkWell>(chip).onTap, isNotNull);
+    });
   }
 
   testWidgets('chat context picker recovers catalog loaded before daemon connection and selects tier', (tester) async {
