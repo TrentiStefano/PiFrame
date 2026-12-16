@@ -913,6 +913,7 @@ html[data-theme="dark"] .btn-hero-primary {
   scroll-margin-top: calc(var(--header-height) + 24px);
 }
 
+.tour-grid .card-thumb-wrapper,
 .tour-grid article a {
   display: flex;
   aspect-ratio: 16 / 9;

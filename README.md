@@ -30,10 +30,10 @@
 
 <p align="center">
   <a href="https://trentistefano.github.io/PiFrame/">
-    <img src="website/assets/video/piframe-promo-poster.jpg" alt="PiFrame promo video, recorded from the real app. Open the website to watch it." width="100%">
+    <img src="website/assets/video/piframe-promo-poster.jpg" alt="PiFrame workspace with repository files, Pi chat and Git changes. Open the website to watch the tour." width="100%">
   </a>
   <br>
-  <sub>Recorded from the real app. <a href="https://trentistefano.github.io/PiFrame/">Watch the desktop and web tour on the website</a>.</sub>
+  <sub>Recorded from the real app. <a href="https://trentistefano.github.io/PiFrame/">Watch the 30-second desktop and web tour on the website</a>.</sub>
 </p>
 
 ---

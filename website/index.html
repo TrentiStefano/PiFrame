@@ -207,7 +207,7 @@
         <!-- HERO PROMO VIDEO (Clean Single Frame, Poster First) -->
         <div class="hero-stage">
           <div class="showcase-media-frame hero-media-frame" data-slug="hero-promo">
-            <video class="media-video hero-video" id="heroPromoVideo" poster="./assets/video/piframe-promo-poster.webp" preload="none" playsinline muted loop aria-label="PiFrame promo walkthrough video recorded from the real application">
+            <video class="media-video hero-video" id="heroPromoVideo" poster="./assets/video/piframe-promo-poster.webp" preload="none" playsinline muted loop aria-label="30-second PiFrame tour of sessions, streaming chat, repository files, Git and mobile web">
               <source data-src="./assets/video/piframe-promo.webm" type="video/webm">
               <source data-src="./assets/video/piframe-promo.mp4" type="video/mp4">
               <img src="./assets/video/piframe-promo-poster.webp" alt="PiFrame promo video poster" loading="lazy">
@@ -222,7 +222,7 @@
                 <svg class="icon-muted" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
                 <span class="mute-label">Unmute</span>
               </button>
-              <span class="ctrl-caption">Desktop and web tour (26.5s)</span>
+              <span class="ctrl-caption">Desktop and web tour (30s)</span>
             </div>
           </div>
         </div>
@@ -230,12 +230,18 @@
         <section id="tour" aria-labelledby="tour-title">
           <span class="intro-kicker">1.7.0 PREVIEW</span>
           <h2 class="comparison-title" id="tour-title">Side questions, pins and Git worktrees</h2>
-          <p>Message pins and the worktree picker are new since 1.6.0. Open a screenshot to see the full demo session.</p>
+          <p>Message pins and the worktree picker are new since 1.6.0. Watch the side conversation or open a screenshot for a closer look.</p>
           <div class="tour-grid">
             <article id="side">
-              <a href="./assets/tour/side.png">
-                <img src="./assets/tour/side.png" loading="lazy" alt="Ask a side question — full screenshot">
-              </a>
+              <div class="card-thumb-wrapper">
+                <img src="./assets/tour/side.png" loading="lazy" alt="Side conversation beside the main session">
+                <div class="card-play-overlay">
+                  <button type="button" class="card-play-btn" aria-haspopup="dialog" aria-label="Watch a side conversation" data-clip-slug="19-side" data-clip-title="Ask a side question" data-clip-caption="Use /side or /btw to ask a question without adding it to the main conversation.">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    <span>Watch clip</span>
+                  </button>
+                </div>
+              </div>
               <h3>Ask a side question</h3>
               <p>Type <code>/side Which tests cover this change?</code> or use <code>/btw</code>. PiFrame opens a read-only conversation with a snapshot of the session and access to workspace files. Bring an answer back with <strong>Insert into composer</strong>.</p>
             </article>
