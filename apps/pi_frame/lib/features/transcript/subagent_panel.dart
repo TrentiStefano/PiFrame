@@ -919,7 +919,10 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
   /// The expansion state of this session's tree, changed only through this notifier.
   SubagentTreeExpansionNotifier get _expansion => ref.read(subagentTreeExpansionProvider(widget.sessionId).notifier);
 
-  void _toggle(String id) => _expansion.toggleEntry(id);
+  /// Top-level ids shown inside the Completed subagents group at the last build.
+  Set<String> _groupTopIds = const {};
+
+  void _toggle(String id) => _expansion.toggleEntry(id, inGroup: _groupTopIds.contains(id));
 
   /// Top-level rows in tree order, each with its workflow children. Placement among siblings is
   /// set later by [_flattenBlocks].
@@ -992,18 +995,20 @@ class _AgentTreeState extends ConsumerState<_AgentTree> with SingleTickerProvide
     _firstBuild = false;
     _seenIds.addAll(nodes.map((n) => n.id));
 
-    // A top-level block (a subagent, or a workflow with its children) joins the Completed subagents group only
-    // when nothing in it runs and the user did not expand it. Running or stuck children keep their block in the tree.
-    final expandedIds = expansion.expandedIds;
-    bool settled(_TreeBlock block) => block.nodes.every((n) => !n.isRunning);
+    // A top-level block (a subagent, or a workflow with its children) joins the Completed subagents group when
+    // nothing in it runs. Running or stuck children keep their block in the tree, and so does a block the user
+    // expanded outside the group, until collapsed; one expanded inside the group stays in it.
+    bool inGroup(_TreeBlock block) =>
+        block.nodes.every((n) => !n.isRunning) && !expansion.keptOutsideGroup(block.top.id);
     final groupBlocks = [
       for (final block in blocks)
-        if (settled(block) && !expandedIds.contains(block.top.id)) block,
+        if (inGroup(block)) block,
     ];
     final activeBlocks = [
       for (final block in blocks)
-        if (!settled(block) || expandedIds.contains(block.top.id)) block,
+        if (!inGroup(block)) block,
     ];
+    _groupTopIds = {for (final block in groupBlocks) block.top.id};
     final activeNodes = _flattenBlocks(activeBlocks);
     final groupNodes = _flattenBlocks(groupBlocks);
     // The group closes by itself when new work appears: its open state is derived from the ids it was opened with.

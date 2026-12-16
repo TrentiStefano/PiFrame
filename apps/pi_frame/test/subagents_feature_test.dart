@@ -722,7 +722,7 @@ void main() {
       expect(y('newer-done'), lessThan(y('older-done')));
     });
 
-    testWidgets('a finished subagent the user expanded stays outside the group until collapsed', (tester) async {
+    testWidgets('a finished subagent expanded inside the open group stays in the group', (tester) async {
       await _pumpAgentsTab(
         tester,
         'sess_expanded',
@@ -734,8 +734,36 @@ void main() {
       expect(find.text('Completed subagents (2)'), findsOneWidget);
       await tester.tap(find.byKey(_completedToggleKey));
       await tester.pumpAndSettle();
+      double y(Finder finder) => tester.getTopLeft(finder).dy;
 
       await tester.tap(find.byKey(const ValueKey('subagent-card-a')));
+      await tester.pumpAndSettle();
+      expect(find.text('Completed subagents (2)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('subagent-stop-btn-a')), findsOneWidget);
+      expect(y(find.text('agent-a')), greaterThan(y(find.byKey(_completedToggleKey))));
+      expect(y(find.text('agent-a')), greaterThan(y(find.text('agent-b'))));
+
+      await tester.tap(find.byKey(const ValueKey('subagent-card-a')));
+      await tester.pumpAndSettle();
+      expect(find.text('Completed subagents (2)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('subagent-stop-btn-a')), findsNothing);
+      expect(y(find.text('agent-a')), greaterThan(y(find.byKey(_completedToggleKey))));
+    });
+
+    testWidgets('a subagent expanded while it ran stays outside the group when it finishes, until collapsed', (
+      tester,
+    ) async {
+      final container = await _pumpLiveAgentsTab(tester, 'sess_expanded_running', const [
+        SubagentItem(id: 'a', name: 'agent-a', status: 'running', startedAt: 300),
+        SubagentItem(id: 'b', name: 'agent-b', status: 'completed', startedAt: 100),
+      ]);
+      await tester.tap(find.byKey(const ValueKey('subagent-card-a')));
+      await tester.pumpAndSettle();
+
+      container.read(subagentsFamily('sess_expanded_running').notifier).state = const [
+        SubagentItem(id: 'a', name: 'agent-a', status: 'completed', startedAt: 300),
+        SubagentItem(id: 'b', name: 'agent-b', status: 'completed', startedAt: 100),
+      ];
       await tester.pumpAndSettle();
       expect(find.text('Completed subagents (1)'), findsOneWidget);
       expect(find.byKey(const ValueKey('subagent-stop-btn-a')), findsOneWidget);
@@ -743,7 +771,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('subagent-card-a')));
       await tester.pumpAndSettle();
       expect(find.text('Completed subagents (2)'), findsOneWidget);
-      expect(find.byKey(const ValueKey('subagent-stop-btn-a')), findsNothing);
+      expect(find.text('agent-a'), findsNothing);
     });
 
     testWidgets('the group collapses again when a new subagent starts in the session', (tester) async {
@@ -819,8 +847,11 @@ void main() {
         SubagentItem(id: 'fresh', name: 'fresh-runner', status: 'running', startedAt: 500),
       ];
       await tester.pumpAndSettle();
-      expect(find.text('Completed subagents (1)'), findsOneWidget);
-      expect(find.text('agent-b'), findsNothing);
+      expect(find.text('Completed subagents (2)'), findsOneWidget);
+      expect(find.text('agent-a'), findsNothing);
+
+      await tester.tap(find.byKey(_completedToggleKey));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('subagent-stop-btn-a')), findsOneWidget);
     });
 
