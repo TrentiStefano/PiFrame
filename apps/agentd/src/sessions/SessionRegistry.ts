@@ -54,6 +54,7 @@ const INDEX_PROGRESS_EVENT_DELAY_MS = 1500;
 
 export class SessionRegistry {
   private sessions = new Map<string, Session>();
+  private opening = new Map<string, Promise<Session>>();
   private index: SessionIndex;
   private indexRefresh?: Promise<void>;
   private indexRefreshRequested = false;
@@ -104,7 +105,12 @@ export class SessionRegistry {
     return this.piExecutablePath;
   }
 
-  public async listSessions(query?: string, limit = 50, includeSubsessions = false): Promise<SessionSummary[]> {
+  public async listSessions(
+    query?: string,
+    limit = 50,
+    includeSubsessions = false,
+    waitForInitialIndex = false
+  ): Promise<SessionSummary[]> {
     const activeIds = new Set(
       this.getAllSessions()
         .filter((s) => !s.readOnly)
@@ -118,6 +124,10 @@ export class SessionRegistry {
       sessions = this.index.getCachedSnapshot(activeIds);
       if (sessions.length) {
         refreshFast = true;
+      } else if (waitForInitialIndex) {
+        const initial = await this.index.scanFast(activeIds);
+        sessions = initial.sessions;
+        needsRefresh = initial.needsRefresh;
       } else {
         fastScan = this.index.scanFast(activeIds);
         let timer: NodeJS.Timeout | undefined;
@@ -435,6 +445,20 @@ export class SessionRegistry {
       return existing;
     }
 
+    // Workspace commands can arrive alongside the first attach. Share the
+    // file read and journal so a later completion cannot replace a live session.
+    const pending = this.opening.get(id);
+    if (pending) return pending;
+    const opening = this.openFromIndex(id, cwd);
+    this.opening.set(id, opening);
+    try {
+      return await opening;
+    } finally {
+      this.opening.delete(id);
+    }
+  }
+
+  private async openFromIndex(id: string, cwd?: string): Promise<Session> {
     // Try finding in session index
     let fast = await this.index.resolveFast(id);
     if (!fast) {
@@ -479,6 +503,8 @@ export class SessionRegistry {
       if (meta.thinkingLevel) session.thinkingLevel = meta.thinkingLevel;
     }
     this.sessions.set(id, session);
+    // Other clients may be following this pin without having opened its file.
+    if (!session.readOnly && this.connectionManager.getAll().length > 1) this.announceSession(session);
     if (found.isProvisional && found.sessionFile) {
       this.pendingSessionNames.set(id, { file: found.sessionFile, name: session.name || id });
       if (this.indexRefresh) {
@@ -581,9 +607,9 @@ export class SessionRegistry {
     let session = this.sessions.get(sessionId);
     if (!session) {
       session = await this.openSession(sessionId);
-    }
-
-    if (session.sessionFile) {
+    } else if (session.sessionFile) {
+      // A cold open already checked ownership and read history. Only a
+      // subsequent attach needs a fresh view of external changes.
       await this.refreshTerminalOwnership(session);
       if (session.readOnly || !session.worker) {
         const text = await this.index.readSessionText(session.sessionFile);
@@ -595,9 +621,9 @@ export class SessionRegistry {
           if (meta.thinkingLevel && !session.thinkingLevel) session.thinkingLevel = meta.thinkingLevel;
         }
       }
-      // Without a Pi worker, the session file is the latest source of history.
-      if (session.readOnly || !session.worker) lastSeq = null;
     }
+    // A cold open and a resume both need the full file-backed snapshot.
+    if (session.sessionFile && (session.readOnly || !session.worker)) lastSeq = null;
     session.attachedClientIds.add(conn.id);
     conn.attachedSessions.add(sessionId);
 

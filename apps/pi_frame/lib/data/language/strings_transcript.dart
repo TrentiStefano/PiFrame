@@ -15,6 +15,10 @@ extension TranscriptStrings on AppStrings {
   String get toolCardCopiedToClipboard => isItalian ? 'Comando copiato negli appunti' : 'Command copied to clipboard';
   String get toolCardCopyCommand => isItalian ? 'Copia comando' : 'Copy command';
 
+  String get loadingConversation => isItalian ? 'Caricamento conversazione…' : 'Loading conversation…';
+  String get retryConversation =>
+      isItalian ? 'Caricamento non riuscito. Riprova' : 'Could not load conversation. Retry';
+
   // Empty chat (plan 4.6)
   String get emptyChatTitle => isItalian ? 'Inizia una conversazione' : 'Start a conversation';
   String get emptyChatHintCommands => isItalian ? '/ per i comandi' : '/ for commands';

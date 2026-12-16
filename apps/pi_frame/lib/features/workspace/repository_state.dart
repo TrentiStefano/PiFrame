@@ -79,13 +79,27 @@ class RepositoryController extends StateNotifier<RepositoryState> {
   /// Another folder is shown (#176): its file list replaces this one. The pane only offers the switch while no
   /// buffer is dirty, so dropping the buffers loses no edit.
   Future<void> showFolder() {
+    _pendingFiles = null;
     state = const RepositoryState();
     return loadFiles();
   }
 
   RepositoryState get currentState => state;
 
-  Future<void> loadFiles() async {
+  Future<void>? _pendingFiles;
+  int _loadGeneration = 0;
+
+  // Pane mounting and the session snapshot can both request the initial tree.
+  Future<void> loadFiles() {
+    final pending = _pendingFiles;
+    if (pending != null) return pending;
+    final generation = ++_loadGeneration;
+    return _pendingFiles = _loadFiles(generation).whenComplete(() {
+      if (_loadGeneration == generation) _pendingFiles = null;
+    });
+  }
+
+  Future<void> _loadFiles(int generation) async {
     final client = _readClient();
     if (client == null) {
       state = RepositoryState(error: _readStrings?.call().daemonNotConnectedCapital ?? 'Daemon not connected');
@@ -101,6 +115,7 @@ class RepositoryController extends StateNotifier<RepositoryState> {
     );
     try {
       final result = await client.listWorkspaceFiles(sessionId, folder: _folder);
+      if (!mounted || generation != _loadGeneration) return;
       final data = (result['data'] as Map<String, dynamic>?) ?? result;
       final files = (data['files'] as List? ?? []).cast<Map<String, dynamic>>();
       state = RepositoryState(
@@ -112,6 +127,7 @@ class RepositoryController extends StateNotifier<RepositoryState> {
         truncated: data['truncated'] == true,
       );
     } catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
       state = RepositoryState(
         rootPath: state.rootPath,
         files: state.files,

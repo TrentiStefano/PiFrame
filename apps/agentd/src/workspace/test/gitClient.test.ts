@@ -1,10 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getGitStatus, getGitDiff, checkIsGitRepo, parseBranchHeader } from '../gitClient.js';
+import { getGitStatus, getGitDiff, checkIsGitRepo, parseBranchHeader, readWorkspaceGit } from '../gitClient.js';
 import * as path from 'path';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import { execFileSync } from 'node:child_process';
+
+test('repository discovery retries a successful but empty rev-parse after an event loop stall', async () => {
+  let calls = 0;
+  const repo = await checkIsGitRepo(process.cwd(), async () => {
+    calls++;
+    return calls === 1 ? '' : process.cwd() + '\n';
+  });
+  assert.equal(repo.rootPath, process.cwd());
+  assert.equal(calls, 2);
+});
+
+test('a genuinely empty file list is valid without a second Git process', async () => {
+  let calls = 0;
+  const output = await readWorkspaceGit('files', process.cwd(), async () => {
+    calls++;
+    return '';
+  });
+  assert.equal(output, '');
+  assert.equal(calls, 1);
+});
+
+test('repository discovery retries a timed out probe once with a larger budget', async () => {
+  const budgets: number[] = [];
+  const repo = await checkIsGitRepo(process.cwd(), async (_args, _cwd, _accepted, timeout) => {
+    budgets.push(timeout ?? 0);
+    if (budgets.length === 1) throw Object.assign(new Error('timeout'), { killed: true });
+    return process.cwd() + '\n';
+  });
+  assert.equal(repo.rootPath, process.cwd());
+  assert.equal(budgets.length, 2);
+  const [first, retry] = budgets;
+  assert.ok(first && retry && retry > first);
+});
+
+test('repository discovery reports persistent timeouts instead of claiming the folder is not a repository', async () => {
+  let calls = 0;
+  await assert.rejects(
+    checkIsGitRepo(process.cwd(), async () => {
+      calls++;
+      throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
+    }),
+    { code: 'GIT_FAILED', message: /timed out/ }
+  );
+  assert.equal(calls, 2);
+});
 
 test('gitClient: detects current repository status', async () => {
   const currentCwd = process.cwd();

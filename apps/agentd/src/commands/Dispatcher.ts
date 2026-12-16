@@ -922,9 +922,14 @@ export class Dispatcher {
         const sessions = await this.registry.listSessions(
           payload?.query,
           payload?.limit,
-          payload?.includeSubsessions === true
+          payload?.includeSubsessions === true,
+          payload?.waitForInitialIndex === true
         );
-        return { sessions };
+        const activeSessionIds = this.registry
+          .getAllSessions()
+          .filter((session) => !session.readOnly)
+          .map((session) => session.id);
+        return { sessions, activeSessionIds };
       }
 
       case 'session.subagents': {

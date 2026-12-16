@@ -241,6 +241,10 @@ After a change, the daemon sends `session.pinsChanged`, whose payload is the new
 
 ---
 
+With `waitForInitialIndex: true`, `session.list` waits for fast discovery when the cache is empty. Otherwise the bounded fallback still applies. Cached rows are returned immediately in either case.
+
+The `session.list` result includes `sessions` and an optional `activeSessionIds` array of daemon-managed session IDs independent of the page and query. Clients use it to monitor live pinned sessions without opening saved histories. When multiple clients are connected, opening a previously inactive saved session emits `session.indexChanged` so peers refresh their activity information.
+
 ## 5. Normalized Event Types
 
 See Section 4.7 of the implementation plan for complete event catalogue:

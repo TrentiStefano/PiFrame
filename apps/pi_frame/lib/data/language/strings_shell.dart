@@ -35,6 +35,8 @@ extension ShellStrings on AppStrings {
   String get settingsShortcutLabel => 'Ctrl / Cmd + ,';
   String connectionIndicatorTooltip(String state) =>
       isItalian ? '$state. Apri diagnostica' : '$state. Open diagnostics';
+  String get startingDaemon => isItalian ? 'Avvio del daemon…' : 'Starting daemon…';
+  String get loadingSessions => isItalian ? 'Caricamento sessioni…' : 'Loading sessions…';
   String get reconnectingToDaemon => isItalian ? 'Riconnessione al daemon in corso...' : 'Reconnecting to daemon...';
   String get daemonUnreachableNotice => isItalian
       ? 'Daemon non raggiungibile. Le sessioni restano gestite da Pi.'

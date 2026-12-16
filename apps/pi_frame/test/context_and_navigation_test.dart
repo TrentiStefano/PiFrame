@@ -84,6 +84,8 @@ void main() {
 
     expect(find.text('Feature Branch A'), findsOneWidget);
     expect(find.text('Bugfix Session B'), findsOneWidget);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(SessionsSidebar)));
+    expect(scope.exists(sessionStateFamily('sess_2')), isFalse, reason: 'listing an inactive row must not attach');
 
     // Filter by search query (auto-expands matching folders)
     await tester.enterText(find.byType(TextField), 'diff viewer');

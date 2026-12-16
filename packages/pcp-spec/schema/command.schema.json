@@ -99,6 +99,10 @@
   },
   "allOf": [
     {
+      "if": { "properties": { "type": { "const": "session.list" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "type": "object", "properties": { "waitForInitialIndex": { "type": "boolean" } } } } }
+    },
+    {
       "if": { "properties": { "type": { "enum": ["session.pin", "session.unpin"] } }, "required": ["type"] },
       "then": {
         "properties": {

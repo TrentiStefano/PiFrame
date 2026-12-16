@@ -16,6 +16,7 @@ import {
   listGitBranches,
   listLinkedWorktrees,
   REMOTE_ACTIONS,
+  readWorkspaceGit,
   repairGitWorktree,
   runGitStrict,
   runRemoteGitAction,
@@ -89,7 +90,7 @@ export class WorkspaceService {
   /**
    * Repository root of `cwd` (real path), or null outside a repository. Opening a session asks for it
    * several times in a row, and each lookup spawns git, which blocks the daemon on Windows.
-   * shortcut: a folder that becomes a repository is seen up to ROOT_TTL_MS late; invalidate on git init if needed.
+   * Cache only confirmed roots. An unavailable folder can become a repository on the next request.
    */
   private repositoryRoot(cwd: string): Promise<string | null> {
     const now = Date.now();
@@ -98,9 +99,15 @@ export class WorkspaceService {
     const root = checkIsGitRepo(cwd).then((repo) =>
       repo.isRepo && repo.rootPath ? fs.promises.realpath(repo.rootPath) : null
     );
-    // A failed lookup must not be remembered.
-    root.catch(() => this.rootCache.delete(cwd));
-    this.rootCache.set(cwd, { root, at: now });
+    // Share the entire probe, including cold WSL startup. Start the TTL when
+    // it settles so a slow lookup cannot race a second discovery.
+    const entry = { root, at: Number.POSITIVE_INFINITY };
+    this.rootCache.set(cwd, entry);
+    const forget = () => this.rootCache.delete(cwd);
+    void root.then((path) => {
+      if (path) entry.at = Date.now();
+      else forget();
+    }, forget);
     return root;
   }
 
@@ -229,7 +236,7 @@ export class WorkspaceService {
 
   async listFiles(cwd: string): Promise<{ rootPath: string; files: FileInfo[]; truncated: boolean }> {
     const root = await this.resolveRepositoryRoot(cwd);
-    const output = await runGitStrict(['ls-files', '--cached', '--others', '--exclude-standard', '-z'], root);
+    const output = await readWorkspaceGit('files', root);
     const files: FileInfo[] = [];
     const realParents = new Map<string, Promise<string>>();
     let truncated = false;

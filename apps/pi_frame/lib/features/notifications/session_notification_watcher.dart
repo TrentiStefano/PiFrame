@@ -101,9 +101,10 @@ class _SessionNotificationWatcherState extends ConsumerState<SessionNotification
 
     final activeId = ref.watch(activeSessionIdProvider);
     final pinnedIds = ref.watch(pinnedSessionsProvider);
+    final liveIds = ref.watch(liveSessionIdsProvider);
     final monitoredIds = <String>{
       if (activeId != null && activeId.isNotEmpty) activeId,
-      ...pinnedIds,
+      ...pinnedIds.where((id) => liveIds.contains(id) || ref.exists(sessionStateFamily(id))),
       ..._workingSessionIds,
     };
 

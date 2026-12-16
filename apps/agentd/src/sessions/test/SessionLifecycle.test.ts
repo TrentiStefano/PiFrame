@@ -260,8 +260,23 @@ test('daemon shutdown rejects replacement already waiting on worker stop', async
   await r.closeAll();
 });
 
+test('simultaneous workspace and transcript opens share one live session', async () => {
+  const r = registry();
+  try {
+    const [chat, workspace] = await Promise.all([r.openSession('external'), r.openSession('external')]);
+    assert.ok(chat === workspace, 'both callers must observe the same session and journal');
+    assert.equal(r.getSession('external'), chat);
+  } finally {
+    await r.closeAll();
+  }
+});
+
 test('external resume always snapshots unjournaled terminal file changes', async () => {
-  const r = registry(async () => true);
+  let checks = 0;
+  const r = registry(async () => {
+    checks++;
+    return true;
+  });
   const original = fs.readFileSync(sourceFile);
   const socket = new RecordingSocket();
   const conn = new Connection({
@@ -276,6 +291,7 @@ test('external resume always snapshots unjournaled terminal file changes', async
   const frames = (): CapturedFrame[] => socket.sent.map((text) => JSON.parse(text));
   try {
     await r.attachClient('external', conn, null);
+    assert.equal(checks, 1, 'one terminal ownership check per cold attach');
     const previousSeq = frames()[0]?.seq ?? null;
     fs.appendFileSync(
       sourceFile,
@@ -288,6 +304,7 @@ test('external resume always snapshots unjournaled terminal file changes', async
     );
     socket.sent.length = 0;
     await r.attachClient('external', conn, previousSeq);
+    assert.equal(checks, 2, 'resume rechecks ownership');
     assert.equal(frames()[0]?.kind, 'snapshot');
     assert.equal(frames()[0]?.payload?.transcript?.entries.at(-1)?.content, 'Terminal continued');
   } finally {

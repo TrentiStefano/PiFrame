@@ -83,7 +83,7 @@ void main() {
       await tester.pump();
 
       final scrollView = find.byKey(const ValueKey('transcript-scroll'));
-      final controller = tester.widget<ListView>(scrollView).controller!;
+      final controller = tester.widget<ScrollView>(scrollView).controller!;
       expect(controller.position.extentAfter, lessThan(1));
       final expandAllSteps = find.byKey(const ValueKey('step_group_expand_all_steps_prompt'));
       if (toolCount > 0) {
@@ -153,7 +153,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final scrollView = find.byKey(const ValueKey('transcript-scroll'));
-    final controller = tester.widget<ListView>(scrollView).controller!;
+    final controller = tester.widget<ScrollView>(scrollView).controller!;
     expect(controller.position.viewportDimension, greaterThan(0));
     expect(controller.position.maxScrollExtent, greaterThan(0));
     // Initial load lands on the latest message at the bottom
@@ -215,7 +215,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     final scrollView = find.byKey(const ValueKey('transcript-scroll'));
-    final scrollController = tester.widget<ListView>(scrollView).controller!;
+    final scrollController = tester.widget<ScrollView>(scrollView).controller!;
     final beforeOffset = scrollController.offset;
     // The live turn renders its prompt as rich text.
     final anchor = find.textContaining('Stable transcript message 19', findRichText: true);
@@ -285,7 +285,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     final scrollView = find.byKey(const ValueKey('transcript-scroll'));
-    final controller = tester.widget<ListView>(scrollView).controller!;
+    final controller = tester.widget<ScrollView>(scrollView).controller!;
     final atBottom = controller.offset;
     await tester.drag(scrollView, const Offset(0, 400));
     await tester.pump(const Duration(milliseconds: 300));
@@ -344,7 +344,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     final scrollView = find.byKey(const ValueKey('transcript-scroll'));
-    final controller = tester.widget<ListView>(scrollView).controller!;
+    final controller = tester.widget<ScrollView>(scrollView).controller!;
     final mouse = TestPointer(1, PointerDeviceKind.mouse);
     await tester.sendEventToBinding(mouse.hover(tester.getCenter(scrollView)));
     Future<void> wheel(double dy) async {

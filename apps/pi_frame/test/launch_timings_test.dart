@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show FrameTiming;
 
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/app/app_shell.dart';
 import 'package:pi_frame/app/desktop_chrome.dart';
+import 'package:pi_frame/data/daemon/daemon_locator.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/layout/layout_store.dart';
@@ -14,6 +16,7 @@ import 'package:pi_frame/data/metrics/launch_timings_environment.dart';
 import 'package:pi_frame/data/metrics/nerd_stats_settings.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/features/workspace/repository_workspace.dart';
+import 'package:pi_frame/features/sessions_sidebar/pinned_sessions_provider.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 // #227: the home-screen app reports its launch marks once per launch, and a frame summary per pane switch while
@@ -34,6 +37,24 @@ class _RecordingClient extends PcpClient {
   Future<Map<String, dynamic>> sendCommand(PcpCommand command) async {
     sent.add(command);
     return {'data': <String, dynamic>{}};
+  }
+}
+
+class _ColdClient extends _RecordingClient {
+  final states = StreamController<DaemonConnectionState>();
+  int calls = 0;
+
+  @override
+  Future<Map<String, dynamic>> listSessions({String? query, int? limit}) async {
+    calls++;
+    if (calls > 3) throw StateError('index unavailable');
+    if (calls == 2) throw TimeoutException('daemon busy');
+    return {
+      'sessions': [
+        {'id': 'saved', 'name': 'Saved chat', 'cwd': '/repo', 'isActive': false},
+      ],
+      'activeSessionIds': ['live'],
+    };
   }
 }
 
@@ -129,6 +150,121 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     container.dispose();
   }
+
+  testWidgets('cold start distinguishes pending discovery from an unreachable daemon', (tester) async {
+    final discovery = Completer<DaemonEndpoint?>();
+    final container = ProviderContainer(
+      overrides: [
+        desktopWindowLifecycleProvider.overrideWithValue(false),
+        desktopChromeProvider.overrideWithValue(false),
+        daemonEndpointProvider.overrideWith((ref) => discovery.future),
+        launchTimingsEnvironmentProvider.overrideWithValue(_environment),
+      ],
+    );
+    await pumpPhone(tester, container);
+    expect(find.text('Starting daemon…'), findsWidgets);
+    expect(find.textContaining('Daemon unreachable'), findsNothing);
+    discovery.complete(null);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Starting daemon…'), findsNothing);
+    expect(find.textContaining('Daemon unreachable'), findsWidgets);
+    await tearDownApp(tester, container);
+  });
+
+  testWidgets('cold start waits for the first successful list and recovers from a transient timeout', (tester) async {
+    final client = _ColdClient();
+    final container = ProviderContainer(
+      overrides: [
+        desktopWindowLifecycleProvider.overrideWithValue(false),
+        desktopChromeProvider.overrideWithValue(false),
+        pcpClientProvider.overrideWithValue(client),
+        connectionStateProvider.overrideWith((ref) => client.states.stream),
+        pinnedSessionsProvider.overrideWith((ref) => PinnedSessionsNotifier(['saved', 'live'])),
+        launchTimingsEnvironmentProvider.overrideWithValue(_environment),
+      ],
+    );
+    addTearDown(() {
+      container.dispose();
+      client.dispose();
+      return client.states.close();
+    });
+    tester.view.physicalSize = const Size(1920, 1032);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: AppShell()),
+      ),
+    );
+    client.states.add(DaemonConnectionState.authenticating);
+    await tester.pump();
+    await tester.pump();
+    final starting = find.text('Starting daemon…').evaluate().isNotEmpty;
+    expect(client.calls, 0);
+    expect(container.exists(sessionStateFamily('saved')), isFalse, reason: 'startup should not attach idle pins');
+    client.states.add(DaemonConnectionState.connected);
+    await tester.pump();
+    await tester.pump();
+    expect(container.exists(sessionStateFamily('saved')), isFalse);
+    await tester.pump();
+    expect(client.calls, 1);
+    expect(find.text('Saved chat'), findsWidgets);
+    client.states.add(DaemonConnectionState.reconnecting);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Saved chat'), findsWidgets);
+    expect(find.textContaining('Reconnecting to daemon'), findsWidgets);
+    client.states.add(DaemonConnectionState.connected);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    await tester.pump();
+    expect(container.read(sessionListProvider).valueOrNull, [
+      {'id': 'saved', 'name': 'Saved chat', 'cwd': '/repo', 'isActive': false},
+    ]);
+    expect(container.read(sessionListProvider).hasError, isFalse);
+    expect(client.calls, 3);
+    expect(container.exists(sessionStateFamily('live')), isTrue);
+    expect(starting, isTrue);
+    expect(find.text('Saved chat'), findsWidgets);
+    expect(find.textContaining('Daemon unreachable'), findsNothing);
+    expect(find.text('Starting daemon…'), findsNothing);
+    container.invalidate(sessionListProvider);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(container.read(sessionListProvider).hasError, isTrue);
+    expect(find.textContaining('Error'), findsWidgets);
+    expect(find.text('Saved chat'), findsWidgets);
+    expect(client.calls, 4, reason: 'permanent errors must not be retried');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('launch metrics allow the session list to refresh when the daemon appears', (tester) async {
+    final client = _RecordingClient();
+    addTearDown(client.dispose);
+    final endpointReady = StateProvider<bool>((ref) => false);
+    final container = ProviderContainer(
+      overrides: [
+        pcpClientProvider.overrideWith((ref) => ref.watch(endpointReady) ? client : null),
+        launchTimingsEnvironmentProvider.overrideWithValue(_environment),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(sessionListProvider, (_, _) {});
+    container.read(launchTimingsProvider);
+    await tester.pump();
+
+    container.read(endpointReady.notifier).state = true;
+    expect(() => container.read(sessionListProvider), returnsNormally);
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('one launch report is sent when the restored session has drawn its first messages', (tester) async {
     final client = _RecordingClient();

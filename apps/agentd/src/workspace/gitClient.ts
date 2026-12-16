@@ -171,10 +171,42 @@ export async function runRemoteGitAction(cwd: string, action: string): Promise<v
   }
 }
 
-export async function checkIsGitRepo(cwd: string): Promise<{ isRepo: boolean; rootPath?: string }> {
+// A cold WSL launch can exhaust the normal Git budget before the distro is ready.
+// Only retry these idempotent reads. Never replay a mutation on timeout.
+const COLD_READ_TIMEOUT_MS = 20_000;
+
+export async function readWorkspaceGit(read: 'root' | 'files', cwd: string, run = executeGit): Promise<string> {
+  const args =
+    read === 'root'
+      ? ['rev-parse', '--show-toplevel']
+      : ['ls-files', '--cached', '--others', '--exclude-standard', '-z'];
+  for (const timeout of [EXEC_TIMEOUT_MS, COLD_READ_TIMEOUT_MS]) {
+    const started = performance.now();
+    try {
+      const output = await run(args, cwd, [], timeout);
+      // When the event loop stalls past execFile's deadline, Windows can
+      // report exit 0 with no output. A root must be nonempty. An empty
+      // listing is valid unless the deadline could have cut off stdout.
+      if (read === 'root' ? !output.trim() : !output && performance.now() - started >= timeout) continue;
+      return output;
+    } catch (error) {
+      if (readProperty(error, 'killed') === true || errorCode(error) === 'ETIMEDOUT') continue;
+      const message = String(readProperty(error, 'stderr') || errorMessage(error) || 'Git command failed').trim();
+      throw createCodedError(message, 'GIT_FAILED');
+    }
+  }
+  throw createCodedError('Git repository read timed out.', 'GIT_FAILED');
+}
+
+export async function checkIsGitRepo(cwd: string, run = executeGit): Promise<{ isRepo: boolean; rootPath?: string }> {
   const wslInfo = parseWslPath(cwd);
-  const root = await runGit(['rev-parse', '--show-toplevel'], cwd);
-  if (!root) return { isRepo: false };
+  let root: string;
+  try {
+    root = (await readWorkspaceGit('root', cwd, run)).trim();
+  } catch (error) {
+    if (/not a git repository|must be run in a work tree/i.test(errorMessage(error) ?? '')) return { isRepo: false };
+    throw error;
+  }
   if (wslInfo && root.startsWith('/')) {
     return { isRepo: true, rootPath: toWslUncPath(root, wslInfo.uncPrefix) };
   }
