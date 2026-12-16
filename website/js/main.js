@@ -91,15 +91,14 @@ function initOsDetectionAndReleaseApi() {
   const detectedLabel = document.getElementById('detectedOsLabel');
   const releasePill = document.getElementById('heroReleasePill');
   const winBtn = document.querySelector('#cardWindows .btn-platform-download');
-  const macBtn = document.querySelector('#cardMac .btn-platform-download');
   const linuxBtn = document.querySelector('#cardLinux .btn-platform-download');
 
   const ua = window.navigator.userAgent || '';
   const platform = window.navigator.platform || '';
   const fullSpec = `${ua} ${platform}`;
 
-  let osType = 'windows';
-  if (/Mac|iPhone|iPod|iPad/i.test(fullSpec)) {
+  let osType = /Windows/i.test(fullSpec) ? 'windows' : 'other';
+  if (/Macintosh|MacIntel/i.test(fullSpec) && window.navigator.maxTouchPoints <= 1) {
     osType = 'mac';
   } else if (/Linux/i.test(fullSpec) && !/Android/i.test(fullSpec)) {
     osType = 'linux';
@@ -111,6 +110,8 @@ function initOsDetectionAndReleaseApi() {
       detectedLabel.textContent = 'macOS disk image (.dmg) on GitHub Releases';
     } else if (osType === 'linux') {
       detectedLabel.textContent = 'Linux package (.deb) on GitHub Releases';
+    } else if (osType === 'other') {
+      detectedLabel.textContent = 'Download for desktop';
     } else {
       detectedLabel.textContent = 'Windows installer (.exe) on GitHub Releases';
     }
@@ -125,7 +126,8 @@ function initOsDetectionAndReleaseApi() {
       return res.json();
     })
     .then((data) => {
-      const tag = data.tag_name || 'v1.3.1';
+      const tag = data.tag_name;
+      if (!tag) return;
       const assets = data.assets || [];
 
       if (releasePill) {
@@ -140,15 +142,7 @@ function initOsDetectionAndReleaseApi() {
         if (textSpan) textSpan.textContent = `Download for Windows (${tag} .exe)`;
       }
 
-      // macOS package
-      const macArmAsset = assets.find((a) => a.name.includes('macos-arm64.dmg'));
-      const macX64Asset = assets.find((a) => a.name.includes('macos-x64.dmg'));
-      const macAsset = macArmAsset || macX64Asset;
-      if (macAsset && macBtn) {
-        macBtn.href = macAsset.browser_download_url;
-        const textSpan = macBtn.querySelector('span');
-        if (textSpan) textSpan.textContent = `Download for macOS (${tag} .dmg)`;
-      }
+      // Keep the release page for macOS so visitors can choose Intel or Apple silicon.
 
       // Linux package
       const linuxAsset = assets.find((a) => a.name.endsWith('.deb'));
@@ -160,13 +154,10 @@ function initOsDetectionAndReleaseApi() {
 
       // Update primary hero CTA based on user OS
       if (heroBtn && detectedLabel) {
-        if (osType === 'mac' && macAsset) {
-          heroBtn.href = macAsset.browser_download_url;
-          detectedLabel.textContent = `Download for macOS (${tag} .dmg)`;
-        } else if (osType === 'linux' && linuxAsset) {
+        if (osType === 'linux' && linuxAsset) {
           heroBtn.href = linuxAsset.browser_download_url;
           detectedLabel.textContent = `Download for Linux (${tag} .deb)`;
-        } else if (winAsset) {
+        } else if (osType === 'windows' && winAsset) {
           heroBtn.href = winAsset.browser_download_url;
           detectedLabel.textContent = `Download for Windows (${tag} .exe)`;
         }
