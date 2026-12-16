@@ -170,6 +170,47 @@ Future<void> _settleHighlight(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('entering a different tick retires the previous card immediately', (tester) async {
+    await _pump(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(_tick('u4')));
+    await tester.pump(FrameMotionTokens.tooltipWait);
+    await tester.pump();
+    final card = find.byKey(const ValueKey('pin-rail-card'));
+    expect(card, findsOneWidget);
+    await mouse.moveTo(tester.getCenter(card));
+    await tester.pump();
+    await mouse.moveTo(tester.getCenter(_tick('u7')));
+    await tester.pump();
+    expect(card, findsNothing);
+    await tester.pump(FrameMotionTokens.tooltipWait);
+    await tester.pump();
+    expect(card, findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Prompt number 7')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final id in ['u1', 'a5']) {
+    testWidgets('jump highlight fits the painted message $id', (tester) async {
+      await _pump(tester);
+      await tester.tap(_tick(id));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump();
+      }
+      final surface = id == 'u1'
+          ? find
+                .ancestor(
+                  of: find.text('Prompt number 1', findRichText: true),
+                  matching: find.byWidgetPredicate((w) => w is Container && w.constraints?.maxWidth == 720),
+                )
+                .first
+          : find.byKey(ValueKey('assistant_turn_$id'));
+      expect(tester.getRect(_highlight(id)), tester.getRect(surface));
+      await _settleHighlight(tester);
+    });
+  }
+
   testWidgets('prompts get faint ticks and pinned messages bright ones, at their positions', (tester) async {
     await _pump(tester);
     expect(_tick('u0'), findsOneWidget);
