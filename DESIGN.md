@@ -740,6 +740,11 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   it and a 1 px `accent` outline over an 8% `accent` tint marks it for `jump-highlight`. Ticks are buttons in tab
   order, labelled "Pinned message: …" or "Prompt: …"; the context-menu key on a pinned tick opens Unpin.
   `PinRailOverlay` ([pin rail](docs/design/screens/pin-rail-dark.png)).
+- **Pin button** — below 900 px, where there is no pin rail, a `FrameIconAction` with the `accent` pin glyph ends the
+  chat pane header's status row while the current branch has a pinned message; its tooltip and label are "Pinned
+  messages (n)". It opens an anchored menu of the pinned messages in transcript order, each row a filled pin, the role,
+  the time and a one-line excerpt; choosing one jumps as from the rail. It fits at 390, 402 and 440 px wide.
+  `PinnedMessagesButton` ([pin button](docs/design/screens/pin-button-dark.png)).
 - **Command chip** (ADR 0025) — a Pi `/` command staged at the start of the composer instead of text: terminal
   icon, mono `/name`, a small source label (`Pi`, `extension`, `prompt`, `skill`) and a close control; the field's
   hint then names the arguments and "Enter runs /name". Its fill is an accent gradient (about 22% to 8%) with a 55%

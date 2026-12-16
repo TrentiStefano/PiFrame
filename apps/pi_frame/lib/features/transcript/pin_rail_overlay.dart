@@ -34,6 +34,13 @@ const double _promptTickOpacity = 0.5;
 /// Width of the hover card.
 const double _cardWidth = 280;
 
+/// The time of day of a pin mark's message, or an empty string when the daemon sent none.
+String pinMarkTime(BuildContext context, int? timestamp) {
+  if (timestamp == null || timestamp <= 0) return '';
+  final time = DateTime.fromMillisecondsSinceEpoch(normalizeTimestampToMs(timestamp));
+  return MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time));
+}
+
 /// The pin rail (#249, GLOSSARY.md): a faint tick for each user prompt of the current branch and a bright one for
 /// each pinned message, placed by the message's position in the branch. Hovering a tick shows its card; a click or
 /// Enter jumps to its message through [onJump].
@@ -252,12 +259,6 @@ class _PinRailCard extends ConsumerWidget {
 
   const _PinRailCard({required this.marks, required this.canUnpin, required this.onJump, required this.onUnpin});
 
-  static String _time(BuildContext context, int? timestamp) {
-    if (timestamp == null || timestamp <= 0) return '';
-    final time = DateTime.fromMillisecondsSinceEpoch(normalizeTimestampToMs(timestamp));
-    return MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(time));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
@@ -297,7 +298,7 @@ class _PinRailCard extends ConsumerWidget {
                       style: text.label.copyWith(color: tokens.textSecondary, fontWeight: FontWeight.w600),
                     ),
                     const Spacer(),
-                    Text(_time(context, mark.timestamp), style: text.caption.copyWith(color: tokens.textMuted)),
+                    Text(pinMarkTime(context, mark.timestamp), style: text.caption.copyWith(color: tokens.textMuted)),
                   ],
                 ),
                 const SizedBox(height: FrameSpace.x1),
