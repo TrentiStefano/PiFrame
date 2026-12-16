@@ -51,6 +51,31 @@ class BuiltinCommandSession extends SessionStateNotifier {
 }
 
 void main() {
+  testWidgets('expanded composer retains just the toolbar collapse action and the draft', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionStateFamily('builtin').overrideWith((ref) => BuiltinCommandSession())],
+        child: MaterialApp(
+          theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
+          home: const Scaffold(body: Composer(sessionId: 'builtin')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    const draft = 'a long draft\nwith another line';
+    await tester.enterText(find.byType(EditableText).first, draft);
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('composer-enlarge-toggle-btn'));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Collapse text area'), findsOneWidget);
+    expect(find.text('Collapse'), findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(find.byType(EditableText).first).controller.text, draft);
+    expect(find.text('Expand'), findsOneWidget);
+  });
+
   testWidgets('Pi built-ins appear in slash menu and run as local actions', (tester) async {
     final session = BuiltinCommandSession();
     await tester.pumpWidget(

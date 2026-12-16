@@ -1452,6 +1452,7 @@ class _ComposerState extends ConsumerState<Composer> {
             (currentModel.toLowerCase().contains('luna') || currentModel.toLowerCase().contains('haiku')));
     final effectiveContextWindow = contextOverride ?? modelContextWindow(activeModelMap);
     final isLongPrompt = _controller.text.length > 80 || _controller.text.contains('\n');
+    final showExpandHint = !isMobile && isLongPrompt && !_isInputEnlarged;
 
     final pendingInteractionRequests = pendingUiRequests
         .where(
@@ -2063,7 +2064,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                                     contentPadding: EdgeInsets.fromLTRB(
                                                       4,
                                                       2,
-                                                      (!isMobile && (isLongPrompt || _isInputEnlarged)) ? 80 : 4,
+                                                      showExpandHint ? 80 : 4,
                                                       6,
                                                     ),
                                                   ),
@@ -2071,7 +2072,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                               ),
                                             ],
                                           ),
-                                          if (!isMobile && (isLongPrompt || _isInputEnlarged))
+                                          if (showExpandHint)
                                             Positioned(
                                               top: 2,
                                               right: 2,
