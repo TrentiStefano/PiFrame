@@ -2299,8 +2299,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     ref.read(composerAttachmentsProvider(widget.sessionId).notifier).addAll(attachments);
   }
 
-  Widget _buildEntryItem(SessionEntry entry, FrameTokens tokens, {int? elapsedSeconds, bool isCard = false}) {
-    final item = _buildEntryContent(entry, tokens, elapsedSeconds: elapsedSeconds, isCard: isCard);
+  Widget _jumpHighlight(SessionEntry entry, FrameTokens tokens, Widget item) {
     // The highlight lies over the item, so showing and hiding it keeps the item's own state.
     return Stack(
       children: [
@@ -2322,7 +2321,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     );
   }
 
-  Widget _buildEntryContent(SessionEntry entry, FrameTokens tokens, {int? elapsedSeconds, bool isCard = false}) {
+  Widget _buildEntryItem(SessionEntry entry, FrameTokens tokens, {int? elapsedSeconds, bool isCard = false}) {
     if (entry.isJunkOrInternal) return const SizedBox.shrink();
     final cwd = ref.watch(sessionStateFamily(widget.sessionId).select((s) => s.cwd));
     final isUser = entry.role == 'user';
@@ -2422,7 +2421,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         ),
       );
 
-      final menuBubble = MessageMenuRegion(sessionId: widget.sessionId, entry: entry, text: cleanText, child: bubble);
+      final menuBubble = MessageMenuRegion(
+        sessionId: widget.sessionId,
+        entry: entry,
+        text: cleanText,
+        child: _jumpHighlight(entry, tokens, bubble),
+      );
       if (sendError == null) {
         return Container(
           margin: EdgeInsets.only(left: screenWidth < 500 ? 12 : 48, bottom: 12),
@@ -2572,39 +2576,46 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
             _answerMenu(
               entry,
               isFinalAnswer: isCard,
-              child: AssistantTurnFrame(
-                key: ValueKey('assistant_turn_${entry.id}'),
-                label: _currentStrings.transcriptAssistant,
-                statusTag: isAborted
-                    ? Container(
-                        key: ValueKey('entry_aborted_${entry.id}'),
-                        padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2 - 2, vertical: FrameSpace.x1 / 2),
-                        decoration: BoxDecoration(
-                          color: tokens.surfaceElevated,
-                          borderRadius: BorderRadius.circular(tokens.radiusSm),
-                          border: Border.all(color: tokens.border),
-                        ),
-                        child: Text(
-                          _currentStrings.transcriptAbortedBadge,
-                          style: FrameText.of(context).caption
-                              .copyWith(color: tokens.textMuted, fontWeight: FontWeight.w600),
-                        ),
-                      )
-                    : null,
-                marker: isCard ? PinnedMarker(sessionId: widget.sessionId, entryId: entry.id) : null,
-                elapsedChip: elapsedChip,
-                copyKey: ValueKey('entry_copy_${entry.id}'),
-                copyTooltip: _currentStrings.transcriptCopyMessage,
-                onCopy: () {
-                  unawaited(Clipboard.setData(ClipboardData(text: entry.text)));
-                  FrameSnackBar.show(
-                    context,
-                    message: _currentStrings.transcriptMessageCopied,
-                    duration: const Duration(seconds: 1),
-                  );
-                },
-                isCard: isCard,
-                body: turnBody,
+              child: _jumpHighlight(
+                entry,
+                tokens,
+                AssistantTurnFrame(
+                  key: ValueKey('assistant_turn_${entry.id}'),
+                  label: _currentStrings.transcriptAssistant,
+                  statusTag: isAborted
+                      ? Container(
+                          key: ValueKey('entry_aborted_${entry.id}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: FrameSpace.x2 - 2,
+                            vertical: FrameSpace.x1 / 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.surfaceElevated,
+                            borderRadius: BorderRadius.circular(tokens.radiusSm),
+                            border: Border.all(color: tokens.border),
+                          ),
+                          child: Text(
+                            _currentStrings.transcriptAbortedBadge,
+                            style: FrameText.of(context).caption
+                                .copyWith(color: tokens.textMuted, fontWeight: FontWeight.w600),
+                          ),
+                        )
+                      : null,
+                  marker: isCard ? PinnedMarker(sessionId: widget.sessionId, entryId: entry.id) : null,
+                  elapsedChip: elapsedChip,
+                  copyKey: ValueKey('entry_copy_${entry.id}'),
+                  copyTooltip: _currentStrings.transcriptCopyMessage,
+                  onCopy: () {
+                    unawaited(Clipboard.setData(ClipboardData(text: entry.text)));
+                    FrameSnackBar.show(
+                      context,
+                      message: _currentStrings.transcriptMessageCopied,
+                      duration: const Duration(seconds: 1),
+                    );
+                  },
+                  isCard: isCard,
+                  body: turnBody,
+                ),
               ),
             )
           else
