@@ -44,15 +44,28 @@ String pinMarkTime(BuildContext context, int? timestamp) {
 /// The pin rail (#249, GLOSSARY.md): a faint tick for each user prompt of the current branch and a bright one for
 /// each pinned message, placed by the message's position in the branch. Hovering a tick shows its card; a click or
 /// Enter jumps to its message through [onJump].
-class PinRailOverlay extends ConsumerWidget {
+class PinRailOverlay extends ConsumerStatefulWidget {
   final String sessionId;
   final ValueChanged<String> onJump;
 
   const PinRailOverlay({super.key, required this.sessionId, required this.onJump});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final rail = ref.watch(pinRailFamily(sessionId));
+  ConsumerState<PinRailOverlay> createState() => _PinRailOverlayState();
+}
+
+class _PinRailOverlayState extends ConsumerState<PinRailOverlay> {
+  _PinRailTickButtonState? _active;
+
+  void _enter(_PinRailTickButtonState tick) {
+    if (_active == tick) return;
+    _active?._dismiss();
+    _active = tick;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rail = ref.watch(pinRailFamily(widget.sessionId));
     return LayoutBuilder(
       builder: (context, constraints) {
         final ticks = layoutPinRail(rail, trackHeight: constraints.maxHeight, minSpacing: kPinRailTickSpacing);
@@ -72,7 +85,12 @@ class PinRailOverlay extends ConsumerWidget {
                     left: 0,
                     right: 0,
                     height: kPinRailTickSpacing,
-                    child: _PinRailTickButton(sessionId: sessionId, tick: tick, onJump: onJump),
+                    child: _PinRailTickButton(
+                      sessionId: widget.sessionId,
+                      tick: tick,
+                      onJump: widget.onJump,
+                      rail: this,
+                    ),
                   ),
               ],
             ),
@@ -88,7 +106,9 @@ class _PinRailTickButton extends ConsumerStatefulWidget {
   final PinRailTick tick;
   final ValueChanged<String> onJump;
 
-  const _PinRailTickButton({required this.sessionId, required this.tick, required this.onJump});
+  final _PinRailOverlayState rail;
+
+  const _PinRailTickButton({required this.rail, required this.sessionId, required this.tick, required this.onJump});
 
   @override
   ConsumerState<_PinRailTickButton> createState() => _PinRailTickButtonState();
@@ -104,6 +124,7 @@ class _PinRailTickButtonState extends ConsumerState<_PinRailTickButton> {
   @override
   void dispose() {
     _hoverTimer?.cancel();
+    if (widget.rail._active == this) widget.rail._active = null;
     super.dispose();
   }
 
@@ -123,9 +144,15 @@ class _PinRailTickButtonState extends ConsumerState<_PinRailTickButton> {
     });
   }
 
-  void _jump(String entryId) {
+  void _dismiss() {
     _hoverTimer?.cancel();
+    _overCard = false;
+    _overTick = false;
     if (_card.isShowing) _card.hide();
+  }
+
+  void _jump(String entryId) {
+    _dismiss();
     widget.onJump(entryId);
   }
 
@@ -207,6 +234,7 @@ class _PinRailTickButtonState extends ConsumerState<_PinRailTickButton> {
           ),
           child: MouseRegion(
             onEnter: (_) {
+              widget.rail._enter(this);
               _overTick = true;
               _hoverChanged();
             },

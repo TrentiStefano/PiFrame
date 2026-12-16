@@ -170,6 +170,27 @@ Future<void> _settleHighlight(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('entering a different tick retires the previous card immediately', (tester) async {
+    await _pump(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(_tick('u4')));
+    await tester.pump(FrameMotionTokens.tooltipWait);
+    await tester.pump();
+    final card = find.byKey(const ValueKey('pin-rail-card'));
+    expect(card, findsOneWidget);
+    await mouse.moveTo(tester.getCenter(card));
+    await tester.pump();
+    await mouse.moveTo(tester.getCenter(_tick('u7')));
+    await tester.pump();
+    expect(card, findsNothing);
+    await tester.pump(FrameMotionTokens.tooltipWait);
+    await tester.pump();
+    expect(card, findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Prompt number 7')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final id in ['u1', 'a5']) {
     testWidgets('jump highlight fits the painted message $id', (tester) async {
       await _pump(tester);
