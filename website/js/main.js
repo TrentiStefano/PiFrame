@@ -220,16 +220,6 @@ function initHeroVideo() {
     });
   }
 
-  // Direct video click to toggle
-  heroVideo.addEventListener('click', () => {
-    loadSources();
-    if (heroVideo.paused) {
-      heroVideo.play().catch(() => {});
-    } else {
-      heroVideo.pause();
-    }
-  });
-
   // Mute / sound toggle (starts muted by default)
   if (muteBtn) {
     muteBtn.addEventListener('click', (e) => {
@@ -243,7 +233,7 @@ function initHeroVideo() {
   }
 
   // Conditional loading strategy:
-  // On mobile, data-saver, slow network, or reduced motion -> poster + tap to play only
+  // Keep the poster until the visitor chooses inline playback or the larger player.
   if (isMobile || isDataSaver || prefersReducedMotion) {
     return;
   }
@@ -271,8 +261,6 @@ function initHeroVideo() {
 function initChapterVideos() {
   const chapters = document.querySelectorAll('.chapter-row video.media-video');
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) return;
-
   chapters.forEach((video) => {
     const frame = video.closest('.showcase-media-frame') || video.parentElement;
     const playBtn = frame ? frame.querySelector('.ctrl-play') : null;
@@ -289,9 +277,12 @@ function initChapterVideos() {
       playBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const sources = video.querySelectorAll('source[data-src]');
-        sources.forEach((s) => {
-          if (!s.src) s.src = s.getAttribute('data-src');
-        });
+        if (!video.currentSrc) {
+          sources.forEach((s) => {
+            s.src = s.dataset.src;
+          });
+          video.load();
+        }
         if (video.paused) {
           video.play().catch(() => {});
         } else {
@@ -299,15 +290,9 @@ function initChapterVideos() {
         }
       });
     }
-
-    video.addEventListener('click', () => {
-      if (video.paused) {
-        video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    });
   });
+
+  if (prefersReducedMotion) return;
 
   const observer = new IntersectionObserver(
     (entries) => {
@@ -327,7 +312,7 @@ function initChapterVideos() {
           if (needLoad) {
             video.load();
           }
-          video.play().catch(() => {});
+          if (!document.querySelector('#videoLightbox[open]')) video.play().catch(() => {});
         } else {
           // Far away: pause and unload to release memory & network
           video.pause();
@@ -351,7 +336,7 @@ function initChapterVideos() {
 }
 
 /* ==========================================================================
-   5. ACCESSIBLE VIDEO LIGHTBOX (Compact Feature Grid)
+   5. ACCESSIBLE VIDEO LIGHTBOX
    Native <dialog> • Focus Trap • Esc Closes • Returns Focus
    ========================================================================== */
 function initLightbox() {
@@ -366,17 +351,26 @@ function initLightbox() {
   if (!dialog || !video) return;
 
   let triggerElement = null;
+  let preview = null;
+  let resume = false;
 
-  function openModal(slug, title, caption, trigger) {
+  function openModal(slug, title, caption, trigger, inline = null) {
+    preview = inline;
+    resume = !!preview && !preview.paused;
+    preview?.pause();
     triggerElement = trigger;
     if (titleEl) titleEl.textContent = title;
     if (captionEl) captionEl.textContent = caption || '';
 
-    video.poster = `./assets/showcase/${slug}/poster.webp`;
-    if (srcWebm) srcWebm.src = `./assets/showcase/${slug}/clip.webm`;
-    if (srcMp4) srcMp4.src = `./assets/showcase/${slug}/clip.mp4`;
-
+    const base = './assets/showcase/' + slug;
+    video.poster = preview ? preview.poster : base + '/poster.webp';
+    for (const [source, extension] of [[srcWebm, 'webm'], [srcMp4, 'mp4']]) {
+      const match = preview?.querySelector('source[type="' + source.type + '"]');
+      source.src = match?.dataset.src || base + '/clip.' + extension;
+    }
+    video.muted = preview ? preview.muted : true;
     video.load();
+    if (preview?.currentTime) video.currentTime = preview.currentTime;
     dialog.showModal();
 
     video.play().catch(() => {});
@@ -385,6 +379,11 @@ function initLightbox() {
 
   function closeModal() {
     video.pause();
+    if (preview) {
+      if (video.readyState && preview.readyState) preview.currentTime = video.currentTime;
+      if (resume) preview.play().catch(() => {});
+      preview = null;
+    }
     if (srcWebm) srcWebm.removeAttribute('src');
     if (srcMp4) srcMp4.removeAttribute('src');
     video.load();
@@ -393,14 +392,27 @@ function initLightbox() {
       dialog.close();
     }
 
-    if (triggerElement && typeof triggerElement.focus === 'function') {
-      triggerElement.focus();
-    }
+    triggerElement?.focus({ preventScroll: true });
   }
+
+  document.querySelectorAll('.showcase-media-frame video').forEach((inline) => {
+    const frame = inline.closest('.showcase-media-frame');
+    const chapter = frame.closest('.chapter-row');
+    const title = chapter?.querySelector('.chapter-title')?.textContent || 'PiFrame in action';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'expand-video';
+    button.setAttribute('aria-label', 'Enlarge video — ' + title);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.title = 'Enlarge video';
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>';
+    button.addEventListener('click', () => openModal(frame.dataset.slug, title, '', button, inline));
+    frame.append(button);
+  });
 
   // Bind click on card play buttons
   document.querySelectorAll('.card-play-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+    btn.closest('.card-play-overlay').addEventListener('click', (e) => {
       e.preventDefault();
       const slug = btn.getAttribute('data-clip-slug');
       const title = btn.getAttribute('data-clip-title') || 'Feature Walkthrough';
