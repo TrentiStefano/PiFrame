@@ -1,3 +1,6 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,6 +68,52 @@ Widget _app(SessionStateNotifier session) => ProviderScope(
 );
 
 void main() {
+  testWidgets('hovering a partly hidden failed message leaves the header untouched', (tester) async {
+    final client = _PromptClient();
+    addTearDown(client.dispose);
+    final session = SessionStateNotifier('failed', client)
+      ..state = SessionState(
+        sessionId: 'failed',
+        cwd: '/repo',
+        currentModel: 'test-model',
+        currentThinkingLevel: 'off',
+        entries: [
+          for (var i = 0; i < 12; i++)
+            SessionEntry(
+              id: 'm$i',
+              role: 'user',
+              text: 'Retry me',
+              timestamp: i,
+              metadata: const {'sendError': 'Offline'},
+            ),
+        ],
+      );
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: _app(session)));
+    await tester.pumpAndSettle();
+    final list = find.byKey(const ValueKey('transcript-scroll'));
+    final scroll = tester.widget<ScrollView>(list).controller!;
+    scroll.jumpTo(60);
+    await tester.pumpAndSettle();
+    final top = tester.getTopLeft(list).dy;
+    final rect = tester.getRect(find.byKey(const ValueKey('failed-user-message-m0')));
+    expect(rect.top, lessThan(top - 8));
+    expect(rect.bottom, greaterThan(top + 8));
+    Future<int?> sample() => tester.runAsync(() async {
+      final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+      final bytes = await image.toByteData();
+      final color = bytes!.getUint32(((top.toInt() - 8) * image.width + rect.center.dx.toInt()) * 4);
+      image.dispose();
+      return color;
+    });
+    final before = await sample();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset(rect.center.dx, top + 8));
+    await tester.pumpAndSettle();
+    expect(await sample(), before);
+  });
+
   testWidgets('failed bubble shows error and retry resends the same message', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;

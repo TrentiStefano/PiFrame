@@ -453,7 +453,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   Widget _historyScrollViewport({required Widget child}) => Listener(
     onPointerSignal: _handleWheelAtEdge,
-    child: ClipRect(
+    // Ink responses paint on the nearest Material. Keep that surface inside
+    // the viewport clip, including during wheel edge feedback.
+    child: Material(
+      type: MaterialType.transparency,
+      clipBehavior: Clip.hardEdge,
       child: AnimatedBuilder(
         animation: _wheelEdgeFeedback,
         builder: (context, child) {
