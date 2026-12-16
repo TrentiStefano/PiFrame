@@ -9,6 +9,7 @@ import '../../ui/code/code_block.dart';
 import '../../ui/code/diff_block.dart';
 import '../../ui/frame_focus.dart';
 import '../../data/platform/host_file_opener.dart';
+import 'span_backdrop.dart';
 import 'task_notification_card.dart';
 
 bool isLikelyFilePath(String s) {
@@ -126,20 +127,22 @@ class RichContent extends ConsumerStatefulWidget {
     Widget cell(String content, {required bool isHeader}) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Text.rich(
-          _parseInlineSpans(
-            content,
-            tokens,
-            cwd: cwd,
-            strings: strings,
-            createTapRecognizer: createTapRecognizer,
-            opener: opener,
-          ),
-          style: TextStyle(
-            color: tokens.textPrimary,
-            fontSize: FrameText.fromTokens(tokens).label.fontSize,
-            height: 1.45,
-            fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
+        child: SpanBackdrop(
+          child: Text.rich(
+            _parseInlineSpans(
+              content,
+              tokens,
+              cwd: cwd,
+              strings: strings,
+              createTapRecognizer: createTapRecognizer,
+              opener: opener,
+            ),
+            style: TextStyle(
+              color: tokens.textPrimary,
+              fontSize: FrameText.fromTokens(tokens).label.fontSize,
+              height: 1.45,
+              fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
+            ),
           ),
         ),
       );
@@ -197,19 +200,21 @@ class RichContent extends ConsumerStatefulWidget {
           widgets.add(
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text.rich(
-                _parseInlineSpans(
-                  content,
-                  tokens,
-                  cwd: cwd,
-                  strings: strings,
-                  createTapRecognizer: createTapRecognizer,
-                  opener: opener,
-                ),
-                style: TextStyle(
-                  color: effectiveTextColor,
-                  fontSize: FrameText.fromTokens(tokens).body.fontSize,
-                  height: 1.55,
+              child: SpanBackdrop(
+                child: Text.rich(
+                  _parseInlineSpans(
+                    content,
+                    tokens,
+                    cwd: cwd,
+                    strings: strings,
+                    createTapRecognizer: createTapRecognizer,
+                    opener: opener,
+                  ),
+                  style: TextStyle(
+                    color: effectiveTextColor,
+                    fontSize: FrameText.fromTokens(tokens).body.fontSize,
+                    height: 1.55,
+                  ),
                 ),
               ),
             ),
@@ -303,20 +308,22 @@ class RichContent extends ConsumerStatefulWidget {
               borderRadius: BorderRadius.circular(tokens.radiusSm),
               border: Border(left: BorderSide(color: tokens.accent.withValues(alpha: 0.6), width: 3)),
             ),
-            child: Text.rich(
-              _parseInlineSpans(
-                trimmed.substring(2).trim(),
-                tokens,
-                cwd: cwd,
-                strings: strings,
-                createTapRecognizer: createTapRecognizer,
-                opener: opener,
-              ),
-              style: TextStyle(
-                color: tokens.textSecondary,
-                fontSize: FrameText.fromTokens(tokens).body.fontSize,
-                fontStyle: FontStyle.italic,
-                height: 1.5,
+            child: SpanBackdrop(
+              child: Text.rich(
+                _parseInlineSpans(
+                  trimmed.substring(2).trim(),
+                  tokens,
+                  cwd: cwd,
+                  strings: strings,
+                  createTapRecognizer: createTapRecognizer,
+                  opener: opener,
+                ),
+                style: TextStyle(
+                  color: tokens.textSecondary,
+                  fontSize: FrameText.fromTokens(tokens).body.fontSize,
+                  fontStyle: FontStyle.italic,
+                  height: 1.5,
+                ),
               ),
             ),
           ),
@@ -338,19 +345,21 @@ class RichContent extends ConsumerStatefulWidget {
                   ),
                 ),
                 Expanded(
-                  child: Text.rich(
-                    _parseInlineSpans(
-                      trimmed.substring(2).trim(),
-                      tokens,
-                      cwd: cwd,
-                      strings: strings,
-                      createTapRecognizer: createTapRecognizer,
-                      opener: opener,
-                    ),
-                    style: TextStyle(
-                      color: effectiveTextColor,
-                      fontSize: FrameText.fromTokens(tokens).body.fontSize,
-                      height: 1.5,
+                  child: SpanBackdrop(
+                    child: Text.rich(
+                      _parseInlineSpans(
+                        trimmed.substring(2).trim(),
+                        tokens,
+                        cwd: cwd,
+                        strings: strings,
+                        createTapRecognizer: createTapRecognizer,
+                        opener: opener,
+                      ),
+                      style: TextStyle(
+                        color: effectiveTextColor,
+                        fontSize: FrameText.fromTokens(tokens).body.fontSize,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -383,19 +392,21 @@ class RichContent extends ConsumerStatefulWidget {
                   ),
                 ),
                 Expanded(
-                  child: Text.rich(
-                    _parseInlineSpans(
-                      itemText,
-                      tokens,
-                      cwd: cwd,
-                      strings: strings,
-                      createTapRecognizer: createTapRecognizer,
-                      opener: opener,
-                    ),
-                    style: TextStyle(
-                      color: effectiveTextColor,
-                      fontSize: FrameText.fromTokens(tokens).body.fontSize,
-                      height: 1.5,
+                  child: SpanBackdrop(
+                    child: Text.rich(
+                      _parseInlineSpans(
+                        itemText,
+                        tokens,
+                        cwd: cwd,
+                        strings: strings,
+                        createTapRecognizer: createTapRecognizer,
+                        opener: opener,
+                      ),
+                      style: TextStyle(
+                        color: effectiveTextColor,
+                        fontSize: FrameText.fromTokens(tokens).body.fontSize,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -514,11 +525,11 @@ class RichContent extends ConsumerStatefulWidget {
           final isFile = isLikelyFilePath(m.text);
           if (!isFile) {
             spans.add(
-              TextSpan(
+              BackdropTextSpan(
                 text: m.text,
+                backdrop: tokens.surfaceElevated,
                 style: TextStyle(
                   color: tokens.textPrimary,
-                  backgroundColor: tokens.surfaceElevated,
                   fontFamily: tokens.monoFontFamily,
                   fontSize: FrameText.fromTokens(tokens).label.fontSize,
                 ),
@@ -648,11 +659,11 @@ class RichContent extends ConsumerStatefulWidget {
             ),
           ),
         ),
-        TextSpan(
+        BackdropTextSpan(
           text: displayText,
+          backdrop: tokens.surfaceElevated,
           style: TextStyle(
             color: tokens.textPrimary,
-            backgroundColor: tokens.surfaceElevated,
             fontFamily: tokens.monoFontFamily,
             fontSize: FrameText.fromTokens(tokens).label.fontSize,
             decoration: TextDecoration.underline,
