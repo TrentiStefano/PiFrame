@@ -101,7 +101,7 @@ class _ItemBoxRenderObject extends RenderProxyBox {
 }
 
 class _ItemBox extends SingleChildRenderObjectWidget {
-  const _ItemBox({super.key, required this.itemKey, required this.boxes, required super.child});
+  const _ItemBox({required this.itemKey, required this.boxes, required super.child});
 
   final String itemKey;
   final Map<String, RenderBox> boxes;
