@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show BoxWidthStyle;
 
 import 'package:material_ui/material_ui.dart';
@@ -454,7 +455,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _centerIndex = split;
     Widget buildRow(BuildContext context, int index) =>
         _ItemBox(itemKey: itemKeys[index], boxes: _itemBoxes, child: builder(context, index));
-    return CustomScrollView(
+    final list = CustomScrollView(
       key: const ValueKey('transcript-scroll'),
       // Flutter desktop otherwise paints a second, unsmoothed thumb on top
       // of the interactive transcript scrollbar.
@@ -486,6 +487,46 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
               heightCache: _entryHeights,
               semanticStart: split,
               builder: (context, index) => buildRow(context, split + index),
+            ),
+          ),
+        ),
+      ],
+    );
+    // Blend only the top line into the pane surface. The scrollbar and
+    // pin rail are outside this stack and keep their original contrast.
+    final surface = context.tokens.surface;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        list,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _scrollController,
+              builder: (context, child) {
+                // During a session switch the retiring viewport remains
+                // attached until the end of the frame.
+                final position = _scrollController.positions.lastOrNull;
+                if (position == null || !position.hasContentDimensions) {
+                  return const SizedBox.shrink();
+                }
+                final hidden = position.extentBefore;
+                if (hidden <= 0) return const SizedBox.shrink();
+                return SizedBox(height: math.min(hidden, FrameSpace.x4), child: child);
+              },
+              child: DecoratedBox(
+                key: const ValueKey('history-header-fade'),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [surface, surface.withValues(alpha: 0)],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
