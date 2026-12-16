@@ -1621,6 +1621,10 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
                                   ),
                                   const SizedBox(width: FrameSpace.x1),
                                 ],
+                                if (_syncCounts(strings, tokens) case final counts?) ...[
+                                  counts,
+                                  const SizedBox(width: FrameSpace.x1),
+                                ],
                                 Expanded(
                                   child: ListenableBuilder(
                                     listenable: _subject,
@@ -1643,6 +1647,27 @@ class _GitChangesPaneState extends ConsumerState<GitChangesPane> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Commits to pull and to push against the branch's upstream (#277), so a
+  /// commit not yet pushed shows here. Null without a live upstream.
+  Widget? _syncCounts(AppStrings strings, FrameTokens tokens) {
+    final outgoing = (_status?['ahead'] as num?)?.toInt();
+    final incoming = (_status?['behind'] as num?)?.toInt();
+    if (outgoing == null || incoming == null) return null;
+    final pending = incoming > 0 || outgoing > 0;
+    return Tooltip(
+      key: const ValueKey('git-sync-counts'),
+      message: strings.gitSyncCountsTooltip(incoming, outgoing),
+      child: Text(
+        strings.gitSyncCountsLabel(incoming, outgoing),
+        maxLines: 1,
+        style: FrameText.of(context).caption.copyWith(
+          color: pending ? tokens.accent : tokens.textMuted,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     );
   }

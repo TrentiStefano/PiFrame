@@ -115,8 +115,14 @@ function git(repo: string, ...args: string[]): void {
 }
 
 test('gitClient: branch header gives branch, unborn and detached states', () => {
-  const check = (output: string, branch: string | null, unborn: boolean) =>
-    assert.deepEqual(parseBranchHeader(output), { length: output.indexOf('\0') + 1, branch, unborn });
+  const check = (output: string, branch: string | null, unborn: boolean) => {
+    const header = parseBranchHeader(output);
+    assert.deepEqual(header && { length: header.length, branch: header.branch, unborn: header.unborn }, {
+      length: output.indexOf('\0') + 1,
+      branch,
+      unborn
+    });
+  };
   check('## main...origin/main [ahead 1]\0 M a.txt\0', 'main', false);
   check('## feature/x\0', 'feature/x', false);
   check('## No commits yet on main\0', 'main', true);
@@ -124,6 +130,50 @@ test('gitClient: branch header gives branch, unborn and detached states', () => 
   check('## HEAD (no branch)\0', null, false);
   assert.equal(parseBranchHeader(' M a.txt\0'), null);
 });
+
+test('gitClient: branch header gives the commits ahead of and behind a live upstream', () => {
+  const counts = (output: string) => {
+    const header = parseBranchHeader(output);
+    return header && { ahead: header.ahead, behind: header.behind };
+  };
+  assert.deepEqual(counts('## main...origin/main [ahead 1]\0'), { ahead: 1, behind: 0 });
+  assert.deepEqual(counts('## main...origin/main [behind 3]\0'), { ahead: 0, behind: 3 });
+  assert.deepEqual(counts('## main...origin/main [ahead 2, behind 5]\0 M a.txt\0'), { ahead: 2, behind: 5 });
+  assert.deepEqual(counts('## main...origin/main\0'), { ahead: 0, behind: 0 });
+  // No upstream, a deleted upstream, an unborn branch and a detached HEAD have nothing to compare.
+  assert.deepEqual(counts('## main...origin/main [gone]\0'), { ahead: null, behind: null });
+  assert.deepEqual(counts('## feature/x\0'), { ahead: null, behind: null });
+  assert.deepEqual(counts('## No commits yet on main\0'), { ahead: null, behind: null });
+  assert.deepEqual(counts('## HEAD (no branch)\0'), { ahead: null, behind: null });
+});
+
+test('gitClient: status counts commits to push and to pull against the upstream', async (t) => {
+  const remote = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-remote-'));
+  t.after(() => fs.rmSync(remote, { recursive: true, force: true }));
+  execFileSync('git', ['init', '-q', '--bare'], { cwd: remote });
+  const repo = createTempRepo(t);
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+  git(repo, 'add', 'a.txt');
+  git(repo, 'commit', '-q', '-m', 'first');
+  git(repo, 'remote', 'add', 'origin', remote);
+  git(repo, 'push', '-q', '-u', 'origin', 'HEAD');
+
+  assert.deepEqual(pick(await getGitStatus(repo)), { ahead: 0, behind: 0 });
+
+  git(repo, 'commit', '-q', '--allow-empty', '-m', 'local');
+  assert.deepEqual(pick(await getGitStatus(repo)), { ahead: 1, behind: 0 });
+
+  git(repo, 'push', '-q');
+  git(repo, 'reset', '-q', '--hard', 'HEAD~1');
+  assert.deepEqual(pick(await getGitStatus(repo)), { ahead: 0, behind: 1 });
+
+  git(repo, 'branch', '-q', '--unset-upstream');
+  assert.deepEqual(pick(await getGitStatus(repo)), { ahead: undefined, behind: undefined });
+});
+
+function pick(status: { ahead?: number; behind?: number }): { ahead?: number; behind?: number } {
+  return { ahead: status.ahead, behind: status.behind };
+}
 
 test('gitClient: status reports branch on a branch and the short commit when detached', async (t) => {
   const repo = createTempRepo(t);
