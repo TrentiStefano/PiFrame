@@ -125,6 +125,10 @@ class FrameIconMenu<T> extends StatefulWidget {
   final ValueChanged<T>? onSelected;
   final VoidCallback? onOpened;
   final VoidCallback? onCanceled;
+
+  /// When false the route restores the previous focus, so pointer dismissal
+  /// does not move keyboard focus away from an editor.
+  final bool focusTriggerOnClose;
   final T? initialValue;
   final bool enabled;
   final bool selected;
@@ -138,6 +142,7 @@ class FrameIconMenu<T> extends StatefulWidget {
     this.onSelected,
     this.onOpened,
     this.onCanceled,
+    this.focusTriggerOnClose = true,
     this.initialValue,
     this.enabled = true,
     this.selected = false,
@@ -176,7 +181,7 @@ class _FrameIconMenuState<T> extends State<FrameIconMenu<T>> {
     _open = false;
     if (!mounted) return;
     const FrameMenuVisibility(false).dispatch(context);
-    _buttonFocus.requestFocus();
+    if (widget.focusTriggerOnClose) _buttonFocus.requestFocus();
     // The route result arrives at pop, before the exit animation finishes.
     // Browser file dialogs still have the user's activation at this point.
     if (value == null) {

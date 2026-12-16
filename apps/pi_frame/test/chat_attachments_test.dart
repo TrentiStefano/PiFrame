@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -92,6 +96,29 @@ void main() {
         ),
       );
     }
+
+    testWidgets('Attach dismissal respects mouse and keyboard focus', (tester) async {
+      await tester.pumpWidget(wrapComposer(null));
+      await tester.pumpAndSettle();
+      final trigger = find.byKey(const ValueKey('composer-attach-popup-btn'));
+      final button = find.descendant(of: trigger, matching: find.byType(IconButton));
+      final focus = tester.widget<IconButton>(button).focusNode!;
+      await tester.tap(trigger, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('attach-option-repo')), findsOneWidget);
+      await tester.tapAt(const Offset(2, 550), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(focus.hasPrimaryFocus, isFalse);
+      expect(find.descendant(of: trigger, matching: find.byKey(const ValueKey('frame-focus-ring'))), findsNothing);
+      focus.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('attach-option-repo')), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(focus.hasPrimaryFocus, isTrue);
+    });
 
     testWidgets('shows popup-dropdown with 4 attachment options on attach button click', (tester) async {
       await tester.pumpWidget(wrapComposer(null));
