@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/ui/frame_focus.dart';
@@ -92,6 +93,35 @@ void main() {
       expect(_ring(), findsNothing);
     });
 
+    // #276: a mouse press keeps the framework in traditional highlighting, so
+    // focus given after a click (a menu refocusing its trigger) showed the ring.
+    testWidgets('is absent for focus given after a mouse press, and returns with a key press', (tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: FrameFocusRing(
+                child: Focus(focusNode: node, child: const SizedBox(width: 40, height: 40)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(SizedBox), kind: PointerDeviceKind.mouse, warnIfMissed: false);
+      node.requestFocus();
+      await tester.pump();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      expect(_ring(), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(_ring(), findsOneWidget);
+    });
+
     testWidgets('is absent when nothing has focus', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -136,6 +166,23 @@ void main() {
             reason: entry.key,
           );
         }
+      });
+
+      // #276: focus given after a mouse press drew the button side and wash.
+      testWidgets('focused side and wash need keyboard input', (tester) async {
+        FrameKeyboardModality.ensureListening();
+        await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox.expand())));
+        final style = theme.textButtonTheme.style!;
+
+        await tester.tap(find.byType(SizedBox), kind: PointerDeviceKind.mouse, warnIfMissed: false);
+        await tester.pump();
+        expect(style.side!.resolve({WidgetState.focused}), isNull);
+        expect(style.overlayColor!.resolve({WidgetState.focused}), isNot(tokens.focusRing.withValues(alpha: 0.2)));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(style.side!.resolve({WidgetState.focused})?.color, tokens.focusRing);
+        expect(style.overlayColor!.resolve({WidgetState.focused}), tokens.focusRing.withValues(alpha: 0.2));
       });
 
       test('focus overlay differs from the hover overlay on tabs and switches', () {

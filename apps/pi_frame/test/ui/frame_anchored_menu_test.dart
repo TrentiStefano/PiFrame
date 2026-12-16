@@ -259,6 +259,44 @@ void main() {
     expect(_triggerHasFocus(tester), isTrue);
   });
 
+  // #276: closing a menu with the mouse gave its trigger focus back, and the
+  // trigger then kept the focus ring and the focus tint (a double border).
+  testWidgets('a mouse dismissal keeps focus on the trigger without the ring or the focus tint', (tester) async {
+    await tester.pumpWidget(_host());
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    final ring = find.descendant(of: _button, matching: find.byKey(const ValueKey<String>('frame-focus-ring')));
+    final iconButton = find.descendant(of: _button, matching: find.byType(IconButton));
+    Color? focusTint() => tester.widget<IconButton>(iconButton).style!.overlayColor!.resolve({WidgetState.focused});
+
+    await mouse.down(tester.getCenter(_button));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(_firstRow, findsOneWidget);
+    await mouse.down(const Offset(2, 2));
+    await mouse.up();
+    await mouse.moveTo(const Offset(2, 2));
+    await tester.pumpAndSettle();
+
+    expect(_firstRow, findsNothing);
+    expect(_triggerHasFocus(tester), isTrue);
+    expect(ring, findsNothing);
+    expect(focusTint()!.a, 0);
+
+    // The keyboard still reopens the menu, and closing it by keyboard shows the ring.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(_firstRow, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(_triggerHasFocus(tester), isTrue);
+    expect(ring, findsOneWidget);
+    expect(focusTint()!.a, greaterThan(0));
+    // One outline only: the button itself draws no focused side inside the ring.
+    expect(tester.widget<IconButton>(iconButton).style!.side!.resolve({WidgetState.focused}), BorderSide.none);
+  });
+
   testWidgets('names the menu and items and supports selected focus and arrow navigation', (tester) async {
     final choices = <String>[];
     await tester.pumpWidget(_host(initialValue: 'last', onSelected: choices.add));

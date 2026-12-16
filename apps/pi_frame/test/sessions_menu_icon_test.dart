@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
@@ -69,6 +70,11 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
       expect(find.text('Delete session'), findsNothing);
+      // A mouse dismissal leaves no ring (#276); once the keyboard is used the
+      // refocused trigger shows exactly one (#240).
+      expect(find.byKey(const ValueKey('frame-focus-ring')), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('frame-focus-ring')), findsOneWidget);
     });
   }

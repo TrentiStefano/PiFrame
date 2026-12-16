@@ -15,8 +15,10 @@ const double _pressedTintAlpha = 0.14;
 
 /// The look every icon-only button shares: a 28 x 28 target (grown with the
 /// text scale), a rounded `radiusSm` shape and a translucent tint on hover,
-/// press and focus. [FrameIconAction] and [FrameIconMenu] both use it, so a
-/// button that opens a menu matches the buttons next to it.
+/// press and keyboard focus. [FrameIconAction] and [FrameIconMenu] both use it,
+/// so a button that opens a menu matches the buttons next to it. Focus reached by
+/// a pointer, such as a trigger refocused after its menu closes, gets no tint
+/// (#276; see [FrameKeyboardModality]).
 ButtonStyle frameIconButtonStyle(BuildContext context) {
   final tokens = context.tokens;
   final target = FrameSize.hitMin * frameControlScale(context);
@@ -32,10 +34,14 @@ ButtonStyle frameIconButtonStyle(BuildContext context) {
     // Keep the 28 px target: the default padded tap target would enlarge it
     // to 48 px.
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    // [FrameFocusRing] draws the one keyboard outline outside the button; the
+    // theme's focused side would add a second, inner one (#276).
+    side: const WidgetStatePropertyAll(BorderSide.none),
     visualDensity: VisualDensity.compact,
     overlayColor: WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.disabled)) return none;
-      if (states.contains(WidgetState.pressed) || states.contains(WidgetState.focused)) return pressed;
+      if (states.contains(WidgetState.pressed)) return pressed;
+      if (frameShowsFocus(states)) return pressed;
       if (states.contains(WidgetState.hovered)) return hover;
       return none;
     }),
@@ -94,17 +100,21 @@ class FrameIconAction extends StatelessWidget {
     return Semantics(
       label: message,
       child: FrameFocusRing(
-        child: IconButton(
-          onPressed: onPressed,
-          tooltip: message,
-          icon: Icon(
-            icon.resolve(selected: selected),
-            size: glyph,
-            color: _glyphColor(tokens, enabled: onPressed != null, selected: selected, color: color),
+        // Rebuilds re-resolve the focus tint when the input changes.
+        child: ValueListenableBuilder<bool>(
+          valueListenable: FrameKeyboardModality.active,
+          builder: (context, _, _) => IconButton(
+            onPressed: onPressed,
+            tooltip: message,
+            icon: Icon(
+              icon.resolve(selected: selected),
+              size: glyph,
+              color: _glyphColor(tokens, enabled: onPressed != null, selected: selected, color: color),
+            ),
+            isSelected: selected,
+            iconSize: glyph,
+            style: frameIconButtonStyle(context),
           ),
-          isSelected: selected,
-          iconSize: glyph,
-          style: frameIconButtonStyle(context),
         ),
       ),
     );
@@ -205,19 +215,23 @@ class _FrameIconMenuState<T> extends State<FrameIconMenu<T>> {
     return Semantics(
       label: widget.tooltip,
       child: FrameFocusRing(
-        child: IconButton(
-          key: _buttonKey,
-          focusNode: _buttonFocus,
-          tooltip: widget.tooltip,
-          onPressed: widget.enabled ? _showMenu : null,
-          icon: Icon(
-            widget.icon.resolve(selected: widget.selected),
-            size: glyph,
-            color: _glyphColor(tokens, enabled: widget.enabled, selected: widget.selected, color: widget.color),
+        // Rebuilds re-resolve the focus tint when the input changes.
+        child: ValueListenableBuilder<bool>(
+          valueListenable: FrameKeyboardModality.active,
+          builder: (context, _, _) => IconButton(
+            key: _buttonKey,
+            focusNode: _buttonFocus,
+            tooltip: widget.tooltip,
+            onPressed: widget.enabled ? _showMenu : null,
+            icon: Icon(
+              widget.icon.resolve(selected: widget.selected),
+              size: glyph,
+              color: _glyphColor(tokens, enabled: widget.enabled, selected: widget.selected, color: widget.color),
+            ),
+            iconSize: glyph,
+            padding: EdgeInsets.zero,
+            style: frameIconButtonStyle(context),
           ),
-          iconSize: glyph,
-          padding: EdgeInsets.zero,
-          style: frameIconButtonStyle(context),
         ),
       ),
     );
