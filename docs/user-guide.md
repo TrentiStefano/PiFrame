@@ -55,7 +55,7 @@ A command is never plain text:
 - Only the arguments stay in the text field. The hint shows which arguments the command takes.
 - If you type `/name` followed by a space, the command becomes a chip at once. If you send a hand-typed `/name`, the first `Enter` turns it into a chip and the second runs it.
 - `Enter` runs the command: while it runs, the chip shows a progress indicator.
-- Pi and extension commands (for example `/reload` or `/caveman full`) do not create chat messages. Prompts and skills become a normal user message instead.
+- Pi and extension commands (for example `/reload` or `/caveman full`) do not create chat messages. Prompts and skills become a normal user message instead. In the transcript, that message shows the same command chip, with its source, followed by your text, never the expanded prompt or skill.
 - `Backspace` in an empty field, or the `×` on the chip, removes the command. Without arguments, `/name` goes back into the field as editable text.
 - Text that contains a `/` without a chip (for example `why does /reload fail?`) is sent as a normal message.
 

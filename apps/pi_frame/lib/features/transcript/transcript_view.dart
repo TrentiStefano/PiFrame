@@ -13,6 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/daemon/daemon_providers.dart';
+import '../../data/language/strings_composer.dart';
+import '../../domain/session/user_command.dart';
+import '../composer/command_chip.dart';
 import '../../data/daemon/pin_rail_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
@@ -2436,6 +2439,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
     if (isUser) {
       final (cleanText, attachments) = parseAttachmentsFromText(entry.text);
+      final command = userCommandOf(cleanText, ref.watch(sessionPromptTemplatesProvider(widget.sessionId)));
       final sendError = entry.metadata?['sendError'] as String?;
       final screenWidth = MediaQuery.sizeOf(context).width;
       final bubble = HoverRevealBuilder(
@@ -2512,7 +2516,28 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                   isEditable: false,
                 ),
               ],
-              if (cleanText.isNotEmpty) ...[
+              if (command != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ComposerCommandChip(
+                      key: ValueKey('user-command-chip-${entry.id}'),
+                      name: command.name,
+                      sourceLabel: _currentStrings.composerCommandSourceLabel(command.source),
+                    ),
+                    if (command.args.isNotEmpty) ...[
+                      const SizedBox(width: FrameSpace.x2),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: RichContent(text: command.args, cwd: cwd, selectable: false),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ] else if (cleanText.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 RichContent(text: cleanText, cwd: cwd, selectable: false),
               ],

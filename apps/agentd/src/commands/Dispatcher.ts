@@ -23,6 +23,7 @@ import {
 } from '../pi/contextPolicy.js';
 import { filterModelsByEnabledPatterns, readEnabledModelPatterns } from '../pi/modelScope.js';
 import { parsePiBuiltinCommand, PI_BUILTIN_SLASH_COMMANDS } from '../pi/builtinSlashCommands.js';
+import { withPromptTemplateBodies } from '../pi/promptTemplateBodies.js';
 import { getCopilotEntitlements } from '../pi/copilotModels.js';
 import { PiPackageService, type PiPackageOperations } from '../pi/PiPackageService.js';
 import type { RemoteManager } from '../remote/RemoteManager.js';
@@ -1449,7 +1450,7 @@ export class Dispatcher {
         if (!sessionId) throw new Error('sessionId required');
         const worker = await this.registry.ensureWorkerForSession(sessionId);
         const res = await worker.send({ command: 'get_commands' });
-        const extensionCommands = Array.isArray(res.data?.commands) ? res.data.commands : [];
+        const extensionCommands = withPromptTemplateBodies(Array.isArray(res.data?.commands) ? res.data.commands : []);
         const builtinNames = new Set(PI_BUILTIN_SLASH_COMMANDS.map(({ name }) => name));
         const commands = [
           ...PI_BUILTIN_SLASH_COMMANDS,
