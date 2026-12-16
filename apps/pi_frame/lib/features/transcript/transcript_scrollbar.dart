@@ -9,8 +9,9 @@ import '../../ui/motion.dart';
 /// Keeps the native scrollbar interactive. Only its range is interpolated:
 /// scroll input always uses the current pixels, including negative history offsets.
 class TranscriptScrollbar extends StatefulWidget {
-  const TranscriptScrollbar({super.key, required this.controller, required this.child});
+  const TranscriptScrollbar({super.key, required this.controller, required this.child, this.useHistoryTrack = false});
 
+  final bool useHistoryTrack;
   final ScrollController controller;
   final Widget child;
 
@@ -100,6 +101,7 @@ class _TranscriptScrollbarState extends State<TranscriptScrollbar> with SingleTi
 
   @override
   Widget build(BuildContext context) {
+    if (widget.useHistoryTrack) return KeyedSubtree(key: _source, child: widget.child);
     _reduced = FrameMotion.reduced(context);
     return Listener(
       onPointerDown: (event) {

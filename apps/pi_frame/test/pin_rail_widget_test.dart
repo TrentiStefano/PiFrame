@@ -1,9 +1,11 @@
 // The pin rail draws a faint tick for each prompt and a bright one for each pinned message in the transcript's
 // scrollbar track, from 900 px up and only while the transcript scrolls. A tick's card lists its messages with Jump
 // and Unpin; a jump loads older history until the message is there, scrolls to it and highlights it (#249).
+import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,10 +78,12 @@ class _PagedSession extends SessionStateNotifier {
 
   final List<SessionEntry> older;
   int loads = 0;
+  Completer<void>? hold;
 
   @override
   Future<int> loadOlderHistory({int limit = 20}) async {
     loads++;
+    if (hold != null) await hold!.future;
     state = state.copyWith(entries: [...older, ...state.entries], hasMoreHistory: false);
     return older.length;
   }
@@ -228,6 +232,87 @@ void main() {
     expect(tester.getSemantics(_tick('a5')), isSemantics(label: 'Pinned message: Answer number 5', isButton: true));
     expect(tester.getSemantics(_tick('u0')), isSemantics(label: 'Prompt: Prompt number 0', isButton: true));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a drag into unloaded messages centers the target and accepts wheel input over the handle', (
+    tester,
+  ) async {
+    final (_, session) = await _pump(tester, loaded: _turnEntries(10, _turns), older: _turnEntries(0, 10));
+    final list = find.byKey(const ValueKey('transcript-scroll'));
+    final scroll = tester.widget<ScrollView>(list).controller!;
+    final track = tester.getRect(list);
+    final thumb = find.byKey(const ValueKey('history-thumb'));
+    final start = tester.getCenter(thumb);
+    final drag = await tester.startGesture(start, kind: PointerDeviceKind.mouse);
+    final destination = Offset(start.dx, tester.getCenter(_tick('u4')).dy);
+    await drag.moveTo(destination);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(session.loads, 1);
+    expect(tester.getCenter(thumb).dy, closeTo(destination.dy, 2));
+    expect(tester.getCenter(find.text('Prompt number 4', findRichText: true)).dy, closeTo(track.center.dy, 35));
+    final before = scroll.offset;
+    await tester.sendEventToBinding(
+      PointerScrollEvent(position: tester.getCenter(thumb), scrollDelta: const Offset(0, 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(scroll.offset, closeTo(before + 100, 1));
+  });
+  const thumbKey = ValueKey('history-thumb');
+  testWidgets('whole history thumb stays aligned across prepends and pushes only nearby tick targets', (tester) async {
+    final (_, session) = await _pump(tester, loaded: _turnEntries(10, _turns), older: _turnEntries(0, 10));
+    final list = find.byKey(const ValueKey('transcript-scroll'));
+    final scroll = tester.widget<ScrollView>(list).controller!;
+    scroll.jumpTo(scroll.position.minScrollExtent + 100);
+    await tester.pumpAndSettle();
+    final track = tester.getRect(list);
+    final thumb = find.byKey(thumbKey);
+    expect(thumb, findsOneWidget);
+    final before = tester.getRect(thumb);
+    expect(before.width, 4);
+    expect(before.height, greaterThanOrEqualTo(24));
+    expect(before.center.dy, greaterThan(track.center.dy));
+    final nearby = [for (var i = 10; i < _turns; i++) tester.getRect(_tick('u$i'))]
+        .where((r) => r.center.dy >= before.top && r.center.dy <= before.bottom);
+    expect(nearby, isNotEmpty);
+    final shifted = [for (var i = 10; i < _turns; i++) _tick('u$i')]
+        .firstWhere((tick) => nearby.contains(tester.getRect(tick)));
+    expect(shifted.hitTestable(), findsOneWidget);
+    for (final tick in nearby) {
+      expect(tick.right, lessThan(before.left));
+    }
+    expect(tester.getRect(_tick('u0')).right, closeTo(track.right, 1));
+    await session.loadOlderHistory();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(thumb).center.dy, closeTo(before.center.dy, 1));
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(thumb).bottom, closeTo(track.bottom, 1));
+  });
+
+  testWidgets('dragging to older history loads it and a newer drag wins', (tester) async {
+    final (_, session) = await _pump(tester, loaded: _turnEntries(10, _turns), older: _turnEntries(0, 10));
+    session.hold = Completer<void>();
+    final list = find.byKey(const ValueKey('transcript-scroll'));
+    final track = tester.getRect(list);
+    final thumb = find.byKey(thumbKey);
+    final start = tester.getCenter(thumb);
+    final drag = await tester.startGesture(start, kind: PointerDeviceKind.mouse);
+    await drag.moveTo(Offset(start.dx, track.top + 5));
+    await tester.pump();
+    await tester.pump();
+    expect(session.loads, 1);
+    expect(tester.getRect(thumb).top, closeTo(track.top, 1));
+    await drag.up();
+    final newer = await tester.startGesture(tester.getCenter(thumb), kind: PointerDeviceKind.mouse);
+    await newer.moveTo(start);
+    await newer.up();
+    await tester.pump();
+    session.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(session.loads, 1);
+    expect(tester.getRect(thumb).bottom, closeTo(track.bottom, 1));
+    expect(tester.widget<ScrollView>(list).controller!.position.extentAfter, closeTo(0, 1));
   });
 
   testWidgets('the rail is hidden when the transcript does not scroll and below 900 px', (tester) async {

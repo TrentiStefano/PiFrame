@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'history_track.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -70,7 +72,7 @@ class _PinRailOverlayState extends ConsumerState<PinRailOverlay> {
       builder: (context, constraints) {
         final ticks = layoutPinRail(rail, trackHeight: constraints.maxHeight, minSpacing: kPinRailTickSpacing);
         return SizedBox(
-          width: kPinRailWidth,
+          width: kPinRailWidth * 2,
           height: constraints.maxHeight,
           // Tab walks the ticks top to bottom, then leaves the rail.
           child: FocusTraversalGroup(
@@ -79,11 +81,9 @@ class _PinRailOverlayState extends ConsumerState<PinRailOverlay> {
               clipBehavior: Clip.none,
               children: [
                 for (final tick in ticks)
-                  Positioned(
-                    key: ValueKey('pin-rail-tick-${tick.primary.entryId}'),
+                  _TickPosition(
+                    tickKey: ValueKey('pin-rail-tick-${tick.primary.entryId}'),
                     top: tick.offset - kPinRailTickSpacing / 2,
-                    left: 0,
-                    right: 0,
                     height: kPinRailTickSpacing,
                     child: _PinRailTickButton(
                       sessionId: widget.sessionId,
@@ -99,6 +99,28 @@ class _PinRailOverlayState extends ConsumerState<PinRailOverlay> {
       },
     );
   }
+}
+
+/// Move the entire target so pointer and keyboard geometry follow its ink.
+class _TickPosition extends StatelessWidget {
+  const _TickPosition({required this.tickKey, required this.top, required this.height, required this.child});
+  final Key tickKey;
+  final double top;
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<ThumbRange>(
+    valueListenable: HistoryTrack.rangeOf(context),
+    child: child,
+    builder: (context, range, child) {
+      final center = top + height / 2;
+      final distance = (center - range.top - range.length / 2).abs() - range.length / 2 - height / 2;
+      final t = (1 - distance / 32).clamp(0.0, 1.0);
+      final shift = range.length == 0 ? 0.0 : kPinRailWidth * t * t * (3 - 2 * t);
+      return Positioned(key: tickKey, top: top, right: shift, width: kPinRailWidth, height: height, child: child!);
+    },
+  );
 }
 
 class _PinRailTickButton extends ConsumerStatefulWidget {
