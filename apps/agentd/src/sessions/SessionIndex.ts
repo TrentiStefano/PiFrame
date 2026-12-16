@@ -218,9 +218,11 @@ export class SessionIndex {
           error.code = 'SESSION_DIRECTORY_READ_FAILED';
           throw error;
         }
-        return children
+        const files = children
           .filter((child) => child.isFile() || child.isSymbolicLink())
           .map((child) => ({ filePath: path.join(fullPath, child.name), dirName: entry.name }));
+        const nested = await this.agentSessionFiles(fullPath, children);
+        return [...files, ...nested.map((filePath) => ({ filePath, dirName: entry.name }))];
       }
       return isFile ? [{ filePath: fullPath, dirName: entry.name }] : [];
     });
@@ -228,6 +230,29 @@ export class SessionIndex {
       const file = path.basename(filePath);
       return file.endsWith('.json') || file.endsWith('.jsonl');
     });
+  }
+
+  /**
+   * pi-subagents (0.27 and later) saves an agent's session in a folder named after the session that spawned it,
+   * `<project dir>/<parent session id>/`. Only folders named after a session file beside them are read, so other
+   * folders in a project directory stay out of the index.
+   */
+  private async agentSessionFiles(projectDir: string, entries: fs.Dirent[]): Promise<string[]> {
+    const sessionFiles = entries.filter((entry) => !entry.isDirectory()).map((entry) => entry.name);
+    const isParentFolder = (name: string): boolean =>
+      sessionFiles.some((file) => file === `${name}.jsonl` || file.endsWith(`_${name}.jsonl`));
+    const folders = entries.filter((entry) => entry.isDirectory() && isParentFolder(entry.name));
+    const groups = await this.mapBounded(folders, 8, async (folder) => {
+      const folderPath = path.join(projectDir, folder.name);
+      try {
+        const files = await fs.promises.readdir(folderPath, { withFileTypes: true });
+        return files.filter((file) => file.isFile()).map((file) => path.join(folderPath, file.name));
+      } catch {
+        // A folder removed or unreadable mid-scan hides only its agents, not the session list.
+        return [];
+      }
+    });
+    return groups.flat();
   }
 
   private async mapBounded<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
