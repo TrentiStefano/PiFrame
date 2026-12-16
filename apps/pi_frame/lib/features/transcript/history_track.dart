@@ -1,0 +1,249 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
+
+import '../../domain/session/session_state.dart';
+
+/// Project laid-out rows onto the same message indices as session.getPins.
+/// A collapsed step row spans the messages it represents.
+class HistoryScale {
+  HistoryScale(this.count, List<SessionEntry> entries, List<String> rows) {
+    var index = count;
+    final offsets = <String, int>{};
+    for (final entry in entries.reversed) {
+      if (entry.role == 'user' || entry.role == 'assistant') index--;
+      offsets[entry.id] = index;
+    }
+    first = math.max(0, index);
+    var end = count;
+    for (final key in rows.reversed) {
+      if (key == 'banner') continue;
+      final start = offsets[key] ?? (key.startsWith('steps_') ? offsets[key.substring(6)] : null);
+      if (start == null) continue;
+      spans[key] = (start: math.max(0, start), end: end);
+      end = math.max(0, start);
+    }
+  }
+
+  final int count;
+  late final int first;
+  final spans = <String, ({int start, int end})>{};
+
+  ({String key, double part})? target(double fraction) {
+    final message = fraction * count;
+    for (final row in spans.entries) {
+      final span = row.value;
+      if (span.end > span.start && message >= span.start) {
+        return (key: row.key, part: ((message - span.start) / (span.end - span.start)).clamp(0.0, 1.0));
+      }
+    }
+    return null;
+  }
+}
+
+/// One position shared by the handle and the hit targets alongside it.
+typedef ThumbRange = ({double top, double length});
+
+class HistoryTrack extends StatefulWidget {
+  const HistoryTrack({
+    super.key,
+    required this.scale,
+    required this.controller,
+    required this.boxes,
+    required this.onSeek,
+    required this.child,
+  });
+  final HistoryScale scale;
+  final ScrollController controller;
+  final Map<String, RenderBox> boxes;
+  final Future<void> Function(double) onSeek;
+  final Widget? child;
+
+  @override
+  State<HistoryTrack> createState() => _HistoryTrackState();
+
+  static ValueListenable<ThumbRange> rangeOf(BuildContext context) =>
+      context.findAncestorStateOfType<_HistoryTrackState>()!._range;
+}
+
+class _HistoryTrackState extends State<HistoryTrack> {
+  final _range = ValueNotifier<ThumbRange>((top: 0, length: 0));
+  bool _scheduled = false;
+  int? _pointer;
+  int _revision = 0;
+  bool _seeking = false;
+  double _grab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_schedule);
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(HistoryTrack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller.removeListener(_schedule);
+      widget.controller.addListener(_schedule);
+    }
+    _schedule();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_schedule);
+    _range.dispose();
+    super.dispose();
+  }
+
+  void _schedule() {
+    if (_scheduled) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (mounted) _measure();
+    });
+  }
+
+  void _measure() {
+    if (_pointer != null || _seeking || !widget.controller.hasClients) return;
+    final position = widget.controller.position;
+    if (!position.hasContentDimensions) return;
+    final height = position.viewportDimension;
+    if (height <= 0) return;
+    final origin = (context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
+    final scale = widget.scale;
+    var start = double.infinity;
+    var end = double.negativeInfinity;
+    double? center;
+    for (final row in widget.boxes.entries) {
+      final box = row.value;
+      final span = scale.spans[row.key];
+      if (span == null || !box.attached || !box.hasSize || box.size.height <= 0) continue;
+      final top = box.localToGlobal(Offset.zero).dy - origin;
+      final bottom = top + box.size.height;
+      if (bottom <= 0 || top >= height) continue;
+      double at(double y) => span.start + (span.end - span.start) * ((y - top) / box.size.height).clamp(0.0, 1.0);
+      start = math.min(start, at(0));
+      end = math.max(end, at(height));
+      if (top <= height / 2 && bottom >= height / 2) center = at(height / 2);
+    }
+    if (!start.isFinite) return;
+    final length = (height * (end - start) / scale.count).clamp(math.min(FrameSpace.x6, height), height).toDouble();
+    final middle = height * (center ?? (start + end) / 2) / scale.count;
+    final top = position.extentAfter == 0
+        ? height - length
+        : position.extentBefore == 0 && scale.first == 0
+        ? 0.0
+        : (middle - length / 2).clamp(0.0, height - length).toDouble();
+    _range.value = (top: top, length: length);
+  }
+
+  void _move(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    final track = context.findRenderObject()! as RenderBox;
+    final height = track.size.height;
+    final length = _range.value.length;
+    final top = (track.globalToLocal(event.position).dy - _grab).clamp(0.0, math.max(0.0, height - length)).toDouble();
+    _range.value = (top: top, length: length);
+    final target = top == 0
+        ? 0.0
+        : top >= height - length
+        ? 1.0
+        : (top + length / 2) / height;
+    final revision = ++_revision;
+    _seeking = true;
+    unawaited(
+      widget.onSeek(target).whenComplete(() {
+        if (!mounted || revision != _revision) return;
+        _seeking = false;
+        _measure();
+      }),
+    );
+  }
+
+  void _release(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    _pointer = null;
+    _measure();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return SizedBox(
+      width: FrameSpace.x6,
+      child: Listener(
+        onPointerSignal: (event) {
+          if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+          GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+            if (mounted && widget.controller.hasClients) widget.controller.position.pointerScroll(event.scrollDelta.dy);
+          });
+        },
+        child: Stack(
+          children: [
+            Positioned.fill(
+              left: FrameSpace.x3,
+              child: InkWell(
+                canRequestFocus: false,
+                overlayColor: WidgetStatePropertyAll(tokens.surfaceElevated.withValues(alpha: 0)),
+                onTapUp: (details) {
+                  if (!widget.controller.hasClients) return;
+                  final position = widget.controller.position;
+                  final delta = details.localPosition.dy < _range.value.top
+                      ? -position.viewportDimension
+                      : position.viewportDimension;
+                  position.pointerScroll(delta);
+                },
+              ),
+            ),
+            if (widget.child != null) Positioned.fill(child: widget.child!),
+            ValueListenableBuilder<ThumbRange>(
+              valueListenable: _range,
+              builder: (context, range, child) {
+                if (range.length == 0) return const SizedBox.shrink();
+                return Positioned(
+                  right: 0,
+                  width: FrameSpace.x3,
+                  top: range.top,
+                  height: range.length,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.grab,
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (event) {
+                        if (_pointer != null || event.buttons != kPrimaryButton) return;
+                        _pointer = event.pointer;
+                        _grab = event.localPosition.dy;
+                      },
+                      onPointerMove: _move,
+                      onPointerUp: _release,
+                      onPointerCancel: _release,
+                      child: Center(
+                        child: Container(
+                          key: const ValueKey('history-thumb'),
+                          width: FrameSpace.x1,
+                          height: range.length,
+                          decoration: BoxDecoration(
+                            color: tokens.textSecondary.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(tokens.radiusSm),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/daemon/daemon_providers.dart';
+import '../../data/daemon/pin_rail_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../ui/frame_activity_indicator.dart';
@@ -37,6 +38,7 @@ import 'empty_chat_view.dart';
 import 'entry_elapsed.dart';
 import 'message_menu.dart';
 import 'pin_rail_overlay.dart';
+import 'history_track.dart';
 import 'pinned_messages_button.dart';
 import 'rich_content.dart';
 import 'thinking_block.dart';
@@ -213,6 +215,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   static const Duration _wheelQuietPeriod = FrameMotion.panel;
   Timer? _wheelRelease;
   bool _loadingHistory = false;
+  Future<int>? _pendingPage;
+  int _seekGeneration = 0;
+  HistoryScale? _historyScale;
 
   late final AnimationController _wheelEdgeFeedback = AnimationController(vsync: this, duration: FrameMotion.small);
 
@@ -287,6 +292,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       _lastEntryId = null;
       _loadingHistory = false;
       _historyCenter = null;
+      _seekGeneration++;
+      _pendingPage = null;
       _entryHeights.clear();
       _initialScrollDone = false;
       _userScrolledUp = false;
@@ -343,6 +350,41 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     }
   }
 
+  Future<int> _page(String sessionId) => _pendingPage ??= ref
+      .read(sessionStateFamily(sessionId).notifier)
+      .loadOlderHistory(limit: _historyPageSize)
+      .whenComplete(() {
+        if (mounted && widget.sessionId == sessionId) _pendingPage = null;
+      });
+
+  Future<void> _seekHistory(double fraction) async {
+    final generation = ++_seekGeneration;
+    final id = widget.sessionId;
+    bool current() => mounted && generation == _seekGeneration && widget.sessionId == id;
+    _pauseStreamFollowing();
+    await WidgetsBinding.instance.endOfFrame;
+    while (current() && _historyScale != null) {
+      final scale = _historyScale!;
+      if (fraction == 1) {
+        _scrollToBottomFull();
+        return;
+      }
+      if (fraction * scale.count < scale.first && ref.read(sessionStateFamily(id)).hasMoreHistory) {
+        final loaded = await _page(id);
+        if (!current() || loaded == 0) return;
+        await WidgetsBinding.instance.endOfFrame;
+        continue;
+      }
+      final target = scale.target(fraction);
+      if (fraction == 0 && _scrollController.hasClients) {
+        _scrollController.jumpTo(_scrollController.position.minScrollExtent);
+      } else if (target != null) {
+        await _scrollEntryIntoView(target.key, seek: generation, part: target.part);
+      }
+      return;
+    }
+  }
+
   void _scheduleHistoryLoad() {
     if (_loadingHistory || !ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory) return;
     _loadingHistory = true;
@@ -356,7 +398,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   Future<void> _loadOlderHistory(String sessionId) async {
     _pauseStreamFollowing();
     setState(() {});
-    await ref.read(sessionStateFamily(sessionId).notifier).loadOlderHistory(limit: _historyPageSize);
+    await _page(sessionId);
     if (!mounted || widget.sessionId != sessionId) return;
 
     setState(() => _loadingHistory = false);
@@ -515,6 +557,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   /// The pin rail's jump: loads older history pages until the message is there, scrolls it into view and
   /// highlights it briefly.
   Future<void> _jumpToEntry(String entryId) async {
+    _seekGeneration++;
     final sessionId = widget.sessionId;
     bool loaded() => ref.read(sessionStateFamily(sessionId)).entries.any((entry) => entry.id == entryId);
     _pauseStreamFollowing();
@@ -522,7 +565,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       final before = ref.read(sessionStateFamily(sessionId));
       if (!before.hasMoreHistory) break;
       setState(() => _loadingHistory = true);
-      await ref.read(sessionStateFamily(sessionId).notifier).loadOlderHistory(limit: _historyPageSize);
+      await _page(sessionId);
       if (!mounted) return;
       setState(() => _loadingHistory = false);
       if (ref.read(sessionStateFamily(sessionId)).entries.length == before.entries.length) break;
@@ -538,15 +581,22 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   /// Scrolls until the item of [entryId] is laid out, then brings it into view. An item that is not laid out yet
   /// is first reached by the estimated offset of the items above it.
-  Future<void> _scrollEntryIntoView(String entryId) async {
+  Future<void> _scrollEntryIntoView(String entryId, {int? seek, double? part}) async {
     for (var frame = 0; frame < _maxJumpFrames; frame++) {
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted || !_scrollController.hasClients) return;
+      // Drag targets are already coalesced at the end of the frame.
+      if (frame > 0 || seek == null) await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scrollController.hasClients || (seek != null && seek != _seekGeneration)) return;
       final position = _scrollController.position;
       final box = _itemBoxes[entryId];
       if (box != null && box.attached) {
         _isProgrammaticScroll = true;
-        await position.ensureVisible(box, alignment: 0.2);
+        if (part == null) {
+          await position.ensureVisible(box, alignment: 0.2);
+        } else {
+          final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+          final offset = top + box.size.height * part - position.viewportDimension / 2;
+          position.jumpTo(offset.clamp(position.minScrollExtent, position.maxScrollExtent));
+        }
         _isProgrammaticScroll = false;
         return;
       }
@@ -1463,6 +1513,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       }
     }
     _itemKeys = itemKeys;
+    final count = ref.watch(pinRailFamily(widget.sessionId).select((rail) => rail.messageCount));
+    final useTrack = count > 0 && (_canScroll || hasLoadBanner);
+    _historyScale = useTrack ? HistoryScale(count, sessionState.entries, itemKeys) : null;
 
     // Initial scroll to bottom when opening session or receiving first entries
     if (!_initialScrollDone && sessionState.entries.isNotEmpty) {
@@ -1495,6 +1548,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
             children: [
               _historyScrollViewport(
                 child: TranscriptScrollbar(
+                  useHistoryTrack: useTrack,
                   key: ValueKey(widget.sessionId),
                   controller: _scrollController,
                   child: NotificationListener<ScrollMetricsNotification>(
@@ -1788,12 +1842,21 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                   ),
                 ),
               ),
-              if (showPinRail)
+              if (useTrack)
                 Positioned(
                   top: 0,
                   bottom: 0,
                   right: 0,
-                  child: PinRailOverlay(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id))),
+                  child: HistoryTrack(
+                    key: ValueKey(widget.sessionId),
+                    controller: _scrollController,
+                    boxes: _itemBoxes,
+                    scale: _historyScale!,
+                    onSeek: _seekHistory,
+                    child: showPinRail
+                        ? PinRailOverlay(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id)))
+                        : null,
+                  ),
                 ),
               // Floating Scroll-to-bottom Button
               ValueListenableBuilder<bool>(
