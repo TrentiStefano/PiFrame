@@ -154,6 +154,15 @@ class ThemeNotifier extends StateNotifier<ThemeSpec> {
     }
   }
 
+  /// Switches to the dark or light theme chosen in Settings, as the title-bar
+  /// toggle and the command palette do.
+  void switchToVariant(Brightness brightness) {
+    final variant = brightness == Brightness.dark ? 'dark' : 'light';
+    final savedId = brightness == Brightness.dark ? _settings.defaultDarkThemeId : _settings.defaultLightThemeId;
+    final id = variantThemeId(_repo.availableThemes, variant, savedId);
+    if (id != null) setTheme(id);
+  }
+
   void setUseSystemTheme(bool useSystem) {
     _settings = _settings.copyWith(useSystemTheme: useSystem);
     unawaited(_storage.saveSettings(_settings));
@@ -189,6 +198,14 @@ class ThemeNotifier extends StateNotifier<ThemeSpec> {
     setTheme(spec.id);
     return spec;
   }
+}
+
+/// The theme of [variant] ('dark' or 'light') that Settings chose: [savedId] when
+/// it still exists with that variant, otherwise the first theme of the variant.
+String? variantThemeId(List<ThemeSpec> themes, String variant, String savedId) {
+  final ofVariant = themes.where((t) => t.variant == variant);
+  if (ofVariant.any((t) => t.id == savedId)) return savedId;
+  return ofVariant.isEmpty ? null : ofVariant.first.id;
 }
 
 final activeThemeSpecProvider = StateNotifierProvider<ThemeNotifier, ThemeSpec>((ref) {

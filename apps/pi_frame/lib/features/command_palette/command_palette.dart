@@ -333,7 +333,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
         subtitle: strings.paletteThemeSubtitle,
         icon: isLight ? FrameIcons.themeDark.regular : FrameIcons.themeLight.regular,
         onExecute: () async {
-          hostRef.read(activeThemeSpecProvider.notifier).setTheme(isLight ? 'piframe-dark' : 'piframe-light');
+          hostRef.read(activeThemeSpecProvider.notifier).switchToVariant(isLight ? Brightness.dark : Brightness.light);
         },
       ),
       if (ref.watch(browserPaneSupportedProvider))
