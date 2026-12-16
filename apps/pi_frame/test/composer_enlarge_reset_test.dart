@@ -32,10 +32,10 @@ void main() {
     int minLinesOfInput() => tester.widget<TextField>(find.byKey(const ValueKey('composer-text-field'))).minLines!;
     final normalMinLines = minLinesOfInput();
 
-    // A long message shows the enlarge button; enlarging makes the input taller.
+    // Enlarging a long message from the toolbar makes the input taller.
     await tester.enterText(find.byKey(const ValueKey('composer-text-field')), 'x' * 120);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('composer-enlarge-prompt-btn')));
+    await tester.tap(find.byKey(const ValueKey('composer-enlarge-toggle-btn')));
     await tester.pumpAndSettle();
     expect(minLinesOfInput(), greaterThan(normalMinLines));
 

@@ -26,8 +26,6 @@ void main() {
       );
       expect(strings.composerEnlargeTooltip(true), 'Riduci area di testo');
       expect(strings.composerEnlargeTooltip(false), 'Ingrandisci area di testo');
-      expect(strings.composerEnlargeLabel(true), 'Riduci');
-      expect(strings.composerEnlargeLabel(false), 'Ingrandisci');
       expect(strings.composerChangeModelTooltip, 'Cambia modello');
       expect(strings.composerModelDefaultLabel, 'Modello');
       expect(strings.composerThinkingLevelTooltip, 'Livello thinking');
@@ -255,8 +253,6 @@ void main() {
       expect(strings.composerInputHint(isStreaming: true, sendWithEnter: false), 'Ctrl+Enter to steer the agent');
       expect(strings.composerEnlargeTooltip(true), 'Collapse text area');
       expect(strings.composerEnlargeTooltip(false), 'Expand text area');
-      expect(strings.composerEnlargeLabel(true), 'Collapse');
-      expect(strings.composerEnlargeLabel(false), 'Expand');
       expect(strings.composerChangeModelTooltip, 'Change model');
       expect(strings.composerModelDefaultLabel, 'Model');
       expect(strings.composerThinkingLevelTooltip, 'Thinking level');

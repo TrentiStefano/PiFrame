@@ -1464,7 +1464,6 @@ class _ComposerState extends ConsumerState<Composer> {
     final showContext = isVariablePricing || awaitingContext;
     final effectiveContextWindow = contextOverride ?? modelContextWindow(activeModelMap);
     final isLongPrompt = _controller.text.length > 80 || _controller.text.contains('\n');
-    final showExpandHint = !isMobile && isLongPrompt && !_isInputEnlarged;
 
     final pendingInteractionRequests = pendingUiRequests
         .where(
@@ -2073,65 +2072,12 @@ class _ComposerState extends ConsumerState<Composer> {
                                                     border: InputBorder.none,
                                                     enabledBorder: InputBorder.none,
                                                     focusedBorder: InputBorder.none,
-                                                    contentPadding: EdgeInsets.fromLTRB(
-                                                      4,
-                                                      2,
-                                                      showExpandHint ? 80 : 4,
-                                                      6,
-                                                    ),
+                                                    contentPadding: EdgeInsets.fromLTRB(4, 2, 4, 6),
                                                   ),
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          if (showExpandHint)
-                                            Positioned(
-                                              top: 2,
-                                              right: 2,
-                                              child: Tooltip(
-                                                message: strings.composerEnlargeTooltip(_isInputEnlarged),
-                                                child: InkWell(
-                                                  key: const ValueKey('composer-enlarge-prompt-btn'),
-                                                  borderRadius: BorderRadius.circular(tokens.radiusSm),
-                                                  onTap: () => setState(() => _isInputEnlarged = !_isInputEnlarged),
-                                                  child: Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                                    decoration: BoxDecoration(
-                                                      color: tokens.surfaceElevated,
-                                                      borderRadius: BorderRadius.circular(tokens.radiusSm),
-                                                      border: Border.all(
-                                                        color: _isInputEnlarged ? tokens.accent : tokens.border,
-                                                        width: 1,
-                                                      ),
-                                                    ),
-                                                    child: Row(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        Icon(
-                                                          _isInputEnlarged
-                                                              ? FrameIcons.collapseAll.regular
-                                                              : FrameIcons.fullscreen.regular,
-                                                          size: 11,
-                                                          color: _isInputEnlarged
-                                                              ? tokens.accent
-                                                              : tokens.textSecondary,
-                                                        ),
-                                                        const SizedBox(width: 3),
-                                                        Text(
-                                                          strings.composerEnlargeLabel(_isInputEnlarged),
-                                                          style: FrameText.of(context).caption.copyWith(
-                                                            color: _isInputEnlarged
-                                                                ? tokens.accent
-                                                                : tokens.textSecondary,
-                                                            fontWeight: FontWeight.w600,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
                                         ],
                                       ),
                                       const SizedBox(height: FrameSpace.x1),
