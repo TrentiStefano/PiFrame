@@ -32,6 +32,10 @@ export interface GitStatusResult {
   files: GitFileChange[];
   totalAdditions: number;
   totalDeletions: number;
+  /** Commits on the branch not yet on its upstream (to push). Absent without a live upstream. */
+  ahead?: number;
+  /** Commits on the upstream not yet on the branch (to pull). Absent without a live upstream. */
+  behind?: number;
 }
 
 const EXEC_TIMEOUT_MS = 5000;
@@ -332,16 +336,29 @@ function parseStatus(statusOutput: string): {
 /**
  * Reads the "## ..." header of `git status --porcelain -b -z`. Porcelain labels are not translated.
  * `branch` is null when HEAD is detached; the caller then asks git for the short commit id.
+ * `ahead` and `behind` count commits against the upstream ("main...origin/main [ahead 1, behind 2]");
+ * both are null without an upstream or when it is gone.
  */
-export function parseBranchHeader(output: string): { length: number; branch: string | null; unborn: boolean } | null {
+export function parseBranchHeader(output: string): {
+  length: number;
+  branch: string | null;
+  unborn: boolean;
+  ahead: number | null;
+  behind: number | null;
+} | null {
   if (!output.startsWith('## ')) return null;
   const end = output.indexOf('\0');
   const text = output.slice(3, end < 0 ? undefined : end);
   const length = end < 0 ? output.length : end + 1;
   const unbornMatch = text.match(/^(?:No commits yet on|Initial commit on) (.+)$/);
-  if (unbornMatch) return { length, branch: unbornMatch[1] ?? '', unborn: true };
-  if (text.startsWith('HEAD (no branch)')) return { length, branch: null, unborn: false };
-  return { length, branch: (text.split('...')[0] ?? '').split(' [')[0] ?? '', unborn: false };
+  if (unbornMatch) return { length, branch: unbornMatch[1] ?? '', unborn: true, ahead: null, behind: null };
+  if (text.startsWith('HEAD (no branch)')) return { length, branch: null, unborn: false, ahead: null, behind: null };
+  const [local = '', tracking] = text.split('...');
+  const branch = local.split(' [')[0] ?? '';
+  const track = tracking?.match(/\[(.+)\]$/)?.[1] ?? '';
+  if (tracking === undefined || track === 'gone') return { length, branch, unborn: false, ahead: null, behind: null };
+  const count = (label: string) => Number(track.match(new RegExp(`${label} (\\d+)`))?.[1] ?? 0);
+  return { length, branch, unborn: false, ahead: count('ahead'), behind: count('behind') };
 }
 
 export async function getGitStatus(cwd: string): Promise<GitStatusResult> {
@@ -388,7 +405,8 @@ export async function getGitStatus(cwd: string): Promise<GitStatusResult> {
     branch: branch ?? undefined,
     files: Array.from(changes.values()),
     totalAdditions,
-    totalDeletions
+    totalDeletions,
+    ...(header?.ahead != null && header.behind != null ? { ahead: header.ahead, behind: header.behind } : {})
   };
 }
 

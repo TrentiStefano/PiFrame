@@ -299,6 +299,12 @@ extension WorkspaceStrings on AppStrings {
   String get gitPushTooltip => isItalian ? 'Invia i commit al remoto (push)' : 'Push commits to remote';
   String get gitSyncTooltip => isItalian ? 'Sincronizza: pull e poi push' : 'Sync: pull then push';
 
+  /// Commits to pull (incoming) and to push (outgoing) for the current branch.
+  String gitSyncCountsLabel(int incoming, int outgoing) => '↓$incoming ↑$outgoing';
+  String gitSyncCountsTooltip(int incoming, int outgoing) => isItalian
+      ? '$incoming commit in arrivo da scaricare, $outgoing in uscita da inviare'
+      : '$incoming incoming ${incoming == 1 ? 'commit' : 'commits'} to pull, $outgoing outgoing to push';
+
   String get noStagedFiles => isItalian ? 'Nessun file preparato.' : 'No staged files.';
 
   String get changesSectionTitle => isItalian ? 'Modifiche' : 'Changes';
