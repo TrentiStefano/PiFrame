@@ -51,7 +51,12 @@ void main() {
     test('only the home-screen app is laid out under the bar, over the whole screen, so touches match', () {
       expect(html, contains('user-scalable=no">'), reason: 'a browser tab keeps its viewport');
       expect(head, contains("if (window.matchMedia('(display-mode: standalone)').matches) {"));
-      expect(head, contains("viewport.getAttribute('content') + ', viewport-fit=cover'"));
+      expect(head, contains("content ? content + ', viewport-fit=cover'"));
+      expect(
+        head,
+        contains('new MutationObserver(ensureCover).observe(document.head'),
+        reason: 'Flutter rewrites the viewport meta at startup, which would drop viewport-fit=cover',
+      );
       final style = head.substring(head.indexOf('<style>'), head.indexOf('</style>'));
       expect(style, contains('@media (display-mode: standalone) {\n      html, body { height: 100lvh; }'));
     });

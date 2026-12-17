@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
@@ -122,7 +123,8 @@ class PiFrameApp extends ConsumerWidget {
 
         // Read again on every rebuild of the builder, which follows the window size (rotation).
         return StatusBarStrip(
-          inset: homeScreenApp ? readStatusBarInset() : 0,
+          // The page's measure, or the top safe area Flutter reports (the same bar), whichever is known.
+          inset: homeScreenApp ? math.max(readStatusBarInset(), MediaQuery.viewPaddingOf(context).top) : 0,
           color: themeData.extension<FrameTokens>()!.background,
           child: !isHarnessMode
               ? buildWithOverrides(const HarnessMediaOverrides())

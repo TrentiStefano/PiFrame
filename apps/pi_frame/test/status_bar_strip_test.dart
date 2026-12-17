@@ -5,16 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/app/status_bar_strip.dart';
 
-Widget _app({required double inset, Color color = const Color(0xFF2E3440)}) => MediaQuery(
-  data: const MediaQueryData(size: Size(390, 844)),
+Widget _app({
+  required double inset,
+  Color color = const Color(0xFF2E3440),
+  EdgeInsets safeArea = EdgeInsets.zero,
+  ValueChanged<MediaQueryData>? seen,
+}) => MediaQuery(
+  data: MediaQueryData(size: const Size(390, 844), padding: safeArea, viewPadding: safeArea),
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: StatusBarStrip(
       inset: inset,
       color: color,
       child: Builder(
-        builder: (context) =>
-            SizedBox.expand(key: const Key('app'), child: Text('${MediaQuery.sizeOf(context).height}')),
+        builder: (context) {
+          seen?.call(MediaQuery.of(context));
+          return SizedBox.expand(key: const Key('app'), child: Text('${MediaQuery.sizeOf(context).height}'));
+        },
       ),
     ),
   ),
@@ -35,6 +42,23 @@ void main() {
 
     await tester.pumpWidget(_app(inset: 47, color: const Color(0xFFF1F3F7)));
     expect(tester.widget<ColoredBox>(find.byKey(StatusBarStrip.stripKey)).color, const Color(0xFFF1F3F7));
+  });
+
+  testWidgets('the app gets no safe area above or below, as under the opaque bar, so nothing gains a margin', (
+    tester,
+  ) async {
+    // viewport-fit=cover makes iOS report the status bar and the home indicator; the shell and the composer
+    // would add that much space, and the bottom of the app would gain an empty band.
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    late MediaQueryData media;
+    await tester.pumpWidget(
+      _app(inset: 47, safeArea: const EdgeInsets.only(top: 47, bottom: 34), seen: (value) => media = value),
+    );
+
+    expect(tester.getBottomLeft(find.byKey(const Key('app'))).dy, 844, reason: 'the app reaches the bottom edge');
+    expect(media.padding, EdgeInsets.zero);
+    expect(media.viewPadding, EdgeInsets.zero);
   });
 
   testWidgets('without a status bar inset (a browser tab, the desktop) nothing is added', (tester) async {

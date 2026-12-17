@@ -41,11 +41,23 @@
         return true;
       }
       // The home-screen app is laid out under the translucent status bar; env(safe-area-inset-top) reports
-      // the bar's height only with viewport-fit=cover. A browser tab keeps its viewport as it was.
+      // the bar's height only with viewport-fit=cover. Flutter rewrites the viewport meta when it starts,
+      // which would drop it, so it is put back whenever the meta changes (as in Alfred). A browser tab keeps
+      // its viewport as it was.
       try {
         if (window.matchMedia('(display-mode: standalone)').matches) {
-          var viewport = document.querySelector('meta[name="viewport"]');
-          if (viewport) viewport.setAttribute('content', viewport.getAttribute('content') + ', viewport-fit=cover');
+          var ensureCover = function () {
+            var viewport = document.querySelector('meta[name="viewport"]');
+            if (!viewport) return;
+            var content = viewport.getAttribute('content') || '';
+            if (content.indexOf('viewport-fit=cover') === -1) {
+              viewport.setAttribute('content', content ? content + ', viewport-fit=cover' : 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+            }
+          };
+          ensureCover();
+          new MutationObserver(ensureCover).observe(document.head, {
+            childList: true, subtree: true, attributes: true, attributeFilter: ['content']
+          });
         }
       } catch (e) {}
       var probe;
