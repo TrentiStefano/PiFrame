@@ -131,7 +131,8 @@ export function createRemoteEnv({ link } = {}) {
   fs.mkdirSync(sessionsDir, { recursive: true });
 
   let daemon;
-  async function startDaemon() {
+  /** Starts the daemon; `extraEnv` adds environment variables, such as `PI_FRAME_PI_PATH` for a fake Pi. */
+  async function startDaemon(extraEnv = {}) {
     daemon = spawn('node', [`${REPO}/apps/agentd/dist/pi-agentd.cjs`], {
       env: {
         ...process.env,
@@ -140,7 +141,8 @@ export function createRemoteEnv({ link } = {}) {
         PI_CODING_AGENT_DIR: piAgentDir,
         PI_CODING_AGENT_SESSION_DIR: sessionsDir,
         HOME: home,
-        USERPROFILE: home
+        USERPROFILE: home,
+        ...extraEnv
       },
       stdio: ['ignore', 'pipe', 'pipe']
     });

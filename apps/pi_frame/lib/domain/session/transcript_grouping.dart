@@ -359,11 +359,8 @@ List<TranscriptBlock> groupTranscript({
   // Mode off: return every entry as an EntryBlock, plus LiveTailBlock if live content exists.
   if (mode == StepGroupingMode.off) {
     final result = <TranscriptBlock>[for (final entry in cleanEntries) EntryBlock(entry)];
-    if (live.isRunning && (live.hasContent || live.streamingText.isNotEmpty)) {
-      final lastUser = cleanEntries.reversed.where((e) => e.role == 'user').firstOrNull;
-      final turnId = (lastUser?.metadata?['optimisticId'] as String?) ?? lastUser?.id ?? 'turn_start';
-      result.add(LiveTailBlock(turnId: turnId, text: live.streamingText, live: live));
-    }
+    final tail = _offModeTail(cleanEntries, live);
+    if (tail != null) result.add(tail);
     return result;
   }
 
@@ -376,6 +373,135 @@ List<TranscriptBlock> groupTranscript({
   }
 
   return output;
+}
+
+/// Groups a transcript as [groupTranscript] does, but regroups only the turns
+/// that changed since the previous call (#231).
+///
+/// A turn is reused when its entries are the same objects as before and, for
+/// the last turn, the live state is the same too. A streamed fragment changes
+/// only the live state, so it regroups the running turn and reuses the blocks
+/// of every earlier turn as they are. One grouper serves one transcript.
+class TranscriptGrouper {
+  TranscriptGrouper({this.onTurnGrouped});
+
+  /// Called with a turn's id each time that turn is grouped anew.
+  final void Function(String turnId)? onTurnGrouped;
+
+  final _junk = Expando<bool>('junk');
+  final _entryBlocks = Expando<EntryBlock>('entryBlock');
+  List<SessionEntry>? _entries;
+  List<SessionEntry> _visible = const [];
+  List<SessionEntry>? _partitioned;
+  List<_TurnData> _turnData = const [];
+  StepGroupingMode? _mode;
+  bool? _showIntermediateAnswers;
+  List<_GroupedTurn> _turns = const [];
+
+  /// [entries] without junk and internal entries, filtered once per list.
+  List<SessionEntry> visibleEntries(List<SessionEntry> entries) {
+    if (identical(entries, _entries)) return _visible;
+    _entries = entries;
+    _visible = List.unmodifiable(entries.where((e) => !(_junk[e] ??= e.isJunkOrInternal)));
+    return _visible;
+  }
+
+  List<TranscriptBlock> group({
+    required List<SessionEntry> entries,
+    required StepGroupingMode mode,
+    required TranscriptLiveState live,
+    bool showIntermediateAnswers = true,
+  }) {
+    final visible = visibleEntries(entries);
+    if (mode == StepGroupingMode.off) {
+      final result = <TranscriptBlock>[for (final entry in visible) _entryBlocks[entry] ??= EntryBlock(entry)];
+      final tail = _offModeTail(visible, live);
+      if (tail != null) result.add(tail);
+      return result;
+    }
+
+    if (mode != _mode || showIntermediateAnswers != _showIntermediateAnswers) {
+      _turns = const [];
+      _mode = mode;
+      _showIntermediateAnswers = showIntermediateAnswers;
+    }
+    if (!identical(visible, _partitioned)) {
+      _partitioned = visible;
+      _turnData = _partitionTurns(visible);
+    }
+
+    final previous = <String, _GroupedTurn>{for (final turn in _turns) turn.data.turnId: turn};
+    final turns = <_GroupedTurn>[];
+    final output = <TranscriptBlock>[];
+    for (final data in _turnData) {
+      final cached = previous[data.turnId];
+      final _GroupedTurn turn;
+      if (cached != null && cached.matches(data, live)) {
+        turn = cached;
+      } else {
+        final blocks = <TranscriptBlock>[];
+        _processTurn(
+          turn: data,
+          mode: mode,
+          live: live,
+          output: blocks,
+          showIntermediateAnswers: showIntermediateAnswers,
+        );
+        onTurnGrouped?.call(data.turnId);
+        turn = _GroupedTurn(data, data.isLastTurn ? live : TranscriptLiveState.empty, blocks);
+      }
+      turns.add(turn);
+      output.addAll(turn.blocks);
+    }
+    _turns = turns;
+    return output;
+  }
+}
+
+/// One turn's blocks with the input they were grouped from.
+class _GroupedTurn {
+  const _GroupedTurn(this.data, this.live, this.blocks);
+
+  final _TurnData data;
+
+  /// The live state the last turn was grouped with; unused by earlier turns.
+  final TranscriptLiveState live;
+  final List<TranscriptBlock> blocks;
+
+  bool matches(_TurnData next, TranscriptLiveState nextLive) {
+    if (next.isLastTurn != data.isLastTurn || !identical(next.userEntry, data.userEntry)) return false;
+    final entries = data.nonUserEntries;
+    final nextEntries = next.nonUserEntries;
+    if (entries.length != nextEntries.length) return false;
+    for (var i = 0; i < entries.length; i++) {
+      if (!identical(entries[i], nextEntries[i])) return false;
+    }
+    // Only the last turn draws the live state.
+    return !next.isLastTurn || _sameLive(live, nextLive);
+  }
+}
+
+bool _sameLive(TranscriptLiveState a, TranscriptLiveState b) {
+  if (a.isRunning != b.isRunning ||
+      a.streamingThinking != b.streamingThinking ||
+      a.streamingText != b.streamingText ||
+      a.hasError != b.hasError ||
+      a.aborted != b.aborted ||
+      a.activeToolCalls.length != b.activeToolCalls.length) {
+    return false;
+  }
+  for (var i = 0; i < a.activeToolCalls.length; i++) {
+    if (!identical(a.activeToolCalls[i], b.activeToolCalls[i])) return false;
+  }
+  return true;
+}
+
+/// The live tail of the ungrouped transcript, when the agent is streaming.
+LiveTailBlock? _offModeTail(List<SessionEntry> cleanEntries, TranscriptLiveState live) {
+  if (!live.isRunning || !(live.hasContent || live.streamingText.isNotEmpty)) return null;
+  final lastUser = cleanEntries.reversed.where((e) => e.role == 'user').firstOrNull;
+  final turnId = (lastUser?.metadata?['optimisticId'] as String?) ?? lastUser?.id ?? 'turn_start';
+  return LiveTailBlock(turnId: turnId, text: live.streamingText, live: live);
 }
 
 List<_TurnData> _partitionTurns(List<SessionEntry> entries) {

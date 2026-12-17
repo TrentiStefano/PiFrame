@@ -48,6 +48,7 @@ import 'rich_content.dart';
 import 'thinking_block.dart';
 import 'subagents_provider.dart';
 import 'todo_provider.dart';
+import 'transcript_grouper_provider.dart';
 import 'transcript_scrollbar.dart';
 import '../../data/transcript/step_grouping_settings.dart';
 import '../../domain/session/transcript_grouping.dart';
@@ -1485,7 +1486,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     final liveText = sessionState.currentStreamingText;
     final isCompact = MediaQuery.sizeOf(context).width < 600;
 
-    final cleanEntries = sessionState.entries.where((entry) => !entry.isJunkOrInternal).toList();
+    // Filtered and grouped once per change: a streamed fragment regroups only
+    // the running turn, never the earlier entries (#231).
+    final grouper = ref.watch(transcriptGrouperProvider(widget.sessionId));
+    final cleanEntries = grouper.visibleEntries(sessionState.entries);
     final lastEntry = cleanEntries.lastOrNull;
     if (lastEntry?.id != _lastEntryId && lastEntry?.role == 'user') {
       _userScrolledUp = false;
@@ -1505,14 +1509,19 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
     final hasLoadBanner = sessionState.hasMoreHistory;
     final showPinRail = MediaQuery.sizeOf(context).width >= kPinRailMinLayoutWidth && (_canScroll || hasLoadBanner);
-    final visibleToolIds = {
-      for (final entry in cleanEntries)
-        for (final tool in entry.toolCalls)
-          if (tool.toolCallId.isNotEmpty) tool.toolCallId,
-    };
-    final liveTools = sessionState.activeToolCalls.values
-        .where((tool) => !visibleToolIds.contains(tool.toolCallId))
-        .toList();
+    // Committed tool calls are scanned only while a tool runs.
+    final liveTools = sessionState.activeToolCalls.isEmpty
+        ? const <ToolExecutionState>[]
+        : () {
+            final visibleToolIds = {
+              for (final entry in cleanEntries)
+                for (final tool in entry.toolCalls)
+                  if (tool.toolCallId.isNotEmpty) tool.toolCallId,
+            };
+            return sessionState.activeToolCalls.values
+                .where((tool) => !visibleToolIds.contains(tool.toolCallId))
+                .toList();
+          }();
     final showLiveStream =
         sessionState.isStreaming || liveText.isNotEmpty || liveThinking.isNotEmpty || liveTools.isNotEmpty;
 
@@ -1520,8 +1529,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     final isGroupedMode = stepGroupingSettings.mode != StepGroupingMode.off;
     final liveState = isGroupedMode ? TranscriptLiveState.fromSession(sessionState) : TranscriptLiveState.empty;
     final blocks = isGroupedMode
-        ? groupTranscript(
-            entries: cleanEntries,
+        ? grouper.group(
+            entries: sessionState.entries,
             mode: stepGroupingSettings.mode,
             live: liveState,
             showIntermediateAnswers: stepGroupingSettings.showIntermediateAnswers,
