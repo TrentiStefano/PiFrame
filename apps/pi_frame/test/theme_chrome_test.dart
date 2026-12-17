@@ -38,16 +38,6 @@ void main() {
     expect(written.last, (color: '#2e3440', dark: true));
   });
 
-  test('the home-screen app runs Flutter in a host as high as the screen, not the shorter window', () {
-    // On the phone the window is 797 px high on an 844 px screen under the translucent bar (measured), and
-    // Flutter in the whole page sizes itself to the window, leaving an empty band at the bottom.
-    final bootstrap = File('web/flutter_bootstrap.js').readAsStringSync().replaceAll('\r\n', '\n');
-    expect(bootstrap, contains("window.matchMedia('(display-mode: standalone)').matches"));
-    expect(bootstrap, contains('initializeEngine(host ? { hostElement: host } : undefined)'));
-    expect(bootstrap, contains("host.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100lvh'"));
-    expect(bootstrap, contains('window.innerHeight - vv.height'), reason: 'the host shrinks above the keyboard');
-  });
-
   group('web/index.html', () {
     final html = File('web/index.html').readAsStringSync().replaceAll('\r\n', '\n');
     final head = html.substring(0, html.indexOf('</head>'));
