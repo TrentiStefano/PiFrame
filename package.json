@@ -26,6 +26,7 @@
     "run:daemon": "pnpm --filter @piframe/agentd build && pnpm --filter @piframe/agentd run dev",
     "run:app": "pnpm run build:agentd && pnpm run sync:changelog && cd apps/pi_frame && flutter run",
     "run:app:dev": "node tools/scripts/run-dev-app.mjs",
+    "remote:phone": "node tools/scripts/phone-remote.mjs",
     "harness": "node tools/harness/pf-harness.mjs",
     "goldens:update": "node tools/scripts/goldens.mjs --update",
     "capture:evidence": "node tools/scripts/capture-evidence.mjs",

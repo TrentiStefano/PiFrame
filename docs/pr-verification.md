@@ -283,6 +283,25 @@ The logic is `checkDesignTokens` in `tools/guardrails/src/design-tokens.mjs` (pu
 - **A mismatch fails the step** and the failure names the screen (for example `workspace (dark)`) and `pnpm run goldens:update`. The expected, actual and diff images stay in `apps/pi_frame/test/failures/` (git-ignored) until the next golden run clears that folder.
 - **An intended change:** run `pnpm run goldens:update` and review the regenerated PNGs in the PR. The reference folder is a guarded path, so it needs the `human-approved` label like any other guardrail.
 
+## On an iPhone
+
+Some web behaviour shows only in the iPhone home-screen app: the status bar, the safe areas, the keyboard. The gate cannot see it, so check it on the device.
+
+1. Run the app with your branch's web build: `flutter build web` in `apps/pi_frame`, then start the app with the build folder in `PI_FRAME_WEB_DIR` (`pnpm run run:app:dev -- -d windows` on Windows).
+2. Start the development daemon with `PI_FRAME_WEB_DEBUG=viewport` to show the viewport panel on the phone. It lists the window (`inner`), the visual viewport, the safe areas, the status bar strip, `100lvh`, the page (`html`), Flutter's view and the viewport meta. A link with `?pfdebug=1` cannot reach the home-screen app: it always opens its start URL and keeps its own storage, apart from Safari's.
+3. `pnpm run remote:phone -- start` turns on remote access over Tailscale and prints a pairing link to open in Safari; add the page to the home screen from there. `stop` turns it off again; `pair` and `status` also exist.
+4. Ask for one screenshot with the panel and compare the numbers before changing the layout again.
+
+### Home-screen layout rules
+
+These were measured on an iPhone 12 (844 pt screen, 47 pt status bar, 34 pt home indicator) while fixing the status bar colour. TrentiStefano/Alfred#199 went through the same steps; check its commits before changing the page's chrome.
+
+- **Status bar colour:** an opaque bar (`black`) takes `theme-color` only at launch. The `black-translucent` bar shows what the page paints under it, so it follows a theme change at once. The app paints that strip itself (`apps/pi_frame/lib/app/status_bar_strip.dart`), as high as `window.pfStatusBarInset()`.
+- **Page height:** `html` and `body` must be `100lvh` high in the flow of the document. With `position: fixed` the page has no height of its own, and iOS keeps the window 797 of 844 pt high, leaving a band at the bottom.
+- **The manifest alone:** no `apple-mobile-web-app-capable` tag.
+- **`viewport-fit=cover`:** put it in the viewport meta itself. Flutter rewrites the meta at startup, so a `MutationObserver` in `apps/pi_frame/web/index.html` puts it back. With it, Flutter reports a top and bottom safe area. The layout was made for a web view with none, so the strip removes them, and `test/status_bar_app_root_test.dart` checks that through the app root.
+- **The app root:** a widget that changes `MediaQuery` must sit inside the harness `MediaQuery`, or the values it removes come back.
+
 ## Guardrail status
 
 `pnpm run guardrails:status` (`node tools/scripts/guardrails-status.mjs`) prints the progress toward zero of the three committed baselines: the escape-hatch counts, the import-boundary baseline entries and the diagnostics counts, in total and per package (the audited package names, such as `agentd` or `pi_frame`). A package is `done` when all three count zero there, and the report says `All clear` when every baseline is zero. It is a report, not a gate step: it always exits 0, and it is not in the step list, so `check`, `verify` and CI do not run it. The logic is `guardrailsStatus` in `tools/guardrails/src/status.mjs` (pure, tested in `tools/guardrails/test/status.test.mjs`); the script only reads the three baseline files.

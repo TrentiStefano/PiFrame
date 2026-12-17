@@ -13,7 +13,7 @@ function listeningPort(server: { address(): { port: number } | string | null }):
   return address.port;
 }
 import { createHttpServer } from '../httpServer.js';
-import { buildStamp, stripServiceWorkerSettings } from '../staticFiles.js';
+import { buildStamp, rewriteIndexHtml, stripServiceWorkerSettings } from '../staticFiles.js';
 import { newestWebDir } from '../static.js';
 
 function get(port: number, p: string, headers: Record<string, string> = {}) {
@@ -27,6 +27,16 @@ function get(port: number, p: string, headers: Record<string, string> = {}) {
     req.end();
   });
 }
+
+test('the page turns on the viewport diagnostics panel only when the daemon is asked to', () => {
+  // The home-screen app always opens its start URL and keeps its own storage, so a ?pfdebug=1 link cannot reach
+  // it: a development daemon started with PI_FRAME_WEB_DEBUG=viewport marks the page instead.
+  const html = '<html><head><title>PiFrame</title></head><body></body></html>';
+  assert.ok(
+    rewriteIndexHtml(html, 'abc', { viewportDebug: true }).includes('<meta name="pf-debug" content="viewport">')
+  );
+  assert.ok(!rewriteIndexHtml(html, 'abc').includes('pf-debug'));
+});
 
 test('stripServiceWorkerSettings removes the Flutter service worker registration', () => {
   const src = '_flutter.loader.load({\n  serviceWorkerSettings: {\n    serviceWorkerVersion: "1" /* x */\n  }\n});';
