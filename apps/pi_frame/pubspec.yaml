@@ -40,12 +40,13 @@ flutter:
     - assets/themes/
     - assets/branding/
     - assets/CHANGELOG.md
+    # Not a launch font: the web engine waits for every font below before its first frame, so the italic face is
+    # registered after the first frame instead (lib/data/theme/deferred_fonts.dart, #230).
+    - assets/fonts/InterVariable-Italic.ttf
   fonts:
     - family: Inter
       fonts:
         - asset: assets/fonts/InterVariable.ttf
-        - asset: assets/fonts/InterVariable-Italic.ttf
-          style: italic
     - family: BarlowCondensed
       fonts:
         - asset: assets/fonts/BarlowCondensed-SemiBold.ttf

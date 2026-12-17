@@ -1,11 +1,11 @@
 {
-    "name": "pi_frame",
-    "short_name": "pi_frame",
+    "name": "PiFrame",
+    "short_name": "PiFrame",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#161c27",
+    "theme_color": "#161c27",
+    "description": "PiFrame on your phone: follow and steer the Pi coding agent sessions running on your computer.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

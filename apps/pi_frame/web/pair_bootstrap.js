@@ -452,17 +452,58 @@
     }, 250);
   }
 
-  function startFlutter() {
-    if (flutterStarted) return;
-    flutterStarted = true;
-    markLaunch('pf:bootstrap-done');
+  // The app download starts at page start, in parallel with the bootstrap check (#230): flutter_bootstrap.js
+  // fetches and initializes the app but runs it only once startFlutter() opens this gate.
+  var openLaunchGate;
+  window.pfLaunchGate = new Promise(function (resolve) {
+    openLaunchGate = resolve;
+  });
+
+  var appScriptFailed = false;
+  var appLoadFailed = false;
+  var appLoadRetried = false;
+
+  function showStuck() {
+    showStatus(T.stuckTitle, T.stuckBody, T.reload, hardReload, false);
+  }
+
+  function loadAppScript() {
     var script = document.createElement('script');
     script.src = 'flutter_bootstrap.js';
     script.async = true;
     script.onerror = function () {
-      showStatus(T.stuckTitle, T.stuckBody, T.reload, hardReload, false);
+      appScriptFailed = true;
+      if (flutterStarted) showStuck();
     };
     document.body.appendChild(script);
+  }
+
+  // A download that failed before the check passed (for example while offline) is retried once when the app
+  // is allowed to start; a failure after that shows the stuck panel, as a failed download always did.
+  window.pfOnAppLoadFailed = function () {
+    appLoadFailed = true;
+    if (flutterStarted) showStuck();
+  };
+
+  function retryFailedAppLoad() {
+    if (appLoadRetried) return;
+    if (appScriptFailed) {
+      appLoadRetried = true;
+      appScriptFailed = false;
+      loadAppScript();
+    } else if (appLoadFailed && window.pfLoadApp) {
+      appLoadRetried = true;
+      appLoadFailed = false;
+      window.pfLoadApp();
+    }
+  }
+
+  function startFlutter() {
+    if (flutterStarted) return;
+    flutterStarted = true;
+    markLaunch('pf:bootstrap-done');
+    retryFailedAppLoad();
+    openLaunchGate();
 
     // Watchdog: never leave the user on an empty background.
     setTimeout(function () {
@@ -471,7 +512,7 @@
   }
 
   /**
-   * Checks the stored credential BEFORE downloading the ~10MB app. Distinguishes "needs pairing"
+   * Checks the stored credential while the app downloads, and before it runs. Distinguishes "needs pairing"
    * from "computer unreachable" and shows a real message instead of a blank page.
    */
   function preflight() {
@@ -546,6 +587,7 @@
   pinViewport();
   preventFocusZoom();
   if (/[?&]pfdebug=1/.test(window.location.search)) viewportDebug();
+  loadAppScript();
 
   try {
     var hash = window.location.hash || '';
