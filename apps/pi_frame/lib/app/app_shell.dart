@@ -12,6 +12,7 @@ import 'layout_breakpoints.dart';
 import 'single_pane_strip.dart';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -294,6 +295,31 @@ class _AppShellState extends ConsumerState<AppShell>
   WorkspacePane _compactPane = WorkspacePane.chat;
   // Single-pane strip (ADR 0030): true while its sessions list page shows.
   bool _stripAtSessions = false;
+
+  /// Sessions whose repository and third pages are mounted in the single-pane strip. They mount on the frame after the chat
+  /// has drawn the session's first messages (#233), or at once when the user opens one of them, and
+  /// then stay mounted, keeping their state.
+  final Set<String> _stripSidePagesMounted = {};
+  final Set<String> _stripSidePagesScheduled = {};
+
+  bool _stripSidePagesReady(String sessionId, {required bool showingSidePage}) {
+    if (showingSidePage) _stripSidePagesMounted.add(sessionId);
+    if (_stripSidePagesMounted.contains(sessionId)) return true;
+    if (_stripSidePagesScheduled.add(sessionId)) {
+      unawaited(
+        // The frame after the one that drew the messages: the chat is on screen before the side pages build.
+        // (Not a scheduler task at idle priority: that polls the event loop for as long as any animation runs.)
+        ref.read(sessionStateFamily(sessionId).notifier).firstSnapshotDrawn.then((_) async {
+          if (!mounted) return;
+          SchedulerBinding.instance.scheduleFrame();
+          await SchedulerBinding.instance.endOfFrame;
+          if (mounted) setState(() => _stripSidePagesMounted.add(sessionId));
+        }),
+      );
+    }
+    return false;
+  }
+
   // The context panel (the end drawer) is open: the strip's edge swipes are off under it.
   bool _contextPanelOpen = false;
   // The session open at the last exit; the single-pane layout opens it once the list arrives.
@@ -1256,6 +1282,10 @@ class _AppShellState extends ConsumerState<AppShell>
     final panes = _workspacePanes(activeId, width, chat);
     final visible = _visiblePanes(chatFirst: true);
     final selected = visible.contains(_compactPane) ? _compactPane : visible.first;
+    final sidePagesReady = _stripSidePagesReady(
+      activeId,
+      showingSidePage: !_stripAtSessions && selected != WorkspacePane.chat,
+    );
     return SinglePaneStrip(
       header: _paneSelector(visible, selected, _selectCompactPane, showLayoutMenu: true),
       index: _stripAtSessions ? 0 : 1 + visible.indexOf(selected),
@@ -1272,7 +1302,10 @@ class _AppShellState extends ConsumerState<AppShell>
       pages: [
         sessionsPage,
         for (final pane in visible)
-          KeyedSubtree(key: ValueKey('strip-page-${pane.name}'), child: _bentoPane(panes[pane]!)),
+          KeyedSubtree(
+            key: ValueKey('strip-page-${pane.name}'),
+            child: pane == WorkspacePane.chat || sidePagesReady ? _bentoPane(panes[pane]!) : const SizedBox.expand(),
+          ),
       ],
     );
   }

@@ -1,5 +1,5 @@
 // A session's pinned messages live on the daemon (ADR 0031). The client holds the pin rail per session: it loads
-// it on attach, follows the session.pinsChanged broadcast another client causes, and reloads after a snapshot or
+// it once the session's first messages are drawn (#233), follows the session.pinsChanged broadcast another client causes, and reloads after a snapshot or
 // a reconnect (#248).
 import 'dart:async';
 
@@ -80,16 +80,34 @@ void main() {
 
   setUp(() {
     client = _PinsClient();
-    container = ProviderContainer(overrides: [pcpClientProvider.overrideWithValue(client)]);
+    container = ProviderContainer(
+      overrides: [
+        pcpClientProvider.overrideWithValue(client),
+        // No widgets here, so no frame is drawn: what waits for one runs at once.
+        afterFrameProvider.overrideWithValue((action) => action()),
+      ],
+    );
     addTearDown(container.dispose);
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-  test('the pin rail loads when the session is opened', () async {
+  /// Opens the session: the pin rail is read, then the session's first snapshot arrives and is drawn.
+  Future<void> open() async {
+    container.read(pinRailFamily('s1'));
+    await settle();
+    client.snapshot();
+    await settle();
+  }
+
+  test('the pin rail loads once the session is opened, not before its first messages', () async {
     client.pinned.add('a1');
     container.read(pinRailFamily('s1'));
     await settle();
+    expect(client.calls, isEmpty, reason: 'the first read waits for the first snapshot to be drawn');
+    client.snapshot();
+    await settle();
+    expect(client.calls, ['getPins']);
     final rail = container.read(pinRailFamily('s1'));
     expect(rail.messageCount, 4);
     expect(rail.marks.map((mark) => mark.entryId), ['u1', 'a1', 'u2']);
@@ -98,8 +116,8 @@ void main() {
   });
 
   test('pinning and unpinning send the command and show the daemon answer', () async {
+    await open();
     final notifier = container.read(pinRailFamily('s1').notifier);
-    await settle();
     await notifier.setPinned('u2', pinned: true);
     expect(container.read(pinRailFamily('s1')).isPinned('u2'), isTrue);
     await notifier.setPinned('u2', pinned: false);
@@ -116,8 +134,7 @@ void main() {
   });
 
   test('a snapshot, as after a reconnect, reloads the pins', () async {
-    container.read(pinRailFamily('s1'));
-    await settle();
+    await open();
     client.pinned.add('u2');
     client.snapshot();
     await settle();

@@ -260,8 +260,24 @@ class _ComposerState extends ConsumerState<Composer> {
     _controller.addListener(_onTextChanged);
     _focusNode.addListener(_onFocusChanged);
     _availableCommands = _mergeLocalCommands(const []);
-    unawaited(_loadCommands());
-    unawaited(_loadModels());
+    _afterSessionDrawn(() {
+      unawaited(_loadCommands());
+      unawaited(_loadModels());
+    });
+  }
+
+  /// Runs [action] once the chat has drawn this session's first messages (#233): Pi's commands and models are not
+  /// needed to read them, so asking for them waits.
+  void _afterSessionDrawn(void Function() action) {
+    final sessionId = widget.sessionId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.sessionId != sessionId) return;
+      unawaited(
+        ref.read(sessionStateFamily(sessionId).notifier).firstSnapshotDrawn.then((_) {
+          if (mounted && widget.sessionId == sessionId) action();
+        }),
+      );
+    });
   }
 
   List<Map<String, dynamic>> _mergeLocalCommands(List<Map<String, dynamic>> cmds) {
@@ -1330,7 +1346,7 @@ class _ComposerState extends ConsumerState<Composer> {
     // its own lookup, guarded by the generation in _loadModels.
     ref.listen(sessionStateFamily(widget.sessionId).notifier, (_, next) {
       if (_models.isEmpty) setState(() => _catalogPending = true);
-      unawaited(_loadModels());
+      _afterSessionDrawn(() => unawaited(_loadModels()));
     });
     ref.listen<int>(composerFocusRequestProvider(widget.sessionId), (previous, request) {
       if (request != previous) _focusNode.requestFocus();

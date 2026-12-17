@@ -14,7 +14,12 @@ class PinRequiresControlMode implements Exception {
 
 /// The pin rail of each session, kept by the daemon (ADR 0031, PCP spec 4.7).
 final pinRailFamily = StateNotifierProvider.family<PinRailNotifier, PinRail, String>((ref, sessionId) {
-  return PinRailNotifier(sessionId, ref.watch(pcpClientProvider));
+  final client = ref.watch(pcpClientProvider);
+  return PinRailNotifier(
+    sessionId,
+    client,
+    ready: client == null ? null : ref.read(sessionStateFamily(sessionId).notifier).firstSnapshotDrawn,
+  );
 });
 
 /// Loads a session's pin rail, follows the changes any client makes, and reloads after a snapshot (an attach or
@@ -25,14 +30,28 @@ class PinRailNotifier extends StateNotifier<PinRail> {
   StreamSubscription<PcpEvent>? _events;
   StreamSubscription<PcpSnapshot>? _snapshots;
 
-  PinRailNotifier(this.sessionId, this.client) : super(PinRail.empty) {
+  /// [ready] completes once the chat has drawn the session's first messages: the first read waits for it, so it
+  /// never competes with them (#233). Later snapshots (a reconnect) read the pins again at once.
+  PinRailNotifier(this.sessionId, this.client, {Future<void>? ready}) : super(PinRail.empty) {
     final client = this.client;
     if (client == null) return;
     _events = client.events(sessionId).listen((event) {
       if (event is SessionPinsChangedEvent) state = PinRail.fromJson(event.payload);
     });
-    _snapshots = client.snapshots(sessionId).listen((_) => unawaited(reload()));
-    unawaited(reload());
+    var opened = ready == null;
+    _snapshots = client.snapshots(sessionId).listen((_) {
+      if (opened) unawaited(reload());
+    });
+    if (ready == null) {
+      unawaited(reload());
+    } else {
+      unawaited(
+        ready.then((_) {
+          opened = true;
+          if (mounted) unawaited(reload());
+        }),
+      );
+    }
   }
 
   static Map<String, dynamic> _dataOf(Map<String, dynamic> response) =>

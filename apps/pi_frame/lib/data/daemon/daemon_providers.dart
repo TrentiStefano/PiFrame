@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
@@ -144,9 +145,21 @@ final activeSessionIdProvider = StateProvider<String?>((ref) => null);
 final showSettingsProvider = StateProvider<bool>((ref) => false);
 final settingsTabIndexProvider = StateProvider<int>((ref) => 0);
 
+/// Runs an action once the next frame is drawn. Tests that build providers without widgets, where no frame is ever
+/// drawn, override it to run the action at once.
+typedef AfterFrame = void Function(void Function() action);
+
+final afterFrameProvider = Provider<AfterFrame>((ref) => _afterNextFrame);
+
+void _afterNextFrame(void Function() action) {
+  SchedulerBinding.instance
+    ..addPostFrameCallback((_) => action())
+    ..ensureVisualUpdate();
+}
+
 final sessionStateFamily = StateNotifierProvider.family<SessionStateNotifier, SessionState, String>((ref, sessionId) {
   final client = ref.watch(pcpClientProvider);
-  return SessionStateNotifier(sessionId, client);
+  return SessionStateNotifier(sessionId, client, afterFrame: ref.watch(afterFrameProvider));
 });
 
 class SessionStateNotifier extends StateNotifier<SessionState> {
@@ -157,8 +170,11 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
 
   StreamSubscription<String>? _failureSub;
 
-  SessionStateNotifier(this.sessionId, this.client)
-    : super(
+  final AfterFrame _afterNextFrameOf;
+
+  SessionStateNotifier(this.sessionId, this.client, {AfterFrame afterFrame = _afterNextFrame})
+    : _afterNextFrameOf = afterFrame,
+      super(
         SessionState(
           sessionId: sessionId,
           cwd: '',
@@ -168,8 +184,21 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     _init();
   }
 
+  /// Completes after the frame that drew this session's first snapshot (#233). Requests made when a session opens
+  /// (commands, models, defaults, stats) wait for it, so none competes with the first messages. Without a client
+  /// there is nothing to wait for.
+  Future<void> get firstSnapshotDrawn => _drawn.future;
+  final Completer<void> _drawn = Completer<void>();
+
+  void _afterFrame(void Function() action) => _afterNextFrameOf(() {
+    if (mounted) action();
+  });
+
   void _init() {
-    if (client == null) return;
+    if (client == null) {
+      _drawn.complete();
+      return;
+    }
 
     _failureSub = client!.attachFailures.listen((id) {
       if (id == sessionId && state.historyLoad == HistoryLoad.pending) {
@@ -180,8 +209,11 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
       _historySnapshotGeneration++;
       final nextState = applySessionSnapshot(sessionId, snapshot.seq, snapshot.payload);
       state = nextState;
-      unawaited(refreshSessionStats());
-      unawaited(refreshDefaults());
+      _afterFrame(() {
+        if (!_drawn.isCompleted) _drawn.complete();
+        unawaited(refreshSessionStats());
+        unawaited(refreshDefaults());
+      });
     });
 
     _sub = client!.events(sessionId).listen((event) {
