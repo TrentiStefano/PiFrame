@@ -336,9 +336,10 @@ class _ComposerState extends ConsumerState<Composer> {
     ref.read(composerDraftProvider(widget.sessionId).notifier).state = text;
     final hasText = text.trim().isNotEmpty;
     if (hasText != _hasText) {
-      setState(() {
-        _hasText = hasText;
-      });
+      _hasText = hasText;
+      // A focused composer never minimises, so a keystroke does not need to rebuild it; losing focus
+      // rebuilds and reads this flag then. Text set from outside while unfocused still rebuilds.
+      if (!_focusNode.hasFocus) setState(() {});
     }
     if (_activeCommand == null) {
       final typed = _matchTypedCommand(text, requireArgsSeparator: true);
@@ -1464,7 +1465,6 @@ class _ComposerState extends ConsumerState<Composer> {
     final awaitingContext = _catalogPending && !isVariablePricing;
     final showContext = isVariablePricing || awaitingContext;
     final effectiveContextWindow = contextOverride ?? modelContextWindow(activeModelMap);
-    final isLongPrompt = _controller.text.length > 80 || _controller.text.contains('\n');
 
     final pendingInteractionRequests = pendingUiRequests
         .where(
@@ -1660,13 +1660,17 @@ class _ComposerState extends ConsumerState<Composer> {
                                 Padding(
                                   key: const ValueKey('composer-slash-menu'),
                                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                  child: SlashMenu(
-                                    key: const ValueKey('composer-slash-list'),
-                                    commands: _availableCommands,
-                                    filter: _controller.text,
-                                    selectedIndex: _slashSelectedIndex,
-                                    onSelect: _onSelectSlashCommand,
-                                    sourceLabel: strings.composerCommandSourceLabel,
+                                  // The filter follows the text, so only this menu rebuilds per keystroke.
+                                  child: ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: _controller,
+                                    builder: (context, value, _) => SlashMenu(
+                                      key: const ValueKey('composer-slash-list'),
+                                      commands: _availableCommands,
+                                      filter: value.text,
+                                      selectedIndex: _slashSelectedIndex,
+                                      onSelect: _onSelectSlashCommand,
+                                      sourceLabel: strings.composerCommandSourceLabel,
+                                    ),
                                   ),
                                 ),
 
@@ -2042,9 +2046,6 @@ class _ComposerState extends ConsumerState<Composer> {
                                                   focusNode: _focusNode,
                                                   maxLines: math.min(_isInputEnlarged ? 16 : 5, maxInputLines),
                                                   minLines: math.min(_isInputEnlarged ? 8 : 2, maxInputLines),
-                                                  onChanged: (_) {
-                                                    if (mounted) setState(() {});
-                                                  },
                                                   // Phone browser: Flutter's text and the hidden native <textarea>
                                                   // behind it must wrap identically, otherwise iOS (long-press
                                                   // selection, spacebar trackpad) moves the caret by lines that
@@ -2314,12 +2315,21 @@ class _ComposerState extends ConsumerState<Composer> {
                                               ),
                                             ),
                                             // A 28 px target like the other row controls (the padded IconButton is 40).
-                                            FrameIconAction(
-                                              key: const ValueKey('composer-enlarge-toggle-btn'),
-                                              icon: _isInputEnlarged ? FrameIcons.collapseAll : FrameIcons.fullscreen,
-                                              tooltip: strings.composerEnlargeTooltip(_isInputEnlarged),
-                                              selected: _isInputEnlarged || isLongPrompt,
-                                              onPressed: () => setState(() => _isInputEnlarged = !_isInputEnlarged),
+                                            ValueListenableBuilder<TextEditingValue>(
+                                              valueListenable: _controller,
+                                              builder: (context, value, _) {
+                                                final isLongPrompt =
+                                                    value.text.length > 80 || value.text.contains('\n');
+                                                return FrameIconAction(
+                                                  key: const ValueKey('composer-enlarge-toggle-btn'),
+                                                  icon: _isInputEnlarged
+                                                      ? FrameIcons.collapseAll
+                                                      : FrameIcons.fullscreen,
+                                                  tooltip: strings.composerEnlargeTooltip(_isInputEnlarged),
+                                                  selected: _isInputEnlarged || isLongPrompt,
+                                                  onPressed: () => setState(() => _isInputEnlarged = !_isInputEnlarged),
+                                                );
+                                              },
                                             ),
                                             const SizedBox(width: FrameSpace.x1),
                                             _buildAttachButton(tokens, strings),
