@@ -56,7 +56,11 @@ void main() {
     });
 
     test('only the home-screen app is laid out under the bar, over the whole screen, so touches match', () {
-      expect(html, contains('user-scalable=no, viewport-fit=cover">'), reason: 'in the HTML, before iOS sizes the page');
+      expect(
+        html,
+        contains('user-scalable=no, viewport-fit=cover">'),
+        reason: 'in the HTML, before iOS sizes the page',
+      );
       expect(head, contains("if (window.matchMedia('(display-mode: standalone)').matches) {"));
       expect(head, contains("content ? content + ', viewport-fit=cover'"));
       expect(
@@ -68,7 +72,12 @@ void main() {
       // As in Alfred: the page is 100lvh high in the flow of the document, which makes iOS give the window the
       // whole screen. Fixed (out of the flow), the page had no height of its own and the window stayed 797 px
       // high on an 844 px screen (measured on an iPhone 12).
-      expect(style, contains('@media (display-mode: standalone) {\n      html, body { position: static; inset: auto; overflow: visible; height: 100lvh; }'));
+      expect(
+        style,
+        contains(
+          '@media (display-mode: standalone) {\n      html, body { position: static; inset: auto; overflow: visible; height: 100lvh; }',
+        ),
+      );
     });
 
     test('restores the last theme colour in <head>, before the page paints, and offers the setter to the app', () {
