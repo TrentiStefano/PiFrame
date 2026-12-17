@@ -41,8 +41,17 @@ class _FrameTextShimmerState extends State<FrameTextShimmer> with SingleTickerPr
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: widget.duration);
-    if (widget.animate) {
-      _controller.repeat();
+  }
+
+  /// The loop runs only while it shows: under reduced motion a ticking loop behind the static text would still ask for
+  /// a frame at display rate (#300).
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.animate && !FrameMotion.reduced(context)) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
     }
   }
 
