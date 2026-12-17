@@ -147,25 +147,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('drawer resizes and adapts without overwriting the desktop width', (tester) async {
+  // Below 900 px the sessions list is the single-pane strip's first page (#235), so the
+  // drawer only shows between 900 px and the docked rail.
+  testWidgets('drawer opens at the stored width and resizes it', (tester) async {
     layoutFile.writeAsStringSync(jsonEncode({'sidebarWidth': 500}));
     final container = _container();
     addTearDown(container.dispose);
     await pumpShell(tester, container);
 
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(1100, 800);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Open sessions'));
     await tester.pumpAndSettle();
     final sidebar = find.byKey(const ValueKey('sessions-sidebar-pane'));
     final divider = find.byKey(const ValueKey('sessions-sidebar-divider'));
-    expect(tester.getSize(sidebar).width, 358);
+    expect(tester.getSize(sidebar).width, 500);
     expect((jsonDecode(layoutFile.readAsStringSync()) as Map)['sidebarWidth'], 500);
 
     await tester.drag(divider, const Offset(-70, 0));
     await tester.pumpAndSettle();
     final resized = tester.getSize(sidebar).width;
-    expect(resized, lessThan(358));
+    expect(resized, lessThan(500));
     expect(resized, greaterThanOrEqualTo(220));
     expect((jsonDecode(layoutFile.readAsStringSync()) as Map)['sidebarWidth'], resized);
     expect(tester.takeException(), isNull);

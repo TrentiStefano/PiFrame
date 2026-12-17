@@ -12,7 +12,9 @@ Each session card shows what its agent is doing. A spinner means the agent is wo
 
 When sessions or repositories have equivalent names (ignoring case and spaces), PiFrame adds the parent folders needed to tell the paths apart. For example, two folders `v1/PiFrame` and `v2/PiFrame` are shown as **v1 / PiFrame** and **v2 / PiFrame**; if the parents match too, further ancestors are added. The distinction stays visible in the list, in pinned sessions, in Quick Launch, in the chat title, in the `/resume` picker and in notifications. Saved names and rename fields do not change; sessions in the same folder can still share a name.
 
-Drag the divider on the right edge of the **Sessions** pane to make it wider or narrower. This works both in the sidebar on wide screens and in the panel opened with **Open sessions**. The width is saved with the layout in `~/.piframe/layout.json`, stays the same when you collapse and reopen the sidebar, and is clamped to the available space on small screens. In the browser the choice lasts for the current visit, like the other layout preferences.
+Drag the divider on the right edge of the **Sessions** pane to make it wider or narrower. This works both in the sidebar on wide screens and in the panel opened with **Open sessions**. The width is saved with the layout in `~/.piframe/layout.json`, stays the same when you collapse and reopen the sidebar, and is clamped to the available space. In the browser the layout is saved in the browser's own storage instead.
+
+Below 900 px (the single-pane layout) the sessions list is not a panel but a full page behind the chat, as in iOS Mail. Tapping a session slides its chat in from the right; **Open sessions** slides back to the list. The chat, **File** and the third pane (Git Changes, the browser or Review) follow the chat in the same row: tapping one in the tabs above the chat slides there, and tapping another while it moves turns the slide round at once. Each page keeps its scroll position, selection and unsaved text. PiFrame opens on the chat of the session you had open last, or on the sessions list when none was open or that session is gone.
 
 ### Welcome screen and new session
 
@@ -120,7 +122,7 @@ On macOS `Cmd` replaces `Ctrl` unless noted. Shell shortcuts (rows marked "Shell
 |---|---|---|
 | `Ctrl+N` / `Cmd+N` | New session (opens the folder picker) | Shell |
 | `Ctrl+,` / `Cmd+,` | Open Settings | Shell |
-| `Ctrl+B` / `Cmd+B` | Show or hide the sessions sidebar; in a narrow window, open or close the sessions drawer | Shell |
+| `Ctrl+B` / `Cmd+B` | Show or hide the sessions sidebar; in a narrower window, open or close the sessions drawer; below 900 px, move between the sessions list page and the chat | Shell |
 | `Ctrl+Tab` | Go back to the previously active session (if it still exists) | Shell |
 | `F6` / `Shift+F6` | Move focus to the next or previous pane (title bar, sessions, repository, chat, companion pane) | Shell |
 | `Ctrl+1` … `Ctrl+4` / `Cmd+1` … `Cmd+4` | Move focus to sessions, repository, chat (composer) and the companion pane | Shell |
@@ -393,6 +395,7 @@ With remote access turned on, the web app opened from a paired device works like
 - **Pairing lasts**: the device cookie expires after 30 days and is renewed on each visit, so closing the browser does not unpair the phone.
 - **Always the current version, downloaded once**: the daemon serves the most recently built copy of the web app. The phone checks the page on every launch, and the page names the files of that exact build, so the app, its engine and its fonts come from the phone's cache until the next update, and the phone never runs an old build after one.
 - **Speed**: web files are compressed and large messages are compressed on the WebSocket. The app downloads while the phone checks its pairing. On narrow screens (the single-pane layout) the animated intro, the composer's glowing border and the sessions' animated working glow are off.
+- **Sessions list as a page**: the sessions list is a full page behind the chat, and the chat, files and third pane slide like pages of one row (see the Sessions section). The app opens on the chat of the session you had open last.
 - **Taps match the screen**: the page does not scroll or zoom (no pinch or double-tap zoom), and any leftover iOS scroll or zoom after the keyboard closes is reset. The composer text is 16 px, so Safari does not zoom while you type, and the caret and selection land where they are drawn.
 - **Compact composer**: below 600 px the model and effort pickers show only their icon (the tooltip is unchanged), the "expand" button does not appear, and the composer never grows past the space above the keyboard: a long message scrolls inside the field.
 - **Step groups start collapsed** below 600 px, even while the agent works (a tap opens them), to leave room for the conversation.

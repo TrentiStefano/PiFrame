@@ -8,6 +8,8 @@ import '../ui/frame_icon_action.dart';
 import '../ui/motion.dart';
 import '../ui/phone_corners.dart';
 import 'focus_regions.dart';
+import 'layout_breakpoints.dart';
+import 'single_pane_strip.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -289,6 +291,11 @@ class _AppShellState extends ConsumerState<AppShell>
   // Section id for the next Settings open; null means the tab index provider decides.
   String? _settingsSection;
   WorkspacePane _compactPane = WorkspacePane.chat;
+  // Single-pane strip (ADR 0030): true while its sessions list page shows.
+  bool _stripAtSessions = false;
+  // The session open at the last exit; the single-pane layout opens it once the list arrives.
+  String? _lastSessionAtLaunch;
+  ProviderSubscription<AsyncValue<List<Map<String, dynamic>>>>? _lastSessionRestore;
   WorkspacePane _companionPane = WorkspacePane.repository;
   final Map<WorkspacePane, bool> _paneVisibility = {
     WorkspacePane.repository: true,
@@ -395,6 +402,7 @@ class _AppShellState extends ConsumerState<AppShell>
       ],
       'compactPane': _compactPane.name,
       'companionPane': _companionPane.name,
+      'lastSession': ref.read(activeSessionIdProvider),
     });
   }
 
@@ -405,8 +413,46 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _selectCompactPane(WorkspacePane pane) {
     ref.read(launchTimingsProvider).beginInteraction('paneSwitch');
-    setState(() => _compactPane = pane);
+    setState(() {
+      _compactPane = pane;
+      _stripAtSessions = false;
+    });
     _persistLayout();
+  }
+
+  /// Slides the single-pane strip to its sessions list page, or back to the chat.
+  void _toggleStripSessions() {
+    if (_stripAtSessions || ref.read(activeSessionIdProvider) == null) {
+      _showStripChat();
+    } else {
+      setState(() => _stripAtSessions = true);
+    }
+  }
+
+  /// Slides the single-pane strip to the chat of the open session.
+  void _showStripChat() {
+    setState(() {
+      _stripAtSessions = false;
+      if (_visiblePanes().contains(WorkspacePane.chat)) _compactPane = WorkspacePane.chat;
+    });
+  }
+
+  /// Opens the session that was open at the last exit, once the session list has
+  /// arrived, if it still exists and the window launched in the single-pane layout.
+  void _restoreLastSession(AsyncValue<List<Map<String, dynamic>>> list) {
+    final sessions = list.valueOrNull;
+    if (sessions == null) return;
+    final id = _lastSessionAtLaunch;
+    _lastSessionAtLaunch = null;
+    _lastSessionRestore?.close();
+    _lastSessionRestore = null;
+    if (id == null || !sessions.any((session) => session['id'] == id)) return;
+    // Not from inside the provider notification: open it before the next frame.
+    scheduleMicrotask(() {
+      if (!mounted || !isSinglePaneLayout(MediaQuery.sizeOf(context).width)) return;
+      if (ref.read(activeSessionIdProvider) != null) return;
+      ref.read(activeSessionIdProvider.notifier).state = id;
+    });
   }
 
   AppStrings get strings => ref.watch(appStringsProvider);
@@ -457,9 +503,11 @@ class _AppShellState extends ConsumerState<AppShell>
       }
     }
     final remaining = _visiblePanes();
-    final compact = _paneNamed(saved['compactPane']);
-    if (compact != null && remaining.contains(compact)) _compactPane = compact;
+    // The single-pane layout launches on the chat of the last open session (ADR 0030),
+    // not on the pane last shown, so the saved compact pane is not restored.
     if (!remaining.contains(_compactPane)) _compactPane = remaining.first;
+    final lastSession = saved['lastSession'];
+    if (lastSession is String && lastSession.isNotEmpty) _lastSessionAtLaunch = lastSession;
     final companion = _paneNamed(saved['companionPane']);
     if (companion != null && companion != WorkspacePane.chat && remaining.contains(companion)) {
       _companionPane = companion;
@@ -474,6 +522,13 @@ class _AppShellState extends ConsumerState<AppShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _applyPersistedLayout();
+    if (_lastSessionAtLaunch != null) {
+      _lastSessionRestore = ref.listenManual(
+        sessionListProvider,
+        (_, next) => _restoreLastSession(next),
+        fireImmediately: true,
+      );
+    }
     // Marks the first frame and reports this launch's timings to the daemon log (#227).
     ref.read(launchTimingsProvider);
     final desktopLifecycle = ref.read(desktopWindowLifecycleProvider);
@@ -575,6 +630,7 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _lastSessionRestore?.close();
     _paneTransition.dispose();
     if (_hasWindowListener) {
       windowManager.removeListener(this);
@@ -715,7 +771,12 @@ class _AppShellState extends ConsumerState<AppShell>
 
   /// Shows or hides the sessions rail when it is docked; otherwise opens or closes the drawer.
   void _toggleSessionsRail() {
-    final docked = MediaQuery.sizeOf(context).width >= kSessionRailMinWidth;
+    final width = MediaQuery.sizeOf(context).width;
+    if (isSinglePaneLayout(width)) {
+      _toggleStripSessions();
+      return;
+    }
+    final docked = width >= kSessionRailMinWidth;
     if (docked) {
       setState(() => _sidebarCollapsed = !_sidebarCollapsed);
       _persistLayout();
@@ -765,6 +826,11 @@ class _AppShellState extends ConsumerState<AppShell>
       if (prev != null && next != null && prev != next) {
         _previousSessionId = prev;
       }
+      if (prev == next) return;
+      // A session opened from the strip's sessions list page slides in its chat.
+      if (next != null && _stripAtSessions) _showStripChat();
+      // Remembered so the single-pane layout launches on it next time.
+      _persistLayout();
     });
     ref.listen<bool>(showSettingsProvider, (prev, next) {
       // Closing Settings forgets the section, so a later plain open uses the tab index.
@@ -806,6 +872,8 @@ class _AppShellState extends ConsumerState<AppShell>
         : strings.disconnected;
     final width = MediaQuery.sizeOf(context).width;
     final showSessionRail = width >= kSessionRailMinWidth;
+    // Below 900 px the sessions list is the strip's first page instead of a drawer (ADR 0030).
+    final singlePane = isSinglePaneLayout(width);
     final bannerInRail = showSessionRail && !_sidebarCollapsed && !settings;
     final nativeChrome = ref.watch(desktopChromeProvider);
     Widget workArea() => activeId == null
@@ -862,10 +930,12 @@ class _AppShellState extends ConsumerState<AppShell>
             _scaffoldKey.currentState?.closeEndDrawer();
             return wasOpen;
           }),
-          drawer: Drawer(
-            width: _effectiveSidebarWidth(width, inDrawer: true) + _sidebarDividerWidth,
-            child: _sessionsSidebar(width, inDrawer: true),
-          ),
+          drawer: singlePane
+              ? null
+              : Drawer(
+                  width: _effectiveSidebarWidth(width, inDrawer: true) + _sidebarDividerWidth,
+                  child: _sessionsSidebar(width, inDrawer: true),
+                ),
           endDrawer: activeId == null
               ? null
               : Drawer(
@@ -907,7 +977,9 @@ class _AppShellState extends ConsumerState<AppShell>
                               FrameIconAction(
                                 tooltip: strings.openSessionsTooltip,
                                 icon: FrameIcons.menu,
-                                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                                onPressed: singlePane
+                                    ? _toggleStripSessions
+                                    : () => _scaffoldKey.currentState?.openDrawer(),
                               ),
                             Expanded(
                               child: DesktopDragRegion(
@@ -1127,6 +1199,8 @@ class _AppShellState extends ConsumerState<AppShell>
                                 initialSection: _settingsSection,
                                 onClose: () => ref.read(showSettingsProvider.notifier).state = false,
                               )
+                            : singlePane
+                            ? _singlePaneStrip(activeId, width, workArea)
                             : Row(
                                 children: [
                                   if (showSessionRail)
@@ -1155,7 +1229,54 @@ class _AppShellState extends ConsumerState<AppShell>
     );
   }
 
+  /// The single-pane layout (ADR 0030): one strip of the sessions list page, then the
+  /// visible workspace panes in the pane selector's order. With no session open the
+  /// strip is the sessions list alone.
+  Widget _singlePaneStrip(String? activeId, double width, Widget Function() chat) {
+    final sessionsPage = KeyedSubtree(
+      key: const ValueKey('strip-page-sessions'),
+      child: FocusRegionMarker(
+        region: FocusRegion.sessions,
+        regionKey: _regionKeys[FocusRegion.sessions]!,
+        child: _bentoPane(SessionsSidebar(onSessionSelected: _showStripChat)),
+      ),
+    );
+    if (activeId == null) {
+      return SinglePaneStrip(pages: [sessionsPage], index: 0);
+    }
+    final panes = _workspacePanes(activeId, width, chat);
+    final visible = _visiblePanes(chatFirst: true);
+    final selected = visible.contains(_compactPane) ? _compactPane : visible.first;
+    return SinglePaneStrip(
+      header: _paneSelector(visible, selected, _selectCompactPane, showLayoutMenu: true),
+      index: _stripAtSessions ? 0 : 1 + visible.indexOf(selected),
+      pages: [
+        sessionsPage,
+        for (final pane in visible)
+          KeyedSubtree(key: ValueKey('strip-page-${pane.name}'), child: _bentoPane(panes[pane]!)),
+      ],
+    );
+  }
+
   Widget _workspace(String sessionId, double width, Widget Function() chat) {
+    final panes = _workspacePanes(sessionId, width, chat);
+    final visible = _visiblePanes();
+    final companions = visible.where((pane) => pane != WorkspacePane.chat).toList();
+    final selectedCompanion = companions.contains(_companionPane)
+        ? _companionPane
+        : (companions.isNotEmpty ? companions.first : null);
+
+    if (width < 1440 && _paneVisibility[WorkspacePane.chat] == true) {
+      if (companions.isNotEmpty && selectedCompanion != null) {
+        return _resizablePaneRow([WorkspacePane.chat, selectedCompanion], panes);
+      }
+    }
+
+    return _resizablePaneRow(visible, panes);
+  }
+
+  /// The workspace panes of [sessionId], keyed by pane.
+  Map<WorkspacePane, Widget> _workspacePanes(String sessionId, double width, Widget Function() chat) {
     _chatSidecarSessionId = sessionId;
     _chatSidecar = AgentActivitySidecar(
       key: ValueKey('agent_activity_$sessionId'),
@@ -1224,29 +1345,7 @@ class _AppShellState extends ConsumerState<AppShell>
     // marked inside workArea().
     panes[WorkspacePane.repository] = _regionMarker(FocusRegion.repository, panes[WorkspacePane.repository]!);
     panes[WorkspacePane.git] = _regionMarker(FocusRegion.companion, panes[WorkspacePane.git]!);
-
-    if (width < 900) {
-      final selected = visible.contains(_compactPane) ? _compactPane : visible.first;
-      return Column(
-        children: [
-          _paneSelector(visible, selected, (pane) => _selectCompactPane(pane), showLayoutMenu: true),
-          Expanded(
-            child: IndexedStack(
-              index: visible.indexOf(selected),
-              children: [for (final pane in visible) _bentoPane(panes[pane]!)],
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (width < 1440 && _paneVisibility[WorkspacePane.chat] == true) {
-      if (companions.isNotEmpty && selectedCompanion != null) {
-        return _resizablePaneRow([WorkspacePane.chat, selectedCompanion], panes);
-      }
-    }
-
-    return _resizablePaneRow(visible, panes);
+    return panes;
   }
 
   List<WorkspacePane> _visiblePanes({bool chatFirst = false}) {
