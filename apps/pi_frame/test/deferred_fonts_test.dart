@@ -69,7 +69,7 @@ void main() {
     await tester.pump();
     final withItalicFace = await drawItalic();
 
-    expect(bundle.loaded, [kInterItalicAsset]);
+    expect(bundle.loaded, [kInterRegularAsset, kInterItalicAsset]);
     expect(regularOnly.any((byte) => byte != 0), isTrue, reason: 'the text is drawn');
     expect(withItalicFace, isNot(equals(regularOnly)), reason: 'the italic face changes the drawn glyphs');
   });
