@@ -42,6 +42,13 @@ void main() {
     final html = File('web/index.html').readAsStringSync().replaceAll('\r\n', '\n');
     final head = html.substring(0, html.indexOf('</head>'));
 
+    test('declares the home-screen app through the manifest alone, like Alfred', () {
+      // With the legacy apple-mobile-web-app-capable tag iOS opens the old web-app mode, which under the
+      // translucent bar showed the page 797 px high on an 844 px screen (measured on an iPhone 12).
+      expect(html, isNot(contains('apple-mobile-web-app-capable')));
+      expect(html, contains('<link rel="manifest" href="manifest.json">'));
+    });
+
     test('the status bar is translucent, so it shows the strip the app paints and follows a theme at once', () {
       expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'));
       expect(head, contains('window.$kStatusBarInsetReader = function'));
