@@ -291,7 +291,7 @@ The logic is `checkDesignTokens` in `tools/guardrails/src/design-tokens.mjs` (pu
 
 `pnpm run measure:iphone` (`tools/remote-e2e/measure-iphone.mjs`) measures how fast the phone web app launches and opens a session. It is a report, not a gate step: `check`, `verify` and CI never run it, and its numbers compare builds on one machine, not iPhones. It runs the real web build against a local daemon in Playwright WebKit with the iPhone 12, iPhone 18 Pro and iPhone 18 Pro Max profiles at full-screen viewports, as in the home-screen app, behind a simulated tunnel. It needs the same builds and Playwright install as the remote end-to-end test ([tools/remote-e2e/README.md](../tools/remote-e2e/README.md)) and takes about 15 minutes with the defaults.
 
-The times are the app's own timing marks, read from the daemon log (`client.reportTimings`, PCP spec section 4.6). For each profile it prints the median of the runs for page start, bootstrap done, first frame and session list usable, at first launch (empty HTTP cache), repeat launch (reload) and return to app (new page in the same browser), and tap to messages (a `sessionOpen` summary from tapping a session row until its messages are drawn).
+The times are the app's own timing marks, read from the daemon log (`client.reportTimings`, PCP spec section 4.6). For each profile it prints the median of the runs for page start, bootstrap done, first frame and session list usable, at first launch (empty HTTP cache), repeat launch (reload) and return to app (new page in the same browser), and tap to messages (a `sessionOpen` summary from tapping a session row until its messages are drawn). Under the times it prints the requests that reached the host during each launch: all of them, the static files (everything outside `/api/`), how many of those were answered 200 and 304, and the static kilobytes sent. `PF_MEASURE_LIST_REQUESTS=1` also lists the last run's requests.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -300,6 +300,9 @@ The times are the app's own timing marks, read from the daemon log (`client.repo
 | `PF_MEASURE_RTT_MS` | `80` | simulated tunnel round trip |
 | `PF_MEASURE_DOWN_MBPS` / `PF_MEASURE_UP_MBPS` | `20` / `5` | simulated tunnel bandwidth, shared by all connections |
 | `PF_MEASURE_TIMEOUT_MS` | `60000` | how long to wait for each timing line |
+| `PF_MEASURE_ENGINE` | `webkit` | `chromium` measures the browser cache: see below |
+
+Playwright's WebKit build for Windows keeps no HTTP cache between page loads, so with it the repeat launch and return to app download the files again however they are cached. `PF_MEASURE_ENGINE=chromium` runs Chromium, trusting the test host's certificate by its key (Chromium caches nothing from an untrusted host): it shows the effect of the version-stamped files (ADR 0029). With Chromium the report fails when a repeat launch requests any static file but the page, and it checks that a new build loads the new app: it touches the build's `version.json`, relaunches, and expects `main.dart.js` downloaded under one new build stamp.
 
 The tunnel defaults are an assumption, not a measurement: set them to your own link. The script pairs once and reuses the saved credential, because the daemon limits pairings, and each run opens a session it has not loaded yet. Beside tap to messages it prints the summary's frames: how many were drawn, how many were over the frame budget, and the slowest.
 

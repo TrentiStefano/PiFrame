@@ -41,7 +41,9 @@ the daemon log. For the streamed reply the daemon is restarted with the fake Pi 
 scenario), so no model is called. It is a report, not
 a gate, and its numbers compare builds on this machine, not iPhones. Settings: `PF_MEASURE_DEVICES`, `PF_MEASURE_RUNS`
 (default 3), `PF_MEASURE_RTT_MS` (80), `PF_MEASURE_DOWN_MBPS` (20), `PF_MEASURE_UP_MBPS` (5) and
-`PF_MEASURE_TIMEOUT_MS` (60000). The tunnel defaults are an assumption, not a measurement. Details:
+`PF_MEASURE_TIMEOUT_MS` (60000). It also prints the requests each launch made; `PF_MEASURE_LIST_REQUESTS=1` lists
+them. Playwright's WebKit on Windows keeps no HTTP cache between page loads: `PF_MEASURE_ENGINE=chromium` measures
+the browser cache, and checks that a repeat launch asks only for the page and that a new build loads the new app. The tunnel defaults are an assumption, not a measurement. Details:
 [docs/pr-verification.md](../../docs/pr-verification.md#measurement-report).
 
 `remote-env.mjs` is the shared setup for both scripts: the real daemon, the HTTPS host and the forward proxy. It takes an

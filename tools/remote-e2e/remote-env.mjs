@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
@@ -210,6 +211,9 @@ export function createRemoteEnv({ link } = {}) {
     });
   }
 
+  /** Every HTTP request that reached the host, in order: method, path, status and response body bytes as sent. */
+  const requestLog = [];
+
   // TLS terminator for pf-remote.test -> remote listener (keeps Host header), incl. WS upgrade
   const tls = https.createServer(
     { key: fs.readFileSync(path.join(tmp, 'key.pem')), cert: fs.readFileSync(path.join(tmp, 'cert.pem')) },
@@ -217,6 +221,9 @@ export function createRemoteEnv({ link } = {}) {
       const p = http.request(
         { host: '127.0.0.1', port: REMOTE_PORT, path: req.url, method: req.method, headers: req.headers },
         (r) => {
+          const entry = { method: req.method, path: req.url, status: r.statusCode, bytes: 0 };
+          requestLog.push(entry);
+          r.on('data', (chunk) => (entry.bytes += chunk.length));
           res.writeHead(r.statusCode, r.headers);
           r.pipe(res);
         }
@@ -279,6 +286,21 @@ export function createRemoteEnv({ link } = {}) {
     stopDaemon,
     generatePairing,
     daemonLog: () => path.join(home, 'runtime', 'daemon.log'),
+    /** How many HTTP requests have reached the host so far: pass it to `requestsSince` later. */
+    requestCount: () => requestLog.length,
+    /** The SHA-256 of the host certificate's public key, for Chromium's --ignore-certificate-errors-spki-list. */
+    certSpkiHash: () =>
+      crypto
+        .createHash('sha256')
+        .update(
+          new crypto.X509Certificate(fs.readFileSync(path.join(tmp, 'cert.pem'))).publicKey.export({
+            type: 'spki',
+            format: 'der'
+          })
+        )
+        .digest('base64'),
+    /** The HTTP requests that reached the host after the first `from` ones (WebSocket upgrades are not listed). */
+    requestsSince: (from) => requestLog.slice(from),
     close() {
       try {
         daemon?.kill('SIGKILL');
