@@ -357,7 +357,11 @@ void main() {
       container.read(showSettingsProvider.notifier).state = false;
       container.read(activeSessionIdProvider.notifier).state = null;
       await tester.pumpAndSettle();
-      expect(find.text('Resume your work'), findsOneWidget);
+      // The single-pane layout shows the sessions list page with no session open (#235).
+      expect(
+        size.width < 900 ? find.byKey(const ValueKey('strip-page-sessions')) : find.text('Resume your work'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await capture(tester, boundaryKey, '$name-empty');
       await tester.pumpWidget(const SizedBox());
