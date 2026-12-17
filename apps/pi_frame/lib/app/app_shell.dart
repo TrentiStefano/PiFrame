@@ -53,6 +53,7 @@ import '../data/pi_install/pi_install_service.dart';
 import '../features/dialogs/pi_install_dialog.dart';
 import '../features/side/side_provider.dart';
 import '../data/metrics/launch_timings.dart';
+import '../data/platform/home_screen_app.dart';
 import '../data/metrics/nerd_stats_settings.dart';
 import '../data/metrics/system_metrics_controller.dart';
 import '../features/metrics/nerd_stats_bar.dart';
@@ -293,6 +294,8 @@ class _AppShellState extends ConsumerState<AppShell>
   WorkspacePane _compactPane = WorkspacePane.chat;
   // Single-pane strip (ADR 0030): true while its sessions list page shows.
   bool _stripAtSessions = false;
+  // The context panel (the end drawer) is open: the strip's edge swipes are off under it.
+  bool _contextPanelOpen = false;
   // The session open at the last exit; the single-pane layout opens it once the list arrives.
   String? _lastSessionAtLaunch;
   ProviderSubscription<AsyncValue<List<Map<String, dynamic>>>>? _lastSessionRestore;
@@ -920,16 +923,22 @@ class _AppShellState extends ConsumerState<AppShell>
         child: Scaffold(
           key: _scaffoldKey,
           backgroundColor: tokens.background,
+          // In the home-screen app the right screen edge moves the single-pane strip forward
+          // (ADR 0030), so it no longer drags the context panel open; its button still opens it.
+          endDrawerEnableOpenDragGesture: !(singlePane && ref.watch(homeScreenAppProvider)),
           onDrawerChanged: (open) => _setEscapeLayer('drawer', EscapeLayer.drawer, open, () {
             final wasOpen = _scaffoldKey.currentState?.isDrawerOpen ?? false;
             _scaffoldKey.currentState?.closeDrawer();
             return wasOpen;
           }),
-          onEndDrawerChanged: (open) => _setEscapeLayer('endDrawer', EscapeLayer.drawer, open, () {
-            final wasOpen = _scaffoldKey.currentState?.isEndDrawerOpen ?? false;
-            _scaffoldKey.currentState?.closeEndDrawer();
-            return wasOpen;
-          }),
+          onEndDrawerChanged: (open) {
+            if (open != _contextPanelOpen) setState(() => _contextPanelOpen = open);
+            _setEscapeLayer('endDrawer', EscapeLayer.drawer, open, () {
+              final wasOpen = _scaffoldKey.currentState?.isEndDrawerOpen ?? false;
+              _scaffoldKey.currentState?.closeEndDrawer();
+              return wasOpen;
+            });
+          },
           drawer: singlePane
               ? null
               : Drawer(
@@ -1250,6 +1259,16 @@ class _AppShellState extends ConsumerState<AppShell>
     return SinglePaneStrip(
       header: _paneSelector(visible, selected, _selectCompactPane, showLayoutMenu: true),
       index: _stripAtSessions ? 0 : 1 + visible.indexOf(selected),
+      // Only in the home-screen app (in a Safari tab the browser owns the edges), and not
+      // under the context panel (ADR 0030). Dialogs and menus block them in the strip.
+      edgeSwipes: ref.watch(homeScreenAppProvider) && !_contextPanelOpen,
+      onSwipe: (index) {
+        if (index == 0) {
+          setState(() => _stripAtSessions = true);
+        } else {
+          _selectCompactPane(visible[index - 1]);
+        }
+      },
       pages: [
         sessionsPage,
         for (final pane in visible)

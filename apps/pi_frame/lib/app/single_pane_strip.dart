@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
@@ -9,6 +10,14 @@ import '../ui/motion.dart';
 /// How far the page underneath moves while the page above slides over it, as a
 /// share of the strip width (the iOS navigation parallax).
 const double kStripUnderPageParallax = 0.3;
+
+/// Width of the zone at each strip edge where an edge swipe starts (#236). Horizontal
+/// drags that start further in stay with the page, so scrolling inside it still works.
+const double kStripEdgeZoneWidth = 20;
+
+/// Release speed, in logical pixels per second toward the next page, from which an
+/// edge swipe completes even before half way.
+const double kStripFlickVelocity = 700;
 
 /// The single-pane layout's pages in one row (ADR 0030): page 0 is the sessions
 /// list, the pages after it the workspace panes. [index] is the page to show;
@@ -22,12 +31,28 @@ const double kStripUnderPageParallax = 0.3;
 ///
 /// [header] sits above pages 1 and on (the pane selector). It belongs to the
 /// session, so it slides in with page 1 over the sessions list.
+///
+/// With [edgeSwipes] on and [onSwipe] given, a touch drag that starts within
+/// [kStripEdgeZoneWidth] of the left edge moves one page back, from the right edge one
+/// page forward (#236). The page follows the finger; a release past half the width or
+/// a flick completes the move and reports the new page to [onSwipe], anything else
+/// springs back. A completed swipe takes the keyboard down; a cancelled one leaves it.
+/// Swipes never start while a route covers the strip (a dialog or a menu).
 class SinglePaneStrip extends StatefulWidget {
-  const SinglePaneStrip({super.key, required this.pages, required this.index, this.header});
+  const SinglePaneStrip({
+    super.key,
+    required this.pages,
+    required this.index,
+    this.header,
+    this.edgeSwipes = false,
+    this.onSwipe,
+  });
 
   final List<Widget> pages;
   final int index;
   final Widget? header;
+  final bool edgeSwipes;
+  final ValueChanged<int>? onSwipe;
 
   @override
   State<SinglePaneStrip> createState() => SinglePaneStripState();
@@ -91,6 +116,66 @@ class SinglePaneStripState extends State<SinglePaneStrip> with SingleTickerProvi
     super.dispose();
   }
 
+  // The edge swipe in progress: the page it starts on, the page it moves to, and how far
+  // the finger has gone toward it, in logical pixels.
+  ({int from, int to, double dragged})? _swipe;
+
+  void _startSwipe({required bool fromLeft}) {
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    final from = _target.round();
+    final to = fromLeft ? from - 1 : from + 1;
+    if (to < 0 || to >= widget.pages.length) return;
+    _position.stop();
+    _position.value = from.toDouble();
+    _swipe = (from: from, to: to, dragged: 0);
+  }
+
+  void _updateSwipe(double dx, double width) {
+    final swipe = _swipe;
+    if (swipe == null || width <= 0) return;
+    // A swipe back drags to the right, a swipe forward to the left.
+    final toward = swipe.to < swipe.from ? dx : -dx;
+    final dragged = (swipe.dragged + toward).clamp(0.0, width);
+    _swipe = (from: swipe.from, to: swipe.to, dragged: dragged);
+    _position.value = swipe.from + (swipe.to - swipe.from) * dragged / width;
+  }
+
+  void _endSwipe(double velocity, double width) {
+    final swipe = _swipe;
+    _swipe = null;
+    if (swipe == null) return;
+    final toward = swipe.to < swipe.from ? velocity : -velocity;
+    final completes = toward > kStripFlickVelocity || (toward > -kStripFlickVelocity && swipe.dragged > width / 2);
+    final destination = completes ? swipe.to : swipe.from;
+    _target = destination.toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _position.value = _target;
+    } else {
+      _position.animateTo(_target, duration: FrameMotion.panel, curve: FrameMotion.panelCurve);
+    }
+    if (!completes) return;
+    // The page that held the keyboard has left: take it down now, not while the move could still turn back.
+    FocusManager.instance.primaryFocus?.unfocus();
+    widget.onSwipe?.call(destination);
+  }
+
+  Widget _edgeZone({required bool left, required double width}) => Positioned(
+    left: left ? 0 : null,
+    right: left ? null : 0,
+    top: 0,
+    bottom: 0,
+    width: kStripEdgeZoneWidth,
+    child: GestureDetector(
+      key: ValueKey(left ? 'strip-edge-left' : 'strip-edge-right'),
+      behavior: HitTestBehavior.translucent,
+      supportedDevices: const {PointerDeviceKind.touch},
+      onHorizontalDragStart: (_) => _startSwipe(fromLeft: left),
+      onHorizontalDragUpdate: (details) => _updateSwipe(details.primaryDelta ?? 0, width),
+      onHorizontalDragEnd: (details) => _endSwipe(details.primaryVelocity ?? 0, width),
+      onHorizontalDragCancel: () => _endSwipe(0, width),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final overlay = context.tokens.overlay;
@@ -98,7 +183,8 @@ class SinglePaneStripState extends State<SinglePaneStrip> with SingleTickerProvi
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        return ClipRect(
+        final swipes = widget.edgeSwipes && widget.onSwipe != null && widget.pages.length > 1;
+        final strip = ClipRect(
           child: AnimatedBuilder(
             animation: _position,
             builder: (context, _) {
@@ -173,6 +259,14 @@ class SinglePaneStripState extends State<SinglePaneStrip> with SingleTickerProvi
               );
             },
           ),
+        );
+        // Always the same Stack, so turning swipes on or off never remounts the pages.
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            strip,
+            if (swipes) ...[_edgeZone(left: true, width: width), _edgeZone(left: false, width: width)],
+          ],
         );
       },
     );

@@ -590,8 +590,13 @@ The work panes adapt to the window width (ADR 0022):
 
 - **1440 px and wider** — every visible pane side by side.
 - **900 to 1439 px** — the chat pane plus one companion pane; the other companions become tabs in its header.
-- **Below 900 px** — one pane at a time, chosen from a Chat / Files / Git Changes selector, chat first; the sessions
-  rail is a drawer.
+- **Below 900 px** — the single-pane layout (ADR 0030): one strip of pages, **sessions list, chat, files, third
+  pane**. The sessions list is a full page behind the chat, as in iOS Mail; the chat and its companions follow it,
+  chosen from a Chat / Files / Git Changes selector. A move slides the page above over the one below, which shifts
+  by 30% of the width and dims under `overlay`. In the home-screen app a touch swipe from a 20 px zone at either
+  screen edge moves one page, following the finger: past half the width, or a flick faster than 700 px/s, completes
+  it, anything else springs back. Taps slide the same way. Swipes are off in a browser tab, which owns the screen
+  edges, and while a dialog, a menu or the context panel covers the strip.
 
 Hiding or switching a pane keeps its state: scroll position, selected file and unsaved editor text. The repository
 and Git Changes panes show the active session's working folder, or another worktree of its repository picked from the
@@ -663,6 +668,10 @@ not yet accept the spec's `motion` group; the token match reads the table.
 | `launch-reveal` | 620ms |  | Reveal of the launch surface |
 | `enter-curve` |  | `cubic-bezier(0.23, 1, 0.32, 1)` | Ease-out with a fast start: most changes |
 | `panel-curve` |  | `cubic-bezier(0.32, 0.72, 0, 1)` | Ease-out with a soft landing: large surfaces |
+
+Strip moves in the single-pane layout, by tap or after an edge swipe is released, run over `panel` on
+`panel-curve` from wherever the strip is, so a new tap or swipe turns a move round at once; under reduced motion
+the strip jumps. While a finger drags the strip, the page follows it one to one, with no easing.
 
 Exits are faster than entrances. Pressed controls scale to 0.97; disabled controls never scale. Under "Reduce
 animations" (Settings → Appearance, or the operating system setting) movement becomes a cross-fade of at most 150 ms
@@ -823,6 +832,9 @@ Shared widgets in `apps/pi_frame/lib/ui/` to reuse before writing a new one:
   previous session, Ctrl/Cmd+1…4 focus sessions, repository, chat and companion, F6 / Shift+F6 cycle panes.
 - **Escape closes the topmost layer**: menus and dialogs close themselves first, then the drawer, the in-pane diff, the
   review and settings; with no layer open, Escape in the composer stops the run.
+- **Edge swipes** (home-screen app, below 900 px): from the left edge one page back, from the right edge one page
+  forward; a swipe from the composer takes the keyboard down only when the move completes, and the draft stays. The
+  context panel closes by a drag toward the right edge.
 - **Sending:** Ctrl/Cmd+Enter sends by default; "Send with Enter" in Settings swaps Enter and Shift+Enter.
 - **During a run** the user can keep typing: a message sent as a **steer** redirects the agent now, a **follow-up**
   waits for the run to end; both sit in the steer queue, where they can be edited or removed. Stop ends the run.
