@@ -49,7 +49,7 @@ void main() {
     });
 
     test('only the home-screen app is laid out under the bar, over the whole screen, so touches match', () {
-      expect(html, contains('user-scalable=no">'), reason: 'a browser tab keeps its viewport');
+      expect(html, contains('user-scalable=no, viewport-fit=cover">'), reason: 'in the HTML, before iOS sizes the page');
       expect(head, contains("if (window.matchMedia('(display-mode: standalone)').matches) {"));
       expect(head, contains("content ? content + ', viewport-fit=cover'"));
       expect(

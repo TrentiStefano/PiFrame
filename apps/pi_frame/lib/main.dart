@@ -106,32 +106,34 @@ class PiFrameApp extends ConsumerWidget {
               reduceMotionPreference: reduceMotion,
               overrides: overrides,
             ),
-            child: LaunchReveal(
-              // The 1.4 s assemble intro only on the first run or when the
-              // "Animazione di avvio" setting is on; other launches get the
-              // 620 ms reveal alone. Never in the single-pane layout.
-              child: StartupIntro(
-                plays: playStartupIntro,
-                // The intro is skipped under the test runner only; the web build plays it.
-                skipIntro: ref.read(hostEnvironmentServiceProvider).variable('FLUTTER_TEST') != null,
-                onSound: (sound) => ref.read(nativeAudioServiceProvider).playWav(StartupAudio.wavFor(sound)),
-                child: child ?? const SizedBox.shrink(),
+            // Inside the harness MediaQuery, so the safe area it removes stays removed (read again on every
+            // rebuild of the builder, which follows the window size).
+            child: StatusBarStrip(
+              // The page's measure, or the top safe area Flutter reports (the same bar), whichever is known.
+              inset: homeScreenApp ? math.max(readStatusBarInset(), MediaQuery.viewPaddingOf(context).top) : 0,
+              color: themeData.extension<FrameTokens>()!.background,
+              child: LaunchReveal(
+                // The 1.4 s assemble intro only on the first run or when the
+                // "Animazione di avvio" setting is on; other launches get the
+                // 620 ms reveal alone. Never in the single-pane layout.
+                child: StartupIntro(
+                  plays: playStartupIntro,
+                  // The intro is skipped under the test runner only; the web build plays it.
+                  skipIntro: ref.read(hostEnvironmentServiceProvider).variable('FLUTTER_TEST') != null,
+                  onSound: (sound) => ref.read(nativeAudioServiceProvider).playWav(StartupAudio.wavFor(sound)),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );
         }
 
-        // Read again on every rebuild of the builder, which follows the window size (rotation).
-        return StatusBarStrip(
-          // The page's measure, or the top safe area Flutter reports (the same bar), whichever is known.
-          inset: homeScreenApp ? math.max(readStatusBarInset(), MediaQuery.viewPaddingOf(context).top) : 0,
-          color: themeData.extension<FrameTokens>()!.background,
-          child: !isHarnessMode
-              ? buildWithOverrides(const HarnessMediaOverrides())
-              : ValueListenableBuilder<HarnessMediaOverrides>(
-                  valueListenable: harnessMediaOverrides,
-                  builder: (context, overrides, _) => buildWithOverrides(overrides),
-                ),
+        if (!isHarnessMode) {
+          return buildWithOverrides(const HarnessMediaOverrides());
+        }
+        return ValueListenableBuilder<HarnessMediaOverrides>(
+          valueListenable: harnessMediaOverrides,
+          builder: (context, overrides, _) => buildWithOverrides(overrides),
         );
       },
     );
