@@ -3,6 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'theme_web_storage_stub.dart' if (dart.library.html) 'theme_web_storage_html.dart';
+
+export 'theme_web_storage_stub.dart' show ThemeWebStorage;
+
 class ThemeSettings {
   final String activeThemeId;
   final String defaultDarkThemeId;
@@ -83,7 +87,14 @@ class FileThemeStorage implements ThemeStorage {
   final File? _customFile;
   final Directory? _customThemesDir;
 
-  FileThemeStorage([this._customFile, this._customThemesDir]);
+  /// The browser's storage, which keeps the settings when there is no settings file (the web client).
+  final ThemeWebStorage? _webStorage;
+
+  FileThemeStorage([this._customFile, this._customThemesDir])
+    : _webStorage = _customFile == null ? platformThemeWebStorage : null;
+
+  /// Settings kept in [storage] alone, as on the web.
+  FileThemeStorage.web(ThemeWebStorage storage) : _customFile = null, _customThemesDir = null, _webStorage = storage;
 
   File? _resolveSettingsFile() {
     if (_customFile != null) return _customFile;
@@ -120,6 +131,8 @@ class FileThemeStorage implements ThemeStorage {
 
   @override
   ThemeSettings loadSettingsSync() {
+    final webStorage = _webStorage;
+    if (webStorage != null) return _parse(webStorage.read());
     final file = _resolveSettingsFile();
     if (file != null && file.existsSync()) {
       try {
@@ -138,8 +151,22 @@ class FileThemeStorage implements ThemeStorage {
     return loadSettingsSync();
   }
 
+  static ThemeSettings _parse(String? content) {
+    if (content == null) return const ThemeSettings();
+    try {
+      final json = jsonDecode(content);
+      if (json is Map) return ThemeSettings.fromJson(Map<String, dynamic>.from(json));
+    } catch (_) {}
+    return const ThemeSettings();
+  }
+
   @override
   Future<void> saveSettings(ThemeSettings settings) async {
+    final webStorage = _webStorage;
+    if (webStorage != null) {
+      webStorage.write(jsonEncode(settings.toJson()));
+      return;
+    }
     final file = _resolveSettingsFile();
     if (file != null) {
       try {

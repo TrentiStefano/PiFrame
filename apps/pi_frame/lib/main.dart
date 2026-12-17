@@ -1,14 +1,19 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/desktop_chrome.dart';
+import 'app/status_bar_strip.dart';
+import 'data/platform/home_screen_app.dart';
+import 'data/platform/theme_chrome.dart';
 import 'data/runtime/harness_mode.dart';
 import 'ui/precision.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import 'app/router.dart';
 import 'app/startup_intro.dart';
@@ -77,6 +82,11 @@ class PiFrameApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeData = ref.watch(currentThemeDataProvider);
+    // The page chrome (the iPhone status bar) follows the theme.
+    ref.watch(themeChromeProvider);
+    // The home-screen app's status bar is translucent: the app paints the strip under it (StatusBarStrip).
+    final homeScreenApp = ref.watch(homeScreenAppProvider);
+    final readStatusBarInset = ref.watch(statusBarInsetReaderProvider);
     final reduceMotion = ref.watch(reducedMotionSettingsProvider).enabled;
     final playStartupIntro = ref.watch(startupIntroPlaysProvider);
 
@@ -96,16 +106,23 @@ class PiFrameApp extends ConsumerWidget {
               reduceMotionPreference: reduceMotion,
               overrides: overrides,
             ),
-            child: LaunchReveal(
-              // The 1.4 s assemble intro only on the first run or when the
-              // "Animazione di avvio" setting is on; other launches get the
-              // 620 ms reveal alone. Never in the single-pane layout.
-              child: StartupIntro(
-                plays: playStartupIntro,
-                // The intro is skipped under the test runner only; the web build plays it.
-                skipIntro: ref.read(hostEnvironmentServiceProvider).variable('FLUTTER_TEST') != null,
-                onSound: (sound) => ref.read(nativeAudioServiceProvider).playWav(StartupAudio.wavFor(sound)),
-                child: child ?? const SizedBox.shrink(),
+            // Inside the harness MediaQuery, so the safe area it removes stays removed (read again on every
+            // rebuild of the builder, which follows the window size).
+            child: StatusBarStrip(
+              // The page's measure, or the top safe area Flutter reports (the same bar), whichever is known.
+              inset: homeScreenApp ? math.max(readStatusBarInset(), MediaQuery.viewPaddingOf(context).top) : 0,
+              color: themeData.extension<FrameTokens>()!.background,
+              child: LaunchReveal(
+                // The 1.4 s assemble intro only on the first run or when the
+                // "Animazione di avvio" setting is on; other launches get the
+                // 620 ms reveal alone. Never in the single-pane layout.
+                child: StartupIntro(
+                  plays: playStartupIntro,
+                  // The intro is skipped under the test runner only; the web build plays it.
+                  skipIntro: ref.read(hostEnvironmentServiceProvider).variable('FLUTTER_TEST') != null,
+                  onSound: (sound) => ref.read(nativeAudioServiceProvider).playWav(StartupAudio.wavFor(sound)),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );
