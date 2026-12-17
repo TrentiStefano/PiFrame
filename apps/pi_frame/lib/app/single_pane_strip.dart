@@ -165,14 +165,21 @@ class SinglePaneStripState extends State<SinglePaneStrip> with SingleTickerProvi
     top: 0,
     bottom: 0,
     width: kStripEdgeZoneWidth,
-    child: GestureDetector(
+    // A drag recognizer, not a press: touch only, and translucent so a tap in the zone still
+    // reaches the page below.
+    child: RawGestureDetector(
       key: ValueKey(left ? 'strip-edge-left' : 'strip-edge-right'),
       behavior: HitTestBehavior.translucent,
-      supportedDevices: const {PointerDeviceKind.touch},
-      onHorizontalDragStart: (_) => _startSwipe(fromLeft: left),
-      onHorizontalDragUpdate: (details) => _updateSwipe(details.primaryDelta ?? 0, width),
-      onHorizontalDragEnd: (details) => _endSwipe(details.primaryVelocity ?? 0, width),
-      onHorizontalDragCancel: () => _endSwipe(0, width),
+      gestures: {
+        HorizontalDragGestureRecognizer: GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
+          () => HorizontalDragGestureRecognizer(supportedDevices: const {PointerDeviceKind.touch}),
+          (recognizer) => recognizer
+            ..onStart = ((_) => _startSwipe(fromLeft: left))
+            ..onUpdate = ((details) => _updateSwipe(details.primaryDelta ?? 0, width))
+            ..onEnd = ((details) => _endSwipe(details.primaryVelocity ?? 0, width))
+            ..onCancel = (() => _endSwipe(0, width)),
+        ),
+      },
     ),
   );
 
