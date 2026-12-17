@@ -7,6 +7,8 @@ description: Drive and verify PiFrame's real Flutter UI with its isolated deskto
 
 Use this skill for real Flutter UI work in the PiFrame monorepo.
 
+The harness drives the desktop build. For the web app on an iPhone (status bar, safe areas, keyboard), see [On an iPhone](../../../docs/pr-verification.md#on-an-iphone).
+
 ## Why
 
 The user may be using their own PiFrame at the same time. The harness runs an isolated, off-screen instance with fake-pi. It never touches the user's window, mouse, or daemon.

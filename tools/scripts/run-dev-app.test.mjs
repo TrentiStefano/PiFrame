@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { prepareDevHome } from './run-dev-app.mjs';
+import { flutterRunArgs, prepareDevHome } from './run-dev-app.mjs';
 
 function sandbox() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-dev-home-'));
@@ -41,4 +41,12 @@ test('dev home never creates runtime files, so the release daemon lock and token
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the arguments after pnpm's -- reach flutter run without the --", () => {
+  // `pnpm run run:app:dev -- -d windows` hands the script ['--', '-d', 'windows']; flutter read '--' as the end of its
+  // options and took '-d' as a target file.
+  assert.deepEqual(flutterRunArgs(['--', '-d', 'windows']), ['-d', 'windows']);
+  assert.deepEqual(flutterRunArgs(['-d', 'windows']), ['-d', 'windows']);
+  assert.deepEqual(flutterRunArgs([]), []);
 });

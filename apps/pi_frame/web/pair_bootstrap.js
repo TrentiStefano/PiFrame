@@ -390,8 +390,37 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Optional on-device diagnostics: open the app with ?pfdebug=1
+  // Optional on-device diagnostics: open the app with ?pfdebug=1, or, for the home-screen app (which always opens its
+  // start URL), start the daemon with PI_FRAME_WEB_DEBUG=viewport, which adds <meta name="pf-debug" content="viewport">.
+  // It shows the window, the visual viewport, the safe areas, the status bar strip, the page and Flutter's view:
+  // the numbers that tell a page laid out short of the screen from one Flutter draws short (docs/pr-verification.md).
   // ---------------------------------------------------------------------------
+
+  function viewportRect(el) {
+    if (!el) return 'n/a';
+    var r = el.getBoundingClientRect();
+    return Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height);
+  }
+
+  /** env(safe-area-inset-*), 100lvh and the viewport meta, measured with a hidden probe. */
+  function viewportPage() {
+    var probe = document.getElementById('pf-debug-probe');
+    if (!probe) {
+      probe = document.createElement('div');
+      probe.id = 'pf-debug-probe';
+      probe.style.cssText =
+        'position:fixed;visibility:hidden;pointer-events:none;width:0;height:100lvh;' +
+        'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+      document.body.appendChild(probe);
+    }
+    var style = getComputedStyle(probe);
+    var viewport = document.querySelector('meta[name="viewport"]');
+    return 'safe top=' + style.paddingTop + ' bottom=' + style.paddingBottom +
+      ' strip=' + (window.pfStatusBarInset ? window.pfStatusBarInset() : 'n/a') +
+      ' lvh=' + Math.round(parseFloat(style.height)) + '\n' +
+      'html=' + viewportRect(document.documentElement) + ' flutter-view=' + viewportRect(document.querySelector('flutter-view')) + '\n' +
+      'meta=' + (viewport ? viewport.getAttribute('content') : 'n/a');
+  }
 
   function viewportDebug() {
     var box = document.createElement('pre');
@@ -423,7 +452,7 @@
           ' scale=' + vv.scale + '\n' : '') +
         'scrollY=' + window.pageYOffset + ' glassPane=' +
         (r ? Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) : 'n/a') +
-        '\n' + last;
+        '\n' + last + '\n' + viewportPage();
     }
     setInterval(render, 400);
     render();
@@ -586,7 +615,9 @@
   dropLegacyCaches();
   pinViewport();
   preventFocusZoom();
-  if (/[?&]pfdebug=1/.test(window.location.search)) viewportDebug();
+  if (/[?&]pfdebug=1/.test(window.location.search) || document.querySelector('meta[name="pf-debug"][content="viewport"]')) {
+    viewportDebug();
+  }
   loadAppScript();
 
   try {

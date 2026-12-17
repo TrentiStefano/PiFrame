@@ -30,6 +30,11 @@ export function prepareDevHome({ releaseHome, devHome }) {
   return devHome;
 }
 
+/** The arguments for `flutter run`: pnpm passes its `--` separator through, and flutter must not see it. */
+export function flutterRunArgs(argv) {
+  return argv[0] === '--' ? argv.slice(1) : argv;
+}
+
 function main(extraArgs) {
   const releaseHome = path.join(os.homedir(), '.piframe');
   const devHome = prepareDevHome({ releaseHome, devHome: path.join(os.homedir(), '.piframe-dev') });
@@ -54,5 +59,5 @@ function main(extraArgs) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv.slice(2));
+  main(flutterRunArgs(process.argv.slice(2)));
 }

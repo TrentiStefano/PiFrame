@@ -131,10 +131,12 @@ export function splitVersionedPath(pathname: string): { stamp: string; rest: str
 /**
  * Rewrites the page so every file it names resolves under `/v/<stamp>/`: the base href becomes the versioned folder.
  * The install manifest stays at the root, because the home-screen app opens at its start URL (".") and that must
- * not name a build that a later build retires.
+ * not name a build that a later build retires. With viewportDebug the page also carries
+ * `<meta name="pf-debug" content="viewport">`, which turns on the on-device viewport panel (web/pair_bootstrap.js).
  */
-export function rewriteIndexHtml(html: string, stamp: string): string {
-  const base = `<base href="${VERSIONED_PREFIX}${stamp}/">`;
+export function rewriteIndexHtml(html: string, stamp: string, options: { viewportDebug?: boolean } = {}): string {
+  const debug = options.viewportDebug ? '\n  <meta name="pf-debug" content="viewport">' : '';
+  const base = `<base href="${VERSIONED_PREFIX}${stamp}/">${debug}`;
   let out = /<base\s[^>]*>/i.test(html)
     ? html.replace(/<base\s[^>]*>/i, base)
     : html.replace(/<head(\s[^>]*)?>/i, (head) => `${head}\n  ${base}`);
@@ -231,7 +233,10 @@ function specialContent(
 ): { transform?: (s: string) => string; fixed?: string; variant?: string } {
   const base = path.basename(filePath);
   if (indexStamp !== undefined && base === 'index.html') {
-    return { transform: (html) => rewriteIndexHtml(html, indexStamp), variant: indexStamp };
+    // A development daemon started with PI_FRAME_WEB_DEBUG=viewport shows the viewport panel on every client,
+    // the home-screen app included (docs/pr-verification.md#on-an-iphone).
+    const viewportDebug = process.env.PI_FRAME_WEB_DEBUG === 'viewport';
+    return { transform: (html) => rewriteIndexHtml(html, indexStamp, { viewportDebug }), variant: indexStamp };
   }
   if (base === 'flutter_bootstrap.js') return { transform: stripServiceWorkerSettings };
   if (base === 'flutter_service_worker.js') return { fixed: SELF_DESTRUCT_SERVICE_WORKER };
