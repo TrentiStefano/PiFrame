@@ -91,15 +91,14 @@ function initOsDetectionAndReleaseApi() {
   const detectedLabel = document.getElementById('detectedOsLabel');
   const releasePill = document.getElementById('heroReleasePill');
   const winBtn = document.querySelector('#cardWindows .btn-platform-download');
-  const macBtn = document.querySelector('#cardMac .btn-platform-download');
   const linuxBtn = document.querySelector('#cardLinux .btn-platform-download');
 
   const ua = window.navigator.userAgent || '';
   const platform = window.navigator.platform || '';
   const fullSpec = `${ua} ${platform}`;
 
-  let osType = 'windows';
-  if (/Mac|iPhone|iPod|iPad/i.test(fullSpec)) {
+  let osType = /Windows/i.test(fullSpec) ? 'windows' : 'other';
+  if (/Macintosh|MacIntel/i.test(fullSpec) && window.navigator.maxTouchPoints <= 1) {
     osType = 'mac';
   } else if (/Linux/i.test(fullSpec) && !/Android/i.test(fullSpec)) {
     osType = 'linux';
@@ -111,6 +110,8 @@ function initOsDetectionAndReleaseApi() {
       detectedLabel.textContent = 'macOS disk image (.dmg) on GitHub Releases';
     } else if (osType === 'linux') {
       detectedLabel.textContent = 'Linux package (.deb) on GitHub Releases';
+    } else if (osType === 'other') {
+      detectedLabel.textContent = 'Download for desktop';
     } else {
       detectedLabel.textContent = 'Windows installer (.exe) on GitHub Releases';
     }
@@ -125,7 +126,8 @@ function initOsDetectionAndReleaseApi() {
       return res.json();
     })
     .then((data) => {
-      const tag = data.tag_name || 'v1.3.1';
+      const tag = data.tag_name;
+      if (!tag) return;
       const assets = data.assets || [];
 
       if (releasePill) {
@@ -140,15 +142,7 @@ function initOsDetectionAndReleaseApi() {
         if (textSpan) textSpan.textContent = `Download for Windows (${tag} .exe)`;
       }
 
-      // macOS package
-      const macArmAsset = assets.find((a) => a.name.includes('macos-arm64.dmg'));
-      const macX64Asset = assets.find((a) => a.name.includes('macos-x64.dmg'));
-      const macAsset = macArmAsset || macX64Asset;
-      if (macAsset && macBtn) {
-        macBtn.href = macAsset.browser_download_url;
-        const textSpan = macBtn.querySelector('span');
-        if (textSpan) textSpan.textContent = `Download for macOS (${tag} .dmg)`;
-      }
+      // Keep the release page for macOS so visitors can choose Intel or Apple silicon.
 
       // Linux package
       const linuxAsset = assets.find((a) => a.name.endsWith('.deb'));
@@ -160,13 +154,10 @@ function initOsDetectionAndReleaseApi() {
 
       // Update primary hero CTA based on user OS
       if (heroBtn && detectedLabel) {
-        if (osType === 'mac' && macAsset) {
-          heroBtn.href = macAsset.browser_download_url;
-          detectedLabel.textContent = `Download for macOS (${tag} .dmg)`;
-        } else if (osType === 'linux' && linuxAsset) {
+        if (osType === 'linux' && linuxAsset) {
           heroBtn.href = linuxAsset.browser_download_url;
           detectedLabel.textContent = `Download for Linux (${tag} .deb)`;
-        } else if (winAsset) {
+        } else if (osType === 'windows' && winAsset) {
           heroBtn.href = winAsset.browser_download_url;
           detectedLabel.textContent = `Download for Windows (${tag} .exe)`;
         }
@@ -229,16 +220,6 @@ function initHeroVideo() {
     });
   }
 
-  // Direct video click to toggle
-  heroVideo.addEventListener('click', () => {
-    loadSources();
-    if (heroVideo.paused) {
-      heroVideo.play().catch(() => {});
-    } else {
-      heroVideo.pause();
-    }
-  });
-
   // Mute / sound toggle (starts muted by default)
   if (muteBtn) {
     muteBtn.addEventListener('click', (e) => {
@@ -252,7 +233,7 @@ function initHeroVideo() {
   }
 
   // Conditional loading strategy:
-  // On mobile, data-saver, slow network, or reduced motion -> poster + tap to play only
+  // Keep the poster until the visitor chooses inline playback or the larger player.
   if (isMobile || isDataSaver || prefersReducedMotion) {
     return;
   }
@@ -280,8 +261,6 @@ function initHeroVideo() {
 function initChapterVideos() {
   const chapters = document.querySelectorAll('.chapter-row video.media-video');
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) return;
-
   chapters.forEach((video) => {
     const frame = video.closest('.showcase-media-frame') || video.parentElement;
     const playBtn = frame ? frame.querySelector('.ctrl-play') : null;
@@ -298,9 +277,12 @@ function initChapterVideos() {
       playBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const sources = video.querySelectorAll('source[data-src]');
-        sources.forEach((s) => {
-          if (!s.src) s.src = s.getAttribute('data-src');
-        });
+        if (!video.currentSrc) {
+          sources.forEach((s) => {
+            s.src = s.dataset.src;
+          });
+          video.load();
+        }
         if (video.paused) {
           video.play().catch(() => {});
         } else {
@@ -308,15 +290,9 @@ function initChapterVideos() {
         }
       });
     }
-
-    video.addEventListener('click', () => {
-      if (video.paused) {
-        video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    });
   });
+
+  if (prefersReducedMotion) return;
 
   const observer = new IntersectionObserver(
     (entries) => {
@@ -336,7 +312,7 @@ function initChapterVideos() {
           if (needLoad) {
             video.load();
           }
-          video.play().catch(() => {});
+          if (!document.querySelector('#videoLightbox[open]')) video.play().catch(() => {});
         } else {
           // Far away: pause and unload to release memory & network
           video.pause();
@@ -360,7 +336,7 @@ function initChapterVideos() {
 }
 
 /* ==========================================================================
-   5. ACCESSIBLE VIDEO LIGHTBOX (Compact Feature Grid)
+   5. ACCESSIBLE VIDEO LIGHTBOX
    Native <dialog> • Focus Trap • Esc Closes • Returns Focus
    ========================================================================== */
 function initLightbox() {
@@ -375,17 +351,26 @@ function initLightbox() {
   if (!dialog || !video) return;
 
   let triggerElement = null;
+  let preview = null;
+  let resume = false;
 
-  function openModal(slug, title, caption, trigger) {
+  function openModal(slug, title, caption, trigger, inline = null) {
+    preview = inline;
+    resume = !!preview && !preview.paused;
+    preview?.pause();
     triggerElement = trigger;
     if (titleEl) titleEl.textContent = title;
     if (captionEl) captionEl.textContent = caption || '';
 
-    video.poster = `./assets/showcase/${slug}/poster.webp`;
-    if (srcWebm) srcWebm.src = `./assets/showcase/${slug}/clip.webm`;
-    if (srcMp4) srcMp4.src = `./assets/showcase/${slug}/clip.mp4`;
-
+    const base = './assets/showcase/' + slug;
+    video.poster = preview ? preview.poster : base + '/poster.webp';
+    for (const [source, extension] of [[srcWebm, 'webm'], [srcMp4, 'mp4']]) {
+      const match = preview?.querySelector('source[type="' + source.type + '"]');
+      source.src = match?.dataset.src || base + '/clip.' + extension;
+    }
+    video.muted = preview ? preview.muted : true;
     video.load();
+    if (preview?.currentTime) video.currentTime = preview.currentTime;
     dialog.showModal();
 
     video.play().catch(() => {});
@@ -394,6 +379,11 @@ function initLightbox() {
 
   function closeModal() {
     video.pause();
+    if (preview) {
+      if (video.readyState && preview.readyState) preview.currentTime = video.currentTime;
+      if (resume) preview.play().catch(() => {});
+      preview = null;
+    }
     if (srcWebm) srcWebm.removeAttribute('src');
     if (srcMp4) srcMp4.removeAttribute('src');
     video.load();
@@ -402,14 +392,27 @@ function initLightbox() {
       dialog.close();
     }
 
-    if (triggerElement && typeof triggerElement.focus === 'function') {
-      triggerElement.focus();
-    }
+    triggerElement?.focus({ preventScroll: true });
   }
+
+  document.querySelectorAll('.showcase-media-frame video').forEach((inline) => {
+    const frame = inline.closest('.showcase-media-frame');
+    const chapter = frame.closest('.chapter-row');
+    const title = chapter?.querySelector('.chapter-title')?.textContent || 'PiFrame in action';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'expand-video';
+    button.setAttribute('aria-label', 'Enlarge video — ' + title);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.title = 'Enlarge video';
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>';
+    button.addEventListener('click', () => openModal(frame.dataset.slug, title, '', button, inline));
+    frame.append(button);
+  });
 
   // Bind click on card play buttons
   document.querySelectorAll('.card-play-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+    btn.closest('.card-play-overlay').addEventListener('click', (e) => {
       e.preventDefault();
       const slug = btn.getAttribute('data-clip-slug');
       const title = btn.getAttribute('data-clip-title') || 'Feature Walkthrough';

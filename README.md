@@ -10,14 +10,13 @@
 
 <p align="center">
   <strong>The desktop GUI for the <a href="https://github.com/earendil-works/pi">Pi Coding Agent</a>.</strong><br>
-  Your Pi setup, packages and sessions in a desktop workspace with side-by-side diffs, Git,<br>
-  and an agent that keeps working when you close the window.
+  Keep your Pi sessions, packages and models. Edit files, run commands and review Git diffs beside the conversation. Close the window and Pi keeps working.
 </p>
 
 <p align="center">
   <a href="https://github.com/TrentiStefano/PiFrame/releases/latest"><img src="https://img.shields.io/github/v/release/TrentiStefano/PiFrame?style=flat-square" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue?style=flat-square" alt="Windows, macOS and Linux">
-  <a href="docs/security.md"><img src="https://img.shields.io/badge/telemetry-none-success?style=flat-square" alt="No telemetry"></a>
+  <a href="docs/security.md"><img src="https://img.shields.io/badge/telemetry-none-success?style=flat-square" alt="No remote telemetry"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT License"></a>
 </p>
 
@@ -31,24 +30,52 @@
 
 <p align="center">
   <a href="https://trentistefano.github.io/PiFrame/">
-    <img src="website/assets/video/piframe-promo-poster.jpg" alt="PiFrame promo video, recorded from the real app. Open the website to watch it." width="100%">
+    <img src="website/assets/video/piframe-promo-poster.jpg" alt="PiFrame workspace with repository files, Pi chat and Git changes. Open the website to watch the tour." width="100%">
   </a>
   <br>
-  <sub>Recorded from the real app. <a href="https://trentistefano.github.io/PiFrame/">Watch the 26-second video on the website</a>.</sub>
+  <sub>Recorded from the real app. <a href="https://trentistefano.github.io/PiFrame/">Watch the 30-second desktop and web tour on the website</a>.</sub>
 </p>
 
 ---
 
+## PiFrame 1.7.0 preview
+
+Message pins and the worktree picker are new since [1.6.0](https://github.com/TrentiStefano/PiFrame/releases/tag/v1.6.0). These screenshots show the running app with a demo session.
+
+### Ask a side question
+
+Type `/side Which tests cover this change?` or use `/btw`. PiFrame opens a read-only conversation with a snapshot of the session and access to workspace files. Bring an answer back with **Insert into composer**.
+
+[![Ask a side question](website/assets/tour/side.png)](https://trentistefano.github.io/PiFrame/#side)
+
+### Pin a message
+
+Right-click a prompt or final answer and choose **Pin message**. Jump back from the bright marks on the scrollbar, even when the message is in older history. On a phone, long-press to pin and open the pin list in the chat header.
+
+[![Pin a message](website/assets/tour/pins.png)](https://trentistefano.github.io/PiFrame/#pins)
+
+### Review another worktree
+
+Switch **Files** and **Git Changes** together to edit, stage or commit in another worktree. The agent and terminal stay in the session folder. To work there with Pi, open the checked-out branch in a new session.
+
+[![Review another worktree](website/assets/tour/worktrees.png)](https://trentistefano.github.io/PiFrame/#worktrees)
+
+### Keep working from your phone
+
+Pair a browser for view or control access. The compact composer stays above the keyboard, long drafts scroll inside it, and tool steps start collapsed on small screens. In control mode you can attach files and photos.
+
+<img src="website/assets/tour/compact.png" alt="Project search in the mobile web client" width="300">
+
 ## Why PiFrame?
 
-**Drop-in for Pi users. Zero risk to try.**
-PiFrame starts your installed `pi` (`pi --mode rpc`) and uses your existing config, providers, models, packages, skills and sessions. Sessions stay in Pi's own folder (`~/.pi/agent/sessions/`), so you can switch between the `pi` CLI and PiFrame at any time. PiFrame keeps its own data in `~/.piframe/` and changes files in `~/.pi/` only when you ask it to from the app (for example deleting a session, toggling an MCP server or editing agent settings). Uninstalling PiFrame leaves Pi and your sessions in place.
+**Use your existing Pi setup.**
+PiFrame starts your installed `pi` (`pi --mode rpc`) and uses your existing config, providers, models, packages, skills and sessions. Sessions stay in Pi's own folder (`~/.pi/agent/sessions/`), so you can switch between the `pi` CLI and PiFrame at any time. PiFrame stores its own data in `~/.piframe/`. Changes to shared Pi settings and packages also affect the CLI. Uninstalling PiFrame leaves Pi and your sessions in place.
 
 **Disconnect-safe.**
 Pi runs inside a local background service (`pi-agentd`), not inside the window. Close the window mid-turn and the agent keeps working. Reopen PiFrame and it reconnects and catches up, using a local log of the session's events.
 
 **Local and private.**
-The background service listens only on `127.0.0.1` and requires a random per-install token. PiFrame has no analytics and no telemetry. Network traffic is what Pi sends to your model provider, plus the optional update check and the remote access you choose to enable. See [docs/security.md](docs/security.md).
+By default, the background service listens on `127.0.0.1` and requires a random per-install token. PiFrame sends no remote telemetry. Remote access is opt-in. Pi providers, package and update checks, Git remotes and pages opened in the browser can use the network. See [docs/security.md](docs/security.md).
 
 **A real desktop app.**
 Installers for Windows, macOS and Linux bundle everything PiFrame needs (Pi itself stays your own install). Repository, chat and Git live in one window, with an integrated terminal for PowerShell, bash, zsh or WSL. The interface is available in English and Italian.
@@ -62,18 +89,18 @@ All images are captures of the real app (demo profile and demo repository).
 ### Close the window, the agent keeps working
 [![Disconnect-safe: close the window mid-turn and reopen it](website/assets/showcase/01-disconnect-safe/poster.jpg)](https://trentistefano.github.io/PiFrame/#disconnect-safe)
 
-### Watch every agent, live
-Background agents appear as a tree with their model, cost and current activity. Open one to read its output, steer it, or stop it.
+### Follow background agents
+With a compatible package such as `@tintinweb/pi-subagents`, background agents appear as a tree with their model, cost and current activity. Open one to read its output, steer it, or stop it.
 
 [![Background agents tree with model, cost and current step](website/assets/showcase/02-agents-tree/poster.jpg)](https://trentistefano.github.io/PiFrame/#agents-tree)
 
 ### Repository, chat and Git in one window
-File tree and code viewer, the Pi chat, and Git changes side by side. Panels collapse when you need space. On Windows, the right panel also has a built-in web browser.
+Browse and edit files, run commands in the integrated terminal and review Git changes alongside chat. On Windows, open the built-in browser to check a local preview. Collapse panels when you need more room.
 
 [![Workspace with repository, chat and Git changes](website/assets/showcase/07-bento-workspace/poster.jpg)](https://trentistefano.github.io/PiFrame/#workspace)
 
 ### Review the diff before you commit
-Side-by-side or unified diffs with syntax highlighting. Stage, unstage or discard files, write the commit and switch branches from the Git panel.
+Side-by-side or unified diffs with syntax highlighting. Stage, unstage or discard files, write the commit and switch branches from the Git panel. Check incoming and outgoing commits before you sync.
 
 | Review diff | Git: stage, commit, branch |
 | :---: | :---: |
@@ -86,7 +113,7 @@ Side-by-side or unified diffs with syntax highlighting. Stage, unstage or discar
 | [![Add files from the repository to the chat](website/assets/showcase/10-repo-add-to-chat/poster.jpg)](https://trentistefano.github.io/PiFrame/#showcase) | [![Model, thinking level and context window](website/assets/showcase/13-model-context/poster.jpg)](https://trentistefano.github.io/PiFrame/#showcase) |
 | **Add files to the chat** from the repository tree, with `@` mentions or by drag and drop. | **Model, thinking level and context window** per session, with live context usage and cost. |
 | [![Composer with slash commands and steering](website/assets/showcase/15-composer/poster.jpg)](https://trentistefano.github.io/PiFrame/#showcase) | [![Light, dark and custom themes](website/assets/showcase/17-themes/poster.jpg)](https://trentistefano.github.io/PiFrame/#showcase) |
-| **Composer:** `/` commands, attachments, and steering messages you can edit while the agent works. | **Themes:** light, dark, a live theme editor, and VS Code theme import. |
+| **Composer:** `/` commands, attachments, and steering messages you can edit while the agent works. | **Themes:** light, dark, Rosé Pine, VS Code Dark Modern, a live theme editor, and VS Code theme import. |
 
 ### Remote access from your phone (opt-in)
 Follow or control a session from a phone browser over Tailscale (or a temporary Cloudflare Quick Tunnel). Pair a device by scanning a one-time QR code that expires after a few minutes. Each device gets *view* or *control* rights. Remote access is off until you turn it on.
@@ -97,13 +124,13 @@ Follow or control a session from a phone browser over Tailscale (or a temporary 
 </p>
 
 ### Other details
-- **Agent task list** that updates as the agent plans and completes steps.
+- **Agent task list** with a compatible extension such as `@juicesharp/rpiv-todo` that updates as the agent plans and completes steps.
 - **MCP servers:** see configured servers and their tools, and turn servers on or off.
 - **Instruction files:** view, edit, or generate `AGENTS.md` with the agent.
 - **Sessions sidebar** grouped by repository, with search and pinned sessions; a welcome screen with your recent sessions.
 - **Command palette** (`Ctrl+K` / `Cmd+K`).
 - **Desktop notifications** when a long turn finishes or the agent needs your input.
-- **Update check** for PiFrame and Pi, and first-run help to install Pi if it is missing.
+- **Update checks** for PiFrame, Pi and installed Pi packages, and first-run help to install Pi if it is missing.
 - **Window position and size** are restored on the next launch.
 
 ---
@@ -136,33 +163,31 @@ Installing, updating and removing PiFrame: [install guide](docs/install.md). Eve
 
 PiFrame works without these packages. Install the packages for the agent features you want to use.
 
-#### For PiFrame agent features
+#### Recommended for PiFrame workflows
 
-| Package | Feature | Install command |
+| Package | What it adds | Install command |
 | :--- | :--- | :--- |
-| [rpiv-ask-user-question](https://pi.dev/packages/@juicesharp/rpiv-ask-user-question?name=rpiv-ask) | Structured questions and answers. | `pi install npm:@juicesharp/rpiv-ask-user-question` |
-| [pi-subagents](https://pi.dev/packages/@tintinweb/pi-subagents?name=subagents) | Specialized subagents and orchestration. | `pi install npm:@tintinweb/pi-subagents` |
-| [rpiv-todo](https://pi.dev/packages/@juicesharp/rpiv-todo?name=rpiv%20todo) | Agent task lists and progress. | `pi install npm:@juicesharp/rpiv-todo` |
+| [@juicesharp/rpiv-todo](https://www.npmjs.com/package/@juicesharp/rpiv-todo) | Follow the agent’s task list as it works. | `pi install npm:@juicesharp/rpiv-todo` |
+| [@juicesharp/rpiv-btw](https://www.npmjs.com/package/@juicesharp/rpiv-btw) | Ask a one-off question in the Pi CLI. PiFrame handles `/btw` and `/side` itself. | `pi install npm:@juicesharp/rpiv-btw` |
+| [@juicesharp/rpiv-ask-user-question](https://www.npmjs.com/package/@juicesharp/rpiv-ask-user-question) | Answer structured questions with selectable options. | `pi install npm:@juicesharp/rpiv-ask-user-question` |
+| [@tintinweb/pi-subagents](https://www.npmjs.com/package/@tintinweb/pi-subagents) | Run specialized subagents and follow workflows in the Agents pane. | `pi install npm:@tintinweb/pi-subagents` |
 
-#### Optional additions
+#### Other suggested packages
 
-| Package | Feature | Install command |
+| Package | What it adds | Install command |
 | :--- | :--- | :--- |
-| [pi-mcp-adapter](https://pi.dev/packages/pi-mcp-adapter) | Connect to MCP servers and discover their tools. | `pi install npm:pi-mcp-adapter` |
-| [pi-web-access](https://pi.dev/packages/pi-web-access) | Web search and content retrieval for the agent. | `pi install npm:pi-web-access` |
-| [pi-caveman](https://pi.dev/packages/pi-caveman) | Concise agent responses. | `pi install npm:pi-caveman` |
-| [ponytail](https://pi.dev/packages/@dietrichgebert/ponytail) | Coding guidance and review skills. | `pi install npm:@dietrichgebert/ponytail` |
+| [context-mode](https://www.npmjs.com/package/context-mode) | Search indexed output and keep large tool results out of the conversation. | `pi install npm:context-mode` |
+| [pi-caveman](https://www.npmjs.com/package/pi-caveman) | Request shorter replies. | `pi install npm:pi-caveman` |
+| [@dietrichgebert/ponytail](https://www.npmjs.com/package/@dietrichgebert/ponytail) | Encourage simpler solutions and reuse of existing code. | `pi install npm:@dietrichgebert/ponytail` |
+| [pi-web-access](https://www.npmjs.com/package/pi-web-access) | Search the web and fetch page content. | `pi install npm:pi-web-access` |
 
-Run only the install commands for the packages you need. Then restart the Pi session in PiFrame or run `/reload`.
-Pi installs these packages in its own configuration. They can also affect your Pi terminal sessions.
-
-Review third-party packages before installing them. MCP access also requires configured servers.
-Installing `pi-mcp-adapter` can disable Pi's built-in MCP support and replace it with the adapter.
-PiFrame uses Pi's RPC mode, so some terminal-only package interfaces are unavailable.
+Review third-party code before installing. Restart the Pi session or run `/reload` to load changes. These packages can also affect terminal sessions. PiFrame uses RPC mode, so some terminal interfaces are unavailable.
 
 ---
 
 ## Build from source
+
+Use Node.js 22.19.0 or later, pnpm and the Flutter SDK with desktop support for your platform. See the [developer prerequisites](docs/pr-verification.md).
 
 ### 1. Clone & Install Dependencies
 ```bash
