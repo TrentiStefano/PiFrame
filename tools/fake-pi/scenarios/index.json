@@ -255,5 +255,13 @@
       "fast streaming",
       "measurement"
     ]
+  },
+  {
+    "name": "streamed-tool-args",
+    "description": "A write tool call whose arguments stream as 802 deltas, like a real file edit, then a short reply.",
+    "covers": [
+      "tool timeline",
+      "streamed tool arguments"
+    ]
   }
 ]
