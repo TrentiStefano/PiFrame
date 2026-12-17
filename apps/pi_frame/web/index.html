@@ -40,6 +40,25 @@
         if (meta) meta.setAttribute('content', color);
         return true;
       }
+      // The home-screen app is laid out under the translucent status bar; env(safe-area-inset-top) reports
+      // the bar's height only with viewport-fit=cover. A browser tab keeps its viewport as it was.
+      try {
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+          var viewport = document.querySelector('meta[name="viewport"]');
+          if (viewport) viewport.setAttribute('content', viewport.getAttribute('content') + ', viewport-fit=cover');
+        }
+      } catch (e) {}
+      var probe;
+      window.pfStatusBarInset = function () {
+        if (!document.body) return 0;
+        if (!probe) {
+          probe = document.createElement('div');
+          probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;' +
+            'height:env(safe-area-inset-top, 0px)';
+          document.body.appendChild(probe);
+        }
+        return probe.getBoundingClientRect().height || 0;
+      };
       window.pfSetThemeChrome = function (color, dark) {
         if (!apply(color, dark)) return;
         try {
@@ -57,12 +76,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <!--
-    "black" (opaque) instead of "black-translucent": with a translucent status bar the home-screen
-    web app is laid out under the status bar (~47px on iPhone 12, about 1cm) and Flutter's pointer
-    coordinates end up shifted by that amount. An opaque bar keeps the web view origin at the
-    top of the viewport so touches match what is drawn.
+    "black-translucent": the home-screen app is laid out under the status bar, and iOS shows what the
+    page paints there, so a theme change recolours the bar at once (an opaque bar only takes the
+    colour at launch). The app paints that strip in the theme's background and starts its own layout
+    below it (app/status_bar_strip.dart, measured by pfStatusBarInset), so nothing moves. The page is
+    100lvh high in the home-screen app: with 100% iOS sized it without the bar while drawing from the
+    top of the screen, and touches landed about 47px (iPhone 12) off what was drawn.
   -->
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="PiFrame">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -94,6 +115,11 @@
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
+    }
+    /* The home-screen app fills the whole screen, status bar included (see the status bar meta). */
+    @media (display-mode: standalone) {
+      html, body { height: 100lvh; }
+      #pf-splash, #pf-status { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
     }
     /*
       Bundled Inter (same file Flutter ships). These panels render before Flutter starts,

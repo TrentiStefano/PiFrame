@@ -5,11 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/desktop_chrome.dart';
+import 'app/status_bar_strip.dart';
+import 'data/platform/home_screen_app.dart';
 import 'data/platform/theme_chrome.dart';
 import 'data/runtime/harness_mode.dart';
 import 'ui/precision.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import 'app/router.dart';
 import 'app/startup_intro.dart';
@@ -80,6 +83,9 @@ class PiFrameApp extends ConsumerWidget {
     final themeData = ref.watch(currentThemeDataProvider);
     // The page chrome (the iPhone status bar) follows the theme.
     ref.watch(themeChromeProvider);
+    // The home-screen app's status bar is translucent: the app paints the strip under it (StatusBarStrip).
+    final homeScreenApp = ref.watch(homeScreenAppProvider);
+    final readStatusBarInset = ref.watch(statusBarInsetReaderProvider);
     final reduceMotion = ref.watch(reducedMotionSettingsProvider).enabled;
     final playStartupIntro = ref.watch(startupIntroPlaysProvider);
 
@@ -114,12 +120,16 @@ class PiFrameApp extends ConsumerWidget {
           );
         }
 
-        if (!isHarnessMode) {
-          return buildWithOverrides(const HarnessMediaOverrides());
-        }
-        return ValueListenableBuilder<HarnessMediaOverrides>(
-          valueListenable: harnessMediaOverrides,
-          builder: (context, overrides, _) => buildWithOverrides(overrides),
+        // Read again on every rebuild of the builder, which follows the window size (rotation).
+        return StatusBarStrip(
+          inset: homeScreenApp ? readStatusBarInset() : 0,
+          color: themeData.extension<FrameTokens>()!.background,
+          child: !isHarnessMode
+              ? buildWithOverrides(const HarnessMediaOverrides())
+              : ValueListenableBuilder<HarnessMediaOverrides>(
+                  valueListenable: harnessMediaOverrides,
+                  builder: (context, overrides, _) => buildWithOverrides(overrides),
+                ),
         );
       },
     );

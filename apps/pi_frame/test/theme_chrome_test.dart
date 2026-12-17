@@ -39,12 +39,21 @@ void main() {
   });
 
   group('web/index.html', () {
-    final html = File('web/index.html').readAsStringSync();
+    final html = File('web/index.html').readAsStringSync().replaceAll('\r\n', '\n');
     final head = html.substring(0, html.indexOf('</head>'));
 
-    test('keeps the opaque status bar, so the page is not laid out under it and nothing moves', () {
-      expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'));
-      expect(html, isNot(contains('black-translucent">')));
+    test('the status bar is translucent, so it shows the strip the app paints and follows a theme at once', () {
+      expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'));
+      expect(head, contains('window.$kStatusBarInsetReader = function'));
+      expect(head, contains('height:env(safe-area-inset-top, 0px)'));
+    });
+
+    test('only the home-screen app is laid out under the bar, over the whole screen, so touches match', () {
+      expect(html, contains('user-scalable=no">'), reason: 'a browser tab keeps its viewport');
+      expect(head, contains("if (window.matchMedia('(display-mode: standalone)').matches) {"));
+      expect(head, contains("viewport.getAttribute('content') + ', viewport-fit=cover'"));
+      final style = head.substring(head.indexOf('<style>'), head.indexOf('</style>'));
+      expect(style, contains('@media (display-mode: standalone) {\n      html, body { height: 100lvh; }'));
     });
 
     test('restores the last theme colour in <head>, before the page paints, and offers the setter to the app', () {

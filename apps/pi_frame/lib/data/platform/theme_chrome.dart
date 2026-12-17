@@ -25,3 +25,10 @@ final themeChromeProvider = Provider<void>((ref) {
 
 /// `#rrggbb` of [color], without its alpha.
 String cssHex(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+/// The function web/index.html defines to measure the status bar's height (env(safe-area-inset-top)).
+const kStatusBarInsetReader = 'pfStatusBarInset';
+
+/// Reads the height of the status bar the page is laid out under, in logical pixels: on the home-screen app the
+/// bar is translucent, so the app paints the strip under it (app/status_bar_strip.dart). 0 elsewhere.
+final statusBarInsetReaderProvider = Provider<double Function()>((ref) => platformStatusBarInset);
