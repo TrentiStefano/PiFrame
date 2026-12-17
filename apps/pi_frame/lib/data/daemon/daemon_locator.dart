@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../runtime/app_version.dart';
 import '../../domain/update/daemon_staleness.dart';
+import 'web_build_dir.dart';
 import 'web_token_stub.dart' if (dart.library.html) 'web_token_html.dart';
 
 class DaemonEndpoint {
@@ -205,33 +206,10 @@ class DaemonLocator {
 
       String? webDir = Platform.environment['PI_FRAME_WEB_DIR'];
       if (webDir == null || !Directory(webDir).existsSync()) {
-        final webCandidates = [
-          '$exeDir/web',
-          '$exeDir/../../../../build/web',
-          '$exeDir/../../../../../apps/pi_frame/build/web',
-          '$exeDir/data/flutter_assets/web',
-          '${Platform.environment['USERPROFILE'] ?? ''}/.piframe/web',
-          '${Platform.environment['HOME'] ?? ''}/.piframe/web',
-        ];
-        // Several copies can coexist (fresh build/web, the one next to the executable, a synced
-        // ~/.piframe/web). Use the most recently built one: serving a stale copy made phones load an
-        // old web app against a newer daemon.
-        var newest = DateTime.fromMillisecondsSinceEpoch(0);
-        for (final candidate in webCandidates) {
-          if (candidate.isEmpty) continue;
-          final d = Directory(candidate);
-          if (!d.existsSync() || !File('${d.path}/index.html').existsSync()) {
-            continue;
-          }
-          final marker = File('${d.path}/main.dart.js').existsSync()
-              ? File('${d.path}/main.dart.js')
-              : File('${d.path}/index.html');
-          final builtAt = marker.lastModifiedSync();
-          if (webDir == null || !Directory(webDir).existsSync() || builtAt.isAfter(newest)) {
-            webDir = d.absolute.path;
-            newest = builtAt;
-          }
-        }
+        webDir = newestWebBuildDir(
+          exeDir: exeDir,
+          homeDirs: [Platform.environment['USERPROFILE'] ?? '', Platform.environment['HOME'] ?? ''],
+        );
       }
       final env = Map<String, String>.from(Platform.environment);
       if (webDir != null) {
