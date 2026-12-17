@@ -91,8 +91,9 @@
     page paints there, so a theme change recolours the bar at once (an opaque bar only takes the
     colour at launch). The app paints that strip in the theme's background and starts its own layout
     below it (app/status_bar_strip.dart, measured by pfStatusBarInset), so nothing moves. The page is
-    100lvh high in the home-screen app: with 100% iOS sized it without the bar while drawing from the
-    top of the screen, and touches landed about 47px (iPhone 12) off what was drawn.
+    100lvh high in the home-screen app, in the flow of the document as in Alfred: iOS then gives the
+    window the whole screen. Fixed (out of the flow) the page had no height of its own, and the window
+    stayed 797 px high on an 844 px screen (iPhone 12), leaving a band at the bottom.
   -->
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="PiFrame">
@@ -129,7 +130,7 @@
     }
     /* The home-screen app fills the whole screen, status bar included (see the status bar meta). */
     @media (display-mode: standalone) {
-      html, body { height: 100lvh; }
+      html, body { position: static; inset: auto; overflow: visible; height: 100lvh; }
       #pf-splash, #pf-status { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
     }
     /*

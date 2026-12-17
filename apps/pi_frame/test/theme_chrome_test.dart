@@ -65,7 +65,10 @@ void main() {
         reason: 'Flutter rewrites the viewport meta at startup, which would drop viewport-fit=cover',
       );
       final style = head.substring(head.indexOf('<style>'), head.indexOf('</style>'));
-      expect(style, contains('@media (display-mode: standalone) {\n      html, body { height: 100lvh; }'));
+      // As in Alfred: the page is 100lvh high in the flow of the document, which makes iOS give the window the
+      // whole screen. Fixed (out of the flow), the page had no height of its own and the window stayed 797 px
+      // high on an 844 px screen (measured on an iPhone 12).
+      expect(style, contains('@media (display-mode: standalone) {\n      html, body { position: static; inset: auto; overflow: visible; height: 100lvh; }'));
     });
 
     test('restores the last theme colour in <head>, before the page paints, and offers the setter to the app', () {
