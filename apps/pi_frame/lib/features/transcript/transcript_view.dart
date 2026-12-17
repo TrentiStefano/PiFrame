@@ -45,6 +45,7 @@ import 'pin_rail_overlay.dart';
 import 'history_track.dart';
 import 'pinned_messages_button.dart';
 import 'rich_content.dart';
+import 'session_opening.dart';
 import 'thinking_block.dart';
 import 'subagents_provider.dart';
 import 'todo_provider.dart';
@@ -277,10 +278,16 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   @override
   void initState() {
     super.initState();
+    _refreshDefaultsWhenDrawn();
+  }
+
+  /// The model and thinking defaults are asked for once the session's first messages are drawn (#233).
+  void _refreshDefaultsWhenDrawn() {
+    final sessionId = widget.sessionId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        unawaited(ref.read(sessionStateFamily(widget.sessionId).notifier).refreshDefaults());
-      }
+      if (!mounted || widget.sessionId != sessionId) return;
+      final notifier = ref.read(sessionStateFamily(sessionId).notifier);
+      unawaited(notifier.firstSnapshotDrawn.then((_) => notifier.mounted ? notifier.refreshDefaults() : null));
     });
   }
 
@@ -302,11 +309,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       _entryHeights.clear();
       _initialScrollDone = false;
       _userScrolledUp = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          unawaited(ref.read(sessionStateFamily(widget.sessionId).notifier).refreshDefaults());
-        }
-      });
+      _refreshDefaultsWhenDrawn();
     }
   }
 
@@ -1938,12 +1941,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
               if (cleanEntries.isEmpty && !sessionState.isStreaming && !hasLoadBanner)
                 Positioned.fill(
                   child: switch (sessionState.historyLoad) {
-                    HistoryLoad.pending => Center(
-                      child: Semantics(
-                        label: ref.watch(appStringsProvider).loadingConversation,
-                        child: FrameActivityIndicator(size: FrameSize.iconLg, color: tokens.accent, strokeWidth: 2),
-                      ),
-                    ),
+                    // Never the empty chat before the snapshot: the session title and placeholder messages (#233).
+                    HistoryLoad.pending => SessionOpening(sessionId: widget.sessionId),
                     HistoryLoad.failed => Center(
                       child: TextButton(
                         onPressed: ref.read(sessionStateFamily(widget.sessionId).notifier).retryHistory,

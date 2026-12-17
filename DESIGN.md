@@ -663,7 +663,7 @@ not yet accept the spec's `motion` group; the token match reads the table.
 | `debounce` | 300ms |  | Wait after the last keystroke before a field re-validates |
 | `tooltip-wait` | 300ms |  | Hover wait before a tooltip opens |
 | `jump-highlight` | 1600ms |  | How long a message the pin rail jumped to stays highlighted |
-| `pulse-loop` | 1400ms |  | Startup overlay, working dot on running sessions, subagent orbit |
+| `pulse-loop` | 1400ms |  | Startup overlay, working dot on running sessions, subagent orbit, a chat waiting for its history |
 | `shimmer-loop` | 3600ms |  | The animated border of the composer while a run is active |
 | `launch-reveal` | 620ms |  | Reveal of the launch surface |
 | `enter-curve` |  | `cubic-bezier(0.23, 1, 0.32, 1)` | Ease-out with a fast start: most changes |
@@ -675,7 +675,7 @@ the strip jumps. While a finger drags the strip, the page follows it one to one,
 
 Exits are faster than entrances. Pressed controls scale to 0.97; disabled controls never scale. Under "Reduce
 animations" (Settings → Appearance, or the operating system setting) movement becomes a cross-fade of at most 150 ms
-and the three loops stop. Keyboard activation never waits for an animation.
+and the loops stop. Keyboard activation never waits for an animation.
 
 The anchored action menu is a scoped motion exception. It opens in 200 ms from 60% to 100% scale on
 the `enter-curve`, never passing 100%, pivoting at the bottom-left corner above the button or the top-left corner below it.
@@ -873,7 +873,7 @@ capture of the state.
 | State | What the user sees | Example |
 | --- | --- | --- |
 | Empty | A short title, what belongs here, the shortcuts to start ("Start a conversation", `/`, `@`, Ctrl/Cmd+K) | [welcome](docs/design/screens/welcome-light.png) |
-| Loading | An inline spinner with what is loading ("Loading files…", "Reading Git status…"); never a blank pane | — |
+| Loading | An inline spinner with what is loading ("Loading files…", "Reading Git status…"); never a blank pane. A chat waiting for its session's history shows the session title and placeholder message rows pulsing over `pulse-loop` (still under reduced motion), never the empty chat | — |
 | Idle / settled | Content, a "Completed" status pill, the composer ready | [completed run](docs/design/screens/workspace-chat-dark.png) |
 | Working | "Working" pill, collapsed composer with timer and Stop, animated composer border, streaming text | [active run](docs/design/screens/run-active-agents-light.png) |
 | Awaiting the user | The UI request in place of the composer; `agent-awaiting-user` colour | [UI request](docs/design/screens/ui-request-light.png) |

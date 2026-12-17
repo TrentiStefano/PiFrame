@@ -127,7 +127,13 @@ class StartupRaceClient extends ListClient {
 void main() {
   test('a rejected initial attach can be retried and an empty snapshot finishes loading', () async {
     final client = _AttachClient();
-    final container = ProviderContainer(overrides: [pcpClientProvider.overrideWithValue(client)]);
+    final container = ProviderContainer(
+      overrides: [
+        pcpClientProvider.overrideWithValue(client),
+        // No widgets here, so no frame is drawn: what waits for one runs at once.
+        afterFrameProvider.overrideWithValue((action) => action()),
+      ],
+    );
     addTearDown(() {
       container.dispose();
       client.dispose();

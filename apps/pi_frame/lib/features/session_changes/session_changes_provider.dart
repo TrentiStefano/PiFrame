@@ -96,8 +96,18 @@ class SessionChangesNotifier extends StateNotifier<SessionChangesState> {
   final Ref ref;
   final String sessionId;
 
+  /// The first read waits until the chat has drawn the session's first messages (#233); without a daemon client
+  /// there is nothing to wait for, and the state says so at once.
   SessionChangesNotifier(this.ref, this.sessionId) : super(const SessionChangesState()) {
-    unawaited(refresh());
+    if (ref.read(pcpClientProvider) == null) {
+      unawaited(refresh());
+      return;
+    }
+    unawaited(
+      ref.read(sessionStateFamily(sessionId).notifier).firstSnapshotDrawn.then((_) {
+        if (mounted) unawaited(refresh());
+      }),
+    );
   }
 
   static String _extractFileName(String path) {
