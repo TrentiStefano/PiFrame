@@ -21,6 +21,37 @@
   <meta name="description" content="PiFrame: Modern resilient GUI for pi-coding-agent">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#161c27">
+  <!--
+    The page chrome follows the theme: on an iPhone the opaque status bar takes theme-color and the page
+    background. The app calls pfSetThemeChrome on every theme change (lib/data/platform/theme_chrome.dart),
+    which also remembers the colour, and this script puts the remembered one back before the first paint,
+    so the bar does not flash the default dark colour at launch.
+  -->
+  <script>
+    (function () {
+      var KEY = 'piframe.themeChrome';
+      function apply(color, dark) {
+        if (!/^#[0-9a-f]{6}$/i.test(color)) return false;
+        var root = document.documentElement;
+        root.style.setProperty('--pf-chrome', color);
+        root.style.colorScheme = dark ? 'dark' : 'light';
+        root.setAttribute('data-pf-chrome', dark ? 'dark' : 'light');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', color);
+        return true;
+      }
+      window.pfSetThemeChrome = function (color, dark) {
+        if (!apply(color, dark)) return;
+        try {
+          localStorage.setItem(KEY, JSON.stringify({ color: color, dark: !!dark }));
+        } catch (e) {}
+      };
+      try {
+        var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (saved) apply(saved.color, saved.dark);
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -57,7 +88,7 @@
       inset: 0;
       overscroll-behavior: none;
       touch-action: manipulation;
-      background-color: #161c27;
+      background-color: var(--pf-chrome, #161c27);
       -webkit-text-size-adjust: 100%;
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
@@ -87,7 +118,7 @@
       padding: 24px;
       box-sizing: border-box;
       text-align: center;
-      background: #161c27;
+      background: var(--pf-chrome, #161c27);
       color: #f1f5f9;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       transition: opacity 0.25s ease;
@@ -115,6 +146,13 @@
       font-size: 14px; line-height: 1.5; color: #cbd5e1;
     }
     #pf-status .pf-steps li + li { margin-top: 10px; }
+    /* A light theme's colour restored: the startup panels take the light theme's text colours. */
+    html[data-pf-chrome="light"] #pf-splash, html[data-pf-chrome="light"] #pf-status { color: #0f172a; }
+    html[data-pf-chrome="light"] #pf-status p { color: #566376; }
+    html[data-pf-chrome="light"] #pf-status .pf-countdown,
+    html[data-pf-chrome="light"] #pf-status .pf-steps { color: #3d4a5c; }
+    html[data-pf-chrome="light"] #pf-status button { background: #24638a; color: #ffffff; }
+    html[data-pf-chrome="light"] .pf-spinner { border-color: rgba(36, 99, 138, 0.25); border-top-color: #24638a; }
     @media (prefers-reduced-motion: reduce) {
       #pf-splash, #pf-status { transition: none; }
       .pf-spinner { animation: none; }

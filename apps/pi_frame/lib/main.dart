@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/desktop_chrome.dart';
+import 'data/platform/theme_chrome.dart';
 import 'data/runtime/harness_mode.dart';
 import 'ui/precision.dart';
 
@@ -77,6 +78,8 @@ class PiFrameApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeData = ref.watch(currentThemeDataProvider);
+    // The page chrome (the iPhone status bar) follows the theme.
+    ref.watch(themeChromeProvider);
     final reduceMotion = ref.watch(reducedMotionSettingsProvider).enabled;
     final playStartupIntro = ref.watch(startupIntroPlaysProvider);
 
