@@ -4,7 +4,13 @@ import * as path from 'node:path';
 import { isLoopbackHost } from './origin.js';
 import { getPiFrameBaseDir } from '../config/config.js';
 import type { RemoteManager } from '../remote/RemoteManager.js';
-import { sendStaticFile } from './staticFiles.js';
+import {
+  IMMUTABLE_CACHE_CONTROL,
+  REVALIDATE_CACHE_CONTROL,
+  currentBuildStamp,
+  sendStaticFile,
+  splitVersionedPath
+} from './staticFiles.js';
 
 export interface StaticServerOptions {
   staticDir?: string;
@@ -363,8 +369,12 @@ export function serveStaticFile(
     return false;
   }
 
+  // A version-stamped URL (/v/<stamp>/<file>) names the same file of the build as its unversioned path.
+  const versioned = splitVersionedPath(url.pathname);
+  const requestPath = versioned ? versioned.rest : url.pathname;
+
   // Sanitize pathname to prevent directory traversal
-  let safePath = path.normalize(url.pathname).replace(/^(\.\.[\/\\])+/, '');
+  let safePath = path.normalize(requestPath).replace(/^(\.\.[\/\\])+/, '');
   if (safePath === '/' || safePath === '\\') {
     safePath = 'index.html';
   }
@@ -379,8 +389,19 @@ export function serveStaticFile(
     return true;
   }
 
+  const indexPath = path.join(staticDir, 'index.html');
   const respond = (target: string, contentType: string): true => {
-    sendStaticFile(req, res, { filePath: target, contentType }).catch(() => {
+    let indexStamp: string | undefined;
+    let cacheControl = REVALIDATE_CACHE_CONTROL;
+    if (target === indexPath) {
+      // The page is never cached, and names the files of the build it was served with.
+      indexStamp = currentBuildStamp(staticDir, opts.version, { fresh: true });
+    } else if (versioned) {
+      // Immutable only while the stamp is current: a file of a retired build is served, but not cached for a year.
+      const current = currentBuildStamp(staticDir, opts.version, { expected: versioned.stamp });
+      if (current === versioned.stamp) cacheControl = IMMUTABLE_CACHE_CONTROL;
+    }
+    sendStaticFile(req, res, { filePath: target, contentType, indexStamp, cacheControl }).catch(() => {
       if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
       if (!res.writableEnded) res.end(JSON.stringify({ ok: false, error: 'Static file error' }));
     });
@@ -394,8 +415,7 @@ export function serveStaticFile(
   }
 
   // SPA fallback to index.html if path has no file extension
-  if (!path.extname(url.pathname)) {
-    const indexPath = path.join(staticDir, 'index.html');
+  if (!path.extname(requestPath)) {
     if (fs.existsSync(indexPath)) {
       return respond(indexPath, 'text/html; charset=utf-8');
     }

@@ -23,6 +23,11 @@ const LOG_POLL_MS = 250;
 const SETTLE_MS = 1500;
 /** Runs per device; the table shows the median of each value. */
 const RUNS = Number(process.env.PF_MEASURE_RUNS ?? 3);
+/**
+ * The browser engine. Playwright's WebKit build for Windows keeps no HTTP cache between pages, so the browser cache (repeat launch
+ * from cache, ADR 0029) shows only with `chromium`; the iPhone numbers stay WebKit's.
+ */
+const ENGINE = process.env.PF_MEASURE_ENGINE === 'chromium' ? 'chromium' : 'webkit';
 const SESSION_MESSAGES = 40;
 /** The daemon of the streamed-reply phase runs the fake Pi, which answers with a 20-second reply in 500 fragments. */
 const FAKE_PI_ENV = {
@@ -127,7 +132,8 @@ async function newContext(browser, device, storageState) {
   // The home-screen app has no Safari toolbar, so the page gets the whole screen.
   const ctx = await browser.newContext({
     ...deviceProfile(device, { fullScreen: true }),
-    ignoreHTTPSErrors: true,
+    // Chromium trusts the test host's key instead (see the launch below): ignoring errors would turn its cache off.
+    ignoreHTTPSErrors: ENGINE !== 'chromium',
     locale: 'en-US',
     storageState
   });
@@ -215,8 +221,13 @@ async function measureRun(browser, device, auth, session) {
   const rows = [];
 
   let from = logSize();
+  let sent = env.requestCount();
   await page.goto(`https://${HOST}/`, { waitUntil: 'commit' });
-  rows.push({ launch: 'first launch', ...(await expectTiming(page, `${device} first launch`, from, 'launch')) });
+  rows.push({
+    launch: 'first launch',
+    ...(await expectTiming(page, `${device} first launch`, from, 'launch')),
+    requests: env.requestsSince(sent)
+  });
   await page.waitForTimeout(SETTLE_MS);
 
   await page.touchscreen.tap(taps.openList.x, taps.openList.y);
@@ -226,14 +237,24 @@ async function measureRun(browser, device, auth, session) {
   const open = await expectTiming(page, `${device} session open`, from, 'frames', 'sessionOpen');
 
   from = logSize();
+  sent = env.requestCount();
   await page.reload({ waitUntil: 'commit' });
-  rows.push({ launch: 'repeat launch', ...(await expectTiming(page, `${device} repeat launch`, from, 'launch')) });
+  rows.push({
+    launch: 'repeat launch',
+    ...(await expectTiming(page, `${device} repeat launch`, from, 'launch')),
+    requests: env.requestsSince(sent)
+  });
 
   await page.close();
   page = await ctx.newPage();
   from = logSize();
+  sent = env.requestCount();
   await page.goto(`https://${HOST}/`, { waitUntil: 'commit' });
-  rows.push({ launch: 'return to app', ...(await expectTiming(page, `${device} return to app`, from, 'launch')) });
+  rows.push({
+    launch: 'return to app',
+    ...(await expectTiming(page, `${device} return to app`, from, 'launch')),
+    requests: env.requestsSince(sent)
+  });
   await ctx.close();
   return { rows, open };
 }
@@ -272,6 +293,40 @@ async function measureStream(browser, device, auth, session) {
   return switches;
 }
 
+/** The build stamps in the version-stamped paths of `requests` (`/v/<stamp>/...`). */
+const stampsOf = (requests) => new Set(requests.map((q) => /^\/v\/([0-9a-f]+)\//.exec(q.path)?.[1]).filter(Boolean));
+
+/**
+ * A new build must load the new app, never the cached one: launches once, gives the build a new stamp by touching
+ * its version.json (the daemon stamps a build by its files' sizes and times), and relaunches. Returns whether the
+ * relaunch downloaded main.dart.js under one new stamp.
+ */
+async function checkNewBuild(browser, auth) {
+  const ctx = await newContext(browser, DEVICES[0], auth);
+  const page = await ctx.newPage();
+  let from = logSize();
+  let sent = env.requestCount();
+  await page.goto(`https://${HOST}/`, { waitUntil: 'commit' });
+  await expectTiming(page, 'new build: old build', from, 'launch');
+  const before = stampsOf(env.requestsSince(sent));
+  const now = new Date();
+  fs.utimesSync(path.join(REPO, 'apps', 'pi_frame', 'build', 'web', 'version.json'), now, now);
+  from = logSize();
+  sent = env.requestCount();
+  await page.reload({ waitUntil: 'commit' });
+  const launched = await expectTiming(page, 'new build: new build', from, 'launch');
+  const requests = env.requestsSince(sent);
+  const after = stampsOf(requests);
+  await ctx.close();
+  const main = requests.find((q) => q.path.endsWith('/main.dart.js'));
+  const ok = Boolean(launched) && main?.status === 200 && after.size === 1 && ![...after].some((s) => before.has(s));
+  console.log(
+    `new build: ${ok ? 'ok' : 'FAILED'} (stamp ${[...before].join(',')} -> ${[...after].join(',')}, ` +
+      `main.dart.js ${main ? main.status : 'not requested'})`
+  );
+  return ok;
+}
+
 const median = (values) => {
   const sorted = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
   return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : undefined;
@@ -292,6 +347,28 @@ function printDevice(device, runs) {
     );
     console.log(`| ${launch} | ${marks.join(' | ')} |`);
   });
+  // Requests are counted at the host until the launch report arrives; the static files are everything outside /api.
+  console.log('| launch | requests | static file requests | static files 200 / 304 | static KB sent |');
+  console.log('| :--- | ---: | ---: | ---: | ---: |');
+  ['first launch', 'repeat launch', 'return to app'].forEach((launch, i) => {
+    const all = (r) => r.rows[i]?.requests ?? [];
+    const files = (r) => all(r).filter((q) => !q.path.startsWith('/api/'));
+    const count = (r, status) => files(r).filter((q) => q.status === status).length;
+    const kb = (r) => files(r).reduce((sum, q) => sum + q.bytes, 0) / 1024;
+    const values = [
+      cell(runs, (r) => all(r).length),
+      cell(runs, (r) => files(r).length),
+      `${cell(runs, (r) => count(r, 200))} / ${cell(runs, (r) => count(r, 304))}`,
+      cell(runs, kb)
+    ];
+    console.log(`| ${launch} | ${values.join(' | ')} |`);
+  });
+  if (process.env.PF_MEASURE_LIST_REQUESTS) {
+    for (const [i, launch] of ['first launch', 'repeat launch', 'return to app'].entries()) {
+      const last = runs.at(-1)?.rows[i]?.requests ?? [];
+      console.log(`${launch} requests (last run): ${last.map((q) => `${q.status} ${q.path}`).join(', ')}`);
+    }
+  }
   const opens = runs.filter((r) => r.open);
   console.log(
     opens.length
@@ -313,7 +390,11 @@ function printStream(device, switches) {
 }
 
 let failed = false;
-const browser = await playwright.webkit.launch({ proxy: { server: `http://127.0.0.1:${PROXY_PORT}` } });
+// Chromium caches nothing from a host whose certificate it does not trust, so it is told to trust the test host's key.
+const browser = await playwright[ENGINE].launch({
+  proxy: { server: `http://127.0.0.1:${PROXY_PORT}` },
+  args: ENGINE === 'chromium' ? [`--ignore-certificate-errors-spki-list=${env.certSpkiHash()}`] : []
+});
 try {
   for (const device of DEVICES) {
     for (let run = 1; run <= RUNS; run++) {
@@ -323,7 +404,7 @@ try {
   }
   const auth = await pairOnce(browser, await env.startDaemon());
   console.log(
-    `Simulated tunnel: ${LINK.rttMs} ms round trip, ${LINK.downMbps} Mbit/s down, ${LINK.upMbps} Mbit/s up. ` +
+    `${ENGINE}. Simulated tunnel: ${LINK.rttMs} ms round trip, ${LINK.downMbps} Mbit/s down, ${LINK.upMbps} Mbit/s up. ` +
       'Times are milliseconds since navigation start, from the app timing marks.'
   );
   for (const device of DEVICES) {
@@ -331,6 +412,23 @@ try {
     for (let run = 1; run <= RUNS; run++) runs.push(await measureRun(browser, device, auth, sessionName(device, run)));
     printDevice(device, runs);
     if (runs.some((r) => r.rows.some((row) => row.firstFrame === undefined) || !r.open)) failed = true;
+    if (ENGINE === 'chromium') {
+      // With a browser cache, a repeat launch asks only for the page: every other file is version-stamped (ADR 0029).
+      const extra = runs.flatMap((r) =>
+        (r.rows[1]?.requests ?? []).filter((q) => !q.path.startsWith('/api/') && q.path !== '/')
+      );
+      if (extra.length) {
+        console.log(
+          `repeat launch requested more than the page: ${extra.map((q) => `${q.status} ${q.path}`).join(', ')}`
+        );
+        failed = true;
+      }
+    }
+  }
+
+  if (ENGINE === 'chromium') {
+    console.log('');
+    if (!(await checkNewBuild(browser, auth))) failed = true;
   }
 
   // Streamed reply: the same pairing, on a daemon that runs the fake Pi, so no model or account is needed.
