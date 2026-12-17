@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/platform/theme_chrome.dart';
 import 'package:pi_frame/data/theme/theme_providers.dart';
-import 'package:pi_frame/data/theme/theme_storage.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 ThemeRepository _repository() {
