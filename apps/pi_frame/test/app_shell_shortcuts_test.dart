@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/app/app_shell.dart';
 import 'package:pi_frame/app/desktop_chrome.dart';
+import 'package:pi_frame/app/focus_regions.dart';
+import 'package:pi_frame/features/composer/composer.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/layout/layout_store.dart';
@@ -122,6 +125,99 @@ void main() {
     await press(tester, LogicalKeyboardKey.keyF);
 
     expect(container.read(chatSearchProvider).open, isFalse);
+  });
+
+  /// The region of the focus-region marker that holds the keyboard focus, or null.
+  FocusRegion? focusedRegion() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    return context?.findAncestorWidgetOfExactType<FocusRegionMarker>()?.region;
+  }
+
+  /// Moves the mouse pointer to [at] without pressing, as a desktop user does.
+  Future<void> hoverAt(WidgetTester tester, Offset at) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(at);
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets('Ctrl+F opens chat search after a press on transcript text that takes no focus', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+    await press(tester, LogicalKeyboardKey.digit1);
+    expect(focusedRegion(), FocusRegion.sessions);
+
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('transcript_session_1'))));
+    await tester.pump(const Duration(milliseconds: 500));
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).isOpenFor('session_1'), isTrue);
+  });
+
+  testWidgets('Ctrl+F opens chat search while the pointer rests over the chat pane', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+    await press(tester, LogicalKeyboardKey.digit1);
+
+    await hoverAt(tester, tester.getCenter(find.byType(Composer)));
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).isOpenFor('session_1'), isTrue);
+  });
+
+  testWidgets('Ctrl+F does not open chat search for a press on the sessions rail', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+
+    await press(tester, LogicalKeyboardKey.digit1);
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('sessions-sidebar-pane'))));
+    await tester.pump(const Duration(milliseconds: 500));
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).open, isFalse);
+  });
+
+  testWidgets('Ctrl+F keeps the repository pane find while the pointer is over the chat pane', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+    await press(tester, LogicalKeyboardKey.digit2);
+    expect(focusedRegion(), FocusRegion.repository);
+
+    await hoverAt(tester, tester.getCenter(find.byType(Composer)));
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).open, isFalse);
+  });
+
+  testWidgets('Ctrl+F in the single-pane layout opens chat search when the chat pane is on screen', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container, width: 800);
+    expect(find.byKey(const ValueKey('sessions-sidebar-pane')), findsNothing);
+
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).isOpenFor('session_1'), isTrue);
+  });
+
+  testWidgets('Ctrl+F with the bar open moves the focus back to its field', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+    await press(tester, LogicalKeyboardKey.digit3);
+    await press(tester, LogicalKeyboardKey.keyF);
+    await press(tester, LogicalKeyboardKey.digit1);
+    await hoverAt(tester, tester.getCenter(find.byType(Composer)));
+    expect(focusedRegion(), FocusRegion.sessions);
+
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'chat-search-field');
   });
 
   testWidgets('Ctrl+, opens settings', (tester) async {
