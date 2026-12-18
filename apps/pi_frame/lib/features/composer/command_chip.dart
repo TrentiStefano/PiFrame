@@ -129,9 +129,7 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
               ),
               const SizedBox(width: 5),
               Text.rich(
-                TextSpan(
-                  children: [markTextSpan(TextSpan(text: '/${widget.name}'), widget.highlights, tokens)],
-                ),
+                TextSpan(children: [markTextSpan(TextSpan(text: '/${widget.name}'), widget.highlights, tokens)]),
                 style: FrameText.of(context).label.copyWith(
                   color: tokens.textPrimary,
                   fontFamily: tokens.monoFontFamily,

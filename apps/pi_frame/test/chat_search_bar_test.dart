@@ -11,7 +11,7 @@ import 'package:pi_frame/ui/escape_layers.dart';
 import 'package:pi_frame/ui/frame_icon_action.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
-/// #343: the chat pane's find bar, on a transcript with a fake session.
+/// #343: the chat pane's chat search bar, on a transcript with a fake session.
 const _sessionId = 'search';
 const _otherSessionId = 'elsewhere';
 
@@ -210,5 +210,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(_countText(tester), '1 of 3');
     expect(container.read(chatSearchProvider).current, 0);
+  });
+
+  testWidgets('the count is a live region that announces each change, and the field and buttons have labels', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+
+    final container = await _pump(tester, _SearchSession());
+    container.read(chatSearchProvider.notifier).open(_sessionId);
+    await tester.pumpAndSettle();
+
+    final liveCount = find.ancestor(
+      of: _count,
+      matching: find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.liveRegion == true),
+    );
+    expect(liveCount, findsOneWidget, reason: 'screen readers announce the count when it changes');
+
+    await _type(tester, 'parser');
+    expect(_countText(tester), '2 of 2');
+    expect(tester.getSemantics(liveCount).flagsCollection.isLiveRegion, isTrue);
+
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(_countText(tester), '1 of 2');
+
+    expect(find.bySemanticsLabel('Find in chat'), findsOneWidget, reason: 'the field has its label');
+    expect(find.byTooltip('Previous (Shift+Enter)'), findsOneWidget);
+    expect(find.byTooltip('Next (Enter)'), findsOneWidget);
+    expect(find.byTooltip('Close (Esc)'), findsOneWidget);
+    semantics.dispose();
   });
 }

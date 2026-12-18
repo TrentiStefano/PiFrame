@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/daemon/daemon_providers.dart';
 import '../../domain/session/chat_search.dart';
 
-/// The find bar of the chat pane (#343). One bar serves the session on screen: the shell opens it, the
+/// The chat search bar of the chat pane (#343). One bar serves the session on screen: the shell opens it, the
 /// transcript searches the loaded entries and reveals the current match, and the bar shows the query and the
-/// count. Later tickets read the same state for highlights and paging.
+/// count.
 ///
 /// Usage: `ref.read(chatSearchProvider.notifier).open(sessionId)` shows the bar with its field focused.
 @immutable
@@ -70,7 +70,7 @@ class ChatSearchState {
   }
 }
 
-/// The find bar's state. Switching sessions closes the bar and clears its query.
+/// The chat search bar's state. Switching sessions closes the bar and clears its query.
 class ChatSearchNotifier extends StateNotifier<ChatSearchState> {
   ChatSearchNotifier(Ref ref) : super(const ChatSearchState()) {
     ref.listen<String?>(activeSessionIdProvider, (previous, next) {

@@ -101,7 +101,7 @@ Future<void> _pumpPalette(WidgetTester tester, ProviderContainer container, {Voi
 
 void main() {
   group('chat header search button', () {
-    testWidgets('opens the find bar with its field focused, and has a translated tooltip', (tester) async {
+    testWidgets('opens the chat search bar with its field focused, and has a translated tooltip', (tester) async {
       final container = _container();
       await _pumpTranscript(tester, container);
       expect(_field, findsNothing);
@@ -166,7 +166,7 @@ void main() {
       expect(_paletteEntry, findsNothing);
     });
 
-    testWidgets('choosing it opens the find bar on the session and shows the chat pane', (tester) async {
+    testWidgets('choosing it opens the chat search bar on the session and shows the chat pane', (tester) async {
       final container = _container();
       var shown = 0;
       await _pumpPalette(tester, container, onShowChat: () => shown++);

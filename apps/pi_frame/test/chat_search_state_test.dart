@@ -4,7 +4,7 @@ import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/domain/session/chat_search.dart';
 import 'package:pi_frame/features/transcript/chat_search_provider.dart';
 
-/// #343: the find bar's state, the current match and the moves between matches.
+/// #343: the chat search bar's state, the current match and the moves between matches.
 void main() {
   late ProviderContainer container;
 

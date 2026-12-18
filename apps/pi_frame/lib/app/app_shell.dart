@@ -794,7 +794,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _switchToPreviousSession();
       return KeyEventResult.handled;
     }
-    // Ctrl/Cmd+F opens the chat find bar where the user is working in the chat pane (#343, #346). Panes with
+    // Ctrl/Cmd+F opens the chat search bar where the user is working in the chat pane (#343, #346). Panes with
     // their own find (the repository editor, the terminal, the browser) keep the key.
     if (key == LogicalKeyboardKey.keyF && commandKey && !shift && !alt) {
       if (activeId != null && _ctrlFGoesToChat()) {
@@ -821,7 +821,7 @@ class _AppShellState extends ConsumerState<AppShell>
     return KeyEventResult.ignored;
   }
 
-  /// True when the keyboard focus is in the chat pane: its transcript (find bar included) or its composer.
+  /// True when the keyboard focus is in the chat pane: its transcript (chat search bar included) or its composer.
   bool _chatPaneHasFocus() {
     final primary = FocusManager.instance.primaryFocus;
     return focusIsWithin(_regionKeys[FocusRegion.transcript]!, primary) ||

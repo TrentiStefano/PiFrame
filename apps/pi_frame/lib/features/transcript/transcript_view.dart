@@ -309,15 +309,17 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   Future<int>? _pendingPage;
   int _seekGeneration = 0;
 
-  /// Closes the find bar as an Escape layer while the bar is open on this session.
+  /// Closes the chat search bar as an Escape layer while the bar is open on this session.
   void Function()? _unregisterChatSearchEscape;
 
-  /// The entries and live text the find bar last searched, so streamed text re-searches once per change.
+  /// The entries and live text the chat search bar last searched, so streamed text re-searches once per change.
   List<SessionEntry>? _chatSearchSource;
   String? _chatSearchLive;
 
-  /// Whether a find-bar move is loading older history to find its match (#345).
+  /// Whether a chat search bar move is loading older history to find its match (#345).
   bool _searchingOlderHistory = false;
+  // Counts the older-history searches, so a newer one (for a new query) supersedes a search still paging.
+  int _olderSearchToken = 0;
   PinRailOverlay? _pinRail;
 
   /// Entry ids of the messages laid out in the viewport, for the pin rail. Measured at most once per frame.
@@ -696,7 +698,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _userScrolledUp = true;
   }
 
-  /// The find bar's state changed: it opened, its query moved, or it asks for the current match to be shown.
+  /// The chat search bar's state changed: it opened, its query moved, or it asks for the current match to be shown.
   void _onChatSearchChanged(ChatSearchState? previous, ChatSearchState next) {
     if (!next.isOpenFor(widget.sessionId)) {
       _unregisterChatSearchEscape?.call();
@@ -705,7 +707,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     }
     _registerChatSearchEscape();
     final wasOpen = previous != null && previous.isOpenFor(widget.sessionId);
-    if (!wasOpen || previous.query != next.query) _syncChatSearch();
+    if (!wasOpen || previous.query != next.query) {
+      _syncChatSearch();
+      // A query with no loaded match searches older history on its own, as far as history goes.
+      final search = ref.read(chatSearchProvider);
+      final historyLeft = ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory;
+      if (search.query.isNotEmpty && search.matches.isEmpty && historyLeft) unawaited(_searchOlderHistory());
+    }
     if (wasOpen && previous.revealSerial != next.revealSerial) _revealChatSearchMatch();
   }
 
@@ -785,7 +793,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     unawaited(_scrollEntryIntoView(match.entryId, generation, toMatch: true));
   }
 
-  /// A move asked by the find bar. Going past the oldest loaded match (or with none loaded) searches older
+  /// A move asked by the chat search bar. Going past the oldest loaded match (or with none loaded) searches older
   /// history first, while the session has any, so the match found is the nearest one above what is loaded.
   void _stepChatSearch(int step) {
     final search = ref.read(chatSearchProvider);
@@ -803,39 +811,49 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     }
   }
 
-  /// Loads older history pages and searches them until a new match turns up or history runs out. Then the
-  /// current match moves to the nearest new one, or stays where it is when none was found. Stops when the
-  /// view changes session, the bar closes or its query changes.
+  /// Loads older history pages and searches them until a match older than the oldest one loaded turns up, or
+  /// history runs out. Then the current match moves to the newest such match, or stays where it is when none
+  /// was found. A newer search (a new query) or a session switch or a closed bar stops it.
   Future<void> _searchOlderHistory() async {
     final sessionId = widget.sessionId;
     final query = ref.read(chatSearchProvider).query;
+    final token = ++_olderSearchToken;
     bool current() {
-      if (!mounted || widget.sessionId != sessionId) return false;
+      if (!mounted || widget.sessionId != sessionId || token != _olderSearchToken) return false;
       final search = ref.read(chatSearchProvider);
       return search.isOpenFor(sessionId) && search.query == query;
     }
 
     _searchingOlderHistory = true;
-    final before = ref.read(chatSearchProvider).matches.length;
+    // The oldest match loaded before paging: a match older than it is one the paging found.
+    final oldestEntryId = ref.read(chatSearchProvider).matches.firstOrNull?.entryId;
     setState(() => _loadingHistory = true);
     while (current() && ref.read(sessionStateFamily(sessionId)).hasMoreHistory) {
       final loaded = ref.read(sessionStateFamily(sessionId)).entries.length;
       await _page(sessionId);
       if (!current()) break;
       _syncChatSearch();
-      if (ref.read(chatSearchProvider).matches.length > before) break;
+      if (_olderMatchIndex(oldestEntryId) >= 0) break;
       if (ref.read(sessionStateFamily(sessionId)).entries.length == loaded) break;
     }
-    _searchingOlderHistory = false;
-    if (!mounted || widget.sessionId != sessionId) return;
-    setState(() => _loadingHistory = false);
+    if (token == _olderSearchToken) {
+      _searchingOlderHistory = false;
+      if (mounted && widget.sessionId == sessionId) setState(() => _loadingHistory = false);
+    }
     if (!current()) return;
 
-    // The new matches come before the old ones. The nearest new match is the last of them.
-    final found = ref.read(chatSearchProvider).matches.length - before;
-    if (found > 0) {
-      ref.read(chatSearchProvider.notifier).selectMatch(found - 1, reveal: true);
-    }
+    final index = _olderMatchIndex(oldestEntryId);
+    if (index >= 0) ref.read(chatSearchProvider.notifier).selectMatch(index, reveal: true);
+  }
+
+  /// The index of the newest match that is older than [oldestEntryId], the entry of the oldest match loaded
+  /// before paging; -1 when no match is older. Matches come in transcript order, so the matches before the
+  /// first match of that entry are the older ones. With no match loaded before, any match is the newest one.
+  int _olderMatchIndex(String? oldestEntryId) {
+    final matches = ref.read(chatSearchProvider).matches;
+    if (oldestEntryId == null) return matches.length - 1;
+    final first = matches.indexWhere((match) => match.entryId == oldestEntryId);
+    return first > 0 ? first - 1 : -1;
   }
 
   /// The pin rail's jump: loads older history pages until the message is there, jumps to it and highlights it
@@ -2236,7 +2254,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     ),
                   ),
                 ),
-              // The chat find bar, at the top right of the chat pane while it is open (#343).
+              // The chat search bar, at the top right of the chat pane while it is open (#343).
               Positioned(
                 top: FrameSpace.x2,
                 right: FrameSpace.x3,
