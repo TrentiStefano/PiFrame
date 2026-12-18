@@ -735,6 +735,7 @@ class _AppShellState extends ConsumerState<AppShell>
     isPaneVisible: (pane) => _paneVisibility[pane] == true,
     // Opened from the keyboard: the toggle is instant.
     onTogglePane: (pane) => _togglePane(pane, animate: false),
+    onShowChat: _showStripChat,
   );
   Future<void> _create() async {
     if (_creating) return;

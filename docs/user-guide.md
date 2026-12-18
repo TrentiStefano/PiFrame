@@ -119,7 +119,7 @@ Pin a prompt or a final answer to find it again without scrolling.
 
 ### Chat search
 
-Find text in the conversation you have loaded: press `Ctrl+F` (`Cmd+F` on macOS) to open it.
+Find text in the conversation you have loaded: press `Ctrl+F` (`Cmd+F` on macOS) to open it. Without a keyboard, use the search button in the chat header, or choose **Find in chat** in the command palette (`Ctrl+K`); both open the same bar.
 
 - **Where `Ctrl+F` goes**: it opens chat search when you are working in the chat pane. That holds when the keyboard focus is in the chat, when your last click was on the transcript (even on text that takes no focus), when the pointer rests over the chat, and in the single-pane layout whenever the chat is the pane on screen. The repository editor, the integrated terminal and the browser pane keep their own `Ctrl+F` while the focus is in them, and chat search does not open there.
 - **Selection seeds the query**: with one line of text selected in a final answer, `Ctrl+F` starts the query with that text. A selection that spans several lines leaves the query as it is.

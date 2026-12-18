@@ -14,6 +14,7 @@ import '../../data/theme/theme_providers.dart';
 import '../../ui/frame_focus.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../session_changes/session_changes_provider.dart';
+import '../transcript/chat_search_provider.dart';
 import '../sessions_sidebar/session_actions.dart';
 import '../browser/browser_models.dart';
 import '../browser/browser_controller.dart';
@@ -62,6 +63,9 @@ class CommandPalette extends ConsumerStatefulWidget {
   final bool Function(WorkspacePane pane)? isPaneVisible;
   final void Function(WorkspacePane pane)? onTogglePane;
 
+  /// Brings the chat pane on screen (the single-pane layout) before a chat command runs.
+  final VoidCallback? onShowChat;
+
   const CommandPalette({
     super.key,
     required this.hostContext,
@@ -69,6 +73,7 @@ class CommandPalette extends ConsumerStatefulWidget {
     this.onOpenSettings,
     this.isPaneVisible,
     this.onTogglePane,
+    this.onShowChat,
   });
 
   /// [ref] belongs to the caller. Commands run after the palette closes, so they
@@ -79,6 +84,7 @@ class CommandPalette extends ConsumerStatefulWidget {
     VoidCallback? onOpenSettings,
     bool Function(WorkspacePane pane)? isPaneVisible,
     void Function(WorkspacePane pane)? onTogglePane,
+    VoidCallback? onShowChat,
   }) {
     return showDialog(
       context: context,
@@ -90,6 +96,7 @@ class CommandPalette extends ConsumerStatefulWidget {
         onOpenSettings: onOpenSettings,
         isPaneVisible: isPaneVisible,
         onTogglePane: onTogglePane,
+        onShowChat: onShowChat,
       ),
     );
   }
@@ -320,6 +327,19 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
           keys: [modifier, shift, 'B'],
           onExecute: () async {
             hostRef.read(sideThreadFamily(activeSessionId).notifier).togglePanel();
+          },
+        ),
+      if (activeSessionId != null)
+        PaletteAction(
+          id: 'find_in_chat',
+          group: viewGroup,
+          title: strings.paletteFindInChatTitle,
+          subtitle: strings.paletteFindInChatSubtitle,
+          icon: FrameIcons.search.regular,
+          keys: [modifier, 'F'],
+          onExecute: () async {
+            hostRef.read(chatSearchProvider.notifier).open(activeSessionId);
+            widget.onShowChat?.call();
           },
         ),
       if (widget.onTogglePane != null && widget.isPaneVisible != null)
