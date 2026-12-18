@@ -1831,7 +1831,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       for (final e in cleanEntries) {
         itemKeys.add(e.id);
       }
-      if (showLiveStream) itemKeys.add('livestream');
+      if (showLiveStream) itemKeys.add(chatSearchLiveKey);
     } else {
       for (final block in blocks) {
         switch (block) {
@@ -1846,7 +1846,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
           case FinalTextBlock():
             itemKeys.add(block.entry.id);
           case LiveTailBlock():
-            itemKeys.add('livestream');
+            itemKeys.add(chatSearchLiveKey);
         }
       }
     }
@@ -2026,7 +2026,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                           }
 
                           return _MeasureSize(
-                            onSizeChange: (s) => _entryHeights['livestream'] = s.height,
+                            onSizeChange: (s) => _entryHeights[chatSearchLiveKey] = s.height,
                             child: Padding(
                               key: const ValueKey('entry_row_livestream'),
                               padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
@@ -2176,7 +2176,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
                             case LiveTailBlock():
                               return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights['livestream'] = s.height,
+                                onSizeChange: (s) => _entryHeights[chatSearchLiveKey] = s.height,
                                 child: Padding(
                                   key: const ValueKey('entry_row_livestream'),
                                   padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
@@ -2892,7 +2892,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                             search: ChatSearchScope(
                               sessionId: widget.sessionId,
                               entryId: entry.id,
-                              offset: command.name.length + 1,
+                              offset: chatSearchCommandArgsOffset(command.name),
                             ),
                           ),
                         ),

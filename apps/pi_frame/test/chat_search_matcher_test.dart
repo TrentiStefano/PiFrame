@@ -107,6 +107,18 @@ void main() {
     expect(search(blocks, 'findings', templates), isEmpty);
   });
 
+  test('a command prompt is searched as the chip draws it, slash included', () {
+    final blocks = [EntryBlock(entry('u1', 'user', '/review login flow'))];
+    final templates = {'review': 'Review \$ARGUMENTS'};
+    final entries = chatSearchEntries(blocks: blocks, templates: templates);
+    expect(entries.single.text, '/review\nlogin flow');
+    final matches = findChatMatches(entries, '/review');
+    expect(matches.single.start, 0);
+    expect(matches.single.end, 7);
+    expect(chatSearchCommandArgsOffset('review'), 8);
+    expect(search(blocks, 'login', templates).single.start, 8);
+  });
+
   test('a final answer matches the text it draws, so markdown syntax is not searched', () {
     final blocks = [FinalTextBlock(entry: entry('a1', 'assistant', 'Run **build** now'), turnId: 't1')];
     final entries = chatSearchEntries(blocks: blocks, templates: noTemplates);
