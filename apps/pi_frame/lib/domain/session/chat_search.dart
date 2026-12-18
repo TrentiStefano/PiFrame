@@ -117,11 +117,19 @@ String _withoutAttachments(String rawText) => parseAttachmentsFromText(rawText).
 
 String _drawnMarkdown(String source) => renderMarkdownText(source).text;
 
-/// A prompt as the transcript draws it: a command shows its name, then its arguments; any other prompt
+/// A prompt as the transcript draws it: a command shows its chip, `/name`, then its arguments; any other prompt
 /// shows its markdown as drawn.
 String _userPromptText(String rawText, Map<String, String> templates) {
   final cleanText = _withoutAttachments(rawText);
   final command = userCommandOf(cleanText, templates);
   if (command == null) return _drawnMarkdown(cleanText);
-  return [command.name, if (command.args.isNotEmpty) _drawnMarkdown(command.args)].join('\n');
+  final args = command.args.isEmpty ? '' : '\n${_drawnMarkdown(command.args)}';
+  return '${_commandChipText(command.name)}$args';
 }
+
+/// The text the command chip draws for [name].
+String _commandChipText(String name) => '/$name';
+
+/// The offset where the arguments of a command named [name] start in its searched text: past the chip and the
+/// newline that separates it from the arguments.
+int chatSearchCommandArgsOffset(String name) => _commandChipText(name).length + 1;

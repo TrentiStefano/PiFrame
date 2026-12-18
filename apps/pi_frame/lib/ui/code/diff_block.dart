@@ -8,6 +8,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_shell.dart';
+import '../../domain/session/markdown_rendered_text.dart' show lineStartOffsets;
 import '../text_highlights.dart';
 import 'syntax_highlighter.dart';
 
@@ -89,12 +90,7 @@ class _DiffBlockState extends State<DiffBlock> {
     _parseDiffIfNeeded(widget.diffText);
     final lines = _cachedLines;
     // Where each line starts in the diff text, which the highlights index.
-    final lineStarts = <int>[];
-    var at = 0;
-    for (final line in lines) {
-      lineStarts.add(at);
-      at += line.length + 1;
-    }
+    final lineStarts = lineStartOffsets(widget.diffText);
     final additions = _cachedAdditions;
     final deletions = _cachedDeletions;
     final lang = SyntaxHighlighter.inferLanguage(widget.filename);

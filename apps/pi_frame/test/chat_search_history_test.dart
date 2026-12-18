@@ -13,7 +13,7 @@ import 'package:pi_frame/features/transcript/transcript_view.dart';
 import 'package:pi_frame/ui/frame_icon_action.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
-/// #345: the find bar searches the whole session. Going past the oldest loaded match loads older history pages
+/// #345: the chat search bar searches the whole session. Going past the oldest loaded match loads older history pages
 /// until a match turns up or history runs out, and the count reads "N+" while older history is unsearched.
 const _sessionId = 'whole';
 const _otherSessionId = 'elsewhere';
@@ -42,6 +42,9 @@ class _PagedSession extends SessionStateNotifier {
   int loads = 0;
   Completer<void>? hold;
 
+  /// Text the answer streams while a page loads, when a test asks for it.
+  String? streamWhileLoading;
+
   @override
   Future<int> loadOlderHistory({int limit = 20}) async {
     loads++;
@@ -52,6 +55,9 @@ class _PagedSession extends SessionStateNotifier {
     }
     final page = pages.removeAt(0);
     state = state.copyWith(entries: [...page, ...state.entries], hasMoreHistory: pages.isNotEmpty);
+    if (streamWhileLoading != null) {
+      state = state.copyWith(streamingTextBlocks: {0: streamWhileLoading!});
+    }
     return page.length;
   }
 }
@@ -115,6 +121,17 @@ Future<void> _tap(WidgetTester tester, Finder button) async {
 void main() {
   _modeGroup();
 
+  testWidgets('the count keeps the position while older history is unsearched', (tester) async {
+    await _pump(tester, [
+      [_user('o1', 'Quiet old prompt'), _answer('o2', 'Nothing here')],
+    ]);
+    await _type(tester, 'parser');
+    expect(_countText(tester), '2 of 2+', reason: 'the nearest loaded match is shown, and older history may hold more');
+
+    await _tap(tester, _previous);
+    expect(_countText(tester), '1 of 2+');
+  });
+
   testWidgets('going past the oldest loaded match loads older pages and moves to the nearest match found', (
     tester,
   ) async {
@@ -123,10 +140,10 @@ void main() {
       [_user('p1', 'A parser from long ago')],
     ]);
     await _type(tester, 'parser');
-    expect(_countText(tester), '2+', reason: 'older history is not searched yet');
+    expect(_countText(tester), '2 of 2+', reason: 'older history is not searched yet');
 
     await _tap(tester, _previous); // from the nearest match to the oldest loaded one
-    expect(_countText(tester), '2+');
+    expect(_countText(tester), '1 of 2+');
     await _tap(tester, _previous); // past the oldest: the first page has no match, the second has one
 
     expect(session.loads, 2);
@@ -134,20 +151,59 @@ void main() {
     expect(_countText(tester), '1 of 3', reason: 'history has run out, so the count is exact');
   });
 
-  testWidgets('with no match loaded, Next loads older history until one turns up', (tester) async {
+  testWidgets('with no match loaded, the query loads older history until one turns up', (tester) async {
     final (container, session) = await _pump(tester, [
       [_user('o1', 'Quiet old prompt')],
       [_user('p1', 'A zebra far back')],
     ]);
     await _type(tester, 'zebra');
-    expect(_countText(tester), '0+', reason: 'no match is loaded, and older history may hold one');
-    expect(tester.widget<FrameIconAction>(_next).onPressed, isNotNull);
 
-    await _tap(tester, _next);
+    expect(session.loads, 2, reason: 'the query searches older history on its own');
+    expect(container.read(chatSearchProvider).currentMatch?.entryId, 'p1');
+    expect(_countText(tester), '1 of 1');
+  });
+
+  testWidgets('with no match anywhere, the count says so once history runs out', (tester) async {
+    final (_, session) = await _pump(tester, [
+      [_user('o1', 'Quiet old prompt')],
+    ]);
+    await _type(tester, 'zebra');
+
+    expect(session.loads, 1);
+    expect(_countText(tester), 'No matches');
+    expect(tester.widget<FrameIconAction>(_previous).onPressed, isNull);
+    expect(tester.widget<FrameIconAction>(_next).onPressed, isNull);
+  });
+
+  testWidgets('a streamed match while older history loads does not stop the search at the first page', (tester) async {
+    final (container, session) = await _pump(tester, [
+      [_user('o1', 'Quiet old prompt')],
+      [_user('p1', 'A parser from long ago')],
+    ]);
+    await _type(tester, 'parser');
+    session.streamWhileLoading = 'the parser streams while history loads';
+
+    await _tap(tester, _previous);
+    await _tap(tester, _previous); // past the oldest: the first page streams a match, but holds none older
 
     expect(session.loads, 2);
     expect(container.read(chatSearchProvider).currentMatch?.entryId, 'p1');
-    expect(_countText(tester), '1 of 1');
+  });
+
+  testWidgets('a query changed while older history loads cancels the search for the old query', (tester) async {
+    final (container, session) = await _pump(tester, [
+      [_user('p1', 'A zebra from long ago')],
+    ]);
+    session.hold = Completer<void>();
+    await _type(tester, 'zebra'); // searches older history on its own, and the page waits
+    expect(session.loads, 1);
+
+    await _type(tester, 'parser'); // the new query has loaded matches, so it does not load history
+    session.hold!.complete();
+    await tester.pumpAndSettle();
+
+    expect(container.read(chatSearchProvider).query, 'parser');
+    expect(container.read(chatSearchProvider).currentMatch?.entryId, isNot('p1'));
   });
 
   testWidgets('when history runs out with no new match, the current match stays on the oldest one', (tester) async {
@@ -165,28 +221,18 @@ void main() {
     expect(_countText(tester), '1 of 2');
   });
 
-  testWidgets('the count reads N+ while older history is unsearched', (tester) async {
+  testWidgets('the count reads the position and N+ while older history is unsearched', (tester) async {
     final (_, session) = await _pump(tester, [
       [_user('p1', 'A parser from long ago')],
       [_user('o1', 'Quiet old prompt')],
     ]);
     await _type(tester, 'parser');
-    expect(_countText(tester), '2+');
+    expect(_countText(tester), '2 of 2+');
 
     await _tap(tester, _previous);
     await _tap(tester, _previous); // loads the page with a match; one page is still unsearched
     expect(session.loads, 1);
-    expect(_countText(tester), '3+');
-  });
-
-  testWidgets('the move buttons stay enabled while older history may hold a match', (tester) async {
-    await _pump(tester, [
-      [_user('o1', 'Quiet old prompt')],
-    ]);
-    await _type(tester, 'zebra');
-    expect(_countText(tester), '0+');
-    expect(tester.widget<FrameIconAction>(_previous).onPressed, isNotNull);
-    expect(tester.widget<FrameIconAction>(_next).onPressed, isNotNull);
+    expect(_countText(tester), '1 of 3+');
   });
 
   testWidgets('switching sessions while older history loads stops the search for the old session', (tester) async {

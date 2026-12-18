@@ -174,6 +174,16 @@ void main() {
     expect(_highlights(tester, 'u1').map((run) => run.text), ['bugfix']);
   });
 
+  testWidgets('a match that starts with the slash of a command chip highlights the slash too', (tester) async {
+    await _pump(tester, [
+      const SessionEntry(id: 'u1', role: 'user', text: '/skill:bugfix parser', timestamp: 1000),
+      const SessionEntry(id: 'a1', role: 'assistant', text: 'Done.', timestamp: 2000),
+    ]);
+    await _type(tester, '/skill');
+
+    expect(_highlights(tester, 'u1').map((run) => run.text), ['/skill']);
+  });
+
   testWidgets('with reduced motion, the move to a deep match is a jump: it is in view after two frames', (
     tester,
   ) async {

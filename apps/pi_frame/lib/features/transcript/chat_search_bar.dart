@@ -12,10 +12,13 @@ import '../../ui/frame_icon_action.dart';
 import '../../ui/motion.dart';
 import 'chat_search_provider.dart';
 
-/// The pause after the last keystroke before the find bar searches (#343).
+/// The pause after the last keystroke before the chat search bar searches (#343).
 const Duration chatSearchTypingDelay = FrameMotion.debounce;
 
-/// The find bar at the top of the chat pane. [ChatSearchLayer] shows it while the bar is open on the session.
+/// The width of the query field: the same as the repository editor's file search field.
+const double _fieldWidth = 170;
+
+/// The chat search bar at the top of the chat pane. [ChatSearchLayer] shows it while the bar is open on the session.
 class ChatSearchLayer extends ConsumerWidget {
   const ChatSearchLayer({super.key, required this.sessionId, required this.onStep});
 
@@ -33,7 +36,7 @@ class ChatSearchLayer extends ConsumerWidget {
   }
 }
 
-/// The find bar: a field, the "N of M" count and the previous, next and close controls. Enter and Shift+Enter
+/// The chat search bar: a field, the "N of M" count and the previous, next and close controls. Enter and Shift+Enter
 /// move between matches, Escape closes the bar.
 class ChatSearchBar extends ConsumerStatefulWidget {
   const ChatSearchBar({super.key, required this.onStep});
@@ -139,10 +142,13 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
       if (previous != next) _focusField();
     });
 
+    // With no match loaded and history left, the bar is searching older history: it shows no count meanwhile.
     final label = !hasQuery
         ? ''
         : historyLeft
-        ? strings.chatSearchCountMore(total)
+        ? total == 0
+              ? ''
+              : strings.chatSearchCountMore(search.current + 1, total)
         : total == 0
         ? strings.chatSearchNoMatches
         : strings.chatSearchCount(search.current + 1, total);
@@ -160,11 +166,11 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(FrameIcons.search.regular, size: FrameSize.icon - 2, color: tokens.textMuted),
-            const SizedBox(width: FrameSpace.x1 + 2),
+            Icon(FrameIcons.search.regular, size: FrameSize.iconSm, color: tokens.textMuted),
+            const SizedBox(width: FrameSpace.x2),
             SizedBox(
-              width: 170,
-              height: FrameSize.hitMin - 2,
+              width: _fieldWidth,
+              height: FrameSize.hitMin,
               child: Semantics(
                 label: strings.chatSearchFieldLabel,
                 textField: true,
@@ -184,12 +190,12 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
                 ),
               ),
             ),
-            const SizedBox(width: FrameSpace.x1 + 2),
+            const SizedBox(width: FrameSpace.x2),
             Semantics(
               liveRegion: true,
               child: Container(
                 key: const ValueKey('chat-search-count'),
-                padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x1 + 1, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2),
                 decoration: BoxDecoration(color: tokens.surface, borderRadius: BorderRadius.circular(tokens.radiusSm)),
                 child: Text(
                   label,

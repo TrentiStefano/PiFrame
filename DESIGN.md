@@ -796,24 +796,27 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   ([review changes](docs/design/screens/review-diff-dark.png)).
 - **UI request** — an extension's confirm, select, input or editor request replaces the composer in place, with the
   extension's title, the question and its actions ([UI request](docs/design/screens/ui-request-light.png)).
-- **Chat find bar** (`chat-search-bar`) — a floating bar at the top right of the chat pane, from `Ctrl/Cmd+F` in the chat
+- **Chat search bar** (`chat-search-bar`) — a floating bar at the top right of the chat pane, from `Ctrl/Cmd+F` in the chat
   pane until Escape or its close button: a `surface-elevated` card with a 1 px `border-strong` outline and `sm`
   corners, holding a field with a search glyph, a count in a `surface` chip ("N of M"), up and down `FrameIconAction`
   buttons and a close button. Its states: closed (not shown); open and empty (field focused, no count); searching
   (the count waits for the typing delay); matches (count "N of M", both buttons enabled); older history not searched
-  yet (count "N+", both buttons enabled, a move loads older history); no matches ("No matches", both buttons
-  disabled). The count is a live region. Its colours, spacing and motion come from theme tokens.
-- **Chat search highlights** — every match of the find bar in the drawn text of the user prompts and final answers
+  yet (count "N of M+", both buttons enabled, a move loads older history; a query with no loaded match searches it on its
+  own); no matches ("No matches", both buttons
+  disabled). The count is a live region. Its colours, spacing and motion come from theme tokens
+  ([chat search bar](docs/design/screens/chat-search-bar-dark.png)).
+- **Chat search highlights** — every match of the chat search bar in the drawn text of the user prompts and final answers
   is highlighted with an `accent` tint at 25% alpha behind `text-primary` text. The current match is stronger: a solid
   `accent` background with `background` text. The strong highlight moves with next and previous, and the view scrolls
   to the current match itself, not the top of its entry; with reduced motion the move is a jump. Closing the bar
   removes every highlight. Streamed text that adds a match adds its highlight without moving the view. The same
   highlights apply inside fenced code and diff blocks (the code editor's colours) and in table cells, and on the
-  name of a command chip (its slash stays plain).
+  text of a command chip, `/name`, slash included.
 - **Chat search button** (`chat-search-button`) — a `FrameIconAction` with the search glyph in the chat pane header's
   status row, before the pinned messages button. Its tooltip is the translated "Find in chat" label. A press opens the
-  chat find bar with its field focused; pressing it while the bar is open refocuses the field and keeps the query. It
-  has no separate states, and it is shown at every width, including the single-pane layout.
+  chat search bar with its field focused; pressing it while the bar is open refocuses the field and keeps the query. It
+  has no separate states, and it is shown at every width, including the single-pane layout
+  ([chat search button](docs/design/screens/chat-search-button-dark.png)).
 - **Command palette** — a centred floating search field with ESC hint and a list of commands with icon, title and
   description; the first match is highlighted ([command palette](docs/design/screens/command-palette-light.png)).
 - **Editor** — the repository pane opens files in place with a Markdown preview, Save and view toggles

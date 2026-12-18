@@ -105,7 +105,7 @@ void main() {
     expect(find.byType(Dialog), findsOneWidget);
   });
 
-  testWidgets('Ctrl+F opens the chat find bar when focus is in the chat pane', (tester) async {
+  testWidgets('Ctrl+F opens the chat search bar when focus is in the chat pane', (tester) async {
     final container = _container();
     addTearDown(container.dispose);
     await pumpShell(tester, container);

@@ -67,8 +67,7 @@ class RichContent extends ConsumerStatefulWidget {
   /// Draws a table. [header] and each of [rows] hold one cell per column.
   /// The table is as wide as its content and scrolls horizontally inside the block.
   static Widget _buildMarkdownTable(
-    List<MarkdownInline> header,
-    List<List<MarkdownInline>> rows,
+    MarkdownTableBlock table,
     FrameTokens tokens, {
     String? cwd,
     AppStrings? strings,
@@ -76,13 +75,10 @@ class RichContent extends ConsumerStatefulWidget {
     required HostFileOpener opener,
     required TextHighlights highlights,
   }) {
-    // Each cell's text starts after the cells before it, one newline apart, as the rendered text joins them.
-    final cellStarts = <int>[];
-    var at = 0;
-    for (final cell in [...header, for (final row in rows) ...row]) {
-      cellStarts.add(at);
-      at += cell.text.length + 1;
-    }
+    final header = table.header;
+    final rows = table.rows;
+    // Each cell's start in the table's drawn text comes from the model, which joins the cells.
+    final cellStarts = table.cellStarts;
     Widget cell(MarkdownInline content, int index, {required bool isHeader}) {
       final cellHighlights = highlights.slice(cellStarts[index], content.text.length);
       return Padding(
@@ -549,8 +545,7 @@ class _RichContentState extends ConsumerState<RichContent> {
         );
       case MarkdownTableBlock():
         return RichContent._buildMarkdownTable(
-          block.header,
-          block.rows,
+          block,
           tokens,
           cwd: widget.cwd,
           strings: strings,
@@ -581,19 +576,12 @@ class _RichContentState extends ConsumerState<RichContent> {
     // Each markdown block keeps its widgets while its source is unchanged, so a streamed
     // tail reparses alone and earlier blocks keep their recognizers and widget identity.
     var index = 0;
-    // Where each block's drawn text starts in the rendered text, which chat search matches, one newline between blocks.
-    var cursor = 0;
-    var started = false;
     final children = <Widget>[];
-    for (final block in parseMarkdownBlocks(widget.text, isTaskNotification: _isTaskNotificationCard)) {
-      final length = block.pieces.fold(0, (sum, piece) => sum + piece.text.length);
-      final hasText = block.pieces.isNotEmpty;
-      final blockStart = hasText && started ? cursor + 1 : cursor;
-      if (hasText) {
-        cursor = blockStart + length;
-        started = true;
-      }
-      final blockHighlights = highlights.slice(blockStart, length);
+    // Each block's drawn text starts where the model says in the rendered text, which chat search matches.
+    final rendered = renderMarkdownText(widget.text, isTaskNotification: _isTaskNotificationCard);
+    for (var b = 0; b < rendered.blocks.length; b++) {
+      final block = rendered.blocks[b];
+      final blockHighlights = highlights.slice(rendered.blockStarts[b], block.text.length);
       switch (block) {
         case MarkdownFenceBlock():
           children.add(

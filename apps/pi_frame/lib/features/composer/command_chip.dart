@@ -26,7 +26,7 @@ class ComposerCommandChip extends StatefulWidget {
   final bool running;
   final VoidCallback? onRemove;
 
-  /// The ranges of [name] that chat search highlights; the slash before it is never highlighted.
+  /// The ranges of the chip's text, `/name`, that chat search highlights; the slash counts as the first character.
   final TextHighlights highlights;
 
   @override
@@ -129,12 +129,7 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
               ),
               const SizedBox(width: 5),
               Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(text: '/'),
-                    markTextSpan(TextSpan(text: widget.name), widget.highlights, tokens),
-                  ],
-                ),
+                TextSpan(children: [markTextSpan(TextSpan(text: '/${widget.name}'), widget.highlights, tokens)]),
                 style: FrameText.of(context).label.copyWith(
                   color: tokens.textPrimary,
                   fontFamily: tokens.monoFontFamily,

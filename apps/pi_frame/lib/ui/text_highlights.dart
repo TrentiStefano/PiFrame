@@ -4,7 +4,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import 'span_backdrop.dart';
 
-/// One highlighted range of a text, as offsets into that text. [current] marks the match the find bar points at,
+/// One highlighted range of a text, as offsets into that text. [current] marks the match the chat search bar points at,
 /// which is drawn more strongly than the others.
 @immutable
 class TextHighlight {
@@ -39,14 +39,12 @@ class TextHighlights {
     if (marks.isEmpty) return none;
     final sliced = <TextHighlight>[];
     for (final mark in marks) {
-      final start = _within(mark.start - from, length);
-      final end = _within(mark.end - from, length);
+      final start = _clampOffset(mark.start - from, length);
+      final end = _clampOffset(mark.end - from, length);
       if (end > start) sliced.add(TextHighlight(start: start, end: end, current: mark.current));
     }
     return sliced.isEmpty ? none : TextHighlights(sliced);
   }
-
-  static int _within(int offset, int length) => offset < 0 ? 0 : (offset > length ? length : offset);
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is TextHighlights && listEquals(marks, other.marks);
@@ -95,8 +93,8 @@ class _MarkPainter {
     var cursor = 0;
     for (final mark in _marks) {
       if (mark.end <= start || mark.start >= end) continue;
-      final from = _clamp(mark.start - start, text.length);
-      final to = _clamp(mark.end - start, text.length);
+      final from = _clampOffset(mark.start - start, text.length);
+      final to = _clampOffset(mark.end - start, text.length);
       if (from > cursor) parts.add(_run(leaf, text.substring(cursor, from), null));
       if (mark.current) {
         parts.add(
@@ -115,8 +113,6 @@ class _MarkPainter {
     if (cursor < text.length) parts.add(_run(leaf, text.substring(cursor), null));
     return TextSpan(children: parts);
   }
-
-  static int _clamp(int offset, int length) => offset < 0 ? 0 : (offset > length ? length : offset);
 
   InlineSpan _run(TextSpan leaf, String text, TextHighlight? mark) {
     final style = mark == null
@@ -169,3 +165,6 @@ RenderTextMatchAnchor? findCurrentTextMatchAnchor(RenderObject root) {
   visit(root);
   return found;
 }
+
+/// [offset] held within 0..[length]: the offset of a highlight edge in a text of that length.
+int _clampOffset(int offset, int length) => offset < 0 ? 0 : (offset > length ? length : offset);

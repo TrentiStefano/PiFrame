@@ -14,7 +14,7 @@ class ChatSearchScope {
   final int offset;
 }
 
-/// The highlights the find bar gives the text of [scope]: every match of its entry that the bar has searched
+/// The highlights the chat search bar gives the text of [scope]: every match of its entry that the bar has searched
 /// for the current query. Matches of another session, or stale ones from an earlier query, give none.
 TextHighlights chatSearchHighlightsFor(ChatSearchState state, ChatSearchScope? scope) {
   if (scope == null || !state.isOpenFor(scope.sessionId) || state.resultsQuery != state.query) {
