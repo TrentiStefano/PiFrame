@@ -133,6 +133,13 @@ class ChatSearchNotifier extends StateNotifier<ChatSearchState> {
   /// Moves to the previous match, wrapping from the first to the last.
   void previous() => _move(-1);
 
+  /// Makes the match at [index] the current one. [reveal] asks the transcript to bring it into view; without it
+  /// the current match moves quietly, as when it is already on screen.
+  void selectMatch(int index, {required bool reveal}) {
+    if (index < 0 || index >= state.matches.length) return;
+    state = state.copyWith(current: index, revealSerial: reveal ? state.revealSerial + 1 : state.revealSerial);
+  }
+
   void _move(int step) {
     final count = state.matches.length;
     if (count == 0) return;
