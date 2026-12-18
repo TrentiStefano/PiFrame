@@ -53,6 +53,9 @@ sealed class MarkdownBlock {
 
   /// The drawn text of the block, as runs. A block without drawn text has none.
   List<MarkdownInlinePiece> get pieces;
+
+  /// The drawn text of the block: its [pieces] joined.
+  String get text => pieces.map((piece) => piece.text).join();
 }
 
 /// Which element of a line-level block a [MarkdownLineBlock] is.
@@ -91,9 +94,23 @@ final class MarkdownTableBlock extends MarkdownBlock {
   final List<MarkdownInline> header;
   final List<List<MarkdownInline>> rows;
 
+  /// Every cell of the table in drawn order: the header, then each row.
+  List<MarkdownInline> get cells => [...header, for (final row in rows) ...row];
+
+  /// Where each cell starts in the table's drawn text, relative to the table's start. Cells are joined by one
+  /// newline each, so a cell starts one past the end of the cell before it.
+  List<int> get cellStarts {
+    final starts = <int>[];
+    var at = 0;
+    for (final cell in cells) {
+      starts.add(at);
+      at += cell.text.length + 1;
+    }
+    return starts;
+  }
+
   @override
   List<MarkdownInlinePiece> get pieces {
-    final cells = [...header, for (final row in rows) ...row];
     final result = <MarkdownInlinePiece>[];
     for (final cell in cells) {
       if (result.isNotEmpty) {
@@ -121,10 +138,25 @@ final class MarkdownFenceBlock extends MarkdownBlock {
   final String code;
   final int codeSourceStart;
 
+  /// Where each line of [code] starts in the code, which is the block's drawn text.
+  List<int> get lineStarts => lineStartOffsets(code);
+
   @override
   List<MarkdownInlinePiece> get pieces => [
     MarkdownInlinePiece(text: code, kind: MarkdownInlineKind.plain, sourceStart: codeSourceStart),
   ];
+}
+
+/// The offset of the start of each line of [text], lines being separated by one newline. The offsets index
+/// [text] the way the rendered text does, so a highlight of a line starts at its entry.
+List<int> lineStartOffsets(String text) {
+  final starts = <int>[];
+  var at = 0;
+  for (final line in text.split('\n')) {
+    starts.add(at);
+    at += line.length + 1;
+  }
+  return starts;
 }
 
 /// A task notification. The transcript draws it as a card, so it has no drawn text here.
@@ -135,12 +167,20 @@ final class MarkdownNoticeBlock extends MarkdownBlock {
   List<MarkdownInlinePiece> get pieces => const [];
 }
 
-/// The rendered plain text of a message, with a map from its positions back to the source.
+/// The rendered plain text of a message, with a map from its positions back to the source, and the blocks the
+/// text is drawn from, each with the offset where its drawn text starts.
 class RenderedMarkdown {
-  RenderedMarkdown._(this.text, this._sourceOffsets);
+  RenderedMarkdown._(this.text, this.blocks, this.blockStarts, this._sourceOffsets);
 
   /// The text the user sees: no markdown syntax, blocks separated by newlines.
   final String text;
+
+  /// The blocks of the message in source order, including those without drawn text.
+  final List<MarkdownBlock> blocks;
+
+  /// Where each block's drawn text starts in [text], parallel to [blocks]. Blocks are separated by one newline,
+  /// and a block without drawn text starts where the text before it ends.
+  final List<int> blockStarts;
 
   /// For each position of [text], the source offset it came from; the last entry is the source length.
   final List<int> _sourceOffsets;
@@ -153,16 +193,22 @@ class RenderedMarkdown {
 /// The rendered text of [source]. A task notification is dropped when [isTaskNotification] accepts it, and
 /// every notification is dropped when no predicate is given.
 RenderedMarkdown renderMarkdownText(String source, {bool Function(String raw)? isTaskNotification}) {
+  final blocks = parseMarkdownBlocks(source, isTaskNotification: isTaskNotification);
   final text = StringBuffer();
   final offsets = <int>[];
+  final starts = <int>[];
   var started = false;
-  for (final block in parseMarkdownBlocks(source, isTaskNotification: isTaskNotification)) {
+  for (final block in blocks) {
     final pieces = block.pieces;
-    if (pieces.isEmpty) continue;
+    if (pieces.isEmpty) {
+      starts.add(text.length);
+      continue;
+    }
     if (started) {
       text.write('\n');
       offsets.add(block.sourceStart);
     }
+    starts.add(text.length);
     started = true;
     for (final piece in pieces) {
       text.write(piece.text);
@@ -172,7 +218,7 @@ RenderedMarkdown renderMarkdownText(String source, {bool Function(String raw)? i
     }
   }
   offsets.add(source.length);
-  return RenderedMarkdown._(text.toString(), offsets);
+  return RenderedMarkdown._(text.toString(), blocks, starts, offsets);
 }
 
 /// Parses [source] into blocks in source order. [isTaskNotification] says which task notification matches
