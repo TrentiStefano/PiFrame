@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
+import 'package:pi_frame/data/daemon/pcp_client.dart';
+import 'package:pi_frame/data/daemon/remote_mode_provider.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/features/transcript/chat_search_bar.dart';
 import 'package:pi_frame/features/transcript/chat_search_provider.dart';
@@ -54,17 +56,29 @@ class _PagedSession extends SessionStateNotifier {
   }
 }
 
-Future<(ProviderContainer, _PagedSession)> _pump(WidgetTester tester, List<List<SessionEntry>> pages) async {
+Future<(ProviderContainer, _PagedSession)> _pump(
+  WidgetTester tester,
+  List<List<SessionEntry>> pages, {
+  bool readOnly = false,
+  RemoteAccessMode mode = RemoteAccessMode.local,
+}) async {
   tester.view.physicalSize = const Size(1200, 760);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final session = _PagedSession(pages)
-    ..state = SessionState(sessionId: _sessionId, cwd: '/repo', entries: _loaded(), hasMoreHistory: pages.isNotEmpty);
+    ..state = SessionState(
+      sessionId: _sessionId,
+      cwd: '/repo',
+      entries: _loaded(),
+      hasMoreHistory: pages.isNotEmpty,
+      readOnly: readOnly,
+    );
   final container = ProviderContainer(
     overrides: [
       daemonEndpointProvider.overrideWith((ref) async => null),
       sessionStateFamily(_sessionId).overrideWith((ref) => session),
+      remoteModeProvider.overrideWith((ref) => RemoteModeNotifier(null)..state = mode),
     ],
   );
   addTearDown(container.dispose);
@@ -99,6 +113,8 @@ Future<void> _tap(WidgetTester tester, Finder button) async {
 }
 
 void main() {
+  _modeGroup();
+
   testWidgets('going past the oldest loaded match loads older pages and moves to the nearest match found', (
     tester,
   ) async {
@@ -192,4 +208,30 @@ void main() {
     expect(container.read(chatSearchProvider).open, isFalse);
     expect(container.read(chatSearchProvider).currentMatch, isNull);
   });
+}
+
+void _modeGroup() {
+  for (final (label, readOnly, mode) in [
+    ('a read-only session', true, RemoteAccessMode.local),
+    ('a paired device in view mode', false, RemoteAccessMode.view),
+  ]) {
+    testWidgets('paging to an older match works in $label', (tester) async {
+      final (container, session) = await _pump(
+        tester,
+        [
+          [_user('o1', 'Quiet old prompt')],
+          [_user('p1', 'A parser from long ago')],
+        ],
+        readOnly: readOnly,
+        mode: mode,
+      );
+      await _type(tester, 'parser');
+      await _tap(tester, _previous);
+      await _tap(tester, _previous);
+
+      expect(session.loads, 2);
+      expect(container.read(chatSearchProvider).currentMatch?.entryId, 'p1');
+      expect(_countText(tester), '1 of 3');
+    });
+  }
 }
