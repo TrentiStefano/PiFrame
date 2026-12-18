@@ -117,6 +117,16 @@ Pin a prompt or a final answer to find it again without scrolling.
 
 ---
 
+### Chat search
+
+Find text in the conversation you have loaded: press `Ctrl+F` (`Cmd+F` on macOS) while the focus is in the chat pane, the transcript or the composer.
+
+- **The find bar**: a small bar at the top right of the chat opens with its field focused. Type to search; the search runs a moment after you stop typing. The count reads *N of M*, or *No matches*.
+- **What is searched**: your prompts (steers and follow-ups included; a command shows its name and what you typed after it) and the agent's final answers, including one that is still being written. The steps the agent takes, its intermediate messages, task notifications and the side conversation are not searched. Matching ignores upper and lower case.
+- **Moving between matches**: `Enter` or the down arrow button goes to the next match, `Shift+Enter` or the up arrow button to the previous one; both wrap around. The first match is the nearest one above the bottom of the chat, so you look at older messages from where you are.
+- **Streaming**: while the agent writes, a match that appears in its answer raises the count, but the view stays where it is and the current match does not change.
+- **Closing**: `Esc` or the close button closes the bar. `Esc` closes the bar first, so it does not stop a running agent while the bar is open. Switching to another session closes the bar and clears its search.
+
 ## 3. Keyboard shortcuts and title bar
 
 On macOS `Cmd` replaces `Ctrl` unless noted. Shell shortcuts (rows marked "Shell") apply when no text field, composer, editor or terminal handles them first.
@@ -130,6 +140,7 @@ On macOS `Cmd` replaces `Ctrl` unless noted. Shell shortcuts (rows marked "Shell
 | `F6` / `Shift+F6` | Move focus to the next or previous pane (title bar, sessions, repository, chat, companion pane) | Shell |
 | `Ctrl+1` … `Ctrl+4` / `Cmd+1` … `Cmd+4` | Move focus to sessions, repository, chat (composer) and the companion pane | Shell |
 | `Ctrl+K` / `Cmd+K` | Open the Command Palette | Shell |
+| `Ctrl+F` / `Cmd+F` | Find in the chat, while the focus is in the chat pane (see [Chat search](#chat-search)) | Shell |
 | `Ctrl+Shift+B` / `Cmd+Shift+B` | Open or close the session's side conversation | Shell |
 | `←` / `→` with focus on a divider | Move the divider by 20 px (sessions sidebar and dividers between panes); dividers take focus with `Tab` | Dividers |
 | `Ctrl+F` / `Cmd+F` | Search in the file open in the repository editor | Editor (Repository pane) |

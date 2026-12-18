@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// registered layer closes first. Menus and dialogs are not registered here: they
 /// take focus when they open, and Flutter's own dismiss action closes them before
 /// the shell sees the key. Phase 3's in-pane diff registers as [diff].
-enum EscapeLayer { menu, dialog, drawer, diff, review, settings }
+enum EscapeLayer { menu, dialog, drawer, diff, review, chatSearch, settings }
 
 class _EscapeEntry {
   _EscapeEntry(this.layer, this.sequence, this.close);
