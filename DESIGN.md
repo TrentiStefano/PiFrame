@@ -803,7 +803,8 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   (the count waits for the typing delay); matches (count "N of M", both buttons enabled); older history not searched
   yet (count "N of M+", both buttons enabled, a move loads older history; a query with no loaded match searches it on its
   own); no matches ("No matches", both buttons
-  disabled). The count is a live region. Its colours, spacing and motion come from theme tokens.
+  disabled). The count is a live region. Its colours, spacing and motion come from theme tokens
+  ([chat search bar](docs/design/screens/chat-search-bar-dark.png)).
 - **Chat search highlights** — every match of the chat search bar in the drawn text of the user prompts and final answers
   is highlighted with an `accent` tint at 25% alpha behind `text-primary` text. The current match is stronger: a solid
   `accent` background with `background` text. The strong highlight moves with next and previous, and the view scrolls
@@ -814,7 +815,8 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
 - **Chat search button** (`chat-search-button`) — a `FrameIconAction` with the search glyph in the chat pane header's
   status row, before the pinned messages button. Its tooltip is the translated "Find in chat" label. A press opens the
   chat search bar with its field focused; pressing it while the bar is open refocuses the field and keeps the query. It
-  has no separate states, and it is shown at every width, including the single-pane layout.
+  has no separate states, and it is shown at every width, including the single-pane layout
+  ([chat search button](docs/design/screens/chat-search-button-dark.png)).
 - **Command palette** — a centred floating search field with ESC hint and a list of commands with icon, title and
   description; the first match is highlighted ([command palette](docs/design/screens/command-palette-light.png)).
 - **Editor** — the repository pane opens files in place with a Markdown preview, Save and view toggles
