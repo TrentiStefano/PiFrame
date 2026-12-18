@@ -54,6 +54,10 @@ import 'transcript_grouper_provider.dart';
 import 'transcript_scrollbar.dart';
 import '../../data/transcript/step_grouping_settings.dart';
 import '../../domain/session/transcript_grouping.dart';
+import '../../domain/session/chat_search.dart';
+import '../../ui/escape_layers.dart';
+import 'chat_search_bar.dart';
+import 'chat_search_provider.dart';
 import 'steps_group.dart';
 import 'task_notification_card.dart';
 
@@ -301,6 +305,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   bool _loadingHistory = false;
   Future<int>? _pendingPage;
   int _seekGeneration = 0;
+
+  /// Closes the find bar as an Escape layer while the bar is open on this session.
+  void Function()? _unregisterChatSearchEscape;
+
+  /// The entries and live text the find bar last searched, so streamed text re-searches once per change.
+  List<SessionEntry>? _chatSearchSource;
+  String? _chatSearchLive;
   PinRailOverlay? _pinRail;
 
   /// Entry ids of the messages laid out in the viewport, for the pin rail. Measured at most once per frame.
@@ -679,6 +690,95 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _userScrolledUp = true;
   }
 
+  /// The find bar's state changed: it opened, its query moved, or it asks for the current match to be shown.
+  void _onChatSearchChanged(ChatSearchState? previous, ChatSearchState next) {
+    if (!next.isOpenFor(widget.sessionId)) {
+      _unregisterChatSearchEscape?.call();
+      _unregisterChatSearchEscape = null;
+      return;
+    }
+    _registerChatSearchEscape();
+    final wasOpen = previous != null && previous.isOpenFor(widget.sessionId);
+    if (!wasOpen || previous.query != next.query) _syncChatSearch();
+    if (wasOpen && previous.revealSerial != next.revealSerial) _revealChatSearchMatch();
+  }
+
+  /// While the bar is open, Escape closes it first, and a running agent is not interrupted by that Escape.
+  void _registerChatSearchEscape() {
+    _unregisterChatSearchEscape ??= ref.read(escapeLayersProvider).register(EscapeLayer.chatSearch, () {
+      ref.read(chatSearchProvider.notifier).close();
+      return true;
+    });
+  }
+
+  /// Searches the loaded entries for the bar's query and stores the result. The entry at the bottom of the view
+  /// is the anchor for a new query.
+  void _syncChatSearch() {
+    final search = ref.read(chatSearchProvider);
+    if (!search.isOpenFor(widget.sessionId)) return;
+    final query = search.query;
+    final notifier = ref.read(chatSearchProvider.notifier);
+    if (query.isEmpty) {
+      notifier.setResults(query: query, matches: const [], anchorOrder: -1);
+      return;
+    }
+    final sessionState = ref.read(sessionStateFamily(widget.sessionId));
+    // Searched in the grouping that keeps step groups apart from the answers, whatever grouping the view draws.
+    final blocks = groupTranscript(
+      entries: sessionState.entries,
+      mode: StepGroupingMode.always,
+      live: TranscriptLiveState.fromSession(sessionState),
+    );
+    final templates = ref.read(sessionPromptTemplatesProvider(widget.sessionId));
+    final entries = chatSearchEntries(blocks: blocks, templates: templates);
+    notifier.setResults(
+      query: query,
+      matches: findChatMatches(entries, query),
+      anchorOrder: _chatSearchAnchorOrder(entries),
+    );
+  }
+
+  /// Streamed text and new entries can add matches to an open search. The results follow them without moving
+  /// the view, so this runs after the frame that laid them out.
+  void _refreshChatSearchAfterStream(List<SessionEntry> entries, String liveText) {
+    final search = ref.read(chatSearchProvider);
+    if (!search.isOpenFor(widget.sessionId) || search.query.isEmpty) return;
+    if (identical(entries, _chatSearchSource) && liveText == _chatSearchLive) return;
+    _chatSearchSource = entries;
+    _chatSearchLive = liveText;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncChatSearch();
+    });
+  }
+
+  /// The order of the last searchable entry whose row starts above the bottom of the viewport, or -1.
+  int _chatSearchAnchorOrder(List<ChatSearchEntry> entries) {
+    final position = _scrollController.positions.lastOrNull;
+    if (position == null || !position.hasViewportDimension) return -1;
+    final height = position.viewportDimension;
+    final orderOf = {for (final entry in entries) entry.entryId: entry.order};
+    var anchor = -1;
+    RenderObject? viewport;
+    for (final MapEntry(key: key, value: box) in _itemBoxes.entries) {
+      final order = orderOf[key];
+      if (order == null || !historyRowLaidOut(box)) continue;
+      viewport ??= RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) return anchor;
+      if (box.localToGlobal(Offset.zero, ancestor: viewport).dy >= height) continue;
+      if (order > anchor) anchor = order;
+    }
+    return anchor;
+  }
+
+  /// Brings the bar's current match into view, the way the pin rail jumps, and stops the stream from following.
+  void _revealChatSearchMatch() {
+    final match = ref.read(chatSearchProvider).currentMatch;
+    if (match == null) return;
+    final generation = ++_seekGeneration;
+    _pauseStreamFollowing();
+    unawaited(_scrollEntryIntoView(match.entryId, generation));
+  }
+
   /// The pin rail's jump: loads older history pages until the message is there, jumps to it and highlights it
   /// briefly. A newer jump supersedes one still loading or scrolling.
   Future<void> _jumpToEntry(String entryId) async {
@@ -872,6 +972,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _wheelRelease?.cancel();
     _wheelEdgeFeedback.dispose();
     _highlightTimer?.cancel();
+    _unregisterChatSearchEscape?.call();
     _scrollController.removeListener(_scheduleVisibility);
     _scrollController.dispose();
     _userScrolledUpNotifier.dispose();
@@ -1689,6 +1790,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     }
     _itemKeys = itemKeys;
     _blocks = blocks;
+    ref.listen<ChatSearchState>(chatSearchProvider, _onChatSearchChanged);
+    // A view mounted while the bar is already open on its session takes the bar's Escape layer too.
+    if (ref.read(chatSearchProvider).isOpenFor(widget.sessionId)) _registerChatSearchEscape();
+    _refreshChatSearchAfterStream(sessionState.entries, liveText);
     final railHasMarks = ref.watch(pinRailFamily(widget.sessionId).select((rail) => rail.marks.isNotEmpty));
     final showRail = showPinRail && railHasMarks;
     _trackVisibility = showRail;
@@ -2069,6 +2174,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     ),
                   ),
                 ),
+              // The chat find bar, at the top right of the chat pane while it is open (#343).
+              Positioned(
+                top: FrameSpace.x2,
+                right: FrameSpace.x3,
+                child: ChatSearchLayer(sessionId: widget.sessionId),
+              ),
               // Floating Scroll-to-bottom Button
               ValueListenableBuilder<bool>(
                 valueListenable: _userScrolledUpNotifier,

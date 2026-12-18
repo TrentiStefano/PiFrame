@@ -796,6 +796,12 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   ([review changes](docs/design/screens/review-diff-dark.png)).
 - **UI request** — an extension's confirm, select, input or editor request replaces the composer in place, with the
   extension's title, the question and its actions ([UI request](docs/design/screens/ui-request-light.png)).
+- **Chat find bar** (`chat-search-bar`) — a floating bar at the top right of the chat pane, from `Ctrl/Cmd+F` in the chat
+  pane until Escape or its close button: a `surface-elevated` card with a 1 px `border-strong` outline and `sm`
+  corners, holding a field with a search glyph, a count in a `surface` chip ("N of M"), up and down `FrameIconAction`
+  buttons and a close button. Its states: closed (not shown); open and empty (field focused, no count); searching
+  (the count waits for the typing delay); matches (count "N of M", both buttons enabled); no matches ("No matches",
+  both buttons disabled). The count is a live region. Its colours, spacing and motion come from theme tokens.
 - **Command palette** — a centred floating search field with ESC hint and a list of commands with icon, title and
   description; the first match is highlighted ([command palette](docs/design/screens/command-palette-light.png)).
 - **Editor** — the repository pane opens files in place with a Markdown preview, Save and view toggles

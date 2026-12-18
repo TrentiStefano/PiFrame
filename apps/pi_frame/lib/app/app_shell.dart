@@ -33,6 +33,7 @@ import '../features/sessions_sidebar/sessions_sidebar.dart';
 import '../features/sessions_sidebar/unread_sessions_provider.dart';
 import '../features/workspace/workspace_pane_header.dart';
 import '../features/transcript/transcript_view.dart';
+import '../features/transcript/chat_search_provider.dart';
 import '../features/transcript/subagent_panel.dart';
 import '../features/transcript/chat_drop_target.dart';
 import '../features/composer/composer.dart';
@@ -788,6 +789,15 @@ class _AppShellState extends ConsumerState<AppShell>
       _switchToPreviousSession();
       return KeyEventResult.handled;
     }
+    // Ctrl/Cmd+F opens the chat find bar while focus is in the chat pane (#343). Elsewhere, such as the
+    // repository editor or the terminal, the key is left to them.
+    if (key == LogicalKeyboardKey.keyF && commandKey && !shift && !alt) {
+      if (activeId != null && _chatPaneHasFocus()) {
+        ref.read(chatSearchProvider.notifier).open(activeId);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
     if (!commandKey || shift || alt) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.keyN) {
       unawaited(_create());
@@ -802,6 +812,13 @@ class _AppShellState extends ConsumerState<AppShell>
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
+  }
+
+  /// True when the keyboard focus is in the chat pane: its transcript (find bar included) or its composer.
+  bool _chatPaneHasFocus() {
+    final primary = FocusManager.instance.primaryFocus;
+    return focusIsWithin(_regionKeys[FocusRegion.transcript]!, primary) ||
+        focusIsWithin(_regionKeys[FocusRegion.composer]!, primary);
   }
 
   /// Shows or hides the sessions rail when it is docked; otherwise opens or closes the drawer.

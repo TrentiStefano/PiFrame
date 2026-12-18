@@ -11,6 +11,7 @@ import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/layout/layout_store.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
+import 'package:pi_frame/features/transcript/chat_search_provider.dart';
 import 'package:pi_frame/features/workspace/repository_workspace.dart';
 
 ProviderContainer _container({
@@ -98,6 +99,29 @@ void main() {
     await press(tester, LogicalKeyboardKey.keyN, modifier: LogicalKeyboardKey.metaLeft);
 
     expect(find.byType(Dialog), findsOneWidget);
+  });
+
+  testWidgets('Ctrl+F opens the chat find bar when focus is in the chat pane', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+
+    await press(tester, LogicalKeyboardKey.digit3);
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).isOpenFor('session_1'), isTrue);
+    expect(find.byKey(const ValueKey('chat-search-bar')), findsOneWidget);
+  });
+
+  testWidgets('Ctrl+F leaves other panes to their own keys', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+
+    await press(tester, LogicalKeyboardKey.digit1);
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).open, isFalse);
   });
 
   testWidgets('Ctrl+, opens settings', (tester) async {
