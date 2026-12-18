@@ -24,6 +24,8 @@ Users working on complex tasks in PiFrame frequently need to ask clarifying or a
 
 ## Decision
 
+[ADR 0032](0032-generated-surfaces.md) amends the extension and tool restrictions below for generated surfaces. The sole planned exception is PiFrame's bundled, read-only rendering capability. The original launch flags and checks below describe the baseline before that change. All other isolation guarantees remain in force.
+
 Implement Option C in `apps/agentd/src/side/SideConversationManager.ts` with the following architectural choices:
 
 1. **Snapshot via System Prompt File instead of Session Copy:**

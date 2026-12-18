@@ -137,8 +137,20 @@ _Avoid_: mobile layout, phone mode, compact layout
 The pane that shows a session's transcript and composer.
 _Avoid_: conversation view, chat window
 
+**Generated surface**:
+An interactive view that Pi creates as part of an answer in the chat pane. The inline and expanded views show the same generated surface.
+_Avoid_: artifact, widget, card
+
+**Surface revision**:
+A saved version of a generated surface published by Pi or saved by the user. Local exploration leaves the revision unchanged.
+_Avoid_: snapshot, copy
+
+**Surface reference**:
+A removable item in the composer that identifies a generated surface or a selection within it for the next prompt.
+_Avoid_: attachment, command chip
+
 **Companion pane**:
-A pane of the workspace panel other than the chat pane: the repository pane, the Git Changes pane or the browser pane.
+A pane of the workspace panel alongside the chat pane, such as the repository pane, the Git Changes pane or the browser pane.
 _Avoid_: side pane, sidecar; never use it for the Agents pane
 
 **Agents pane**:
