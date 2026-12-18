@@ -76,6 +76,8 @@ test('a change to a guarded path needs approval, whichever way it goes', () => {
     '.github/pull_request_template.md',
     'tools/guardrails/src/pr-body.mjs',
     'tools/scripts/check-pr-body.mjs',
+    'tools/scripts/publish-release.mjs',
+    'release-please-config.json',
     '.github/workflows/pr-body.yml',
     '.github/workflows/ci.yml',
     '.claude/settings.json',
