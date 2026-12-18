@@ -31,7 +31,7 @@ class _HighlightSession extends SessionStateNotifier {
   }
 }
 
-Future<ProviderContainer> _pump(WidgetTester tester, List<SessionEntry> entries) async {
+Future<ProviderContainer> _pump(WidgetTester tester, List<SessionEntry> entries, {bool reducedMotion = false}) async {
   tester.view.physicalSize = const Size(1200, 760);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -50,7 +50,10 @@ Future<ProviderContainer> _pump(WidgetTester tester, List<SessionEntry> entries)
       container: container,
       child: MaterialApp(
         theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
-        home: const Scaffold(body: TranscriptView(sessionId: _sessionId)),
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: reducedMotion),
+          child: const Scaffold(body: TranscriptView(sessionId: _sessionId)),
+        ),
       ),
     ),
   );
@@ -81,9 +84,15 @@ List<({String text, Color? background})> _highlights(WidgetTester tester, String
     span.children?.forEach(collect);
   }
 
-  final rows = find.descendant(of: find.byKey(ValueKey('entry_row_$entryId')), matching: find.byType(RichText));
-  for (final rich in tester.widgetList<RichText>(rows)) {
+  final row = find.byKey(ValueKey('entry_row_$entryId'));
+  for (final rich in tester.widgetList<RichText>(find.descendant(of: row, matching: find.byType(RichText)))) {
     collect(rich.text);
+  }
+  // Code blocks draw their text as selectable text, not as a plain rich text.
+  for (final text in tester.widgetList<SelectableText>(
+    find.descendant(of: row, matching: find.byType(SelectableText)),
+  )) {
+    collect(text.textSpan!);
   }
   return runs;
 }
@@ -138,5 +147,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(_highlights(tester, 'u1'), isEmpty);
     expect(_highlights(tester, 'a1'), isEmpty);
+  });
+  testWidgets('a match inside a fenced code block is highlighted', (tester) async {
+    await _pump(tester, [
+      const SessionEntry(id: 'u1', role: 'user', text: 'Build the parser', timestamp: 1000),
+      const SessionEntry(
+        id: 'a1',
+        role: 'assistant',
+        text: 'Here it is:\n\n```dart\nfinal parser = 1;\n```',
+        timestamp: 2000,
+      ),
+    ]);
+    await _type(tester, 'parser');
+
+    expect(_highlights(tester, 'a1').map((run) => run.text), ['parser']);
+    expect(_highlights(tester, 'a1').single.background, FrameTokens.dark.accent);
+  });
+
+  testWidgets('a match on a command chip name is highlighted, the match only', (tester) async {
+    await _pump(tester, [
+      const SessionEntry(id: 'u1', role: 'user', text: '/skill:bugfix parser', timestamp: 1000),
+      const SessionEntry(id: 'a1', role: 'assistant', text: 'Done.', timestamp: 2000),
+    ]);
+    await _type(tester, 'bugfix');
+
+    expect(_highlights(tester, 'u1').map((run) => run.text), ['bugfix']);
+  });
+
+  testWidgets('with reduced motion, the move to a deep match is a jump: it is in view after two frames', (
+    tester,
+  ) async {
+    final answer = [
+      for (var i = 0; i < 120; i++) 'Paragraph $i of the long answer.',
+      'The needle sits at the very end.',
+    ].join('\n\n');
+    await _pump(tester, [
+      const SessionEntry(id: 'u1', role: 'user', text: 'Write it all', timestamp: 1000),
+      SessionEntry(id: 'a1', role: 'assistant', text: answer, timestamp: 2000),
+    ], reducedMotion: true);
+    await _type(tester, 'needle');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump();
+
+    final viewport = tester.getRect(find.byType(TranscriptView));
+    expect(tester.getRect(find.byKey(_currentMatchKey)).top, inInclusiveRange(viewport.top, viewport.bottom));
+  });
+  testWidgets('a match inside a diff fence is highlighted on its line', (tester) async {
+    await _pump(tester, [
+      const SessionEntry(id: 'u1', role: 'user', text: 'Show the change', timestamp: 1000),
+      const SessionEntry(
+        id: 'a1',
+        role: 'assistant',
+        text: 'Changed:\n\n```diff\n@@ -1 +1 @@\n-final parser = 0;\n+final parser = 1;\n```',
+        timestamp: 2000,
+      ),
+    ]);
+    await _type(tester, 'parser');
+
+    expect(_highlights(tester, 'a1').map((run) => run.text), ['parser', 'parser']);
   });
 }

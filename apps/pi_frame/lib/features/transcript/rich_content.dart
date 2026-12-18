@@ -12,7 +12,8 @@ import '../../ui/frame_focus.dart';
 import '../../data/platform/host_file_opener.dart';
 import 'chat_search_highlights.dart';
 import 'chat_search_provider.dart';
-import 'span_backdrop.dart';
+import '../../ui/span_backdrop.dart';
+import '../../ui/text_highlights.dart';
 import 'task_notification_card.dart';
 
 bool isLikelyFilePath(String s) {
@@ -60,7 +61,7 @@ class RichContent extends ConsumerStatefulWidget {
     AppStrings? strings,
     required TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
     required HostFileOpener opener,
-    required ChatSearchHighlights highlights,
+    required TextHighlights highlights,
   }) {
     // Each cell's text starts after the cells before it, one newline apart, as the rendered text joins them.
     final cellStarts = <int>[];
@@ -75,7 +76,7 @@ class RichContent extends ConsumerStatefulWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: SpanBackdrop(
           child: Text.rich(
-            markChatSearchSpan(
+            markTextSpan(
               _parseInlineSpans(
                 content,
                 tokens,
@@ -137,11 +138,11 @@ class RichContent extends ConsumerStatefulWidget {
     AppStrings? strings,
     required TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
     required HostFileOpener opener,
-    required ChatSearchHighlights highlights,
+    required TextHighlights highlights,
     Color? textColor,
   }) {
     final effectiveTextColor = textColor ?? tokens.textPrimary;
-    InlineSpan spans() => markChatSearchSpan(
+    TextSpan spans() => markTextSpan(
       _parseInlineSpans(
         block.inline,
         tokens,
@@ -481,7 +482,7 @@ class RichContent extends ConsumerStatefulWidget {
 class _MarkdownSection {
   _MarkdownSection(this.source, this.highlights);
   final String source;
-  final ChatSearchHighlights highlights;
+  final TextHighlights highlights;
   final _recognizers = <TapGestureRecognizer>[];
   late final Widget child;
 
@@ -519,7 +520,7 @@ class _RichContentState extends ConsumerState<RichContent> {
     AppStrings? strings,
     HostFileOpener opener,
     TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
-    ChatSearchHighlights highlights,
+    TextHighlights highlights,
   ) {
     switch (block) {
       case MarkdownLineBlock():
@@ -584,8 +585,8 @@ class _RichContentState extends ConsumerState<RichContent> {
         case MarkdownFenceBlock():
           children.add(
             block.language == 'diff'
-                ? DiffBlock(diffText: block.code)
-                : CodeBlock(code: block.code, language: block.language),
+                ? DiffBlock(diffText: block.code, highlights: blockHighlights)
+                : CodeBlock(code: block.code, language: block.language, highlights: blockHighlights),
           );
         case MarkdownNoticeBlock():
           final data = TaskNotificationData.tryParse(block.source);

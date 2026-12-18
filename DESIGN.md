@@ -806,7 +806,9 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   is highlighted with an `accent` tint at 25% alpha behind `text-primary` text. The current match is stronger: a solid
   `accent` background with `background` text. The strong highlight moves with next and previous, and the view scrolls
   to the current match itself, not the top of its entry; with reduced motion the move is a jump. Closing the bar
-  removes every highlight. Streamed text that adds a match adds its highlight without moving the view.
+  removes every highlight. Streamed text that adds a match adds its highlight without moving the view. The same
+  highlights apply inside fenced code and diff blocks (the code editor's colours) and in table cells, and on the
+  name of a command chip (its slash stays plain).
 - **Command palette** — a centred floating search field with ESC hint and a list of commands with icon, title and
   description; the first match is highlighted ([command palette](docs/design/screens/command-palette-light.png)).
 - **Editor** — the repository pane opens files in place with a Markdown preview, Save and view toggles

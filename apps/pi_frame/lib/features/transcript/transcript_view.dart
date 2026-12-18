@@ -58,6 +58,7 @@ import '../../domain/session/chat_search.dart';
 import '../../ui/escape_layers.dart';
 import 'chat_search_bar.dart';
 import 'chat_search_highlights.dart';
+import '../../ui/text_highlights.dart';
 import 'chat_search_provider.dart';
 import 'steps_group.dart';
 import 'task_notification_card.dart';
@@ -819,7 +820,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       final box = row == null ? null : _itemBoxes[row];
       if (box != null && historyRowLaidOut(box)) {
         _isProgrammaticScroll = true;
-        final target = (toMatch ? findCurrentChatSearchAnchor(box) : null) ?? box;
+        final target = (toMatch ? findCurrentTextMatchAnchor(box) : null) ?? box;
         final reveal = RenderAbstractViewport.of(box).getOffsetToReveal(target, 0.2).offset;
         position.jumpTo(reveal.clamp(position.minScrollExtent, position.maxScrollExtent).toDouble());
         _isProgrammaticScroll = false;
@@ -2799,10 +2800,20 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ComposerCommandChip(
-                      key: ValueKey('user-command-chip-${entry.id}'),
-                      name: command.name,
-                      sourceLabel: _currentStrings.composerCommandSourceLabel(command.source),
+                    Consumer(
+                      builder: (context, ref, _) => ComposerCommandChip(
+                        key: ValueKey('user-command-chip-${entry.id}'),
+                        name: command.name,
+                        sourceLabel: _currentStrings.composerCommandSourceLabel(command.source),
+                        highlights: ref.watch(
+                          chatSearchProvider.select(
+                            (state) => chatSearchHighlightsFor(
+                              state,
+                              ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                     if (command.args.isNotEmpty) ...[
                       const SizedBox(width: FrameSpace.x2),
