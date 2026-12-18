@@ -42,6 +42,8 @@ const TOOLING_FILES = new Set([
   'tools/scripts/guardrails-approval.mjs',
   // The PR-body check's adapter (tools/guardrails/src/pr-body.mjs is guarded by its folder).
   'tools/scripts/check-pr-body.mjs',
+  'tools/scripts/publish-release.mjs',
+  'release-please-config.json',
   'tools/scripts/verify-ci.mjs',
   'tools/scripts/check.mjs',
   'tools/scripts/guardrails-status.mjs',

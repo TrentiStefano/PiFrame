@@ -299,22 +299,34 @@ jobs:
           name: installer-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/*
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   publish-release:
-    name: Attach installers to GitHub Release
+    name: Verify installers and publish GitHub Release
     needs: [release-please, release-meta, build-release, validate]
     if: always() && needs.validate.result == 'success' && needs.build-release.result == 'success' && ((github.event_name == 'push' && needs.release-please.outputs.release_created == 'true') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    concurrency: publish-${{ needs.release-meta.outputs.tag }}
     steps:
+      # Run the reviewed publisher from main even when rebuilding an older tag.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v7
         with:
+          pattern: installer-*
           path: artifacts
           merge-multiple: true
 
-      - name: Upload installer assets
+      - name: Verify and publish release assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ needs.release-meta.outputs.tag }}" artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release-meta.outputs.tag }}
+        run: node tools/scripts/publish-release.mjs

@@ -348,6 +348,12 @@ node tools/scripts/guardrails-approval.mjs --base origin/main --head HEAD
 
 The logic is `approvalStatus` in `tools/guardrails/src/approval.mjs` (pure, tested in `tools/guardrails/test/approval.test.mjs`); the script only reads git and GitHub and writes the comment. To make the check blocking, mark `Guardrail approval` as a required status check in the branch protection settings (a manual repository setting).
 
+## Publishing installers
+
+Release Please creates the version tag immediately and leaves the GitHub release in draft. Each build checks out that tag. The final job checks the Windows installer, both macOS disk images, the Linux package and the Linux smoke-test screenshot before uploading. It checks GitHub's upload status, byte count and SHA-256 digest for every file before publishing the draft. The previous public release stays available while a build or upload is incomplete.
+
+If a runner is unavailable, retry the cancelled job with `gh run rerun <run-id> --job <job-id>`. GitHub also retries dependent jobs. Successful build artifacts are retained for seven days. If they have expired, run the **Release** workflow manually from `main` with the existing version tag as `release_tag`. This rebuilds every platform, verifies the files and publishes the draft. A manual rebuild of an already public release replaces its assets in place.
+
 ## PR body check
 
 Every pull request body has the review shape of `.github/pull_request_template.md`: a `## Closes` section that links the issue or spec (`#81`, or an issue URL); `## Summary` and `## Evidence` of at least four words each; `## Merge Danger` with `**Door:**` exactly `one-way` or `two-way` (an explanation may follow) and `**Blast Radius:**` one word or a short phrase, never a single character; and `## Guardrail changes` that says `none` or is a sentence of at least four words. A body is refused when it still has the template's placeholder hints (`<one-way or two-way>`, `<one word>`) or a line that starts with a leftover `TODO:`, `TBD:` or `FIXME:` marker; a word such as TODO inside a sentence is content. It is also refused when it names a local absolute path, a Windows drive path (`C:\...`, `D:/...`) or a macOS or Linux home folder (`/Users/...`, `/home/...`), code blocks included: the body is public, the path exposes the author's machine and user, and no reader can open it. Use a path relative to the repository, or the file name. HTML comments (the template's hints) are not content. Screenshots are not required.
