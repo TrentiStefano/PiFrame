@@ -79,16 +79,17 @@ class ChatSearchNotifier extends StateNotifier<ChatSearchState> {
   }
 
   /// Opens the bar on [sessionId] with its field focused. An open bar keeps its query.
-  void open(String sessionId) {
+  /// A [query] (a text selected in the transcript, #346) replaces the query the bar holds.
+  void open(String sessionId, {String? query}) {
     if (state.isOpenFor(sessionId)) {
-      state = state.copyWith(focusSerial: state.focusSerial + 1);
+      state = state.copyWith(focusSerial: state.focusSerial + 1, query: query);
       return;
     }
     final sameSession = state.sessionId == sessionId;
     state = ChatSearchState(
       sessionId: sessionId,
       open: true,
-      query: sameSession ? state.query : '',
+      query: query ?? (sameSession ? state.query : ''),
       focusSerial: state.focusSerial + 1,
       revealSerial: state.revealSerial,
     );
@@ -132,6 +133,13 @@ class ChatSearchNotifier extends StateNotifier<ChatSearchState> {
 
   /// Moves to the previous match, wrapping from the first to the last.
   void previous() => _move(-1);
+
+  /// Makes the match at [index] the current one. [reveal] asks the transcript to bring it into view; without it
+  /// the current match moves quietly, as when it is already on screen.
+  void selectMatch(int index, {required bool reveal}) {
+    if (index < 0 || index >= state.matches.length) return;
+    state = state.copyWith(current: index, revealSerial: reveal ? state.revealSerial + 1 : state.revealSerial);
+  }
 
   void _move(int step) {
     final count = state.matches.length;

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
@@ -46,7 +47,19 @@ class RichContent extends ConsumerStatefulWidget {
   /// The chat search entry this text belongs to, when it is searched; its matches are highlighted.
   final ChatSearchScope? search;
 
-  const RichContent({super.key, required this.text, this.cwd, this.textColor, this.selectable = true, this.search});
+  /// Reports the selection of this text (#346); the transcript reads it to seed chat search. Only used when
+  /// [selectable] is true.
+  final ValueChanged<SelectedContent?>? onSelectionChanged;
+
+  const RichContent({
+    super.key,
+    required this.text,
+    this.cwd,
+    this.textColor,
+    this.selectable = true,
+    this.onSelectionChanged,
+    this.search,
+  });
 
   @override
   ConsumerState<RichContent> createState() => _RichContentState();
@@ -606,7 +619,9 @@ class _RichContentState extends ConsumerState<RichContent> {
     }
     _discardFrom(index);
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
-    return _content = widget.selectable ? SelectionArea(child: content) : content;
+    return _content = widget.selectable
+        ? SelectionArea(onSelectionChanged: widget.onSelectionChanged, child: content)
+        : content;
   }
 
   @override

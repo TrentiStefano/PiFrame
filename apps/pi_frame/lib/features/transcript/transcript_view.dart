@@ -60,6 +60,7 @@ import 'chat_search_bar.dart';
 import 'chat_search_highlights.dart';
 import '../../ui/text_highlights.dart';
 import 'chat_search_provider.dart';
+import 'transcript_selection.dart';
 import 'steps_group.dart';
 import 'task_notification_card.dart';
 
@@ -314,6 +315,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   /// The entries and live text the find bar last searched, so streamed text re-searches once per change.
   List<SessionEntry>? _chatSearchSource;
   String? _chatSearchLive;
+
+  /// Whether a find-bar move is loading older history to find its match (#345).
+  bool _searchingOlderHistory = false;
   PinRailOverlay? _pinRail;
 
   /// Entry ids of the messages laid out in the viewport, for the pin rail. Measured at most once per frame.
@@ -779,6 +783,59 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     final generation = ++_seekGeneration;
     _pauseStreamFollowing();
     unawaited(_scrollEntryIntoView(match.entryId, generation, toMatch: true));
+  }
+
+  /// A move asked by the find bar. Going past the oldest loaded match (or with none loaded) searches older
+  /// history first, while the session has any, so the match found is the nearest one above what is loaded.
+  void _stepChatSearch(int step) {
+    final search = ref.read(chatSearchProvider);
+    final pastOldest = search.matches.isEmpty || (step < 0 && search.current <= 0);
+    final olderLeft = ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory;
+    if (pastOldest && olderLeft && search.query.isNotEmpty && search.isOpenFor(widget.sessionId)) {
+      if (!_searchingOlderHistory) unawaited(_searchOlderHistory());
+      return;
+    }
+    final notifier = ref.read(chatSearchProvider.notifier);
+    if (step > 0) {
+      notifier.next();
+    } else {
+      notifier.previous();
+    }
+  }
+
+  /// Loads older history pages and searches them until a new match turns up or history runs out. Then the
+  /// current match moves to the nearest new one, or stays where it is when none was found. Stops when the
+  /// view changes session, the bar closes or its query changes.
+  Future<void> _searchOlderHistory() async {
+    final sessionId = widget.sessionId;
+    final query = ref.read(chatSearchProvider).query;
+    bool current() {
+      if (!mounted || widget.sessionId != sessionId) return false;
+      final search = ref.read(chatSearchProvider);
+      return search.isOpenFor(sessionId) && search.query == query;
+    }
+
+    _searchingOlderHistory = true;
+    final before = ref.read(chatSearchProvider).matches.length;
+    setState(() => _loadingHistory = true);
+    while (current() && ref.read(sessionStateFamily(sessionId)).hasMoreHistory) {
+      final loaded = ref.read(sessionStateFamily(sessionId)).entries.length;
+      await _page(sessionId);
+      if (!current()) break;
+      _syncChatSearch();
+      if (ref.read(chatSearchProvider).matches.length > before) break;
+      if (ref.read(sessionStateFamily(sessionId)).entries.length == loaded) break;
+    }
+    _searchingOlderHistory = false;
+    if (!mounted || widget.sessionId != sessionId) return;
+    setState(() => _loadingHistory = false);
+    if (!current()) return;
+
+    // The new matches come before the old ones. The nearest new match is the last of them.
+    final found = ref.read(chatSearchProvider).matches.length - before;
+    if (found > 0) {
+      ref.read(chatSearchProvider.notifier).selectMatch(found - 1, reveal: true);
+    }
   }
 
   /// The pin rail's jump: loads older history pages until the message is there, jumps to it and highlights it
@@ -2183,7 +2240,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
               Positioned(
                 top: FrameSpace.x2,
                 right: FrameSpace.x3,
-                child: ChatSearchLayer(sessionId: widget.sessionId),
+                child: ChatSearchLayer(sessionId: widget.sessionId, onStep: _stepChatSearch),
               ),
               // Floating Scroll-to-bottom Button
               ValueListenableBuilder<bool>(
@@ -2553,6 +2610,14 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     key: const ValueKey('session-header-status'),
                     status: sessionState.agentStatus,
                     onDisplay: false,
+                  ),
+                  // The touch and home-screen way to chat search, which needs no Ctrl/Cmd+F (#347).
+                  FrameIconAction(
+                    key: const ValueKey('chat-search-button'),
+                    icon: FrameIcons.search,
+                    color: tokens.accent,
+                    tooltip: _currentStrings.chatSearchFieldLabel,
+                    onPressed: () => ref.read(chatSearchProvider.notifier).open(widget.sessionId),
                   ),
                   // The single-pane layout's way to the pins, which the rail shows from 900 px up (#250).
                   PinnedMessagesButton(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id))),
@@ -2987,6 +3052,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                       // A final answer's menu owns the selection (MessageMenuRegion below).
                       selectable: !isCard,
                       search: ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
+                      onSelectionChanged: (content) => ref.read(transcriptSelectedTextProvider.notifier).state =
+                          singleLineSelection(content?.plainText),
                     ),
                 ],
               );

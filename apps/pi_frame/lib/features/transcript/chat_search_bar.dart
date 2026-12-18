@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
+import '../../data/daemon/daemon_providers.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../ui/frame_icon_action.dart';
@@ -16,22 +17,29 @@ const Duration chatSearchTypingDelay = FrameMotion.debounce;
 
 /// The find bar at the top of the chat pane. [ChatSearchLayer] shows it while the bar is open on the session.
 class ChatSearchLayer extends ConsumerWidget {
-  const ChatSearchLayer({super.key, required this.sessionId});
+  const ChatSearchLayer({super.key, required this.sessionId, required this.onStep});
 
   final String sessionId;
+
+  /// Asked for a move to the next (1) or previous (-1) match. The owner of the transcript decides whether
+  /// older history must load first (#345).
+  final void Function(int step) onStep;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final open = ref.watch(chatSearchProvider.select((search) => search.isOpenFor(sessionId)));
     if (!open) return const SizedBox.shrink();
-    return ChatSearchBar(key: ValueKey('chat-search-$sessionId'));
+    return ChatSearchBar(key: ValueKey('chat-search-$sessionId'), onStep: onStep);
   }
 }
 
 /// The find bar: a field, the "N of M" count and the previous, next and close controls. Enter and Shift+Enter
 /// move between matches, Escape closes the bar.
 class ChatSearchBar extends ConsumerStatefulWidget {
-  const ChatSearchBar({super.key});
+  const ChatSearchBar({super.key, required this.onStep});
+
+  /// Asked for a move to the next (1) or previous (-1) match; see [ChatSearchLayer.onStep].
+  final void Function(int step) onStep;
 
   @override
   ConsumerState<ChatSearchBar> createState() => _ChatSearchBarState();
@@ -82,9 +90,9 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
     return true;
   }
 
-  void _next() => ref.read(chatSearchProvider.notifier).next();
+  void _next() => widget.onStep(1);
 
-  void _previous() => ref.read(chatSearchProvider.notifier).previous();
+  void _previous() => widget.onStep(-1);
 
   void _close() => ref.read(chatSearchProvider.notifier).close();
 
@@ -116,7 +124,16 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
     final text = FrameText.of(context);
     final total = search.matches.length;
     final hasQuery = search.query.isNotEmpty;
+    // Older history not yet searched may hold more matches: the count says so, and the moves can load it.
+    final sessionId = search.sessionId;
+    final historyLeft =
+        sessionId != null && ref.watch(sessionStateFamily(sessionId).select((session) => session.hasMoreHistory));
+    final canMove = total > 0 || historyLeft;
 
+    // A query the notifier sets (a selection seeds it, #346) shows in the field.
+    ref.listen<String>(chatSearchProvider.select((search) => search.query), (previous, next) {
+      if (_controller.text != next) _controller.text = next;
+    });
     // Focus follows each open, so a second Ctrl/Cmd+F returns to the field.
     ref.listen<int>(chatSearchProvider.select((search) => search.focusSerial), (previous, next) {
       if (previous != next) _focusField();
@@ -124,6 +141,8 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
 
     final label = !hasQuery
         ? ''
+        : historyLeft
+        ? strings.chatSearchCountMore(total)
         : total == 0
         ? strings.chatSearchNoMatches
         : strings.chatSearchCount(search.current + 1, total);
@@ -183,13 +202,13 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
               key: const ValueKey('chat-search-previous'),
               icon: FrameIcons.chevronUp,
               tooltip: strings.chatSearchPreviousTooltip,
-              onPressed: total == 0 ? null : _previous,
+              onPressed: canMove ? _previous : null,
             ),
             FrameIconAction(
               key: const ValueKey('chat-search-next'),
               icon: FrameIcons.chevronDown,
               tooltip: strings.chatSearchNextTooltip,
-              onPressed: total == 0 ? null : _next,
+              onPressed: canMove ? _next : null,
             ),
             FrameIconAction(
               key: const ValueKey('chat-search-close'),

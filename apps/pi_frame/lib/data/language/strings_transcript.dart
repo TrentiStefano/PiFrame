@@ -224,6 +224,9 @@ extension TranscriptStrings on AppStrings {
   // Chat search (#343)
   String get chatSearchFieldLabel => isItalian ? 'Cerca nella chat' : 'Find in chat';
   String chatSearchCount(int current, int total) => isItalian ? '$current di $total' : '$current of $total';
+
+  /// The count while older history is not searched yet: the matches found so far, and more may follow.
+  String chatSearchCountMore(int found) => '$found+';
   String get chatSearchNoMatches => isItalian ? 'Nessun risultato' : 'No matches';
   String get chatSearchPreviousTooltip => isItalian ? 'Precedente (Shift+Invio)' : 'Previous (Shift+Enter)';
   String get chatSearchNextTooltip => isItalian ? 'Successivo (Invio)' : 'Next (Enter)';
