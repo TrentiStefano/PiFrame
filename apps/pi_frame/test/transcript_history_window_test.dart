@@ -286,6 +286,41 @@ void main() {
     });
   }
 
+  for (final reduced in [false, true]) {
+    testWidgets('Windows wheel responds immediately and preserves distance with reduced motion = $reduced', (
+      tester,
+    ) async {
+      final notifier = _HistoryNotifier();
+      final controller = await _pump(tester, notifier, reducedMotion: reduced);
+      final center = tester.getCenter(find.byKey(const ValueKey('transcript-scroll')));
+      final start = controller.offset;
+      Future<void> wheel(double dy) async {
+        await tester.sendEventToBinding(PointerScrollEvent(position: center, scrollDelta: Offset(0, dy)));
+        await tester.pump();
+      }
+
+      await wheel(-100);
+      final first = start - controller.offset;
+      expect(first, greaterThan(0));
+      expect(first, reduced ? closeTo(100, 0.1) : lessThan(100));
+      await tester.pump(const Duration(milliseconds: 32));
+      if (!reduced) expect(start - controller.offset, greaterThan(first));
+      await wheel(-100);
+      await wheel(-100);
+      await tester.pumpAndSettle();
+      expect(controller.offset, closeTo(start - 300, 0.1));
+      await wheel(8);
+      expect(controller.offset, closeTo(start - 292, 0.1));
+      await wheel(-100);
+      final turning = controller.offset;
+      await wheel(100);
+      expect(controller.offset, greaterThan(turning));
+      controller.jumpTo(start);
+      await tester.pumpAndSettle();
+      expect(controller.offset, closeTo(start, 0.1));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+  }
+
   testWidgets('wheel scroll crosses the old page boundary without waiting there', (tester) async {
     final notifier = _HistoryNotifier();
     final controller = await _pump(tester, notifier);

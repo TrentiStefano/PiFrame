@@ -393,6 +393,7 @@ void main() {
     for (int i = 0; i < 3; i++) {
       await wheel(100);
     }
+    await tester.pump(const Duration(milliseconds: 150));
     expect(controller.position.extentAfter, 0, reason: 'the wheel brought the view back to the bottom');
 
     notifier.state = notifier.state.copyWith(
@@ -411,5 +412,5 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.position.extentAfter, lessThan(1), reason: 'the final answer is shown whole');
-  });
+  }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.android, TargetPlatform.windows}));
 }

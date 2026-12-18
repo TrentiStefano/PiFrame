@@ -106,6 +106,8 @@ class _HistoryTrackState extends State<HistoryTrack> {
   int _revision = 0;
   bool _seeking = false;
   double _grab = 0;
+  double _length = 0;
+  (double, double, int)? _dimensions;
 
   @override
   void initState() {
@@ -150,8 +152,9 @@ class _HistoryTrackState extends State<HistoryTrack> {
     // of walking through the entire app shell for every mounted row.
     RenderAbstractViewport? viewport;
     final scale = widget.scale;
-    var start = double.infinity;
-    var end = double.negativeInfinity;
+    // Only the row at the viewport midpoint determines the pin coordinate.
+    // Use the nearest boundary for padding or a live tail with no index.
+    var distance = double.infinity;
     double? center;
     for (final row in widget.boxes.entries) {
       final box = row.value;
@@ -160,21 +163,49 @@ class _HistoryTrackState extends State<HistoryTrack> {
       viewport ??= RenderAbstractViewport.of(box);
       final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
       final bottom = top + box.size.height;
-      if (bottom <= 0 || top >= height) continue;
-      double at(double y) => span.start + (span.end - span.start) * ((y - top) / box.size.height).clamp(0.0, 1.0);
-      start = math.min(start, at(0));
-      end = math.max(end, at(height));
-      if (top <= height / 2 && bottom >= height / 2) center = at(height / 2);
+      final y = (height / 2).clamp(top, bottom);
+      final gap = (height / 2 - y).abs();
+      if (gap >= distance) continue;
+      distance = gap;
+      center = span.start + (span.end - span.start) * (y - top) / box.size.height;
+      if (gap == 0) break;
     }
-    if (!start.isFinite) return;
-    final length = (height * (end - start) / scale.count).clamp(math.min(FrameSpace.x6, height), height).toDouble();
-    final middle = height * (center ?? (start + end) / 2) / scale.count;
-    final top = position.extentAfter == 0
-        ? height - length
-        : position.extentBefore == 0 && scale.first == 0
-        ? 0.0
-        : (middle - length / 2).clamp(0.0, height - length).toDouble();
-    _range.value = (top: top, length: length);
+    // Visible message count varies sharply between paragraphs and folded
+    // tool runs. Estimate the whole session once per viewport and count.
+    // Paging and sliver estimate revisions must not resize a moving handle.
+    final dimensions = (height, viewport?.paintBounds.width ?? _dimensions?.$2 ?? 0.0, scale.count);
+    if (_dimensions != dimensions) {
+      final loaded = scale.count - scale.first;
+      final extent = position.maxScrollExtent - position.minScrollExtent + height;
+      if (loaded <= 0 || extent <= 0) return;
+      _length = (height * height / extent * loaded / scale.count)
+          .clamp(math.min(FrameSpace.x6, height), height)
+          .toDouble();
+      _dimensions = dimensions;
+    }
+
+    final travel = height - _length;
+    final double top;
+    if (position.extentAfter == 0) {
+      top = travel;
+    } else if (position.extentBefore == 0 && scale.first == 0) {
+      top = 0;
+    } else if (center != null) {
+      final aligned = (height * center / scale.count - _length / 2).clamp(0.0, travel);
+      // Approach the ends continuously even when the last half-screen
+      // contains many more messages than the rest of the session.
+      final edge = math.min(height / 2, (position.maxScrollExtent - position.minScrollExtent) / 2);
+      if (scale.first == 0 && position.extentBefore < edge) {
+        top = aligned * position.extentBefore / edge;
+      } else if (position.extentAfter < edge) {
+        top = travel - (travel - aligned) * position.extentAfter / edge;
+      } else {
+        top = aligned;
+      }
+    } else {
+      return;
+    }
+    _range.value = (top: top, length: _length);
   }
 
   void _move(PointerEvent event) {

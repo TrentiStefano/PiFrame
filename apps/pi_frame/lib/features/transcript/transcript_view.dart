@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/precision.dart';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -250,11 +251,13 @@ class TranscriptView extends ConsumerStatefulWidget {
 class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTickerProviderStateMixin {
   late final BottomAnchoredScrollController _scrollController = BottomAnchoredScrollController(
     shouldAnchorToBottom: () => !_userScrolledUpNotifier.value,
+    smoothWheel: () => _smoothWheel,
     forwardExtent: () {
       final center = _centerSliver.currentContext?.findRenderObject();
       return center is RenderSliver ? center.geometry?.scrollExtent : null;
     },
   );
+  bool get _smoothWheel => defaultTargetPlatform == TargetPlatform.windows && !FrameMotion.reduced(context);
   final ValueNotifier<bool> _userScrolledUpNotifier = ValueNotifier<bool>(false);
   bool get _userScrolledUp => _userScrolledUpNotifier.value;
   set _userScrolledUp(bool value) => _userScrolledUpNotifier.value = value;
@@ -666,7 +669,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       final dist = _scrollController.position.maxScrollExtent - _scrollController.offset;
       // A wheel reports its direction before moving. Use the actual offset
       // from the update so a single tick can pause stream following.
-      if (userScrollsUp && dist > 60 && !_userScrolledUp) {
+      // A Windows wheel tick starts with only part of its distance.
+      final pauseDistance = notification.dragDetails == null && _smoothWheel ? 30 : 60;
+      if (userScrollsUp && dist > pauseDistance && !_userScrolledUp) {
         _userScrolledUp = true;
       } else if (dist < 30 && _userScrolledUp) {
         // Any user scroll that ends at the bottom follows the stream again. A

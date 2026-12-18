@@ -175,6 +175,29 @@ Future<void> _settleHighlight(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('scrolling between tall and short replies keeps the thumb stable and moving forward', (tester) async {
+    final entries = _turnEntries(0, _turns);
+    entries[35] = SessionEntry(id: 'a17', role: 'assistant', text: 'Tall paragraph.\n\n' * 70, timestamp: 1175);
+    await _pump(tester, loaded: entries);
+    final list = find.byKey(const ValueKey('transcript-scroll'));
+    final scroll = tester.widget<ScrollView>(list).controller!;
+    final thumb = find.byKey(const ValueKey('history-thumb'));
+    var previous = tester.getRect(thumb);
+    final bottom = previous.bottom;
+    for (var i = 0; i < 45; i++) {
+      scroll.position.pointerScroll(-100);
+      await tester.pumpAndSettle();
+      final current = tester.getRect(thumb);
+      expect(current.height, closeTo(previous.height, 0.1));
+      expect(current.top, lessThanOrEqualTo(previous.top + 0.1));
+      previous = current;
+    }
+    expect(previous.bottom, lessThan(bottom - 100));
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(thumb).bottom, closeTo(bottom, 1));
+  });
+
   testWidgets('a tall viewport opens a long conversation at the true bottom', (tester) async {
     await _pump(tester, height: 1900);
     final list = find.byKey(const ValueKey('transcript-scroll'));
