@@ -6,7 +6,7 @@
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/gestures.dart' show PointerScrollEvent;
+import 'package:flutter/gestures.dart' show PointerScrollEvent, kSecondaryMouseButton;
 import 'package:flutter/rendering.dart' show RenderCustomPaint;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -322,6 +322,19 @@ void main() {
       expect(tester.getRect(_thumb).bottom, closeTo(view.bottom, 0.5));
     });
 
+    testWidgets('a press on the track beside the thumb pages toward the press', (tester) async {
+      await _pump(tester);
+      final view = tester.getRect(_list);
+      final thumb = tester.getRect(_thumb);
+      final before = _position(tester).pixels;
+      await tester.tapAt(Offset(thumb.center.dx, view.top + 4), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(_position(tester).pixels, closeTo(before - _position(tester).viewportDimension, 1));
+      await tester.tapAt(Offset(thumb.center.dx, view.bottom - 4), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(_position(tester).pixels, closeTo(before, 1), reason: 'below the thumb pages back down');
+    });
+
     testWidgets('wheel input over the thumb or the rail scrolls the transcript', (tester) async {
       await _pump(tester);
       for (final target in [_thumb, _tick('u10')]) {
@@ -609,6 +622,23 @@ void main() {
 
       await _settleHighlight(tester);
       expect(_highlight('u0'), findsNothing, reason: 'the highlight is brief');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a right click on a tick offers Pin; a drag across the rail jumps nowhere', (tester) async {
+      final (client, _) = await _pump(tester);
+      await tester.tapAt(tester.getCenter(_tick('u1')), kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pin message'));
+      await tester.pumpAndSettle();
+      expect(client.commands, ['pin u1']);
+      expect(_highlight('u1'), findsNothing, reason: 'the menu does not jump');
+
+      final drag = await tester.startGesture(tester.getCenter(_tick('u1')));
+      await drag.moveBy(const Offset(0, 40));
+      await drag.up();
+      await _frames(tester);
+      expect(find.byWidgetPredicate((w) => '${w.key}'.contains('jump-highlight-')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 

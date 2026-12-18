@@ -317,11 +317,18 @@ class _TranscriptScrollbarState extends State<TranscriptScrollbar> with TickerPr
     return (top: _thumb.fraction * travel, length: length, travel: travel);
   }
 
-  void _thumbDown(PointerDownEvent event) {
+  void _pointerDown(PointerDownEvent event) {
     final position = _position;
     if (_pointer != null || event.buttons != kPrimaryButton || position == null || !_thumb.visible) return;
+    final local = event.localPosition.dy;
+    final geometry = _geometry();
+    if (local < geometry.top || local > geometry.top + geometry.length) {
+      // The track beside the thumb pages toward the press, on press, like a native scrollbar.
+      position.pointerScroll(local < geometry.top ? -position.viewportDimension : position.viewportDimension);
+      return;
+    }
     _pointer = event.pointer;
-    _grab = event.localPosition.dy;
+    _grab = local - geometry.top;
     _startFraction = _thumb.fraction;
     _startPixels = position.pixels;
     _thumb.hold(_startFraction);
@@ -364,13 +371,6 @@ class _TranscriptScrollbarState extends State<TranscriptScrollbar> with TickerPr
     _animateHover();
   }
 
-  void _page(TapUpDetails details) {
-    final position = _position;
-    if (position == null || !_thumb.visible) return;
-    final up = details.localPosition.dy < _geometry().top;
-    position.pointerScroll(up ? -position.viewportDimension : position.viewportDimension);
-  }
-
   void _wheel(PointerSignalEvent event) {
     if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (_) {
@@ -407,32 +407,25 @@ class _TranscriptScrollbarState extends State<TranscriptScrollbar> with TickerPr
             child: MouseRegion(
               onEnter: (_) => _setHover(true),
               onExit: (_) => _setHover(false),
+              // One pointer handler for the whole strip: a press on the thumb drags it, a press beside it pages.
               child: Listener(
+                behavior: HitTestBehavior.opaque,
                 onPointerSignal: _wheel,
+                onPointerDown: _pointerDown,
+                onPointerMove: _thumbMove,
+                onPointerUp: _thumbUp,
+                onPointerCancel: _thumbUp,
                 child: RepaintBoundary(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      GestureDetector(behavior: HitTestBehavior.opaque, onTapUp: _page),
-                      CustomSingleChildLayout(
-                        delegate: _ThumbLayout(_thumb),
-                        child: Listener(
-                          behavior: HitTestBehavior.opaque,
-                          onPointerDown: _thumbDown,
-                          onPointerMove: _thumbMove,
-                          onPointerUp: _thumbUp,
-                          onPointerCancel: _thumbUp,
-                          child: CustomPaint(
-                            key: const ValueKey('transcript-thumb'),
-                            painter: _ThumbPainter(
-                              hover: _hover,
-                              rest: tokens.textSecondary.withValues(alpha: 0.45),
-                              active: tokens.textSecondary.withValues(alpha: 0.75),
-                            ),
-                          ),
-                        ),
+                  child: CustomSingleChildLayout(
+                    delegate: _ThumbLayout(_thumb),
+                    child: CustomPaint(
+                      key: const ValueKey('transcript-thumb'),
+                      painter: _ThumbPainter(
+                        hover: _hover,
+                        rest: tokens.textSecondary.withValues(alpha: 0.45),
+                        active: tokens.textSecondary.withValues(alpha: 0.75),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

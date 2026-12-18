@@ -95,7 +95,7 @@ class _BottomAnchoredScrollPosition extends ScrollPositionWithSingleContext {
     final tail = (remaining * 0.6).clamp(-72.0, 72.0);
     super.pointerScroll(remaining - tail);
     _wheelTarget = target;
-    unawaited(animateTo(target, duration: FrameMotion.micro, curve: Curves.easeOutCubic));
+    unawaited(animateTo(target, duration: FrameMotion.micro, curve: FrameMotion.inputCurve));
     _wheelActivity = activity;
   }
 

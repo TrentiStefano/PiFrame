@@ -496,7 +496,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     if (_wheelDirection != -delta.sign) _wheelEdgeFeedback.reset();
     _wheelDirection = -delta.sign;
     if (_wheelEdgeFeedback.status != AnimationStatus.forward && !_wheelEdgeFeedback.isCompleted) {
-      unawaited(_wheelEdgeFeedback.animateTo(1, duration: FrameMotion.micro, curve: Curves.easeOutCubic));
+      unawaited(_wheelEdgeFeedback.animateTo(1, duration: FrameMotion.micro, curve: FrameMotion.inputCurve));
     }
     _wheelRelease?.cancel();
     _wheelRelease = Timer(_wheelQuietPeriod, _releaseWheelEdge);
@@ -506,7 +506,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _wheelRelease?.cancel();
     _wheelRelease = null;
     if (_wheelEdgeFeedback.isDismissed || _wheelEdgeFeedback.status == AnimationStatus.reverse) return;
-    unawaited(_wheelEdgeFeedback.animateBack(0, duration: FrameMotion.panel, curve: Curves.easeOutCubic));
+    unawaited(_wheelEdgeFeedback.animateBack(0, duration: FrameMotion.panel, curve: FrameMotion.inputCurve));
   }
 
   Widget _historyList({

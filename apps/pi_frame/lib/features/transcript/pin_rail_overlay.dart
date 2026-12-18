@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show computeHitSlop, kPrimaryButton, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,6 +123,35 @@ class _PinRailOverlayState extends ConsumerState<PinRailOverlay> with SingleTick
     _focused.dispose();
     _previewed.dispose();
     super.dispose();
+  }
+
+  /// The press the rail is following: a click on a tick acts on release, unless the pointer moved away first.
+  ({int pointer, int buttons, Offset at})? _press;
+
+  void _pressDown(PointerDownEvent event) =>
+      _press = (pointer: event.pointer, buttons: event.buttons, at: event.localPosition);
+
+  void _pressMove(PointerMoveEvent event) {
+    final press = _press;
+    if (press == null || event.pointer != press.pointer) return;
+    final slop = computeHitSlop(event.kind, MediaQuery.maybeGestureSettingsOf(context));
+    if ((event.localPosition - press.at).distance > slop) _press = null;
+  }
+
+  void _pressUp(PointerUpEvent event, double top) {
+    final press = _press;
+    _press = null;
+    if (press == null || event.pointer != press.pointer) return;
+    final ticks = _ticks;
+    final index = _nearest(event.localPosition.dy + top);
+    if (index < 0) return;
+    if (press.buttons & kSecondaryMouseButton != 0) {
+      unawaited(_openMenu(ticks[index], pointerAnchorRect(event.position)));
+    } else if (press.buttons & kPrimaryButton != 0) {
+      // A tap without a hover before it (touch) still moves an open preview to its tick.
+      if (_card.isShowing) _previewed.value = ticks[index].marks.first.entryId;
+      widget.onJump(ticks[index].primary.entryId);
+    }
   }
 
   int _nearest(double y) {
@@ -299,19 +329,12 @@ class _PinRailOverlayState extends ConsumerState<PinRailOverlay> with SingleTick
                     onEnter: (event) => _hover(event.localPosition.dy + top),
                     onHover: (event) => _hover(event.localPosition.dy + top),
                     onExit: (_) => _leaveRail(),
-                    child: GestureDetector(
+                    child: Listener(
                       behavior: HitTestBehavior.opaque,
-                      onTapUp: (details) {
-                        final index = _nearest(details.localPosition.dy + top);
-                        if (index < 0) return;
-                        // A tap without a hover before it (touch) still moves an open preview to its tick.
-                        if (_card.isShowing) _previewed.value = ticks[index].marks.first.entryId;
-                        widget.onJump(ticks[index].primary.entryId);
-                      },
-                      onSecondaryTapUp: (details) {
-                        final index = _nearest(details.localPosition.dy + top);
-                        if (index >= 0) unawaited(_openMenu(ticks[index], pointerAnchorRect(details.globalPosition)));
-                      },
+                      onPointerDown: _pressDown,
+                      onPointerMove: _pressMove,
+                      onPointerCancel: (_) => _press = null,
+                      onPointerUp: (event) => _pressUp(event, top),
                       // Tab walks the ticks top to bottom, then leaves the rail.
                       child: FocusTraversalGroup(
                         policy: WidgetOrderTraversalPolicy(),
@@ -434,7 +457,7 @@ class _TickTarget extends StatelessWidget {
         }
         return KeyEventResult.ignored;
       },
-      // A target of its own in the pointer's path; the rail's gesture detector above it takes the input.
+      // A target of its own in the pointer's path; the rail's pointer listener above it takes the input.
       child: const MetaData(behavior: HitTestBehavior.opaque, child: SizedBox.expand()),
     ),
   );
