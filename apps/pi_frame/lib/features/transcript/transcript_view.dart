@@ -58,6 +58,7 @@ import '../../domain/session/chat_search.dart';
 import '../../ui/escape_layers.dart';
 import 'chat_search_bar.dart';
 import 'chat_search_provider.dart';
+import 'transcript_selection.dart';
 import 'steps_group.dart';
 import 'task_notification_card.dart';
 
@@ -3009,6 +3010,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                       textColor: isCard ? null : tokens.textSecondary,
                       // A final answer's menu owns the selection (MessageMenuRegion below).
                       selectable: !isCard,
+                      onSelectionChanged: (content) => ref.read(transcriptSelectedTextProvider.notifier).state =
+                          singleLineSelection(content?.plainText),
                     ),
                 ],
               );

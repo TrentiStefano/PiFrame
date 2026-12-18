@@ -79,16 +79,17 @@ class ChatSearchNotifier extends StateNotifier<ChatSearchState> {
   }
 
   /// Opens the bar on [sessionId] with its field focused. An open bar keeps its query.
-  void open(String sessionId) {
+  /// A [query] (a text selected in the transcript, #346) replaces the query the bar holds.
+  void open(String sessionId, {String? query}) {
     if (state.isOpenFor(sessionId)) {
-      state = state.copyWith(focusSerial: state.focusSerial + 1);
+      state = state.copyWith(focusSerial: state.focusSerial + 1, query: query);
       return;
     }
     final sameSession = state.sessionId == sessionId;
     state = ChatSearchState(
       sessionId: sessionId,
       open: true,
-      query: sameSession ? state.query : '',
+      query: query ?? (sameSession ? state.query : ''),
       focusSerial: state.focusSerial + 1,
       revealSerial: state.revealSerial,
     );
