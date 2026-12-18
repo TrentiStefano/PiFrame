@@ -1,5 +1,5 @@
 /**
- * PR-body check: a pull request body must have the review shape the template asks for (.github/pull_request_template.md):
+ * PR-body check: a regular pull request body must have the review shape the template asks for (.github/pull_request_template.md):
  * a linked issue under Closes, non-empty Summary and Evidence, Merge Danger with Door and Blast Radius, Guardrail
  * changes that say "none" or describe the change, no leftover placeholder text, and no local absolute path (a Windows
  * drive path or a macOS or Linux home folder). Screenshots are not required.
@@ -9,7 +9,7 @@
  */
 import { markdownLines, normalizeLineEndings } from './markdown.mjs';
 
-/** The template every pull request body starts from, relative to the repository root. */
+/** The template for manually authored pull requests, relative to the repository root. */
 export const PR_TEMPLATE_PATH = '.github/pull_request_template.md';
 
 /** Template hints are HTML comments: they are not content, so an untouched template fails every section. */
@@ -62,13 +62,23 @@ function sectionsOf(text) {
   return new Map([...lines].map(([name, body]) => [name, body.join('\n').trim()]));
 }
 
-/**
- * @param {string} body the pull request body as written (Markdown, CRLF or LF)
- * @returns {{ ok: boolean, problems: string[] }} one entry per missing part, each naming what to write
- */
-export function checkPrBody(body) {
-  const text = normalizeLineEndings(body).replace(HTML_COMMENT, '');
-  const sections = sectionsOf(text);
+// Use the PR author and refs reported by GitHub. A title, label or copied release body is insufficient.
+function hasReleaseNotes(pr, sections) {
+  if (
+    pr?.author?.login !== 'app/github-actions' ||
+    pr.author.is_bot !== true ||
+    pr.isCrossRepository !== false ||
+    pr.baseRefName !== 'main' ||
+    pr.headRefName !== 'release-please--branches--main--components--piframe-monorepo'
+  ) {
+    return false;
+  }
+  return [...sections].some(
+    ([heading, changes]) => /^(?:\[\d+\.\d+\.\d+\]|\d+\.\d+\.\d+\b)/.test(heading) && /^[-*]\s+\S/m.test(changes)
+  );
+}
+
+function templateProblems(sections) {
   const section = (name) => sections.get(name.toLowerCase()) ?? '';
   const problems = [];
 
@@ -101,6 +111,19 @@ export function checkPrBody(body) {
   else if (!/^none\.?$/i.test(guardrails) && wordCount(guardrails) < MIN_WORDS) {
     problems.push(`Guardrail changes is too short: write \`none\`, or a sentence of at least ${MIN_WORDS} words.`);
   }
+
+  return problems;
+}
+
+/**
+ * @param {string} body the pull request body as written (Markdown, CRLF or LF)
+ * @param {object} [pr] metadata from gh pr view, absent for local checks
+ * @returns {{ ok: boolean, problems: string[] }} one entry per missing part, each naming what to write
+ */
+export function checkPrBody(body, pr) {
+  const text = normalizeLineEndings(body).replace(HTML_COMMENT, '');
+  const sections = sectionsOf(text);
+  const problems = hasReleaseNotes(pr, sections) ? [] : templateProblems(sections);
 
   const placeholder = text
     .split('\n')
