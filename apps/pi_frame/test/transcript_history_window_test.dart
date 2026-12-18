@@ -80,25 +80,8 @@ Future<ScrollController> _pump(WidgetTester tester, _HistoryNotifier notifier, {
   return tester.widget<ScrollView>(find.byKey(const ValueKey('transcript-scroll'))).controller!;
 }
 
-// Sample the interactive thumb itself, including Flutter's minimum extent.
-Rect _thumb(WidgetTester tester) {
-  final view = find.byKey(const ValueKey('transcript-scroll'));
-  final area = tester.getRect(view);
-  final painter = tester
-      .widgetList<CustomPaint>(find.byType(CustomPaint))
-      .map((paint) => paint.foregroundPainter)
-      .whereType<ScrollbarPainter>()
-      .firstWhere(
-        (painter) => List.generate(area.height.floor(), (y) => y).any(
-          (y) => painter.hitTestOnlyThumbInteractive(Offset(area.width - 3, y.toDouble()), PointerDeviceKind.mouse),
-        ),
-      );
-  final hits = <double>[
-    for (double y = 0; y < area.height; y++)
-      if (painter.hitTestOnlyThumbInteractive(Offset(area.width - 3, y), PointerDeviceKind.mouse)) y,
-  ];
-  return Rect.fromLTRB(area.right - 6, area.top + hits.first, area.right, area.top + hits.last + 1);
-}
+// The transcript's own thumb, as laid out: its hit box is the full scrollbar width.
+Rect _thumb(WidgetTester tester) => tester.getRect(find.byKey(const ValueKey('transcript-thumb')));
 
 void main() {
   testWidgets('only scrolled content fades under the header and the fade passes through wheel input', (tester) async {
@@ -122,7 +105,7 @@ void main() {
     expect(_historyButton.hitTestable(), findsOneWidget);
   });
 
-  testWidgets('Windows paints only one thumb for the history viewport', (tester) async {
+  testWidgets('Windows paints only the transcript thumb for the history viewport', (tester) async {
     final notifier = _HistoryNotifier();
     final controller = await _pump(tester, notifier);
     controller.jumpTo(controller.position.minScrollExtent);
@@ -131,14 +114,12 @@ void main() {
     notifier.releasePage.complete();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 64));
-    final area = tester.getSize(find.byKey(const ValueKey('transcript-scroll')));
+    expect(find.byKey(const ValueKey('transcript-thumb')), findsOneWidget);
     final painters = find
         .byType(CustomPaint)
         .evaluate()
-        .where(
-          (element) => (element.widget as CustomPaint).foregroundPainter is ScrollbarPainter && element.size == area,
-        );
-    expect(painters, hasLength(1));
+        .where((element) => (element.widget as CustomPaint).foregroundPainter is ScrollbarPainter);
+    expect(painters, isEmpty, reason: 'no platform scrollbar on top of the transcript thumb');
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('a page arriving during a drag keeps the thumb under the mouse until release', (tester) async {
@@ -180,7 +161,10 @@ void main() {
       frames.add(_thumb(tester));
       expect(tester.getTopLeft(anchor).dy, moreOrLessEquals(messageTop, epsilon: 0.5));
     }
-    final end = frames.last;
+    // The settling tail stays under a pixel per frame; let it finish.
+    await tester.pumpAndSettle();
+    final end = _thumb(tester);
+    expect(frames.last.top, moreOrLessEquals(end.top, epsilon: (end.top - start.top) * 0.05));
     expect(end.top, greaterThan(start.top + 50));
     expect(end.height, lessThan(start.height));
     for (var i = 1; i < frames.length; i++) {

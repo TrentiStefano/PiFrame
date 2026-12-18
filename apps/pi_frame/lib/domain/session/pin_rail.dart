@@ -57,8 +57,7 @@ class PinRail {
   bool isPinned(String entryId) => marks.any((mark) => mark.pinned && mark.entryId == entryId);
 }
 
-/// One drawn tick of the pin rail: one mark, or several whose messages sit closer on the track than the minimum
-/// spacing.
+/// One drawn tick of the pin rail: one mark, or several consecutive marks when the rail has more marks than room.
 class PinRailTick {
   /// Distance of the tick's centre from the top of the track.
   final double offset;
@@ -73,22 +72,24 @@ class PinRailTick {
 
   /// The mark a click or Enter jumps to: the first pinned one, else the first.
   PinRailMark get primary => marks.firstWhere((mark) => mark.pinned, orElse: () => marks.first);
+
+  /// Whether the tick holds the message with [entryId].
+  bool holds(String entryId) => marks.any((mark) => mark.entryId == entryId);
 }
 
-/// Places each mark at the middle of its message's share of a track [trackHeight] tall, and merges marks closer
-/// than [minSpacing] into the tick above them.
-List<PinRailTick> layoutPinRail(PinRail rail, {required double trackHeight, required double minSpacing}) {
-  if (rail.messageCount <= 0 || trackHeight <= 0) return const [];
+/// Lays the marks out in branch order as a compact column centred in a track [trackHeight] tall, one tick every
+/// [pitch]. When more marks than fit, consecutive marks share a tick, so the column fills the track and no mark is
+/// dropped. A tick's place depends only on its order, never on message lengths or the scroll position.
+List<PinRailTick> layoutPinRail(PinRail rail, {required double trackHeight, required double pitch}) {
+  if (rail.marks.isEmpty || trackHeight <= 0 || pitch <= 0) return const [];
   final marks = [...rail.marks]..sort((a, b) => a.position.compareTo(b.position));
-  final ticks = <PinRailTick>[];
-  for (final mark in marks) {
-    final offset = (mark.position.clamp(0, rail.messageCount - 1) + 0.5) / rail.messageCount * trackHeight;
-    final last = ticks.lastOrNull;
-    if (last != null && offset - last.offset < minSpacing) {
-      ticks[ticks.length - 1] = PinRailTick(offset: last.offset, marks: [...last.marks, mark]);
-    } else {
-      ticks.add(PinRailTick(offset: offset, marks: [mark]));
-    }
-  }
-  return ticks;
+  final capacity = (trackHeight / pitch).floor().clamp(1, marks.length);
+  final top = (trackHeight - capacity * pitch) / 2;
+  return [
+    for (var i = 0; i < capacity; i++)
+      PinRailTick(
+        offset: top + (i + 0.5) * pitch,
+        marks: marks.sublist(i * marks.length ~/ capacity, (i + 1) * marks.length ~/ capacity),
+      ),
+  ];
 }

@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/precision.dart';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, setEquals;
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -43,7 +44,6 @@ import 'empty_chat_view.dart';
 import 'entry_elapsed.dart';
 import 'message_menu.dart';
 import 'pin_rail_overlay.dart';
-import 'history_track.dart';
 import 'pinned_messages_button.dart';
 import 'rich_content.dart';
 import 'session_opening.dart';
@@ -91,6 +91,17 @@ class _MeasureSize extends SingleChildRenderObjectWidget {
 
 /// Keeps [boxes] pointing at the render box of each transcript item that is laid
 /// out, by item key, so the view can find where an item sits on screen.
+/// Retained rows are attached but have no position in the sliver. Look
+/// through the delegate's repaint and semantics wrappers before measuring.
+bool historyRowLaidOut(RenderBox box) {
+  if (!box.attached || !box.hasSize) return false;
+  while (box.parent is RenderBox) {
+    box = box.parent! as RenderBox;
+  }
+  final data = box.parentData;
+  return data is SliverMultiBoxAdaptorParentData && !data.keptAlive;
+}
+
 class _ItemBoxRenderObject extends RenderProxyBox {
   _ItemBoxRenderObject({required this.itemKey, required this.boxes});
   String itemKey;
@@ -290,8 +301,15 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   bool _loadingHistory = false;
   Future<int>? _pendingPage;
   int _seekGeneration = 0;
-  HistoryScale? _historyScale;
   PinRailOverlay? _pinRail;
+
+  /// Entry ids of the messages laid out in the viewport, for the pin rail. Measured at most once per frame.
+  final _visibleEntries = ValueNotifier<Set<String>>(const {});
+  bool _visibilityScheduled = false;
+  bool _trackVisibility = false;
+
+  /// The grouped blocks of the last build, to find the messages a collapsed step row holds.
+  List<TranscriptBlock> _blocks = const [];
 
   late final AnimationController _wheelEdgeFeedback = AnimationController(vsync: this, duration: FrameMotion.small);
 
@@ -346,6 +364,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_scheduleVisibility);
     _refreshDefaultsWhenDrawn();
   }
 
@@ -376,6 +395,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       _pendingPage = null;
       _entryHeights.clear();
       _pinRail = null;
+      _visibleEntries.value = const {};
       _initialScrollDone = false;
       _userScrolledUp = false;
       _refreshDefaultsWhenDrawn();
@@ -433,34 +453,6 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       .whenComplete(() {
         if (mounted && widget.sessionId == sessionId) _pendingPage = null;
       });
-
-  Future<void> _seekHistory(double fraction) async {
-    final generation = ++_seekGeneration;
-    final id = widget.sessionId;
-    bool current() => mounted && generation == _seekGeneration && widget.sessionId == id;
-    _pauseStreamFollowing();
-    await WidgetsBinding.instance.endOfFrame;
-    while (current() && _historyScale != null) {
-      final scale = _historyScale!;
-      if (fraction == 1) {
-        _scrollToBottomFull();
-        return;
-      }
-      if (fraction * scale.count < scale.first && ref.read(sessionStateFamily(id)).hasMoreHistory) {
-        final loaded = await _page(id);
-        if (!current() || loaded == 0) return;
-        await WidgetsBinding.instance.endOfFrame;
-        continue;
-      }
-      final target = scale.target(fraction);
-      if (fraction == 0 && _scrollController.hasClients) {
-        _scrollController.jumpTo(_scrollController.position.minScrollExtent);
-      } else if (target != null) {
-        await _scrollEntryIntoView(target.key, seek: generation, part: target.part);
-      }
-      return;
-    }
-  }
 
   void _scheduleHistoryLoad() {
     if (_loadingHistory || !ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory) return;
@@ -687,53 +679,51 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _userScrolledUp = true;
   }
 
-  /// The pin rail's jump: loads older history pages until the message is there, scrolls it into view and
-  /// highlights it briefly.
+  /// The pin rail's jump: loads older history pages until the message is there, jumps to it and highlights it
+  /// briefly. A newer jump supersedes one still loading or scrolling.
   Future<void> _jumpToEntry(String entryId) async {
-    _seekGeneration++;
+    final generation = ++_seekGeneration;
     final sessionId = widget.sessionId;
+    bool current() => mounted && widget.sessionId == sessionId && generation == _seekGeneration;
     bool loaded() => ref.read(sessionStateFamily(sessionId)).entries.any((entry) => entry.id == entryId);
     _pauseStreamFollowing();
-    while (mounted && widget.sessionId == sessionId && !loaded()) {
+    while (current() && !loaded()) {
       final before = ref.read(sessionStateFamily(sessionId));
       if (!before.hasMoreHistory) break;
       setState(() => _loadingHistory = true);
       await _page(sessionId);
-      if (!mounted) return;
+      if (!mounted || widget.sessionId != sessionId) return;
       setState(() => _loadingHistory = false);
       if (ref.read(sessionStateFamily(sessionId)).entries.length == before.entries.length) break;
     }
-    if (!mounted || widget.sessionId != sessionId || !loaded()) return;
+    if (!current() || !loaded()) return;
     _highlightTimer?.cancel();
     setState(() => _highlightedEntryId = entryId);
     _highlightTimer = Timer(FrameMotionTokens.jumpHighlight, () {
       if (mounted) setState(() => _highlightedEntryId = null);
     });
-    await _scrollEntryIntoView(entryId);
+    await _scrollEntryIntoView(entryId, generation);
   }
 
-  /// Scrolls until the item of [entryId] is laid out, then brings it into view. An item that is not laid out yet
-  /// is first reached by the estimated offset of the items above it.
-  Future<void> _scrollEntryIntoView(String entryId, {int? seek, double? part}) async {
+  /// Jumps until the item of [entryId] is laid out, then brings it into view without animating through the rows
+  /// between. An item that is not laid out yet is first reached by the estimated offset of the items above it.
+  Future<void> _scrollEntryIntoView(String entryId, int generation) async {
     for (var frame = 0; frame < _maxJumpFrames; frame++) {
-      // Drag targets are already coalesced at the end of the frame.
-      if (frame > 0 || seek == null) await WidgetsBinding.instance.endOfFrame;
-      if (!mounted || !_scrollController.hasClients || (seek != null && seek != _seekGeneration)) return;
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scrollController.hasClients || generation != _seekGeneration) return;
       final position = _scrollController.position;
-      final box = _itemBoxes[entryId];
+      final row = _rowOf(entryId);
+      final box = row == null ? null : _itemBoxes[row];
       if (box != null && historyRowLaidOut(box)) {
         _isProgrammaticScroll = true;
-        if (part == null) {
-          await position.ensureVisible(box, alignment: 0.2);
-        } else {
-          final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
-          final offset = top + box.size.height * part - position.viewportDimension / 2;
-          position.jumpTo(offset.clamp(position.minScrollExtent, position.maxScrollExtent));
-        }
+        final reveal = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0.2).offset;
+        position.jumpTo(reveal.clamp(position.minScrollExtent, position.maxScrollExtent).toDouble());
         _isProgrammaticScroll = false;
-        return;
+        // Another frame confirms the target after rows above it were measured.
+        if (frame > 0) return;
+        continue;
       }
-      final index = _itemKeys.indexOf(entryId);
+      final index = row == null ? -1 : _itemKeys.indexOf(row);
       if (index < 0) return;
       final average = _entryHeights.isEmpty
           ? 0.0
@@ -756,7 +746,60 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     }
   }
 
+  /// The row that shows [entryId]: its own, or the collapsed step row that holds it.
+  String? _rowOf(String entryId) {
+    if (_itemBoxes.containsKey(entryId) || _itemKeys.contains(entryId)) return entryId;
+    for (final block in _blocks) {
+      if (block is StepsGroupBlock && block.steps.any((step) => step.id == entryId)) {
+        return 'steps_${block.steps.firstOrNull?.id ?? block.groupId}';
+      }
+    }
+    return null;
+  }
+
+  /// Schedules one measurement of the rows on screen after the current frame.
+  void _scheduleVisibility() {
+    if (!_trackVisibility || _visibilityScheduled) return;
+    _visibilityScheduled = true;
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) {
+      _visibilityScheduled = false;
+      if (mounted) _measureVisibility();
+    });
+    if (binding.schedulerPhase == SchedulerPhase.idle) binding.ensureVisualUpdate();
+  }
+
+  /// Collects the messages whose rows intersect the viewport. Rows the sliver only keeps alive, or lays out in its
+  /// cache area, do not count. The rail repaints only when the set changes.
+  void _measureVisibility() {
+    final position = _scrollController.positions.lastOrNull;
+    if (position == null || !position.hasViewportDimension) return;
+    final height = position.viewportDimension;
+    final visible = <String>{};
+    RenderObject? viewport;
+    for (final MapEntry(key: key, value: box) in _itemBoxes.entries) {
+      if (!historyRowLaidOut(box) || box.size.height <= 0) continue;
+      viewport ??= RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) return;
+      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      if (top >= height || top + box.size.height <= 0) continue;
+      if (!key.startsWith('steps_')) {
+        visible.add(key);
+        continue;
+      }
+      final first = key.substring(6);
+      for (final block in _blocks) {
+        if (block is StepsGroupBlock && (block.steps.firstOrNull?.id ?? block.groupId) == first) {
+          visible.addAll(block.steps.map((step) => step.id));
+          break;
+        }
+      }
+    }
+    if (!setEquals(visible, _visibleEntries.value)) _visibleEntries.value = visible;
+  }
+
   void _updateCanScroll(ScrollMetrics metrics) {
+    _scheduleVisibility();
     final canScroll = metrics.maxScrollExtent > metrics.minScrollExtent;
     if (canScroll != _canScroll && mounted) setState(() => _canScroll = canScroll);
   }
@@ -829,8 +872,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _wheelRelease?.cancel();
     _wheelEdgeFeedback.dispose();
     _highlightTimer?.cancel();
+    _scrollController.removeListener(_scheduleVisibility);
     _scrollController.dispose();
     _userScrolledUpNotifier.dispose();
+    _visibleEntries.dispose();
     super.dispose();
   }
 
@@ -1643,9 +1688,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       }
     }
     _itemKeys = itemKeys;
-    final count = ref.watch(pinRailFamily(widget.sessionId).select((rail) => rail.messageCount));
-    final useTrack = count > 0 && (_canScroll || hasLoadBanner);
-    _historyScale = useTrack ? HistoryScale(count, sessionState.entries, itemKeys) : null;
+    _blocks = blocks;
+    final railHasMarks = ref.watch(pinRailFamily(widget.sessionId).select((rail) => rail.marks.isNotEmpty));
+    final showRail = showPinRail && railHasMarks;
+    _trackVisibility = showRail;
+    // Rows change with every build: measure them once this frame is laid out.
+    _scheduleVisibility();
 
     // Watch once in the transcript, never from a lazy sliver callback. The
     // entry list also determines elapsed times when older pages arrive.
@@ -1703,9 +1751,6 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
             children: [
               _historyScrollViewport(
                 child: TranscriptScrollbar(
-                  // Keep the viewport under the same parent while its first
-                  // metrics decide whether the track should be visible.
-                  useHistoryTrack: count > 0,
                   key: ValueKey(widget.sessionId),
                   controller: _scrollController,
                   child: NotificationListener<ScrollMetricsNotification>(
@@ -2000,23 +2045,28 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                   ),
                 ),
               ),
-              if (useTrack)
+              if (showRail)
                 Positioned(
                   top: 0,
                   bottom: 0,
-                  right: 0,
-                  child: HistoryTrack(
-                    key: ValueKey(widget.sessionId),
-                    controller: _scrollController,
-                    boxes: _itemBoxes,
-                    scale: _historyScale!,
-                    onSeek: _seekHistory,
-                    child: showPinRail
-                        ? _pinRail ??= PinRailOverlay(
-                            sessionId: widget.sessionId,
-                            onJump: (id) => unawaited(_jumpToEntry(id)),
-                          )
-                        : null,
+                  left: 0,
+                  // The rail lies over the viewport's padding: wheel input over it still scrolls the transcript.
+                  child: Listener(
+                    onPointerSignal: (event) {
+                      if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+                      _handleWheelAtEdge(event);
+                      GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+                        if (mounted && _scrollController.hasClients) {
+                          _scrollController.position.pointerScroll(event.scrollDelta.dy);
+                        }
+                      });
+                    },
+                    child: _pinRail ??= PinRailOverlay(
+                      key: ValueKey('pin-rail-${widget.sessionId}'),
+                      sessionId: widget.sessionId,
+                      visibleEntries: _visibleEntries,
+                      onJump: (id) => unawaited(_jumpToEntry(id)),
+                    ),
                   ),
                 ),
               // Floating Scroll-to-bottom Button
