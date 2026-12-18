@@ -229,3 +229,44 @@ test('repository-relative paths, home-relative paths and URLs are not local path
   );
   assert.equal(checkPrBody(fine).ok, true);
 });
+
+const release = {
+  author: { login: 'app/github-actions', is_bot: true },
+  isCrossRepository: false,
+  headRefName: 'release-please--branches--main--components--piframe-monorepo',
+  baseRefName: 'main'
+};
+
+const notes = `## [1.7.0](https://github.com/TrentiStefano/PiFrame/compare/v1.6.0...v1.7.0) (2026-12-18)
+
+### Features
+
+* Improve transcript scrolling (#301)
+`;
+
+test('Release Please can submit generated notes without the manual review sections', () => {
+  assert.deepEqual(checkPrBody(notes, release), { ok: true, problems: [] });
+});
+
+test('release notes alone cannot opt a local body, fork or different PR into the release format', () => {
+  for (const metadata of [
+    undefined,
+    { ...release, author: { login: 'octocat', is_bot: false } },
+    { ...release, author: { login: 'app/dependabot', is_bot: true } },
+    { ...release, author: { login: 'app/github-actions', is_bot: false } },
+    { ...release, isCrossRepository: true },
+    { ...release, isCrossRepository: undefined },
+    { ...release, headRefName: release.headRefName + '-copy' },
+    { ...release, baseRefName: 'other' }
+  ]) {
+    assert.deepEqual(checkPrBody(notes, metadata), checkPrBody(notes));
+  }
+  assert.equal(checkPrBody(notes).ok, false);
+});
+
+test('release notes require a version and changes, and still reject placeholders and local paths', () => {
+  for (const body of ['', '## Release\n* Change', '## 1.7.0\n', notes + 'TODO: explain', notes + '/home/dev/app']) {
+    assert.equal(checkPrBody(body, release).ok, false);
+  }
+  assert.equal(checkPrBody(COMPLETE, release).ok, true);
+});

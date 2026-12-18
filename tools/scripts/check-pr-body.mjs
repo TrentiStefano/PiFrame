@@ -18,12 +18,13 @@ function argValue(name) {
   return i === -1 ? undefined : process.argv[i + 1];
 }
 
-function bodyOfPullRequest(number) {
-  // The body text is data: it is checked, never run.
-  return execFileSync('gh', ['pr', 'view', number, '--json', 'body', '--jq', '.body'], {
+function readPullRequest(number) {
+  const fields = 'body,author,isCrossRepository,baseRefName,headRefName';
+  const json = execFileSync('gh', ['pr', 'view', number, '--json', fields], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit']
   });
+  return JSON.parse(json);
 }
 
 const file = argValue('--file');
@@ -33,10 +34,10 @@ if (!file === !pr) {
   process.exit(2);
 }
 
-const body = file ? readFileSync(file, 'utf8') : bodyOfPullRequest(pr);
-const { ok, problems } = checkPrBody(body);
+const pull = pr ? readPullRequest(pr) : undefined;
+const { ok, problems } = pull ? checkPrBody(pull.body, pull) : checkPrBody(readFileSync(file, 'utf8'));
 if (ok) {
-  console.log('✔ The pull request body has the review shape the template asks for.');
+  console.log('✔ The pull request body passes the PR body check.');
   process.exit(0);
 }
 console.error('✖ The pull request body is incomplete:');
