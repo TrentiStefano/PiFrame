@@ -117,6 +117,10 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
     final total = search.matches.length;
     final hasQuery = search.query.isNotEmpty;
 
+    // A query the notifier sets (a selection seeds it, #346) shows in the field.
+    ref.listen<String>(chatSearchProvider.select((search) => search.query), (previous, next) {
+      if (_controller.text != next) _controller.text = next;
+    });
     // Focus follows each open, so a second Ctrl/Cmd+F returns to the field.
     ref.listen<int>(chatSearchProvider.select((search) => search.focusSerial), (previous, next) {
       if (previous != next) _focusField();

@@ -34,6 +34,7 @@ import '../features/sessions_sidebar/unread_sessions_provider.dart';
 import '../features/workspace/workspace_pane_header.dart';
 import '../features/transcript/transcript_view.dart';
 import '../features/transcript/chat_search_provider.dart';
+import '../features/transcript/transcript_selection.dart';
 import '../features/transcript/subagent_panel.dart';
 import '../features/transcript/chat_drop_target.dart';
 import '../features/composer/composer.dart';
@@ -796,7 +797,9 @@ class _AppShellState extends ConsumerState<AppShell>
     // their own find (the repository editor, the terminal, the browser) keep the key.
     if (key == LogicalKeyboardKey.keyF && commandKey && !shift && !alt) {
       if (activeId != null && _ctrlFGoesToChat()) {
-        ref.read(chatSearchProvider.notifier).open(activeId);
+        ref
+            .read(chatSearchProvider.notifier)
+            .open(activeId, query: singleLineSelection(ref.read(transcriptSelectedTextProvider)));
         return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;

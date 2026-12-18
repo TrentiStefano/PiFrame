@@ -15,6 +15,7 @@ import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/layout/layout_store.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/features/transcript/chat_search_provider.dart';
+import 'package:pi_frame/features/transcript/transcript_selection.dart';
 import 'package:pi_frame/features/workspace/repository_workspace.dart';
 
 ProviderContainer _container({
@@ -218,6 +219,32 @@ void main() {
     await press(tester, LogicalKeyboardKey.keyF);
 
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'chat-search-field');
+  });
+
+  testWidgets('Ctrl+F starts the query with a single-line text selected in the transcript', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+    container.read(transcriptSelectedTextProvider.notifier).state = 'needle';
+
+    await press(tester, LogicalKeyboardKey.digit3);
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).query, 'needle');
+  });
+
+  testWidgets('Ctrl+F keeps the query when the transcript selection spans lines', (tester) async {
+    final container = _container();
+    addTearDown(container.dispose);
+    await pumpShell(tester, container);
+    await press(tester, LogicalKeyboardKey.digit3);
+    await press(tester, LogicalKeyboardKey.keyF);
+    container.read(chatSearchProvider.notifier).setQuery('keep');
+    container.read(transcriptSelectedTextProvider.notifier).state = null;
+
+    await press(tester, LogicalKeyboardKey.keyF);
+
+    expect(container.read(chatSearchProvider).query, 'keep');
   });
 
   testWidgets('Ctrl+, opens settings', (tester) async {
