@@ -1,7 +1,7 @@
 name: pi_frame
 description: A new Flutter project.
 publish_to: none
-version: 1.6.0
+version: 1.7.0
 environment:
   sdk: ^3.14.0
 dependencies:
@@ -40,8 +40,6 @@ flutter:
     - assets/themes/
     - assets/branding/
     - assets/CHANGELOG.md
-    # Not a launch font: the web engine waits for every font below before its first frame, so the italic face is
-    # registered after the first frame instead (lib/data/theme/deferred_fonts.dart, #230).
     - assets/fonts/InterVariable-Italic.ttf
   fonts:
     - family: Inter
