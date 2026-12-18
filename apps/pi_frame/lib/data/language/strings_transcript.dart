@@ -221,6 +221,18 @@ extension TranscriptStrings on AppStrings {
   String pinRailMore(int count) => isItalian ? 'e altri $count' : 'and $count more';
   String get pinRailPin => isItalian ? 'Fissa' : 'Pin';
   String get pinRailUnpin => isItalian ? 'Togli' : 'Unpin';
+  // Chat search (#343)
+  String get chatSearchFieldLabel => isItalian ? 'Cerca nella chat' : 'Find in chat';
+  String chatSearchCount(int current, int total) => isItalian ? '$current di $total' : '$current of $total';
+
+  /// The count while older history is not searched yet: the position of the current match among the matches
+  /// found so far, and more may follow.
+  String chatSearchCountMore(int current, int total) => isItalian ? '$current di $total+' : '$current of $total+';
+  String get chatSearchNoMatches => isItalian ? 'Nessun risultato' : 'No matches';
+  String get chatSearchPreviousTooltip => isItalian ? 'Precedente (Shift+Invio)' : 'Previous (Shift+Enter)';
+  String get chatSearchNextTooltip => isItalian ? 'Successivo (Invio)' : 'Next (Enter)';
+  String get chatSearchCloseTooltip => isItalian ? 'Chiudi (Esc)' : 'Close (Esc)';
+
   String get pinnedMessagesMenu => isItalian ? 'Messaggi fissati' : 'Pinned messages';
   String pinnedMessagesButton(int count) => isItalian ? 'Messaggi fissati ($count)' : 'Pinned messages ($count)';
   String get transcriptPinNeedsControl => isItalian

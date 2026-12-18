@@ -54,6 +54,13 @@ import 'transcript_grouper_provider.dart';
 import 'transcript_scrollbar.dart';
 import '../../data/transcript/step_grouping_settings.dart';
 import '../../domain/session/transcript_grouping.dart';
+import '../../domain/session/chat_search.dart';
+import '../../ui/escape_layers.dart';
+import 'chat_search_bar.dart';
+import 'chat_search_highlights.dart';
+import '../../ui/text_highlights.dart';
+import 'chat_search_provider.dart';
+import 'transcript_selection.dart';
 import 'steps_group.dart';
 import 'task_notification_card.dart';
 
@@ -301,6 +308,18 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   bool _loadingHistory = false;
   Future<int>? _pendingPage;
   int _seekGeneration = 0;
+
+  /// Closes the chat search bar as an Escape layer while the bar is open on this session.
+  void Function()? _unregisterChatSearchEscape;
+
+  /// The entries and live text the chat search bar last searched, so streamed text re-searches once per change.
+  List<SessionEntry>? _chatSearchSource;
+  String? _chatSearchLive;
+
+  /// Whether a chat search bar move is loading older history to find its match (#345).
+  bool _searchingOlderHistory = false;
+  // Counts the older-history searches, so a newer one (for a new query) supersedes a search still paging.
+  int _olderSearchToken = 0;
   PinRailOverlay? _pinRail;
 
   /// Entry ids of the messages laid out in the viewport, for the pin rail. Measured at most once per frame.
@@ -679,6 +698,164 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _userScrolledUp = true;
   }
 
+  /// The chat search bar's state changed: it opened, its query moved, or it asks for the current match to be shown.
+  void _onChatSearchChanged(ChatSearchState? previous, ChatSearchState next) {
+    if (!next.isOpenFor(widget.sessionId)) {
+      _unregisterChatSearchEscape?.call();
+      _unregisterChatSearchEscape = null;
+      return;
+    }
+    _registerChatSearchEscape();
+    final wasOpen = previous != null && previous.isOpenFor(widget.sessionId);
+    if (!wasOpen || previous.query != next.query) {
+      _syncChatSearch();
+      // A query with no loaded match searches older history on its own, as far as history goes.
+      final search = ref.read(chatSearchProvider);
+      final historyLeft = ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory;
+      if (search.query.isNotEmpty && search.matches.isEmpty && historyLeft) unawaited(_searchOlderHistory());
+    }
+    if (wasOpen && previous.revealSerial != next.revealSerial) _revealChatSearchMatch();
+  }
+
+  /// While the bar is open, Escape closes it first, and a running agent is not interrupted by that Escape.
+  void _registerChatSearchEscape() {
+    _unregisterChatSearchEscape ??= ref.read(escapeLayersProvider).register(EscapeLayer.chatSearch, () {
+      ref.read(chatSearchProvider.notifier).close();
+      return true;
+    });
+  }
+
+  /// Searches the loaded entries for the bar's query and stores the result. The entry at the bottom of the view
+  /// is the anchor for a new query.
+  void _syncChatSearch() {
+    final search = ref.read(chatSearchProvider);
+    if (!search.isOpenFor(widget.sessionId)) return;
+    final query = search.query;
+    final notifier = ref.read(chatSearchProvider.notifier);
+    if (query.isEmpty) {
+      notifier.setResults(query: query, matches: const [], anchorOrder: -1);
+      return;
+    }
+    final sessionState = ref.read(sessionStateFamily(widget.sessionId));
+    // Searched in the grouping that keeps step groups apart from the answers, whatever grouping the view draws.
+    final blocks = groupTranscript(
+      entries: sessionState.entries,
+      mode: StepGroupingMode.always,
+      live: TranscriptLiveState.fromSession(sessionState),
+    );
+    final templates = ref.read(sessionPromptTemplatesProvider(widget.sessionId));
+    final entries = chatSearchEntries(blocks: blocks, templates: templates);
+    notifier.setResults(
+      query: query,
+      matches: findChatMatches(entries, query),
+      anchorOrder: _chatSearchAnchorOrder(entries),
+    );
+  }
+
+  /// Streamed text and new entries can add matches to an open search. The results follow them without moving
+  /// the view, so this runs after the frame that laid them out.
+  void _refreshChatSearchAfterStream(List<SessionEntry> entries, String liveText) {
+    final search = ref.read(chatSearchProvider);
+    if (!search.isOpenFor(widget.sessionId) || search.query.isEmpty) return;
+    if (identical(entries, _chatSearchSource) && liveText == _chatSearchLive) return;
+    _chatSearchSource = entries;
+    _chatSearchLive = liveText;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncChatSearch();
+    });
+  }
+
+  /// The order of the last searchable entry whose row starts above the bottom of the viewport, or -1.
+  int _chatSearchAnchorOrder(List<ChatSearchEntry> entries) {
+    final position = _scrollController.positions.lastOrNull;
+    if (position == null || !position.hasViewportDimension) return -1;
+    final height = position.viewportDimension;
+    final orderOf = {for (final entry in entries) entry.entryId: entry.order};
+    var anchor = -1;
+    RenderObject? viewport;
+    for (final MapEntry(key: key, value: box) in _itemBoxes.entries) {
+      final order = orderOf[key];
+      if (order == null || !historyRowLaidOut(box)) continue;
+      viewport ??= RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) return anchor;
+      if (box.localToGlobal(Offset.zero, ancestor: viewport).dy >= height) continue;
+      if (order > anchor) anchor = order;
+    }
+    return anchor;
+  }
+
+  /// Brings the bar's current match into view, the way the pin rail jumps, and stops the stream from following.
+  void _revealChatSearchMatch() {
+    final match = ref.read(chatSearchProvider).currentMatch;
+    if (match == null) return;
+    final generation = ++_seekGeneration;
+    _pauseStreamFollowing();
+    unawaited(_scrollEntryIntoView(match.entryId, generation, toMatch: true));
+  }
+
+  /// A move asked by the chat search bar. Going past the oldest loaded match (or with none loaded) searches older
+  /// history first, while the session has any, so the match found is the nearest one above what is loaded.
+  void _stepChatSearch(int step) {
+    final search = ref.read(chatSearchProvider);
+    final pastOldest = search.matches.isEmpty || (step < 0 && search.current <= 0);
+    final olderLeft = ref.read(sessionStateFamily(widget.sessionId)).hasMoreHistory;
+    if (pastOldest && olderLeft && search.query.isNotEmpty && search.isOpenFor(widget.sessionId)) {
+      if (!_searchingOlderHistory) unawaited(_searchOlderHistory());
+      return;
+    }
+    final notifier = ref.read(chatSearchProvider.notifier);
+    if (step > 0) {
+      notifier.next();
+    } else {
+      notifier.previous();
+    }
+  }
+
+  /// Loads older history pages and searches them until a match older than the oldest one loaded turns up, or
+  /// history runs out. Then the current match moves to the newest such match, or stays where it is when none
+  /// was found. A newer search (a new query) or a session switch or a closed bar stops it.
+  Future<void> _searchOlderHistory() async {
+    final sessionId = widget.sessionId;
+    final query = ref.read(chatSearchProvider).query;
+    final token = ++_olderSearchToken;
+    bool current() {
+      if (!mounted || widget.sessionId != sessionId || token != _olderSearchToken) return false;
+      final search = ref.read(chatSearchProvider);
+      return search.isOpenFor(sessionId) && search.query == query;
+    }
+
+    _searchingOlderHistory = true;
+    // The oldest match loaded before paging: a match older than it is one the paging found.
+    final oldestEntryId = ref.read(chatSearchProvider).matches.firstOrNull?.entryId;
+    setState(() => _loadingHistory = true);
+    while (current() && ref.read(sessionStateFamily(sessionId)).hasMoreHistory) {
+      final loaded = ref.read(sessionStateFamily(sessionId)).entries.length;
+      await _page(sessionId);
+      if (!current()) break;
+      _syncChatSearch();
+      if (_olderMatchIndex(oldestEntryId) >= 0) break;
+      if (ref.read(sessionStateFamily(sessionId)).entries.length == loaded) break;
+    }
+    if (token == _olderSearchToken) {
+      _searchingOlderHistory = false;
+      if (mounted && widget.sessionId == sessionId) setState(() => _loadingHistory = false);
+    }
+    if (!current()) return;
+
+    final index = _olderMatchIndex(oldestEntryId);
+    if (index >= 0) ref.read(chatSearchProvider.notifier).selectMatch(index, reveal: true);
+  }
+
+  /// The index of the newest match that is older than [oldestEntryId], the entry of the oldest match loaded
+  /// before paging; -1 when no match is older. Matches come in transcript order, so the matches before the
+  /// first match of that entry are the older ones. With no match loaded before, any match is the newest one.
+  int _olderMatchIndex(String? oldestEntryId) {
+    final matches = ref.read(chatSearchProvider).matches;
+    if (oldestEntryId == null) return matches.length - 1;
+    final first = matches.indexWhere((match) => match.entryId == oldestEntryId);
+    return first > 0 ? first - 1 : -1;
+  }
+
   /// The pin rail's jump: loads older history pages until the message is there, jumps to it and highlights it
   /// briefly. A newer jump supersedes one still loading or scrolling.
   Future<void> _jumpToEntry(String entryId) async {
@@ -707,7 +884,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   /// Jumps until the item of [entryId] is laid out, then brings it into view without animating through the rows
   /// between. An item that is not laid out yet is first reached by the estimated offset of the items above it.
-  Future<void> _scrollEntryIntoView(String entryId, int generation) async {
+  ///
+  /// With [toMatch] the view brings the current chat search match into the item rather than the item's top.
+  Future<void> _scrollEntryIntoView(String entryId, int generation, {bool toMatch = false}) async {
     for (var frame = 0; frame < _maxJumpFrames; frame++) {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted || !_scrollController.hasClients || generation != _seekGeneration) return;
@@ -716,7 +895,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       final box = row == null ? null : _itemBoxes[row];
       if (box != null && historyRowLaidOut(box)) {
         _isProgrammaticScroll = true;
-        final reveal = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0.2).offset;
+        final target = (toMatch ? findCurrentTextMatchAnchor(box) : null) ?? box;
+        final reveal = RenderAbstractViewport.of(box).getOffsetToReveal(target, 0.2).offset;
         position.jumpTo(reveal.clamp(position.minScrollExtent, position.maxScrollExtent).toDouble());
         _isProgrammaticScroll = false;
         // Another frame confirms the target after rows above it were measured.
@@ -872,6 +1052,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _wheelRelease?.cancel();
     _wheelEdgeFeedback.dispose();
     _highlightTimer?.cancel();
+    _unregisterChatSearchEscape?.call();
     _scrollController.removeListener(_scheduleVisibility);
     _scrollController.dispose();
     _userScrolledUpNotifier.dispose();
@@ -1668,7 +1849,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       for (final e in cleanEntries) {
         itemKeys.add(e.id);
       }
-      if (showLiveStream) itemKeys.add('livestream');
+      if (showLiveStream) itemKeys.add(chatSearchLiveKey);
     } else {
       for (final block in blocks) {
         switch (block) {
@@ -1683,12 +1864,16 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
           case FinalTextBlock():
             itemKeys.add(block.entry.id);
           case LiveTailBlock():
-            itemKeys.add('livestream');
+            itemKeys.add(chatSearchLiveKey);
         }
       }
     }
     _itemKeys = itemKeys;
     _blocks = blocks;
+    ref.listen<ChatSearchState>(chatSearchProvider, _onChatSearchChanged);
+    // A view mounted while the bar is already open on its session takes the bar's Escape layer too.
+    if (ref.read(chatSearchProvider).isOpenFor(widget.sessionId)) _registerChatSearchEscape();
+    _refreshChatSearchAfterStream(sessionState.entries, liveText);
     final railHasMarks = ref.watch(pinRailFamily(widget.sessionId).select((rail) => rail.marks.isNotEmpty));
     final showRail = showPinRail && railHasMarks;
     _trackVisibility = showRail;
@@ -1859,7 +2044,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                           }
 
                           return _MeasureSize(
-                            onSizeChange: (s) => _entryHeights['livestream'] = s.height,
+                            onSizeChange: (s) => _entryHeights[chatSearchLiveKey] = s.height,
                             child: Padding(
                               key: const ValueKey('entry_row_livestream'),
                               padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
@@ -2009,7 +2194,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
                             case LiveTailBlock():
                               return _MeasureSize(
-                                onSizeChange: (s) => _entryHeights['livestream'] = s.height,
+                                onSizeChange: (s) => _entryHeights[chatSearchLiveKey] = s.height,
                                 child: Padding(
                                   key: const ValueKey('entry_row_livestream'),
                                   padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
@@ -2069,6 +2254,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     ),
                   ),
                 ),
+              // The chat search bar, at the top right of the chat pane while it is open (#343).
+              Positioned(
+                top: FrameSpace.x2,
+                right: FrameSpace.x3,
+                child: ChatSearchLayer(sessionId: widget.sessionId, onStep: _stepChatSearch),
+              ),
               // Floating Scroll-to-bottom Button
               ValueListenableBuilder<bool>(
                 valueListenable: _userScrolledUpNotifier,
@@ -2438,6 +2629,14 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     status: sessionState.agentStatus,
                     onDisplay: false,
                   ),
+                  // The touch and home-screen way to chat search, which needs no Ctrl/Cmd+F (#347).
+                  FrameIconAction(
+                    key: const ValueKey('chat-search-button'),
+                    icon: FrameIcons.search,
+                    color: tokens.accent,
+                    tooltip: _currentStrings.chatSearchFieldLabel,
+                    onPressed: () => ref.read(chatSearchProvider.notifier).open(widget.sessionId),
+                  ),
                   // The single-pane layout's way to the pins, which the rail shows from 900 px up (#250).
                   PinnedMessagesButton(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id))),
                 ],
@@ -2505,7 +2704,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
               if (hasLiveText || hasLoadingIndicator) const SizedBox(height: 6),
             ],
             if (hasLiveText)
-              RichContent(text: liveText, cwd: sessionState.cwd)
+              RichContent(
+                text: liveText,
+                cwd: sessionState.cwd,
+                search: ChatSearchScope(sessionId: widget.sessionId, entryId: chatSearchLiveKey),
+              )
             else if (hasLoadingIndicator)
               Row(
                 children: [
@@ -2680,17 +2883,36 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ComposerCommandChip(
-                      key: ValueKey('user-command-chip-${entry.id}'),
-                      name: command.name,
-                      sourceLabel: _currentStrings.composerCommandSourceLabel(command.source),
+                    Consumer(
+                      builder: (context, ref, _) => ComposerCommandChip(
+                        key: ValueKey('user-command-chip-${entry.id}'),
+                        name: command.name,
+                        sourceLabel: _currentStrings.composerCommandSourceLabel(command.source),
+                        highlights: ref.watch(
+                          chatSearchProvider.select(
+                            (state) => chatSearchHighlightsFor(
+                              state,
+                              ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                     if (command.args.isNotEmpty) ...[
                       const SizedBox(width: FrameSpace.x2),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 3),
-                          child: RichContent(text: command.args, cwd: cwd, selectable: false),
+                          child: RichContent(
+                            text: command.args,
+                            cwd: cwd,
+                            selectable: false,
+                            search: ChatSearchScope(
+                              sessionId: widget.sessionId,
+                              entryId: entry.id,
+                              offset: chatSearchCommandArgsOffset(command.name),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -2698,7 +2920,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                 ),
               ] else if (cleanText.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                RichContent(text: cleanText, cwd: cwd, selectable: false),
+                RichContent(
+                  text: cleanText,
+                  cwd: cwd,
+                  selectable: false,
+                  search: ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
+                ),
               ],
               if (sendError != null) ...[
                 const SizedBox(height: 8),
@@ -2842,6 +3069,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                       textColor: isCard ? null : tokens.textSecondary,
                       // A final answer's menu owns the selection (MessageMenuRegion below).
                       selectable: !isCard,
+                      search: ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
+                      onSelectionChanged: (content) => ref.read(transcriptSelectedTextProvider.notifier).state =
+                          singleLineSelection(content?.plainText),
                     ),
                 ],
               );

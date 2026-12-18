@@ -33,6 +33,8 @@ import '../features/sessions_sidebar/sessions_sidebar.dart';
 import '../features/sessions_sidebar/unread_sessions_provider.dart';
 import '../features/workspace/workspace_pane_header.dart';
 import '../features/transcript/transcript_view.dart';
+import '../features/transcript/chat_search_provider.dart';
+import '../features/transcript/transcript_selection.dart';
 import '../features/transcript/subagent_panel.dart';
 import '../features/transcript/chat_drop_target.dart';
 import '../features/composer/composer.dart';
@@ -296,6 +298,9 @@ class _AppShellState extends ConsumerState<AppShell>
   WorkspacePane _compactPane = WorkspacePane.chat;
   // Single-pane strip (ADR 0030): true while its sessions list page shows.
   bool _stripAtSessions = false;
+  // Where the pointer last pressed, and where it rests, relative to the chat pane (Ctrl/Cmd+F routing, #346).
+  bool _pressedInChatPane = false;
+  bool _hoveringChatPane = false;
 
   /// Sessions whose repository and third pages are mounted in the single-pane strip. They mount on the frame after the chat
   /// has drawn the session's first messages (#233), or at once when the user opens one of them, and
@@ -730,6 +735,7 @@ class _AppShellState extends ConsumerState<AppShell>
     isPaneVisible: (pane) => _paneVisibility[pane] == true,
     // Opened from the keyboard: the toggle is instant.
     onTogglePane: (pane) => _togglePane(pane, animate: false),
+    onShowChat: _showStripChat,
   );
   Future<void> _create() async {
     if (_creating) return;
@@ -788,6 +794,17 @@ class _AppShellState extends ConsumerState<AppShell>
       _switchToPreviousSession();
       return KeyEventResult.handled;
     }
+    // Ctrl/Cmd+F opens the chat search bar where the user is working in the chat pane (#343, #346). Panes with
+    // their own find (the repository editor, the terminal, the browser) keep the key.
+    if (key == LogicalKeyboardKey.keyF && commandKey && !shift && !alt) {
+      if (activeId != null && _ctrlFGoesToChat()) {
+        ref
+            .read(chatSearchProvider.notifier)
+            .open(activeId, query: singleLineSelection(ref.read(transcriptSelectedTextProvider)));
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
     if (!commandKey || shift || alt) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.keyN) {
       unawaited(_create());
@@ -802,6 +819,50 @@ class _AppShellState extends ConsumerState<AppShell>
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
+  }
+
+  /// True when the keyboard focus is in the chat pane: its transcript (chat search bar included) or its composer.
+  bool _chatPaneHasFocus() {
+    final primary = FocusManager.instance.primaryFocus;
+    return focusIsWithin(_regionKeys[FocusRegion.transcript]!, primary) ||
+        focusIsWithin(_regionKeys[FocusRegion.composer]!, primary);
+  }
+
+  /// Whether Ctrl/Cmd+F belongs to chat search (#346). Keyboard focus decides first: the repository and the
+  /// companion panes (editor, terminal, browser) keep their own find. Then the chat pane wins when it has focus,
+  /// when it is the pane on screen in the single-pane layout, or when the pointer pressed or rests over it.
+  bool _ctrlFGoesToChat() {
+    final primary = FocusManager.instance.primaryFocus;
+    if (focusIsWithin(_regionKeys[FocusRegion.repository]!, primary) ||
+        focusIsWithin(_regionKeys[FocusRegion.companion]!, primary)) {
+      return false;
+    }
+    if (_chatPaneHasFocus()) return true;
+    if (isSinglePaneLayout(MediaQuery.sizeOf(context).width)) {
+      return !_stripAtSessions && _visiblePanes().contains(WorkspacePane.chat) && _compactPane == WorkspacePane.chat;
+    }
+    return _pressedInChatPane || _hoveringChatPane;
+  }
+
+  /// Records where a pointer press or hover landed, for [_ctrlFGoesToChat]. The chat pane is its transcript and
+  /// its composer; a press on transcript text counts although that text takes no focus.
+  void _notePointer(PointerEvent event, {required bool pressed}) {
+    final inChat = _offsetInChatPane(event.position);
+    if (pressed) _pressedInChatPane = inChat;
+    _hoveringChatPane = inChat;
+  }
+
+  bool _offsetInChatPane(Offset global) {
+    for (final region in [FocusRegion.transcript, FocusRegion.composer]) {
+      final box = _regionKeys[region]!.currentContext?.findRenderObject();
+      if (box is RenderBox &&
+          box.attached &&
+          box.hasSize &&
+          (box.localToGlobal(Offset.zero) & box.size).contains(global)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Shows or hides the sessions rail when it is docked; otherwise opens or closes the drawer.
@@ -944,318 +1005,332 @@ class _AppShellState extends ConsumerState<AppShell>
 
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
-      child: Focus(
-        autofocus: true,
-        // Only receives keys when nothing inside has focus; it is not a Tab stop.
-        skipTraversal: true,
-        onKeyEvent: (_, event) => _handleShortcut(event, activeId),
-        child: Scaffold(
-          key: _scaffoldKey,
-          backgroundColor: tokens.background,
-          // In the home-screen app the right screen edge moves the single-pane strip forward
-          // (ADR 0030), so it no longer drags the context panel open; its button still opens it.
-          endDrawerEnableOpenDragGesture: !(singlePane && ref.watch(homeScreenAppProvider)),
-          onDrawerChanged: (open) => _setEscapeLayer('drawer', EscapeLayer.drawer, open, () {
-            final wasOpen = _scaffoldKey.currentState?.isDrawerOpen ?? false;
-            _scaffoldKey.currentState?.closeDrawer();
-            return wasOpen;
-          }),
-          onEndDrawerChanged: (open) {
-            if (open != _contextPanelOpen) setState(() => _contextPanelOpen = open);
-            _setEscapeLayer('endDrawer', EscapeLayer.drawer, open, () {
-              final wasOpen = _scaffoldKey.currentState?.isEndDrawerOpen ?? false;
-              _scaffoldKey.currentState?.closeEndDrawer();
+      // Sees every pointer press and hover, so Ctrl/Cmd+F can tell where the user is working (#346).
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (event) => _notePointer(event, pressed: true),
+        onPointerHover: (event) => _notePointer(event, pressed: false),
+        child: Focus(
+          autofocus: true,
+          // Only receives keys when nothing inside has focus; it is not a Tab stop.
+          skipTraversal: true,
+          onKeyEvent: (_, event) => _handleShortcut(event, activeId),
+          child: Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: tokens.background,
+            // In the home-screen app the right screen edge moves the single-pane strip forward
+            // (ADR 0030), so it no longer drags the context panel open; its button still opens it.
+            endDrawerEnableOpenDragGesture: !(singlePane && ref.watch(homeScreenAppProvider)),
+            onDrawerChanged: (open) => _setEscapeLayer('drawer', EscapeLayer.drawer, open, () {
+              final wasOpen = _scaffoldKey.currentState?.isDrawerOpen ?? false;
+              _scaffoldKey.currentState?.closeDrawer();
               return wasOpen;
-            });
-          },
-          drawer: singlePane ? null : _sessionsSidebar(width, inDrawer: true),
-          endDrawer: activeId == null
-              ? null
-              : Drawer(
-                  width: width < 420 ? width - 24 : 320,
-                  // The panel draws its own heading. Escape and a tap on the scrim close it
-                  // (plan task 6.3), so the shell adds no heading or close button here.
-                  child: SafeArea(
-                    child: ContextPanel(key: ValueKey('drawer-context_$activeId'), sessionId: activeId),
+            }),
+            onEndDrawerChanged: (open) {
+              if (open != _contextPanelOpen) setState(() => _contextPanelOpen = open);
+              _setEscapeLayer('endDrawer', EscapeLayer.drawer, open, () {
+                final wasOpen = _scaffoldKey.currentState?.isEndDrawerOpen ?? false;
+                _scaffoldKey.currentState?.closeEndDrawer();
+                return wasOpen;
+              });
+            },
+            drawer: singlePane ? null : _sessionsSidebar(width, inDrawer: true),
+            endDrawer: activeId == null
+                ? null
+                : Drawer(
+                    width: width < 420 ? width - 24 : 320,
+                    // The panel draws its own heading. Escape and a tap on the scrim close it
+                    // (plan task 6.3), so the shell adds no heading or close button here.
+                    child: SafeArea(
+                      child: ContextPanel(key: ValueKey('drawer-context_$activeId'), sessionId: activeId),
+                    ),
                   ),
-                ),
-          body: Stack(
-            children: [
-              const SessionNotificationWatcher(),
-              const UpdatesPeriodicWatcher(),
-              if (_workspaceReady) const StartupUpdatesWatcher(),
-              const StartupChangelogWatcher(),
-              SafeArea(
-                // Rounded-corner phones: the web view reports no safe area, so leave the same margin
-                // below as at the sides; the panel's corners then follow the display curve.
-                minimum: EdgeInsets.only(bottom: phoneDisplayCornerRadius(context) == null ? 0 : 6),
-                child: Column(
-                  children: [
-                    FocusRegionMarker(
-                      region: FocusRegion.titleBar,
-                      regionKey: _regionKeys[FocusRegion.titleBar]!,
-                      child: Container(
-                        height: 42,
-                        margin: EdgeInsets.fromLTRB(width < 600 ? 12 : 8, width < 600 ? 6 : 4, width < 600 ? 12 : 8, 4),
-                        decoration: BoxDecoration(
-                          color: tokens.chassis,
-                          borderRadius: BorderRadius.circular(tokens.radiusMd),
-                          border: Border.all(color: tokens.border),
-                        ),
-                        child: Row(
-                          children: [
-                            if (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS && nativeChrome)
-                              const SizedBox(width: 76),
-                            if (!showSessionRail)
-                              FrameIconAction(
-                                tooltip: strings.openSessionsTooltip,
-                                icon: FrameIcons.menu,
-                                onPressed: singlePane
-                                    ? _toggleStripSessions
-                                    : () => _scaffoldKey.currentState?.openDrawer(),
-                              ),
-                            Expanded(
-                              child: DesktopDragRegion(
-                                child: Padding(
-                                  padding: EdgeInsets.only(left: showSessionRail ? 16 : 4),
-                                  child: Row(
-                                    children: [
-                                      const PiFrameMark(size: FrameSize.iconLg),
-                                      const SizedBox(width: 8),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
-                                          child: const BrandWordmark(size: FrameSize.icon),
+            body: Stack(
+              children: [
+                const SessionNotificationWatcher(),
+                const UpdatesPeriodicWatcher(),
+                if (_workspaceReady) const StartupUpdatesWatcher(),
+                const StartupChangelogWatcher(),
+                SafeArea(
+                  // Rounded-corner phones: the web view reports no safe area, so leave the same margin
+                  // below as at the sides; the panel's corners then follow the display curve.
+                  minimum: EdgeInsets.only(bottom: phoneDisplayCornerRadius(context) == null ? 0 : 6),
+                  child: Column(
+                    children: [
+                      FocusRegionMarker(
+                        region: FocusRegion.titleBar,
+                        regionKey: _regionKeys[FocusRegion.titleBar]!,
+                        child: Container(
+                          height: 42,
+                          margin: EdgeInsets.fromLTRB(
+                            width < 600 ? 12 : 8,
+                            width < 600 ? 6 : 4,
+                            width < 600 ? 12 : 8,
+                            4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.chassis,
+                            borderRadius: BorderRadius.circular(tokens.radiusMd),
+                            border: Border.all(color: tokens.border),
+                          ),
+                          child: Row(
+                            children: [
+                              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS && nativeChrome)
+                                const SizedBox(width: 76),
+                              if (!showSessionRail)
+                                FrameIconAction(
+                                  tooltip: strings.openSessionsTooltip,
+                                  icon: FrameIcons.menu,
+                                  onPressed: singlePane
+                                      ? _toggleStripSessions
+                                      : () => _scaffoldKey.currentState?.openDrawer(),
+                                ),
+                              Expanded(
+                                child: DesktopDragRegion(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(left: showSessionRail ? 16 : 4),
+                                    child: Row(
+                                      children: [
+                                        const PiFrameMark(size: FrameSize.iconLg),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerLeft,
+                                            child: const BrandWordmark(size: FrameSize.icon),
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      _ConnectionIndicator(
-                                        connected: connected,
-                                        label: connectionLabel,
-                                        tooltip: strings.connectionIndicatorTooltip(connectionLabel),
-                                        showLabel: width >= kConnectionLabelMinWidth,
-                                        onTap: _openDiagnostics,
-                                      ),
-                                    ],
+                                        const SizedBox(width: 12),
+                                        _ConnectionIndicator(
+                                          connected: connected,
+                                          label: connectionLabel,
+                                          tooltip: strings.connectionIndicatorTooltip(connectionLabel),
+                                          showLabel: width >= kConnectionLabelMinWidth,
+                                          onTap: _openDiagnostics,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            if (ref.watch(nerdStatsSettingsProvider).enabled &&
-                                width >= (ref.watch(isWebProvider) ? 450 : 760)) ...[
-                              const SizedBox(width: 8),
-                              NerdStatsBar(width: width),
-                              const SizedBox(width: 8),
-                            ],
-                            if (width > 680)
-                              PressFeedback(
-                                child: TextButton.icon(
-                                  onPressed: _palette,
-                                  style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    foregroundColor: tokens.textSecondary,
+                              if (ref.watch(nerdStatsSettingsProvider).enabled &&
+                                  width >= (ref.watch(isWebProvider) ? 450 : 760)) ...[
+                                const SizedBox(width: 8),
+                                NerdStatsBar(width: width),
+                                const SizedBox(width: 8),
+                              ],
+                              if (width > 680)
+                                PressFeedback(
+                                  child: TextButton.icon(
+                                    onPressed: _palette,
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      foregroundColor: tokens.textSecondary,
+                                    ),
+                                    icon: Icon(FrameIcons.search.regular, size: FrameSize.icon),
+                                    label: Text(strings.commandsButtonLabel, style: FrameText.of(context).label),
                                   ),
-                                  icon: Icon(FrameIcons.search.regular, size: FrameSize.icon),
-                                  label: Text(strings.commandsButtonLabel, style: FrameText.of(context).label),
+                                ),
+                              // Vista: pane layout and theme.
+                              Semantics(
+                                container: true,
+                                label: strings.viewGroupLabel,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (width >= 900 && activeId != null && !settings)
+                                      _layoutMenu(const ValueKey('shell-layout-button'), strings.togglePanelsTooltip),
+                                    FrameIconAction(
+                                      key: const ValueKey('shell-theme-toggle'),
+                                      tooltip: Theme.of(context).brightness == Brightness.light
+                                          ? strings.darkThemeTooltip
+                                          : strings.lightThemeTooltip,
+                                      icon: Theme.of(context).brightness == Brightness.light
+                                          ? FrameIcons.themeDark
+                                          : FrameIcons.themeLight,
+                                      onPressed: () => ref
+                                          .read(activeThemeSpecProvider.notifier)
+                                          .switchToVariant(
+                                            Theme.of(context).brightness == Brightness.light
+                                                ? Brightness.dark
+                                                : Brightness.light,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            // Vista: pane layout and theme.
-                            Semantics(
-                              container: true,
-                              label: strings.viewGroupLabel,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (width >= 900 && activeId != null && !settings)
-                                    _layoutMenu(const ValueKey('shell-layout-button'), strings.togglePanelsTooltip),
-                                  FrameIconAction(
-                                    key: const ValueKey('shell-theme-toggle'),
-                                    tooltip: Theme.of(context).brightness == Brightness.light
-                                        ? strings.darkThemeTooltip
-                                        : strings.lightThemeTooltip,
-                                    icon: Theme.of(context).brightness == Brightness.light
-                                        ? FrameIcons.themeDark
-                                        : FrameIcons.themeLight,
-                                    onPressed: () => ref
-                                        .read(activeThemeSpecProvider.notifier)
-                                        .switchToVariant(
-                                          Theme.of(context).brightness == Brightness.light
-                                              ? Brightness.dark
-                                              : Brightness.light,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              key: const ValueKey('shell-title-divider'),
-                              width: 1,
-                              height: 18,
-                              margin: const EdgeInsets.symmetric(horizontal: FrameSpace.x2),
-                              color: tokens.borderStrong,
-                            ),
-                            // Area di lavoro: session drawer and settings.
-                            Semantics(
-                              container: true,
-                              label: strings.workspaceTitle,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (activeId != null && !settings)
-                                    width >= kContextDrawerLabelMinWidth
-                                        ? Tooltip(
-                                            message: strings.sessionDrawerTooltip,
-                                            child: TextButton.icon(
-                                              key: const ValueKey('shell-context-drawer-button'),
-                                              style: TextButton.styleFrom(
-                                                visualDensity: VisualDensity.compact,
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: FrameSpace.x2,
-                                                  vertical: FrameSpace.x1,
-                                                ),
-                                                foregroundColor: tokens.textSecondary,
-                                              ),
-                                              onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
-                                              icon: Icon(FrameIcons.insights.regular, size: FrameSize.icon),
-                                              label: Text(
-                                                strings.sessionDrawerLabel,
-                                                style: FrameText.of(context).label,
-                                              ),
-                                            ),
-                                          )
-                                        : FrameIconAction(
-                                            key: const ValueKey('shell-context-drawer-button'),
-                                            icon: FrameIcons.insights,
-                                            tooltip: strings.sessionDrawerTooltip,
-                                            onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
-                                          ),
-                                  Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      FrameIconAction(
-                                        key: const ValueKey('shell-settings-button'),
-                                        icon: FrameIcons.settings,
-                                        tooltip: strings.settingsTooltip,
-                                        shortcut: strings.settingsShortcutLabel,
-                                        onPressed: () => ref.read(showSettingsProvider.notifier).state = !settings,
-                                      ),
-                                      Positioned(
-                                        top: 2,
-                                        right: 2,
-                                        child: IgnorePointer(
-                                          child: Consumer(
-                                            builder: (context, ref, _) {
-                                              if (!ref.watch(hasUpdateBadgeProvider)) {
-                                                return const SizedBox.shrink();
-                                              }
-                                              return Container(
-                                                width: 7,
-                                                height: 7,
-                                                decoration: BoxDecoration(color: tokens.accent, shape: BoxShape.circle),
-                                              );
-                                            },
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (nativeChrome && defaultTargetPlatform == TargetPlatform.windows) ...[
                               Container(
+                                key: const ValueKey('shell-title-divider'),
                                 width: 1,
                                 height: 18,
-                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                margin: const EdgeInsets.symmetric(horizontal: FrameSpace.x2),
                                 color: tokens.borderStrong,
                               ),
-                              DesktopCaptionButtons(
-                                onCloseRequested: () => resolveDirtyRepository(context, ref, activeId),
+                              // Area di lavoro: session drawer and settings.
+                              Semantics(
+                                container: true,
+                                label: strings.workspaceTitle,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (activeId != null && !settings)
+                                      width >= kContextDrawerLabelMinWidth
+                                          ? Tooltip(
+                                              message: strings.sessionDrawerTooltip,
+                                              child: TextButton.icon(
+                                                key: const ValueKey('shell-context-drawer-button'),
+                                                style: TextButton.styleFrom(
+                                                  visualDensity: VisualDensity.compact,
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: FrameSpace.x2,
+                                                    vertical: FrameSpace.x1,
+                                                  ),
+                                                  foregroundColor: tokens.textSecondary,
+                                                ),
+                                                onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+                                                icon: Icon(FrameIcons.insights.regular, size: FrameSize.icon),
+                                                label: Text(
+                                                  strings.sessionDrawerLabel,
+                                                  style: FrameText.of(context).label,
+                                                ),
+                                              ),
+                                            )
+                                          : FrameIconAction(
+                                              key: const ValueKey('shell-context-drawer-button'),
+                                              icon: FrameIcons.insights,
+                                              tooltip: strings.sessionDrawerTooltip,
+                                              onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+                                            ),
+                                    Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        FrameIconAction(
+                                          key: const ValueKey('shell-settings-button'),
+                                          icon: FrameIcons.settings,
+                                          tooltip: strings.settingsTooltip,
+                                          shortcut: strings.settingsShortcutLabel,
+                                          onPressed: () => ref.read(showSettingsProvider.notifier).state = !settings,
+                                        ),
+                                        Positioned(
+                                          top: 2,
+                                          right: 2,
+                                          child: IgnorePointer(
+                                            child: Consumer(
+                                              builder: (context, ref, _) {
+                                                if (!ref.watch(hasUpdateBadgeProvider)) {
+                                                  return const SizedBox.shrink();
+                                                }
+                                                return Container(
+                                                  width: 7,
+                                                  height: 7,
+                                                  decoration: BoxDecoration(
+                                                    color: tokens.accent,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ] else
-                              const SizedBox(width: 6),
-                          ],
+                              if (nativeChrome && defaultTargetPlatform == TargetPlatform.windows) ...[
+                                Container(
+                                  width: 1,
+                                  height: 18,
+                                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                                  color: tokens.borderStrong,
+                                ),
+                                DesktopCaptionButtons(
+                                  onCloseRequested: () => resolveDirtyRepository(context, ref, activeId),
+                                ),
+                              ] else
+                                const SizedBox(width: 6),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    if (!connected && !starting)
-                      Container(
-                        color: tokens.signalWarning.withValues(alpha: 0.16),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        child: Row(
-                          children: [
-                            Icon(FrameIcons.linkOff.regular, size: FrameSize.icon, color: tokens.warning),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                connection == DaemonConnectionState.reconnecting
-                                    ? strings.reconnectingToDaemon
-                                    : strings.daemonUnreachableNotice,
-                                style: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
-                              ),
-                            ),
-                            TextButton(
-                              style: TextButton.styleFrom(foregroundColor: tokens.textPrimary),
-                              onPressed: () => ref.invalidate(daemonEndpointProvider),
-                              child: Text(strings.retryAction),
-                            ),
-                          ],
-                        ),
-                      ),
-                    // Full-width notice under the title bar when the sessions
-                    // rail is not showing; the rail hosts it otherwise.
-                    if (!bannerInRail && !starting) const StartupUpdateBanner(),
-                    if (starting)
-                      Expanded(
-                        child: Center(
+                      if (!connected && !starting)
+                        Container(
+                          color: tokens.signalWarning.withValues(alpha: 0.16),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              FrameActivityIndicator(size: FrameSize.iconLg, color: tokens.accent, strokeWidth: 2),
-                              const SizedBox(width: FrameSpace.x3),
-                              Text(
-                                connected ? strings.loadingSessions : strings.startingDaemon,
-                                style: FrameText.of(context).body.copyWith(color: tokens.textPrimary),
+                              Icon(FrameIcons.linkOff.regular, size: FrameSize.icon, color: tokens.warning),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  connection == DaemonConnectionState.reconnecting
+                                      ? strings.reconnectingToDaemon
+                                      : strings.daemonUnreachableNotice,
+                                  style: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
+                                ),
+                              ),
+                              TextButton(
+                                style: TextButton.styleFrom(foregroundColor: tokens.textPrimary),
+                                onPressed: () => ref.invalidate(daemonEndpointProvider),
+                                child: Text(strings.retryAction),
                               ),
                             ],
                           ),
                         ),
-                      )
-                    else
-                      Expanded(
-                        child: settings
-                            ? SettingsView(
-                                key: ValueKey('settings-view-$_settingsEpoch'),
-                                initialTabIndex: ref.watch(settingsTabIndexProvider),
-                                initialSection: _settingsSection,
-                                onClose: () => ref.read(showSettingsProvider.notifier).state = false,
-                              )
-                            : singlePane
-                            ? _singlePaneStrip(activeId, width, workArea)
-                            : Row(
-                                children: [
-                                  if (showSessionRail)
-                                    FocusRegionMarker(
-                                      region: FocusRegion.sessions,
-                                      regionKey: _regionKeys[FocusRegion.sessions]!,
-                                      child: _sidebarCollapsed
-                                          ? _collapsedSidebarStrip(tokens)
-                                          : _sessionsSidebar(width),
+                      // Full-width notice under the title bar when the sessions
+                      // rail is not showing; the rail hosts it otherwise.
+                      if (!bannerInRail && !starting) const StartupUpdateBanner(),
+                      if (starting)
+                        Expanded(
+                          child: Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FrameActivityIndicator(size: FrameSize.iconLg, color: tokens.accent, strokeWidth: 2),
+                                const SizedBox(width: FrameSpace.x3),
+                                Text(
+                                  connected ? strings.loadingSessions : strings.startingDaemon,
+                                  style: FrameText.of(context).body.copyWith(color: tokens.textPrimary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: settings
+                              ? SettingsView(
+                                  key: ValueKey('settings-view-$_settingsEpoch'),
+                                  initialTabIndex: ref.watch(settingsTabIndexProvider),
+                                  initialSection: _settingsSection,
+                                  onClose: () => ref.read(showSettingsProvider.notifier).state = false,
+                                )
+                              : singlePane
+                              ? _singlePaneStrip(activeId, width, workArea)
+                              : Row(
+                                  children: [
+                                    if (showSessionRail)
+                                      FocusRegionMarker(
+                                        region: FocusRegion.sessions,
+                                        regionKey: _regionKeys[FocusRegion.sessions]!,
+                                        child: _sidebarCollapsed
+                                            ? _collapsedSidebarStrip(tokens)
+                                            : _sessionsSidebar(width),
+                                      ),
+                                    Expanded(
+                                      child: activeId == null
+                                          ? RepaintBoundary(child: workArea())
+                                          : _workspace(activeId, width, workArea),
                                     ),
-                                  Expanded(
-                                    child: activeId == null
-                                        ? RepaintBoundary(child: workArea())
-                                        : _workspace(activeId, width, workArea),
-                                  ),
-                                ],
-                              ),
-                      ),
-                  ],
+                                  ],
+                                ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

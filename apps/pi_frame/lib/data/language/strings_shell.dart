@@ -298,6 +298,9 @@ extension ShellStrings on AppStrings {
       isItalian ? 'Cerca tra le sessioni e apri quella scelta' : 'Search sessions and open the one you pick';
   String get paletteSessionSearchHint => isItalian ? 'Cerca una sessione...' : 'Search sessions...';
   String get paletteNoSessionsFound => isItalian ? 'Nessuna sessione trovata' : 'No sessions found';
+  String get paletteFindInChatTitle => isItalian ? 'Cerca nella chat' : 'Find in chat';
+  String get paletteFindInChatSubtitle =>
+      isItalian ? 'Cerca nei messaggi della sessione aperta' : 'Search the messages of the open session';
   String get paletteNewTerminalTitle => isItalian ? 'Apri terminale' : 'Open terminal';
   String get paletteNewTerminalSubtitle => isItalian
       ? 'Apri un terminale nativo nella cartella della sessione'

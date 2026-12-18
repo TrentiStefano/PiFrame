@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
-import { HOST, PROXY_PORT, createRemoteEnv, deviceProfile, playwright } from './remote-env.mjs';
+import { HOST, PROXY_PORT, REPO, createRemoteEnv, deviceProfile, playwright } from './remote-env.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { chromium, webkit } = playwright;
@@ -14,6 +14,12 @@ const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} ${extra}`);
 };
 
+/** Time the page gets to react to a shortcut before the check reads its result. */
+const FIND_CHECK_SETTLE_MS = 600;
+/** Where the empty session list's "New session" action sits, in CSS pixels of the phone layout. */
+const NEW_SESSION_TAP = [195, 407];
+/** A point inside the composer of the new session, in CSS pixels. */
+const COMPOSER_TAP = [193, 580];
 const deviceName = process.env.PF_E2E_DEVICE || 'iPhone 12';
 const fullScreenViewport = process.env.PF_E2E_FULL_SCREEN === '1';
 const iphone = deviceProfile(deviceName, { fullScreen: fullScreenViewport });
@@ -234,6 +240,40 @@ try {
     upload.getStatus === 200 && upload.type === 'image/png' && upload.same
   );
   check('E6. the stored file exists on the daemon host', fs.existsSync(upload.info.path));
+
+  // E7. Ctrl/Cmd+F in the chat pane is the app's own: the browser's find does not open (the app prevents it)
+  await page.evaluate(() => {
+    window.__findKeys = [];
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key.toLowerCase() === 'f' && e.ctrlKey) setTimeout(() => window.__findKeys.push(e.defaultPrevented));
+      },
+      true
+    );
+  });
+  // The empty session list offers a new session at its centre; the phone then shows the chat pane.
+  await page.touchscreen.tap(NEW_SESSION_TAP[0], NEW_SESSION_TAP[1]);
+  await page.waitForTimeout(FIND_CHECK_SETTLE_MS);
+  // The dialog asks for the working folder (focused): the repository is a folder the daemon can open.
+  await page.keyboard.type(REPO);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(FIND_CHECK_SETTLE_MS * 3);
+  await page.screenshot({ path: `${outDir}/E-new-session.png` });
+  // The composer takes the focus: the chat pane has it when Ctrl+F is pressed.
+  await page.touchscreen.tap(COMPOSER_TAP[0], COMPOSER_TAP[1]);
+  await page.waitForTimeout(FIND_CHECK_SETTLE_MS);
+  const composerFocused = await page.evaluate(() => !!document.activeElement?.closest('flt-text-editing-host'));
+  check('E7a. the composer has the keyboard focus before Ctrl+F', composerFocused);
+  await page.keyboard.press('Control+F');
+  await page.waitForTimeout(FIND_CHECK_SETTLE_MS);
+  const findKeys = await page.evaluate(() => window.__findKeys);
+  check(
+    'E7. Ctrl+F with focus in the chat pane is prevented, so the browser find stays closed',
+    findKeys.length === 1 && findKeys[0] === true,
+    JSON.stringify(findKeys)
+  );
+  await page.screenshot({ path: `${outDir}/E-chat-search-open.png` });
 
   // F. lost credential -> clear message
   await page.evaluate(() => {
