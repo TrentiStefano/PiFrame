@@ -802,6 +802,11 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   buttons and a close button. Its states: closed (not shown); open and empty (field focused, no count); searching
   (the count waits for the typing delay); matches (count "N of M", both buttons enabled); no matches ("No matches",
   both buttons disabled). The count is a live region. Its colours, spacing and motion come from theme tokens.
+- **Chat search highlights** — every match of the find bar in the drawn text of the user prompts and final answers
+  is highlighted with an `accent` tint at 25% alpha behind `text-primary` text. The current match is stronger: a solid
+  `accent` background with `background` text. The strong highlight moves with next and previous, and the view scrolls
+  to the current match itself, not the top of its entry; with reduced motion the move is a jump. Closing the bar
+  removes every highlight. Streamed text that adds a match adds its highlight without moving the view.
 - **Command palette** — a centred floating search field with ESC hint and a list of commands with icon, title and
   description; the first match is highlighted ([command palette](docs/design/screens/command-palette-light.png)).
 - **Editor** — the repository pane opens files in place with a Markdown preview, Save and view toggles

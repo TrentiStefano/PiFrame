@@ -57,6 +57,7 @@ import '../../domain/session/transcript_grouping.dart';
 import '../../domain/session/chat_search.dart';
 import '../../ui/escape_layers.dart';
 import 'chat_search_bar.dart';
+import 'chat_search_highlights.dart';
 import 'chat_search_provider.dart';
 import 'steps_group.dart';
 import 'task_notification_card.dart';
@@ -776,7 +777,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     if (match == null) return;
     final generation = ++_seekGeneration;
     _pauseStreamFollowing();
-    unawaited(_scrollEntryIntoView(match.entryId, generation));
+    unawaited(_scrollEntryIntoView(match.entryId, generation, toMatch: true));
   }
 
   /// The pin rail's jump: loads older history pages until the message is there, jumps to it and highlights it
@@ -807,7 +808,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   /// Jumps until the item of [entryId] is laid out, then brings it into view without animating through the rows
   /// between. An item that is not laid out yet is first reached by the estimated offset of the items above it.
-  Future<void> _scrollEntryIntoView(String entryId, int generation) async {
+  ///
+  /// With [toMatch] the view brings the current chat search match into the item rather than the item's top.
+  Future<void> _scrollEntryIntoView(String entryId, int generation, {bool toMatch = false}) async {
     for (var frame = 0; frame < _maxJumpFrames; frame++) {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted || !_scrollController.hasClients || generation != _seekGeneration) return;
@@ -816,7 +819,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       final box = row == null ? null : _itemBoxes[row];
       if (box != null && historyRowLaidOut(box)) {
         _isProgrammaticScroll = true;
-        final reveal = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0.2).offset;
+        final target = (toMatch ? findCurrentChatSearchAnchor(box) : null) ?? box;
+        final reveal = RenderAbstractViewport.of(box).getOffsetToReveal(target, 0.2).offset;
         position.jumpTo(reveal.clamp(position.minScrollExtent, position.maxScrollExtent).toDouble());
         _isProgrammaticScroll = false;
         // Another frame confirms the target after rows above it were measured.
@@ -2616,7 +2620,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
               if (hasLiveText || hasLoadingIndicator) const SizedBox(height: 6),
             ],
             if (hasLiveText)
-              RichContent(text: liveText, cwd: sessionState.cwd)
+              RichContent(
+                text: liveText,
+                cwd: sessionState.cwd,
+                search: ChatSearchScope(sessionId: widget.sessionId, entryId: chatSearchLiveKey),
+              )
             else if (hasLoadingIndicator)
               Row(
                 children: [
@@ -2801,7 +2809,16 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 3),
-                          child: RichContent(text: command.args, cwd: cwd, selectable: false),
+                          child: RichContent(
+                            text: command.args,
+                            cwd: cwd,
+                            selectable: false,
+                            search: ChatSearchScope(
+                              sessionId: widget.sessionId,
+                              entryId: entry.id,
+                              offset: command.name.length + 1,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -2809,7 +2826,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                 ),
               ] else if (cleanText.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                RichContent(text: cleanText, cwd: cwd, selectable: false),
+                RichContent(
+                  text: cleanText,
+                  cwd: cwd,
+                  selectable: false,
+                  search: ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
+                ),
               ],
               if (sendError != null) ...[
                 const SizedBox(height: 8),
@@ -2953,6 +2975,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                       textColor: isCard ? null : tokens.textSecondary,
                       // A final answer's menu owns the selection (MessageMenuRegion below).
                       selectable: !isCard,
+                      search: ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
                     ),
                 ],
               );
