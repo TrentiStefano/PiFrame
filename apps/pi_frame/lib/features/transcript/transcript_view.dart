@@ -2549,6 +2549,14 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     status: sessionState.agentStatus,
                     onDisplay: false,
                   ),
+                  // The touch and home-screen way to chat search, which needs no Ctrl/Cmd+F (#347).
+                  FrameIconAction(
+                    key: const ValueKey('chat-search-button'),
+                    icon: FrameIcons.search,
+                    color: tokens.accent,
+                    tooltip: _currentStrings.chatSearchFieldLabel,
+                    onPressed: () => ref.read(chatSearchProvider.notifier).open(widget.sessionId),
+                  ),
                   // The single-pane layout's way to the pins, which the rail shows from 900 px up (#250).
                   PinnedMessagesButton(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id))),
                 ],

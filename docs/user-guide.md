@@ -119,7 +119,7 @@ Pin a prompt or a final answer to find it again without scrolling.
 
 ### Chat search
 
-Find text in the conversation you have loaded: press `Ctrl+F` (`Cmd+F` on macOS) while the focus is in the chat pane, the transcript or the composer.
+Find text in the conversation you have loaded: press `Ctrl+F` (`Cmd+F` on macOS) while the focus is in the chat pane, the transcript or the composer. Without a keyboard, use the search button in the chat header, or choose **Find in chat** in the command palette (`Ctrl+K`); both open the same bar.
 
 - **The find bar**: a small bar at the top right of the chat opens with its field focused. Type to search; the search runs a moment after you stop typing. The count reads *N of M*, or *No matches*.
 - **What is searched**: your prompts (steers and follow-ups included; a command shows its name and what you typed after it) and the agent's final answers, including one that is still being written. The steps the agent takes, its intermediate messages, task notifications and the side conversation are not searched. Matching ignores upper and lower case.
