@@ -803,6 +803,10 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   (the count waits for the typing delay); matches (count "N of M", both buttons enabled); older history not searched
   yet (count "N+", both buttons enabled, a move loads older history); no matches ("No matches", both buttons
   disabled). The count is a live region. Its colours, spacing and motion come from theme tokens.
+- **Chat search button** (`chat-search-button`) — a `FrameIconAction` with the search glyph in the chat pane header's
+  status row, before the pinned messages button. Its tooltip is the translated "Find in chat" label. A press opens the
+  chat find bar with its field focused; pressing it while the bar is open refocuses the field and keeps the query. It
+  has no separate states, and it is shown at every width, including the single-pane layout.
 - **Command palette** — a centred floating search field with ESC hint and a list of commands with icon, title and
   description; the first match is highlighted ([command palette](docs/design/screens/command-palette-light.png)).
 - **Editor** — the repository pane opens files in place with a Markdown preview, Save and view toggles
