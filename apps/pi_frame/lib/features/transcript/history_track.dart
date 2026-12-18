@@ -3,11 +3,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport, SliverMultiBoxAdaptorParentData;
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../domain/session/session_state.dart';
+
+/// Retained rows are attached but have no position in the sliver. Look
+/// through the delegate's repaint and semantics wrappers before measuring.
+bool historyRowLaidOut(RenderBox box) {
+  if (!box.attached || !box.hasSize) return false;
+  while (box.parent is RenderBox) {
+    box = box.parent! as RenderBox;
+  }
+  final data = box.parentData;
+  return data is SliverMultiBoxAdaptorParentData && !data.keptAlive;
+}
 
 /// Project laid-out rows onto the same message indices as session.getPins.
 /// A collapsed step row spans the messages it represents.
@@ -48,6 +59,23 @@ class HistoryScale {
 
 /// One position shared by the handle and the hit targets alongside it.
 typedef ThumbRange = ({double top, double length});
+
+/// Position the existing hit target and thumb without rebuilding either
+/// for every scroll update. The track is the same size as the viewport.
+class _ThumbLayout extends SingleChildLayoutDelegate {
+  _ThumbLayout(this.range) : super(relayout: range);
+  final ValueListenable<ThumbRange> range;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.tightFor(width: FrameSpace.x3, height: range.value.length);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(size.width - childSize.width, range.value.top);
+
+  @override
+  bool shouldRelayout(_ThumbLayout oldDelegate) => oldDelegate.range != range;
+}
 
 class HistoryTrack extends StatefulWidget {
   const HistoryTrack({
@@ -128,7 +156,7 @@ class _HistoryTrackState extends State<HistoryTrack> {
     for (final row in widget.boxes.entries) {
       final box = row.value;
       final span = scale.spans[row.key];
-      if (span == null || !box.attached || !box.hasSize || box.size.height <= 0) continue;
+      if (span == null || !historyRowLaidOut(box) || box.size.height <= 0) continue;
       viewport ??= RenderAbstractViewport.of(box);
       final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
       final bottom = top + box.size.height;
@@ -190,33 +218,28 @@ class _HistoryTrackState extends State<HistoryTrack> {
             if (mounted && widget.controller.hasClients) widget.controller.position.pointerScroll(event.scrollDelta.dy);
           });
         },
-        child: Stack(
-          children: [
-            Positioned.fill(
-              left: FrameSpace.x3,
-              child: InkWell(
-                canRequestFocus: false,
-                overlayColor: WidgetStatePropertyAll(tokens.surfaceElevated.withValues(alpha: 0)),
-                onTapUp: (details) {
-                  if (!widget.controller.hasClients) return;
-                  final position = widget.controller.position;
-                  final delta = details.localPosition.dy < _range.value.top
-                      ? -position.viewportDimension
-                      : position.viewportDimension;
-                  position.pointerScroll(delta);
-                },
+        child: RepaintBoundary(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                left: FrameSpace.x3,
+                child: InkWell(
+                  canRequestFocus: false,
+                  overlayColor: WidgetStatePropertyAll(tokens.surfaceElevated.withValues(alpha: 0)),
+                  onTapUp: (details) {
+                    if (!widget.controller.hasClients) return;
+                    final position = widget.controller.position;
+                    final delta = details.localPosition.dy < _range.value.top
+                        ? -position.viewportDimension
+                        : position.viewportDimension;
+                    position.pointerScroll(delta);
+                  },
+                ),
               ),
-            ),
-            if (widget.child != null) Positioned.fill(child: widget.child!),
-            ValueListenableBuilder<ThumbRange>(
-              valueListenable: _range,
-              builder: (context, range, child) {
-                if (range.length == 0) return const SizedBox.shrink();
-                return Positioned(
-                  right: 0,
-                  width: FrameSpace.x3,
-                  top: range.top,
-                  height: range.length,
+              if (widget.child != null) Positioned.fill(child: widget.child!),
+              Positioned.fill(
+                child: CustomSingleChildLayout(
+                  delegate: _ThumbLayout(_range),
                   child: MouseRegion(
                     cursor: SystemMouseCursors.grab,
                     child: Listener(
@@ -233,7 +256,7 @@ class _HistoryTrackState extends State<HistoryTrack> {
                         child: Container(
                           key: const ValueKey('history-thumb'),
                           width: FrameSpace.x1,
-                          height: range.length,
+                          height: double.infinity,
                           decoration: BoxDecoration(
                             color: tokens.textSecondary.withValues(alpha: 0.65),
                             borderRadius: BorderRadius.circular(tokens.radiusSm),
@@ -242,10 +265,10 @@ class _HistoryTrackState extends State<HistoryTrack> {
                       ),
                     ),
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

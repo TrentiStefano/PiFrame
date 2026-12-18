@@ -58,6 +58,35 @@ void main() {
     expect(find.byType(SizedBox), findsWidgets);
   });
 
+  testWidgets('streamed Markdown keeps completed blocks and updates a changing tail', (tester) async {
+    const prefix = '## Overview\n\nRead the [guide](https://example.org) first.\n\n';
+    final answer = ValueNotifier('${prefix}Next');
+    addTearDown(answer.dispose);
+    await tester.pumpWidget(
+      wrapWithTheme(
+        ValueListenableBuilder(
+          valueListenable: answer,
+          builder: (_, text, child) => RichContent(text: text),
+        ),
+      ),
+    );
+    final heading = tester.widget(find.text('Overview'));
+    final link = tester.widget(find.textContaining('Read the guide', findRichText: true).first);
+    answer.value = '${prefix}Next **step**';
+    await tester.pump();
+    expect(tester.widget(find.text('Overview')), same(heading));
+    expect(tester.widget(find.textContaining('Read the guide', findRichText: true).first), same(link));
+    expect(find.text('Next step', findRichText: true), findsOneWidget);
+    answer.value = '${prefix}Next **step**\n\n```dart\npart one\n\npart two\n```';
+    await tester.pump();
+    expect(tester.widget<CodeBlock>(find.byType(CodeBlock)).code, contains('part one\n\npart two'));
+    expect(tester.widget(find.text('Overview')), same(heading));
+    answer.value = '## Replacement\n\nChanged';
+    await tester.pump();
+    expect(find.text('Overview'), findsNothing);
+    expect(find.text('Replacement'), findsOneWidget);
+  });
+
   testWidgets('RichContent separates text, headers, and code fences', (tester) async {
     const markdown = '''
 # Titolo Principale

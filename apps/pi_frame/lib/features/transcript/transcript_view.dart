@@ -132,7 +132,8 @@ class _ItemBox extends SingleChildRenderObjectWidget {
 /// Keep the built subtree only as long as the sliver keeps this row mounted.
 /// The live tail and paging banner have no stable inputs and always rebuild.
 class _HistoryRow extends StatefulWidget {
-  const _HistoryRow({required this.inputs, required this.builder});
+  const _HistoryRow({required this.inputs, required this.builder, required this.recent});
+  final Set<_HistoryRowState> recent;
   final Record? inputs;
   final WidgetBuilder builder;
 
@@ -140,8 +141,38 @@ class _HistoryRow extends StatefulWidget {
   State<_HistoryRow> createState() => _HistoryRowState();
 }
 
-class _HistoryRowState extends State<_HistoryRow> {
+class _HistoryRowState extends State<_HistoryRow> with AutomaticKeepAliveClientMixin<_HistoryRow> {
   Widget? _child;
+  // Hold a small, bounded set of recently mounted rows across direction
+  // changes. Unlike a large scroll cache, this lays out no extra history.
+  static const _recentLimit = 16;
+
+  @override
+  bool get wantKeepAlive => widget.recent.contains(this);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.inputs != null) {
+      final recent = widget.recent;
+      recent.add(this);
+      if (recent.length > _recentLimit) {
+        final oldest = recent.first;
+        recent.remove(oldest);
+        // The sliver can mount and evict a row in one jump. Let Flutter
+        // finish installing its initial keep-alive before releasing it.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (oldest.mounted) oldest.updateKeepAlive();
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.recent.remove(this);
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(_HistoryRow oldWidget) {
@@ -150,7 +181,10 @@ class _HistoryRowState extends State<_HistoryRow> {
   }
 
   @override
-  Widget build(BuildContext context) => _child ??= widget.builder(context);
+  Widget build(BuildContext context) {
+    super.build(context);
+    return _child ??= widget.builder(context);
+  }
 }
 
 class SmartTranscriptChildDelegate extends SliverChildBuilderDelegate {
@@ -216,6 +250,10 @@ class TranscriptView extends ConsumerStatefulWidget {
 class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTickerProviderStateMixin {
   late final BottomAnchoredScrollController _scrollController = BottomAnchoredScrollController(
     shouldAnchorToBottom: () => !_userScrolledUpNotifier.value,
+    forwardExtent: () {
+      final center = _centerSliver.currentContext?.findRenderObject();
+      return center is RenderSliver ? center.geometry?.scrollExtent : null;
+    },
   );
   final ValueNotifier<bool> _userScrolledUpNotifier = ValueNotifier<bool>(false);
   bool get _userScrolledUp => _userScrolledUpNotifier.value;
@@ -233,6 +271,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   /// The keys of the transcript items, top to bottom, as the last build laid them out.
   List<String> _itemKeys = const [];
   final Map<String, RenderBox> _itemBoxes = {};
+  final _recentRows = <_HistoryRowState>{};
   int _centerIndex = 0;
 
   /// Frames a jump waits for its message to be laid out before it gives up.
@@ -240,6 +279,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   String? _lastHandledUiRequestId;
 
   static const int _historyPageSize = 20;
+  static const int _openingRows = 10;
   // Fetch ahead while the reader is still moving through the current page.
   static const double _historyPrefetchScreens = 3;
   static const Duration _wheelQuietPeriod = FrameMotion.panel;
@@ -483,14 +523,19 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   }) {
     var split = _historyCenter == null ? -1 : itemKeys.indexOf(_historyCenter!);
     if (split < 0) {
-      split = hasLoadBanner ? 1 : 0;
-      _historyCenter = hasLoadBanner && itemKeys.length > split ? itemKeys[split] : null;
+      // A variable-height SliverList has to lay out every intervening row
+      // when jumping from its start. Open near the tail and let older rows
+      // grow upwards just like prepended history. Keep that origin stable
+      // as more answers arrive, even when the session started short.
+      final first = hasLoadBanner ? 1 : 0;
+      split = itemKeys.length - first > _historyPageSize ? itemKeys.length - _openingRows : first;
+      _historyCenter = itemKeys.length > split ? itemKeys[split] : null;
     }
     _centerIndex = split;
     Widget buildRow(BuildContext context, int index) => _ItemBox(
       itemKey: itemKeys[index],
       boxes: _itemBoxes,
-      child: _HistoryRow(inputs: rowInputs(index), builder: (context) => builder(context, index)),
+      child: _HistoryRow(recent: _recentRows, inputs: rowInputs(index), builder: (context) => builder(context, index)),
     );
     final list = CustomScrollView(
       key: const ValueKey('transcript-scroll'),
@@ -619,7 +664,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       }
     } else if (notification is ScrollUpdateNotification) {
       final dist = _scrollController.position.maxScrollExtent - _scrollController.offset;
-      if (notification.dragDetails != null && dist > 60 && !_userScrolledUp) {
+      // A wheel reports its direction before moving. Use the actual offset
+      // from the update so a single tick can pause stream following.
+      if (userScrollsUp && dist > 60 && !_userScrolledUp) {
         _userScrolledUp = true;
       } else if (dist < 30 && _userScrolledUp) {
         // Any user scroll that ends at the bottom follows the stream again. A
@@ -669,7 +716,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       if (!mounted || !_scrollController.hasClients || (seek != null && seek != _seekGeneration)) return;
       final position = _scrollController.position;
       final box = _itemBoxes[entryId];
-      if (box != null && box.attached) {
+      if (box != null && historyRowLaidOut(box)) {
         _isProgrammaticScroll = true;
         if (part == null) {
           await position.ensureVisible(box, alignment: 0.2);
@@ -686,8 +733,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       final average = _entryHeights.isEmpty
           ? 0.0
           : _entryHeights.values.reduce((sum, height) => sum + height) / _entryHeights.length;
-      // The first row of the opening page is at zero. Prepended rows
-      // occupy negative offsets, including when a pin loads another page.
+      // Rows before the opening anchor occupy negative offsets, including
+      // when a pin loads another page.
       var offset = 0.0;
       if (index < _centerIndex) {
         for (var i = index; i < _centerIndex; i++) {
@@ -728,17 +775,6 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _isProgrammaticScroll = true;
     _userScrolledUp = false;
     final position = _scrollController.position;
-    if (position.maxScrollExtent == 0 && position.minScrollExtent < 0) {
-      // A short opening page has space above it for the history button.
-      // Reveal as much of it as fits without hiding the newest reply.
-      final center = _centerSliver.currentContext?.findRenderObject();
-      if (center is RenderSliver && center.geometry != null) {
-        final space = position.viewportDimension - center.geometry!.scrollExtent;
-        _scrollController.jumpTo((-space).clamp(position.minScrollExtent, 0.0));
-        _isProgrammaticScroll = false;
-        return;
-      }
-    }
     _scrollController.jumpTo(position.maxScrollExtent);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) {
@@ -1662,7 +1698,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
             children: [
               _historyScrollViewport(
                 child: TranscriptScrollbar(
-                  useHistoryTrack: useTrack,
+                  // Keep the viewport under the same parent while its first
+                  // metrics decide whether the track should be visible.
+                  useHistoryTrack: count > 0,
                   key: ValueKey(widget.sessionId),
                   controller: _scrollController,
                   child: NotificationListener<ScrollMetricsNotification>(

@@ -134,30 +134,50 @@ void main() {
         timestamp: index,
       ),
     );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          daemonEndpointProvider.overrideWith((ref) async => null),
-          sessionStateFamily('scroll').overrideWith(
-            (ref) =>
-                SessionStateNotifier('scroll', null)
-                  ..state = SessionState(sessionId: 'scroll', cwd: '/repo', entries: entries),
+    // A settled finder misses rows built and immediately discarded while
+    // opening the session. Count those transient builds as well.
+    var builtMiddle = false;
+    final previous = debugOnRebuildDirtyWidget;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget.key == const ValueKey('assistant_turn_entry_39')) builtMiddle = true;
+    };
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            daemonEndpointProvider.overrideWith((ref) async => null),
+            sessionStateFamily('scroll').overrideWith(
+              (ref) =>
+                  SessionStateNotifier('scroll', null)
+                    ..state = SessionState(sessionId: 'scroll', cwd: '/repo', entries: entries),
+            ),
+          ],
+          child: MaterialApp(
+            theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
+            home: const Scaffold(body: TranscriptView(sessionId: 'scroll')),
           ),
-        ],
-        child: MaterialApp(
-          theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
-          home: const Scaffold(body: TranscriptView(sessionId: 'scroll')),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
+      );
+      await tester.pumpAndSettle();
+    } finally {
+      debugOnRebuildDirtyWidget = previous;
+    }
+    expect(builtMiddle, isFalse, reason: 'opening at the latest reply must skip distant history');
     final scrollView = find.byKey(const ValueKey('transcript-scroll'));
     final controller = tester.widget<ScrollView>(scrollView).controller!;
     expect(controller.position.viewportDimension, greaterThan(0));
     expect(controller.position.maxScrollExtent, greaterThan(0));
     // Initial load lands on the latest message at the bottom
     expect(find.textContaining('Transcript entry 79'), findsOneWidget);
+    // Scroll beyond the cache extent and back. Nearby rows can be reused,
+    // but walking the full history must evict the original tail.
+    final latest = find.byKey(const ValueKey('assistant_turn_entry_79'), skipOffstage: false);
+    final original = tester.element(latest);
+    controller.position.pointerScroll(-850);
+    await tester.pumpAndSettle();
+    controller.position.pointerScroll(850);
+    await tester.pumpAndSettle();
+    expect(tester.element(latest), same(original));
     // The full loaded list still builds rows lazily.
     expect(find.textContaining('Transcript entry 0'), findsNothing);
     final firstEntry = find.textContaining('Transcript entry 0');
@@ -167,6 +187,8 @@ void main() {
       scrollable: find.descendant(of: scrollView, matching: find.byType(Scrollable)).first,
     );
     expect(firstEntry, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(latest, findsNothing);
   });
 
   testWidgets('expanding a live tool card does not move transcript content', (tester) async {
@@ -324,7 +346,13 @@ void main() {
       const SessionEntry(id: 'u_now', role: 'user', text: 'New question', timestamp: 500),
     ];
     final notifier = SessionStateNotifier(sid, null)
-      ..state = SessionState(sessionId: sid, cwd: '/repo', entries: entries, agentStatus: AgentStatus.working);
+      ..state = SessionState(
+        sessionId: sid,
+        cwd: '/repo',
+        entries: entries,
+        agentStatus: AgentStatus.working,
+        streamingTextBlocks: const {0: 'Still'},
+      );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -352,7 +380,13 @@ void main() {
       await tester.pump();
     }
 
-    for (int i = 0; i < 3; i++) {
+    await wheel(-100);
+    final reading = controller.offset;
+    notifier.state = notifier.state.copyWith(streamingTextBlocks: {0: 'Still streaming'});
+    await tester.pump();
+    await tester.pump();
+    expect(controller.offset, closeTo(reading, 1), reason: 'one upward tick must pause following');
+    for (int i = 0; i < 2; i++) {
       await wheel(-100);
     }
     expect(controller.position.extentAfter, greaterThan(200), reason: 'the wheel scrolled away from the bottom');
@@ -371,6 +405,7 @@ void main() {
           timestamp: 510,
         ),
       ],
+      streamingTextBlocks: const {},
       agentStatus: AgentStatus.idle,
     );
     await tester.pumpAndSettle();

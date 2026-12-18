@@ -101,11 +101,12 @@ Map<String, dynamic> _fullRail({Set<String> pinned = const {'a5'}}) => {
 Future<(_RailClient, _PagedSession)> _pump(
   WidgetTester tester, {
   double width = 1200,
+  double height = 900,
   List<SessionEntry>? loaded,
   List<SessionEntry> older = const [],
   Map<String, dynamic>? rail,
 }) async {
-  tester.view.physicalSize = Size(width, 900);
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -131,7 +132,7 @@ Future<(_RailClient, _PagedSession)> _pump(
       child: MaterialApp(
         theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
         home: MediaQuery(
-          data: MediaQueryData(size: Size(width, 900), disableAnimations: true),
+          data: MediaQueryData(size: Size(width, height), disableAnimations: true),
           child: const Scaffold(body: TranscriptView(sessionId: _sid)),
         ),
       ),
@@ -174,6 +175,19 @@ Future<void> _settleHighlight(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a tall viewport opens a long conversation at the true bottom', (tester) async {
+    await _pump(tester, height: 1900);
+    final list = find.byKey(const ValueKey('transcript-scroll'));
+    final scroll = tester.widget<ScrollView>(list).controller!;
+    expect(scroll.position.extentBefore, greaterThan(0));
+    expect(scroll.position.extentAfter, lessThan(1));
+    expect(
+      tester.getBottomLeft(find.byKey(const ValueKey('entry_row_a19'))).dy,
+      closeTo(tester.getBottomLeft(list).dy - 28, 1),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('streaming reuses completed rows and the rail, scrolling only moves tick targets', (tester) async {
     final (_, session) = await _pump(tester);
     final answer = find.byKey(const ValueKey('entry_row_a18'));
@@ -183,10 +197,15 @@ void main() {
     await tester.pump();
     expect(tester.widget(answer), same(row));
     expect(tester.widget(_tick('u0')), same(tick));
+    final thumb = find.byKey(const ValueKey('history-thumb'));
+    final handle = tester.widget(thumb);
+    final start = tester.getCenter(thumb).dy;
     await tester.drag(find.byKey(const ValueKey('transcript-scroll')), const Offset(0, 300));
     await tester.pump();
     await tester.pump();
     expect(tester.widget(_tick('u0')), same(tick));
+    expect(tester.getCenter(thumb).dy, lessThan(start));
+    expect(tester.widget(thumb), same(handle));
     final bottom = tester.getCenter(_tick('u19')).dy;
     tester.view.physicalSize = const Size(1200, 800);
     await tester.pump();

@@ -14,10 +14,15 @@ class BottomAnchoredScrollController extends ScrollController {
     super.debugLabel,
     this.shouldAnchorToBottom,
     this.anchorTolerance = 50,
+    this.forwardExtent,
   });
 
   /// When this returns false the position does not follow new content.
   bool Function()? shouldAnchorToBottom;
+
+  /// Content length from the center sliver to the end of a two-sided
+  /// viewport. Needed when the newest rows alone are shorter than the view.
+  final double? Function()? forwardExtent;
 
   /// Maximum distance from the bottom (in logical pixels) at which the view
   /// still counts as "at the bottom" and follows new content.
@@ -31,6 +36,7 @@ class BottomAnchoredScrollController extends ScrollController {
       oldPosition: oldPosition,
       shouldAnchorToBottom: () => shouldAnchorToBottom?.call() ?? true,
       anchorTolerance: anchorTolerance,
+      forwardExtent: forwardExtent,
     );
   }
 }
@@ -42,13 +48,24 @@ class _BottomAnchoredScrollPosition extends ScrollPositionWithSingleContext {
     super.oldPosition,
     required this.shouldAnchorToBottom,
     required this.anchorTolerance,
+    required this.forwardExtent,
   });
 
   final bool Function() shouldAnchorToBottom;
+  final double? Function()? forwardExtent;
   final double anchorTolerance;
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    // Flutter clamps the forward extent to zero. With history above the
+    // center the actual bottom can be negative. Use it for wheel bounds,
+    // following, and resizing alike, so no blank space opens below the tail.
+    if (maxScrollExtent == 0 && minScrollExtent < 0) {
+      final length = forwardExtent?.call();
+      if (length != null) {
+        maxScrollExtent = (length - viewportDimension).clamp(minScrollExtent, 0.0).toDouble();
+      }
+    }
     final oldMax = hasContentDimensions ? this.maxScrollExtent : null;
     final isDragging = activity is DragScrollActivity;
     final isAtBottom =

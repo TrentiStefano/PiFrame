@@ -179,7 +179,7 @@ class RichContent extends ConsumerStatefulWidget {
     );
   }
 
-  static Widget _buildMarkdownText(
+  static List<Widget> _buildMarkdownText(
     String text,
     FrameTokens tokens, {
     String? cwd,
@@ -423,7 +423,7 @@ class RichContent extends ConsumerStatefulWidget {
     }
     flushPara();
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: widgets);
+    return widgets;
   }
 
   static TextSpan _parseInlineSpans(
@@ -695,85 +695,95 @@ class RichContent extends ConsumerStatefulWidget {
   }
 }
 
+/// Own the recognizers for exactly as long as their spans are reused.
+class _MarkdownSection {
+  _MarkdownSection(this.source);
+  final String source;
+  final _recognizers = <TapGestureRecognizer>[];
+  late final List<Widget> children;
+
+  TapGestureRecognizer recognize(VoidCallback onTap) {
+    final recognizer = TapGestureRecognizer()..onTap = onTap;
+    _recognizers.add(recognizer);
+    return recognizer;
+  }
+
+  void dispose() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+  }
+}
+
 class _RichContentState extends ConsumerState<RichContent> {
-  final _tapRecognizers = <TapGestureRecognizer>[];
-  String? _cachedText;
-  FrameTokens? _cachedTokens;
-  String? _cachedCwd;
-  AppStrings? _cachedStrings;
-  Color? _cachedTextColor;
-  bool? _cachedSelectable;
-  Widget? _cachedBuiltWidget;
+  final _sections = <_MarkdownSection>[];
+  Record? _style;
+  String? _text;
+  Widget? _content;
+
+  void _discardFrom(int index) {
+    while (_sections.length > index) {
+      _sections.removeLast().dispose();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final strings = safeTranscriptStrings(context);
     final opener = ref.read(hostFileOpenerProvider);
-    if (_cachedBuiltWidget != null &&
-        _cachedText == widget.text &&
-        _cachedCwd == widget.cwd &&
-        identical(_cachedTokens, tokens) &&
-        _cachedStrings == strings &&
-        _cachedTextColor == widget.textColor &&
-        _cachedSelectable == widget.selectable) {
-      return _cachedBuiltWidget!;
+    final style = (tokens, strings, opener, widget.cwd, widget.textColor, widget.selectable);
+    if (_style != style) {
+      _discardFrom(0);
+      _style = style;
+    } else if (_text == widget.text && _content != null) {
+      return _content!;
     }
+    _text = widget.text;
 
-    for (final recognizer in _tapRecognizers) {
-      recognizer.dispose();
-    }
-    _tapRecognizers.clear();
-
-    _cachedText = widget.text;
-    _cachedTokens = tokens;
-    _cachedCwd = widget.cwd;
-    _cachedStrings = strings;
-    _cachedTextColor = widget.textColor;
-    _cachedSelectable = widget.selectable;
-
-    TapGestureRecognizer createTapRecognizer(VoidCallback onTap) {
-      final recognizer = TapGestureRecognizer()..onTap = onTap;
-      _tapRecognizers.add(recognizer);
-      return recognizer;
-    }
-
-    final segments = RichContent._parseSegments(widget.text);
-
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: segments.map((seg) {
-        if (seg is _CodeSegment) {
-          if (seg.language == 'diff') {
-            return DiffBlock(diffText: seg.code);
+    // Blank lines end paragraphs and tables. Split only after extracting
+    // fences and task notifications, whose contents can include blank lines.
+    // Reparse the changed suffix, including a formerly incomplete block.
+    var index = 0;
+    final children = <Widget>[];
+    for (final segment in RichContent._parseSegments(widget.text)) {
+      if (segment is _TextSegment) {
+        for (final source in segment.content.split('\n\n')) {
+          if (source.isEmpty) continue;
+          if (index < _sections.length && _sections[index].source != source) _discardFrom(index);
+          if (index == _sections.length) {
+            final section = _MarkdownSection(source);
+            section.children = RichContent._buildMarkdownText(
+              source,
+              tokens,
+              cwd: widget.cwd,
+              strings: strings,
+              createTapRecognizer: section.recognize,
+              opener: opener,
+              textColor: widget.textColor,
+            );
+            _sections.add(section);
           }
-          return CodeBlock(code: seg.code, language: seg.language);
-        } else if (seg is _TaskNotificationSegment) {
-          return TaskNotificationCard(data: seg.data, cwd: widget.cwd);
-        } else if (seg is _TextSegment) {
-          return RichContent._buildMarkdownText(
-            seg.content,
-            tokens,
-            cwd: widget.cwd,
-            strings: strings,
-            createTapRecognizer: createTapRecognizer,
-            opener: opener,
-            textColor: widget.textColor,
-          );
+          children.addAll(_sections[index++].children);
         }
-        return const SizedBox.shrink();
-      }).toList(),
-    );
-    _cachedBuiltWidget = widget.selectable ? SelectionArea(child: content) : content;
-
-    return _cachedBuiltWidget!;
+      } else if (segment is _CodeSegment) {
+        children.add(
+          segment.language == 'diff'
+              ? DiffBlock(diffText: segment.code)
+              : CodeBlock(code: segment.code, language: segment.language),
+        );
+      } else if (segment is _TaskNotificationSegment) {
+        children.add(TaskNotificationCard(data: segment.data, cwd: widget.cwd));
+      }
+    }
+    _discardFrom(index);
+    final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+    return _content = widget.selectable ? SelectionArea(child: content) : content;
   }
 
   @override
   void dispose() {
-    for (final recognizer in _tapRecognizers) {
-      recognizer.dispose();
-    }
+    _discardFrom(0);
     super.dispose();
   }
 }
