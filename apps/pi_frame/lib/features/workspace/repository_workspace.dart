@@ -299,6 +299,9 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
     });
 
     final path = repo.selectedPath;
+    // The width controls where the tree sits, not its contents. Build it
+    // lazily once per repository build, including when leaving compact mode.
+    late final fileList = _fileList(tokens, repo, path, isCwdEmpty: cwd.isEmpty);
     final writeBlocked =
         readOnly ||
         const {
@@ -425,7 +428,7 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                 final Widget upperContent;
                 if (path == null) {
                   // No file opened: file tree occupies 100% of the pane width!
-                  upperContent = _fileList(tokens, repo, path, isCwdEmpty: cwd.isEmpty);
+                  upperContent = fileList;
                 } else {
                   final compactFiles = constraints.maxWidth < 480;
                   if (compactFiles) {
@@ -441,10 +444,7 @@ class _RepositoryPaneState extends ConsumerState<RepositoryPane> {
                     final treeWidth = (constraints.maxWidth * 0.28).clamp(180.0, 260.0).toDouble();
                     upperContent = Row(
                       children: [
-                        SizedBox(
-                          width: treeWidth,
-                          child: _fileList(tokens, repo, path, isCwdEmpty: cwd.isEmpty),
-                        ),
+                        SizedBox(width: treeWidth, child: fileList),
                         VerticalDivider(width: 1, color: tokens.borderStrong),
                         Expanded(
                           child: RepositoryEditorPane(

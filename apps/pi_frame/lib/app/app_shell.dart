@@ -5,6 +5,7 @@ import '../ui/escape_layers.dart';
 import '../ui/frame_focus.dart';
 import '../ui/frame_activity_indicator.dart';
 import '../ui/frame_icon_action.dart';
+import '../ui/layout_by.dart';
 import '../ui/motion.dart';
 import '../ui/phone_corners.dart';
 import 'focus_regions.dart';
@@ -331,11 +332,14 @@ class _AppShellState extends ConsumerState<AppShell>
     WorkspacePane.chat: true,
     WorkspacePane.git: true,
   };
-  final Map<WorkspacePane, double> _paneWeights = {
+  // Width-only changes belong to the pane row. Structural changes (collapse,
+  // review, restore) still update the whole layout together in setState.
+  Map<WorkspacePane, double> get _paneWeights => _paneSizes.value;
+  final _paneSizes = ValueNotifier<Map<WorkspacePane, double>>({
     WorkspacePane.repository: 32,
     WorkspacePane.chat: 44,
     WorkspacePane.git: 24,
-  };
+  });
   final Set<WorkspacePane> _collapsedPanes = {};
   // Pane width transition (task 7.3). Show, hide, collapse and expand from the
   // title bar or strips animate the slot widths from the last displayed layout
@@ -371,7 +375,7 @@ class _AppShellState extends ConsumerState<AppShell>
   static const _minimumSidebarWidth = 220.0;
   static const _maximumSidebarWidth = 560.0;
   static const _sidebarDividerWidth = 8.0;
-  double _sidebarWidth = _defaultSidebarWidth;
+  final _sidebarWidth = ValueNotifier<double>(_defaultSidebarWidth);
   bool? _preReviewSidebarCollapsed;
   Map<WorkspacePane, bool>? _preReviewPaneVisibility;
   Map<WorkspacePane, double>? _preReviewPaneWeights;
@@ -423,7 +427,7 @@ class _AppShellState extends ConsumerState<AppShell>
     LayoutStore.instance.save({
       'visibility': {for (final pane in WorkspacePane.values) pane.name: _paneVisibility[pane] ?? true},
       'sidebarCollapsed': _sidebarCollapsed,
-      'sidebarWidth': _sidebarWidth,
+      'sidebarWidth': _sidebarWidth.value,
       'paneWeights': {for (final pane in WorkspacePane.values) pane.name: _paneWeights[pane] ?? 1.0},
       'collapsedPanes': [
         for (final pane in WorkspacePane.values)
@@ -501,7 +505,7 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     final sidebarWidth = saved['sidebarWidth'];
     if (sidebarWidth is num && sidebarWidth.isFinite) {
-      _sidebarWidth = sidebarWidth.clamp(_minimumSidebarWidth, _maximumSidebarWidth).toDouble();
+      _sidebarWidth.value = sidebarWidth.clamp(_minimumSidebarWidth, _maximumSidebarWidth).toDouble();
     }
     if (!_paneVisibility.containsValue(true)) {
       _paneVisibility[WorkspacePane.chat] = true;
@@ -661,6 +665,8 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.removeObserver(this);
     _lastSessionRestore?.close();
     _paneTransition.dispose();
+    _paneSizes.dispose();
+    _sidebarWidth.dispose();
     if (_hasWindowListener) {
       windowManager.removeListener(this);
     }
@@ -915,8 +921,9 @@ class _AppShellState extends ConsumerState<AppShell>
         : ChatDropTarget(
             key: ValueKey('chat_drop_target_$activeId'),
             sessionId: activeId,
-            child: LayoutBuilder(
-              builder: (context, constraints) => Column(
+            child: layoutBy(
+              select: (box) => box.maxHeight,
+              builder: (height) => Column(
                 children: [
                   Expanded(
                     child: FocusRegionMarker(
@@ -928,11 +935,7 @@ class _AppShellState extends ConsumerState<AppShell>
                   FocusRegionMarker(
                     region: FocusRegion.composer,
                     regionKey: _regionKeys[FocusRegion.composer]!,
-                    child: Composer(
-                      key: ValueKey('composer_$activeId'),
-                      sessionId: activeId,
-                      availableHeight: constraints.maxHeight,
-                    ),
+                    child: Composer(key: ValueKey('composer_$activeId'), sessionId: activeId, availableHeight: height),
                   ),
                 ],
               ),
@@ -965,12 +968,7 @@ class _AppShellState extends ConsumerState<AppShell>
               return wasOpen;
             });
           },
-          drawer: singlePane
-              ? null
-              : Drawer(
-                  width: _effectiveSidebarWidth(width, inDrawer: true) + _sidebarDividerWidth,
-                  child: _sessionsSidebar(width, inDrawer: true),
-                ),
+          drawer: singlePane ? null : _sessionsSidebar(width, inDrawer: true),
           endDrawer: activeId == null
               ? null
               : Drawer(
@@ -1645,7 +1643,7 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   double _effectiveSidebarWidth(double windowWidth, {bool inDrawer = false}) {
-    return _clampSidebarWidth(_sidebarWidth, windowWidth, inDrawer: inDrawer);
+    return _clampSidebarWidth(_sidebarWidth.value, windowWidth, inDrawer: inDrawer);
   }
 
   double _clampSidebarWidth(double value, double windowWidth, {bool inDrawer = false}) {
@@ -1656,9 +1654,7 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _resizeSidebar(double delta, double windowWidth, {required bool inDrawer}) {
     final current = _effectiveSidebarWidth(windowWidth, inDrawer: inDrawer);
-    setState(() {
-      _sidebarWidth = _clampSidebarWidth(current + delta, windowWidth, inDrawer: inDrawer);
-    });
+    _sidebarWidth.value = _clampSidebarWidth(current + delta, windowWidth, inDrawer: inDrawer);
   }
 
   void _finishSidebarResize() {
@@ -1679,12 +1675,9 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   Widget _sessionsSidebar(double windowWidth, {bool inDrawer = false}) {
-    final sidebarWidth = _effectiveSidebarWidth(windowWidth, inDrawer: inDrawer);
-    final increasedWidth = _clampSidebarWidth(sidebarWidth + 20, windowWidth, inDrawer: inDrawer);
-    final decreasedWidth = _clampSidebarWidth(sidebarWidth - 20, windowWidth, inDrawer: inDrawer);
-    final sidebar = SizedBox(
-      key: const ValueKey('sessions-sidebar-pane'),
-      width: sidebarWidth,
+    final strings = this.strings;
+    return ValueListenableBuilder<double>(
+      valueListenable: _sidebarWidth,
       child: Column(
         children: [
           if (!inDrawer) const StartupUpdateBanner(inRail: true),
@@ -1701,38 +1694,51 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
         ],
       ),
-    );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        inDrawer ? sidebar : _bentoPane(sidebar),
-        MouseRegion(
-          key: const ValueKey('sessions-sidebar-divider'),
-          cursor: SystemMouseCursors.resizeLeftRight,
-          child: _ResizeDividerFocus(
-            label: strings.sessionsSidebarDividerLabel,
-            value: strings.dividerPixelValue(sidebarWidth.round()),
-            increasedValue: strings.dividerPixelValue(increasedWidth.round()),
-            decreasedValue: strings.dividerPixelValue(decreasedWidth.round()),
-            onIncrease: increasedWidth > sidebarWidth ? () => _stepSidebar(20, windowWidth, inDrawer: inDrawer) : null,
-            onDecrease: decreasedWidth < sidebarWidth ? () => _stepSidebar(-20, windowWidth, inDrawer: inDrawer) : null,
-            builder: (context, focused) => GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: (_) => ref.read(paneDraggingProvider.notifier).state = true,
-              onHorizontalDragUpdate: (details) => _resizeSidebar(details.delta.dx, windowWidth, inDrawer: inDrawer),
-              onHorizontalDragEnd: (_) => _finishSidebarResize(),
-              onHorizontalDragCancel: _finishSidebarResize,
-              child: Tooltip(
-                message: strings.sessionsSidebarDividerTooltip,
-                child: SizedBox(
-                  width: _sidebarDividerWidth,
-                  child: Center(child: _dividerLine(context, focused)),
+      builder: (context, _, content) {
+        final sidebarWidth = _effectiveSidebarWidth(windowWidth, inDrawer: inDrawer);
+        final increasedWidth = _clampSidebarWidth(sidebarWidth + 20, windowWidth, inDrawer: inDrawer);
+        final decreasedWidth = _clampSidebarWidth(sidebarWidth - 20, windowWidth, inDrawer: inDrawer);
+        final sidebar = SizedBox(key: const ValueKey('sessions-sidebar-pane'), width: sidebarWidth, child: content);
+        final row = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            inDrawer ? sidebar : _bentoPane(sidebar),
+            MouseRegion(
+              key: const ValueKey('sessions-sidebar-divider'),
+              cursor: SystemMouseCursors.resizeLeftRight,
+              child: _ResizeDividerFocus(
+                label: strings.sessionsSidebarDividerLabel,
+                value: strings.dividerPixelValue(sidebarWidth.round()),
+                increasedValue: strings.dividerPixelValue(increasedWidth.round()),
+                decreasedValue: strings.dividerPixelValue(decreasedWidth.round()),
+                onIncrease: increasedWidth > sidebarWidth
+                    ? () => _stepSidebar(20, windowWidth, inDrawer: inDrawer)
+                    : null,
+                onDecrease: decreasedWidth < sidebarWidth
+                    ? () => _stepSidebar(-20, windowWidth, inDrawer: inDrawer)
+                    : null,
+                builder: (context, focused) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (_) => ref.read(paneDraggingProvider.notifier).state = true,
+                  onHorizontalDragUpdate: (details) =>
+                      _resizeSidebar(details.delta.dx, windowWidth, inDrawer: inDrawer),
+                  onHorizontalDragEnd: (_) => _finishSidebarResize(),
+                  onHorizontalDragCancel: _finishSidebarResize,
+                  child: Tooltip(
+                    message: strings.sessionsSidebarDividerTooltip,
+                    child: SizedBox(
+                      width: _sidebarDividerWidth,
+                      child: Center(child: _dividerLine(context, focused)),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+
+        return inDrawer ? Drawer(width: sidebarWidth + _sidebarDividerWidth, child: row) : row;
+      },
     );
   }
 
@@ -1793,7 +1799,7 @@ class _AppShellState extends ConsumerState<AppShell>
     // Every slot is a fixed width in pixels. The row is rebuilt on each frame of
     // a pane transition, so widths interpolate from the last layout on screen.
     return AnimatedBuilder(
-      animation: _paneTransition,
+      animation: Listenable.merge([_paneTransition, _paneSizes]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, constraints) {
           const dividerWidth = 8.0;
@@ -2044,10 +2050,7 @@ class _AppShellState extends ConsumerState<AppShell>
     }
 
     final nextLeft = candidateLeft.clamp(minimum, total - minimum).toDouble();
-    setState(() {
-      _paneWeights[left] = nextLeft;
-      _paneWeights[right] = total - nextLeft;
-    });
+    _paneSizes.value = {..._paneWeights, left: nextLeft, right: total - nextLeft};
   }
 
   Widget _layoutMenu(Key key, String tooltip) => FrameIconMenu<WorkspacePane>(
