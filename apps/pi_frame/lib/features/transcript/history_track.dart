@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
@@ -117,7 +118,9 @@ class _HistoryTrackState extends State<HistoryTrack> {
     if (!position.hasContentDimensions) return;
     final height = position.viewportDimension;
     if (height <= 0) return;
-    final origin = (context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
+    // The track spans the viewport. Stop each transform there instead
+    // of walking through the entire app shell for every mounted row.
+    RenderAbstractViewport? viewport;
     final scale = widget.scale;
     var start = double.infinity;
     var end = double.negativeInfinity;
@@ -126,7 +129,8 @@ class _HistoryTrackState extends State<HistoryTrack> {
       final box = row.value;
       final span = scale.spans[row.key];
       if (span == null || !box.attached || !box.hasSize || box.size.height <= 0) continue;
-      final top = box.localToGlobal(Offset.zero).dy - origin;
+      viewport ??= RenderAbstractViewport.of(box);
+      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
       final bottom = top + box.size.height;
       if (bottom <= 0 || top >= height) continue;
       double at(double y) => span.start + (span.end - span.start) * ((y - top) / box.size.height).clamp(0.0, 1.0);

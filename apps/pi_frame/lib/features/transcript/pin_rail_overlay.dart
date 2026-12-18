@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'history_track.dart';
-
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -15,6 +14,7 @@ import '../../domain/session/transcript_grouping.dart' show normalizeTimestampTo
 import '../../ui/frame_anchored_menu.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../../ui/row_context_menu.dart';
+import 'history_track.dart';
 
 /// The narrowest window with the pin rail: below it the single-pane layout lists pins from the header instead.
 const double kPinRailMinLayoutWidth = 900;
@@ -68,31 +68,35 @@ class _PinRailOverlayState extends ConsumerState<PinRailOverlay> {
   @override
   Widget build(BuildContext context) {
     final rail = ref.watch(pinRailFamily(widget.sessionId));
+    // A height change moves every tick but only merges or splits some.
+    // Reuse the unchanged targets for this rail snapshot.
+    var buttons = <String, LayoutId>{};
+    LayoutId button(PinRailTick tick) {
+      final id = tick.primary.entryId;
+      final previous = buttons[id];
+      if (previous != null && listEquals((previous.child as _PinRailTickButton).tick.marks, tick.marks)) {
+        return previous;
+      }
+      return LayoutId(
+        id: id,
+        key: ValueKey('pin-rail-tick-$id'),
+        child: _PinRailTickButton(sessionId: widget.sessionId, tick: tick, onJump: widget.onJump, rail: this),
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final ticks = layoutPinRail(rail, trackHeight: constraints.maxHeight, minSpacing: kPinRailTickSpacing);
+        buttons = {for (final tick in ticks) tick.primary.entryId: button(tick)};
         return SizedBox(
           width: kPinRailWidth * 2,
           height: constraints.maxHeight,
           // Tab walks the ticks top to bottom, then leaves the rail.
           child: FocusTraversalGroup(
             policy: WidgetOrderTraversalPolicy(),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (final tick in ticks)
-                  _TickPosition(
-                    tickKey: ValueKey('pin-rail-tick-${tick.primary.entryId}'),
-                    top: tick.offset - kPinRailTickSpacing / 2,
-                    height: kPinRailTickSpacing,
-                    child: _PinRailTickButton(
-                      sessionId: widget.sessionId,
-                      tick: tick,
-                      onJump: widget.onJump,
-                      rail: this,
-                    ),
-                  ),
-              ],
+            child: CustomMultiChildLayout(
+              delegate: _TickLayout(ticks, HistoryTrack.rangeOf(context)),
+              children: buttons.values.toList(),
             ),
           ),
         );
@@ -102,25 +106,28 @@ class _PinRailOverlayState extends ConsumerState<PinRailOverlay> {
 }
 
 /// Move the entire target so pointer and keyboard geometry follow its ink.
-class _TickPosition extends StatelessWidget {
-  const _TickPosition({required this.tickKey, required this.top, required this.height, required this.child});
-  final Key tickKey;
-  final double top;
-  final double height;
-  final Widget child;
+class _TickLayout extends MultiChildLayoutDelegate {
+  _TickLayout(this.ticks, this.range) : super(relayout: range);
+  final List<PinRailTick> ticks;
+  final ValueListenable<ThumbRange> range;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<ThumbRange>(
-    valueListenable: HistoryTrack.rangeOf(context),
-    child: child,
-    builder: (context, range, child) {
-      final center = top + height / 2;
-      final distance = (center - range.top - range.length / 2).abs() - range.length / 2 - height / 2;
+  void performLayout(Size size) {
+    final thumb = range.value;
+    const half = kPinRailTickSpacing / 2;
+    final constraints = BoxConstraints.tight(const Size(kPinRailWidth, kPinRailTickSpacing));
+    for (final tick in ticks) {
+      final id = tick.primary.entryId;
+      layoutChild(id, constraints);
+      final distance = (tick.offset - thumb.top - thumb.length / 2).abs() - thumb.length / 2 - half;
       final t = (1 - distance / 32).clamp(0.0, 1.0);
-      final shift = range.length == 0 ? 0.0 : kPinRailWidth * t * t * (3 - 2 * t);
-      return Positioned(key: tickKey, top: top, right: shift, width: kPinRailWidth, height: height, child: child!);
-    },
-  );
+      final shift = thumb.length == 0 ? 0.0 : kPinRailWidth * t * t * (3 - 2 * t);
+      positionChild(id, Offset(size.width - kPinRailWidth - shift, tick.offset - half));
+    }
+  }
+
+  @override
+  bool shouldRelayout(_TickLayout oldDelegate) => oldDelegate.ticks != ticks || oldDelegate.range != range;
 }
 
 class _PinRailTickButton extends ConsumerStatefulWidget {
@@ -138,7 +145,6 @@ class _PinRailTickButton extends ConsumerStatefulWidget {
 
 class _PinRailTickButtonState extends ConsumerState<_PinRailTickButton> {
   final _card = OverlayPortalController();
-  final _link = LayerLink();
   Timer? _hoverTimer;
   bool _overTick = false;
   bool _overCard = false;
@@ -223,70 +229,67 @@ class _PinRailTickButtonState extends ConsumerState<_PinRailTickButton> {
       container: true,
       button: true,
       label: label,
-      child: CompositedTransformTarget(
-        link: _link,
-        child: OverlayPortal(
-          controller: _card,
-          overlayChildBuilder: (context) => Positioned(
-            left: 0,
-            top: 0,
-            child: CompositedTransformFollower(
-              link: _link,
-              showWhenUnlinked: false,
-              targetAnchor: Alignment.centerLeft,
-              followerAnchor: Alignment.centerRight,
-              offset: const Offset(-FrameSpace.x2, 0),
-              child: MouseRegion(
-                onEnter: (_) {
-                  _overCard = true;
-                  _hoverChanged();
-                },
-                onExit: (_) {
-                  _overCard = false;
-                  _hoverChanged();
-                },
-                child: _PinRailCard(
-                  marks: tick.marks,
-                  canUnpin: ref.watch(remoteModeProvider).canControl,
-                  onJump: _jump,
-                  onUnpin: (entryId) => unawaited(_unpin(entryId)),
-                ),
+      // Closed cards need no leader layer. Compute the anchor only for
+      // the open portal, in the coordinate system of its overlay.
+      child: OverlayPortal.overlayChildLayoutBuilder(
+        controller: _card,
+        overlayChildBuilder: (context, info) {
+          final anchor = MatrixUtils.transformPoint(
+            info.childPaintTransform,
+            Alignment.centerLeft.alongSize(info.childSize),
+          );
+          return CustomSingleChildLayout(
+            delegate: _CardLayout(anchor),
+            child: MouseRegion(
+              onEnter: (_) {
+                _overCard = true;
+                _hoverChanged();
+              },
+              onExit: (_) {
+                _overCard = false;
+                _hoverChanged();
+              },
+              child: _PinRailCard(
+                marks: tick.marks,
+                canUnpin: ref.watch(remoteModeProvider).canControl,
+                onJump: _jump,
+                onUnpin: (entryId) => unawaited(_unpin(entryId)),
               ),
             ),
-          ),
-          child: MouseRegion(
-            onEnter: (_) {
-              widget.rail._enter(this);
-              _overTick = true;
-              _hoverChanged();
+          );
+        },
+        child: MouseRegion(
+          onEnter: (_) {
+            widget.rail._enter(this);
+            _overTick = true;
+            _hoverChanged();
+          },
+          onExit: (_) {
+            _overTick = false;
+            _hoverChanged();
+          },
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (node, event) {
+              if (!isContextMenuKey(event) || !tick.pinned) return KeyEventResult.ignored;
+              unawaited(_openMenu(rowAnchorRect(context)));
+              return KeyEventResult.handled;
             },
-            onExit: (_) {
-              _overTick = false;
-              _hoverChanged();
-            },
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onKeyEvent: (node, event) {
-                if (!isContextMenuKey(event) || !tick.pinned) return KeyEventResult.ignored;
-                unawaited(_openMenu(rowAnchorRect(context)));
-                return KeyEventResult.handled;
-              },
-              child: InkWell(
-                onTap: () => _jump(primary.entryId),
-                onSecondaryTapUp: (details) => unawaited(_openMenu(pointerAnchorRect(details.globalPosition))),
-                borderRadius: BorderRadius.circular(tokens.radiusSm),
-                focusColor: tokens.focusRing.withValues(alpha: _promptTickOpacity),
-                hoverColor: tokens.textMuted.withValues(alpha: _promptTickOpacity / 2),
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Container(
-                      width: _tickLength,
-                      height: tick.pinned ? _pinnedTickThickness : _promptTickThickness,
-                      decoration: BoxDecoration(
-                        color: tick.pinned ? tokens.accent : tokens.textMuted.withValues(alpha: _promptTickOpacity),
-                        borderRadius: BorderRadius.circular(tokens.radiusSm),
-                      ),
+            child: InkWell(
+              onTap: () => _jump(primary.entryId),
+              onSecondaryTapUp: (details) => unawaited(_openMenu(pointerAnchorRect(details.globalPosition))),
+              borderRadius: BorderRadius.circular(tokens.radiusSm),
+              focusColor: tokens.focusRing.withValues(alpha: _promptTickOpacity),
+              hoverColor: tokens.textMuted.withValues(alpha: _promptTickOpacity / 2),
+              child: ExcludeSemantics(
+                child: Center(
+                  child: Container(
+                    width: _tickLength,
+                    height: tick.pinned ? _pinnedTickThickness : _promptTickThickness,
+                    decoration: BoxDecoration(
+                      color: tick.pinned ? tokens.accent : tokens.textMuted.withValues(alpha: _promptTickOpacity),
+                      borderRadius: BorderRadius.circular(tokens.radiusSm),
                     ),
                   ),
                 ),
@@ -297,6 +300,23 @@ class _PinRailTickButtonState extends ConsumerState<_PinRailTickButton> {
       ),
     );
   }
+}
+
+class _CardLayout extends SingleChildLayoutDelegate {
+  const _CardLayout(this.anchor);
+  final Offset anchor;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    anchor.dx - FrameSpace.x2 - childSize.width,
+    (anchor.dy - childSize.height / 2).clamp(0.0, size.height - childSize.height).toDouble(),
+  );
+
+  @override
+  bool shouldRelayout(_CardLayout oldDelegate) => oldDelegate.anchor != anchor;
 }
 
 /// The card of a tick: each of its messages with its role, time and a one-line excerpt, Jump, and Unpin when it is

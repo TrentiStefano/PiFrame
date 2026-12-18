@@ -8,6 +8,7 @@ import 'package:pi_frame/data/transcript/step_grouping_settings.dart';
 import 'package:pi_frame/domain/session/agent_status.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/domain/session/transcript_grouping.dart';
+import 'package:pi_frame/features/transcript/subagents_provider.dart';
 import 'package:pi_frame/features/transcript/transcript_grouper_provider.dart';
 import 'package:pi_frame/features/transcript/transcript_view.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -48,10 +49,13 @@ void main() {
       await tester.pump();
       expect(grouped, containsAll(['u1', 'u2', 'u3']), reason: 'the first build groups every turn');
 
+      final container = ProviderScope.containerOf(tester.element(find.byType(TranscriptView)), listen: false);
+      final agents = container.read(subagentsFamily(sid));
       for (final text in ['Third', 'Third ans', 'Third answer']) {
         grouped.clear();
         notifier.state = notifier.state.copyWith(streamingTextBlocks: {0: text});
         await tester.pump();
+        expect(container.read(subagentsFamily(sid)), same(agents), reason: 'text alone cannot change subagents');
         expect(grouped, everyElement('u3'), reason: 'earlier turns keep their groups');
         expect(grouped, isNotEmpty, reason: 'the running turn shows the new text');
       }

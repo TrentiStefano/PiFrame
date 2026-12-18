@@ -129,6 +129,30 @@ class _ItemBox extends SingleChildRenderObjectWidget {
   }
 }
 
+/// Keep the built subtree only as long as the sliver keeps this row mounted.
+/// The live tail and paging banner have no stable inputs and always rebuild.
+class _HistoryRow extends StatefulWidget {
+  const _HistoryRow({required this.inputs, required this.builder});
+  final Record? inputs;
+  final WidgetBuilder builder;
+
+  @override
+  State<_HistoryRow> createState() => _HistoryRowState();
+}
+
+class _HistoryRowState extends State<_HistoryRow> {
+  Widget? _child;
+
+  @override
+  void didUpdateWidget(_HistoryRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.inputs == null || widget.inputs != oldWidget.inputs) _child = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => _child ??= widget.builder(context);
+}
+
 class SmartTranscriptChildDelegate extends SliverChildBuilderDelegate {
   final List<String> itemKeys;
   final Map<String, double> heightCache;
@@ -224,6 +248,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   Future<int>? _pendingPage;
   int _seekGeneration = 0;
   HistoryScale? _historyScale;
+  PinRailOverlay? _pinRail;
 
   late final AnimationController _wheelEdgeFeedback = AnimationController(vsync: this, duration: FrameMotion.small);
 
@@ -307,6 +332,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       _seekGeneration++;
       _pendingPage = null;
       _entryHeights.clear();
+      _pinRail = null;
       _initialScrollDone = false;
       _userScrolledUp = false;
       _refreshDefaultsWhenDrawn();
@@ -452,6 +478,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     required List<String> itemKeys,
     required bool hasLoadBanner,
     required bool isCompact,
+    required Record? Function(int) rowInputs,
     required IndexedWidgetBuilder builder,
   }) {
     var split = _historyCenter == null ? -1 : itemKeys.indexOf(_historyCenter!);
@@ -460,8 +487,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       _historyCenter = hasLoadBanner && itemKeys.length > split ? itemKeys[split] : null;
     }
     _centerIndex = split;
-    Widget buildRow(BuildContext context, int index) =>
-        _ItemBox(itemKey: itemKeys[index], boxes: _itemBoxes, child: builder(context, index));
+    Widget buildRow(BuildContext context, int index) => _ItemBox(
+      itemKey: itemKeys[index],
+      boxes: _itemBoxes,
+      child: _HistoryRow(inputs: rowInputs(index), builder: (context) => builder(context, index)),
+    );
     final list = CustomScrollView(
       key: const ValueKey('transcript-scroll'),
       // Flutter desktop otherwise paints a second, unsmoothed thumb on top
@@ -470,7 +500,6 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       center: _centerSliver,
       physics: MediaQuery.disableAnimationsOf(context) ? const ClampingScrollPhysics() : const BouncingScrollPhysics(),
       controller: _scrollController,
-      scrollCacheExtent: const ScrollCacheExtent.pixels(2000.0),
       semanticChildCount: itemKeys.length,
       slivers: [
         if (split > 0)
@@ -1577,6 +1606,31 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     final useTrack = count > 0 && (_canScroll || hasLoadBanner);
     _historyScale = useTrack ? HistoryScale(count, sessionState.entries, itemKeys) : null;
 
+    // Watch once in the transcript, never from a lazy sliver callback. The
+    // entry list also determines elapsed times when older pages arrive.
+    final templates = ref.watch(sessionPromptTemplatesProvider(widget.sessionId));
+    final narrow = MediaQuery.sizeOf(context).width < 500;
+    Record? rowInputs(int index) {
+      final i = index - (hasLoadBanner ? 1 : 0);
+      if (i < 0) return null;
+      final block = isGroupedMode ? blocks[i] : null;
+      if (block is LiveTailBlock || (!isGroupedMode && i >= cleanEntries.length)) return null;
+      final key = itemKeys[index];
+      return (
+        block ?? cleanEntries[i],
+        cleanEntries,
+        sessionState.cwd,
+        sessionState.activeToolCalls,
+        templates,
+        tokens,
+        _currentStrings,
+        isCompact,
+        narrow,
+        _expandedThinkingBlocks.contains(key),
+        _highlightedEntryId == key,
+      );
+    }
+
     // Initial scroll to bottom when opening session or receiving first entries
     if (!_initialScrollDone && sessionState.entries.isNotEmpty) {
       _initialScrollDone = true;
@@ -1620,6 +1674,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                       itemKeys: itemKeys,
                       isCompact: isCompact,
                       hasLoadBanner: hasLoadBanner,
+                      rowInputs: rowInputs,
                       builder: (context, index) {
                         if (hasLoadBanner && index == 0) {
                           final remaining = sessionState.historyPage?.olderMessageCount;
@@ -1914,7 +1969,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     scale: _historyScale!,
                     onSeek: _seekHistory,
                     child: showPinRail
-                        ? PinRailOverlay(sessionId: widget.sessionId, onJump: (id) => unawaited(_jumpToEntry(id)))
+                        ? _pinRail ??= PinRailOverlay(
+                            sessionId: widget.sessionId,
+                            onJump: (id) => unawaited(_jumpToEntry(id)),
+                          )
                         : null,
                   ),
                 ),
@@ -2442,12 +2500,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   Widget _buildEntryItem(SessionEntry entry, FrameTokens tokens, {int? elapsedSeconds, bool isCard = false}) {
     if (entry.isJunkOrInternal) return const SizedBox.shrink();
-    final cwd = ref.watch(sessionStateFamily(widget.sessionId).select((s) => s.cwd));
+    final cwd = ref.read(sessionStateFamily(widget.sessionId)).cwd;
     final isUser = entry.role == 'user';
 
     if (isUser) {
       final (cleanText, attachments) = parseAttachmentsFromText(entry.text);
-      final command = userCommandOf(cleanText, ref.watch(sessionPromptTemplatesProvider(widget.sessionId)));
+      final command = userCommandOf(cleanText, ref.read(sessionPromptTemplatesProvider(widget.sessionId)));
       final sendError = entry.metadata?['sendError'] as String?;
       final screenWidth = MediaQuery.sizeOf(context).width;
       final bubble = HoverRevealBuilder(
@@ -2991,7 +3049,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     if (customType == 'subagent-notification' || entry.text.contains('<task-notification>')) {
       final notifData = TaskNotificationData.tryParse(entry.text);
       if (notifData != null) {
-        final cwd = ref.watch(sessionStateFamily(widget.sessionId).select((s) => s.cwd));
+        final cwd = ref.read(sessionStateFamily(widget.sessionId)).cwd;
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: TaskNotificationCard(data: notifData, cwd: cwd),

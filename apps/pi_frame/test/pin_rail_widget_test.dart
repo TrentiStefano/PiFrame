@@ -174,6 +174,27 @@ Future<void> _settleHighlight(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('streaming reuses completed rows and the rail, scrolling only moves tick targets', (tester) async {
+    final (_, session) = await _pump(tester);
+    final answer = find.byKey(const ValueKey('entry_row_a18'));
+    final row = tester.widget(answer);
+    final tick = tester.widget(_tick('u0'));
+    session.state = session.state.copyWith(agentStatus: AgentStatus.working, streamingTextBlocks: {0: 'Next fragment'});
+    await tester.pump();
+    expect(tester.widget(answer), same(row));
+    expect(tester.widget(_tick('u0')), same(tick));
+    await tester.drag(find.byKey(const ValueKey('transcript-scroll')), const Offset(0, 300));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget(_tick('u0')), same(tick));
+    final bottom = tester.getCenter(_tick('u19')).dy;
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pump();
+    expect(tester.getCenter(_tick('u19')).dy, lessThan(bottom));
+    expect(tester.widget(_tick('u0')), same(tick));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('entering a different tick retires the previous card immediately', (tester) async {
     await _pump(tester);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -347,6 +368,7 @@ void main() {
     await _hover(tester, _tick('a0'));
     final card = find.byKey(const ValueKey('pin-rail-card'));
     expect(card, findsOneWidget);
+    expect(tester.getTopLeft(card).dy, greaterThanOrEqualTo(0));
     for (final excerpt in ['Prompt number 0', 'Answer number 0', 'Prompt number 1']) {
       expect(
         find.descendant(of: card, matching: find.text(excerpt)),
