@@ -24,6 +24,7 @@ import '../../domain/session/context_pricing_helper.dart';
 import 'attachment_chips.dart';
 import 'attachment_ingest.dart';
 import '../../ui/escape_layers.dart';
+import '../../ui/layout_by.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/phone_corners.dart';
 import 'composer_attachments_provider.dart';
@@ -2099,8 +2100,9 @@ class _ComposerState extends ConsumerState<Composer> {
                                         ],
                                       ),
                                       const SizedBox(height: FrameSpace.x1),
-                                      LayoutBuilder(
-                                        builder: (context, rowBox) => Row(
+                                      layoutBy(
+                                        select: (box) => box.maxWidth >= kComposerReviewLabelMinRowWidth,
+                                        builder: (showReviewLabel) => Row(
                                           children: [
                                             Expanded(
                                               // Chip budget (plan 4.4). The model name takes the width the other
@@ -2473,7 +2475,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                               if (hasModifiedFiles || isReviewing) ...[
                                                 ComposerReviewButton(
                                                   label: strings.composerReviewChangesLabel(changeCount),
-                                                  showLabel: rowBox.maxWidth >= kComposerReviewLabelMinRowWidth,
+                                                  showLabel: showReviewLabel,
                                                   reviewing: isReviewing,
                                                   enabledTooltip: strings.composerReviewChangesTooltip(isReviewing),
                                                   disabledTooltip: strings.composerReviewChangesNoneTooltip,

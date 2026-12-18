@@ -6,11 +6,99 @@ import 'package:pi_frame/app/desktop_chrome.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
+import 'package:pi_frame/features/composer/composer.dart';
+import 'package:pi_frame/features/sessions_sidebar/sessions_sidebar.dart';
+import 'package:pi_frame/features/transcript/transcript_view.dart';
 import 'package:pi_frame/features/transcript/subagents_provider.dart';
 import 'package:pi_frame/features/transcript/workflows_provider.dart';
 import 'package:pi_frame/features/workspace/repository_workspace.dart';
 
+class _Files extends RepositoryController {
+  _Files() : super('session_1', () => null);
+
+  @override
+  Future<void> loadFiles() async {
+    state = RepositoryState(
+      files: [
+        for (var i = 0; i < 100; i++) {'path': 'file-$i.dart', 'sizeBytes': 100},
+      ],
+    );
+  }
+}
+
 void main() {
+  testWidgets('divider drags resize the panes without rebuilding the shell or chat', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(
+      overrides: [
+        desktopWindowLifecycleProvider.overrideWithValue(false),
+        desktopChromeProvider.overrideWithValue(false),
+        activeSessionIdProvider.overrideWith((ref) => 'session_1'),
+        connectionStateProvider.overrideWith((ref) => Stream.value(DaemonConnectionState.connected)),
+        sessionStateFamily('session_1').overrideWith(
+          (ref) => SessionStateNotifier('session_1', null)
+            ..state = const SessionState(
+              sessionId: 'session_1',
+              cwd: 'C:/repo',
+              entries: [
+                SessionEntry(id: 'u1', role: 'user', text: 'First question', timestamp: 1000),
+                SessionEntry(id: 'a1', role: 'assistant', text: 'First answer', timestamp: 1001),
+              ],
+            ),
+        ),
+        repositoryStateProvider('session_1').overrideWith((ref) => _Files()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: AppShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final key in ['pane-divider-WorkspacePane.repository-WorkspacePane.chat', 'sessions-sidebar-divider']) {
+      final divider = find.byKey(ValueKey(key));
+      final gesture = await tester.startGesture(tester.getCenter(divider));
+      await gesture.moveBy(const Offset(24, 0));
+      await tester.pumpAndSettle();
+      final start = tester.getCenter(divider).dx;
+      final file = find.byKey(const ValueKey('file-0.dart'));
+      final send = find.byKey(const ValueKey('composer-send-btn'));
+      final fileRow = tester.widget(file);
+      final sendButton = tester.widget(send);
+      final counts = <Type, int>{};
+      final previous = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (element, _) {
+        final type = element.widget.runtimeType;
+        counts[type] = (counts[type] ?? 0) + 1;
+      };
+
+      try {
+        for (var i = 0; i < 20; i++) {
+          await gesture.moveBy(const Offset(4, 0));
+          await tester.pump();
+        }
+      } finally {
+        debugOnRebuildDirtyWidget = previous;
+      }
+
+      for (final type in [AppShell, TranscriptView, Composer, SessionsSidebar, RepositoryPane, GitChangesPane]) {
+        expect(counts[type] ?? 0, 0, reason: '$key rebuilt $type on a width-only change');
+      }
+      expect(tester.widget(file), same(fileRow));
+      expect(tester.widget(send), same(sendButton));
+      expect(tester.getCenter(divider).dx, greaterThan(start));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('Panes can collapse and expand using arrow icons', (tester) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;

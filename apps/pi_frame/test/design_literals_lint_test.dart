@@ -54,7 +54,7 @@ const _baselines = <String, int>{
   'fontSize below 11': 0,
   'BorderRadius.circular numeric': 4,
   'Duration(milliseconds:) numeric': 0,
-  'Curves.': 2,
+  'Curves.': 0,
   'BoxShadow(': 9,
   'GestureDetector(': 4,
 };

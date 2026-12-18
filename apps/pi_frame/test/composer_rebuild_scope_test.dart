@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/features/composer/composer.dart';
+import 'package:pi_frame/features/composer/composer_review_button.dart';
+import 'package:pi_frame/features/session_changes/session_changes_provider.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 class _QuietSession extends SessionStateNotifier {
@@ -27,6 +29,38 @@ Future<Map<String, int>> _rebuildsDuring(WidgetTester tester, Future<void> Funct
 }
 
 void main() {
+  testWidgets('a width-only resize still switches the review button between label and icon', (tester) async {
+    final width = ValueNotifier<double>(700);
+    addTearDown(width.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionStateFamily('rebuild-scope').overrideWith((ref) => _QuietSession()),
+          sessionHasModifiedFilesProvider('rebuild-scope').overrideWithValue(true),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
+          home: Scaffold(
+            body: ValueListenableBuilder<double>(
+              valueListenable: width,
+              builder: (_, value, child) => SizedBox(width: value, child: child),
+              child: const Composer(sessionId: 'rebuild-scope'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    bool labelVisible() => tester.widget<ComposerReviewButton>(find.byType(ComposerReviewButton)).showLabel;
+    expect(labelVisible(), isTrue);
+    width.value = 420;
+    await tester.pumpAndSettle();
+    expect(labelVisible(), isFalse);
+    width.value = 700;
+    await tester.pumpAndSettle();
+    expect(labelVisible(), isTrue);
+  });
+
   testWidgets('a keystroke does not rebuild the composer parts that do not depend on the text', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

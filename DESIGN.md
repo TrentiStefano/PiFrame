@@ -740,15 +740,30 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   never on a paired device in view mode. Text between steps keeps the plain menu. `MessageMenuRegion`.
 - **Pin marker** — a 14 px filled pin in `accent` after a pinned message's "You" or "Assistant" label. It only marks
   the message and takes no input; an unpinned message's header keeps its layout. `PinnedMarker`.
-- **Pin rail** (GLOSSARY.md) — from 900 px up, and only while the transcript scrolls, a column of ticks lies over the
-  scrollbar track and adds no width. Each prompt of the current branch is a faint 2 px `text-muted` tick at 50%
-  opacity; each pinned message a 3 px `accent` tick, so a pin reads without colour too. A tick sits at its message's
-  position in the branch; ticks closer than 8 px merge into one, bright if any is pinned. Hovering a tick for
-  `tooltip-wait` opens a card styled like an anchored menu: role, time and a one-line excerpt per message, Jump, and
-  Unpin on a pinned one. A click or Enter jumps: older history loads until the message is there, the view scrolls to
-  it and a 1 px `accent` outline over an 8% `accent` tint marks it for `jump-highlight`. Ticks are buttons in tab
-  order, labelled "Pinned message: …" or "Prompt: …"; the context-menu key on a pinned tick opens Unpin.
-  `PinRailOverlay` ([pin rail](docs/design/screens/pin-rail-dark.png)).
+- **Pin rail** (GLOSSARY.md) — from 900 px up, and only while the transcript scrolls, a compact column of ticks
+  8 px apart, centred vertically in the 24 px left padding of the transcript and at most half its height; it adds no
+  width and never moves while scrolling. Each prompt of the current branch is an 8 px, 2 px thick `text-primary` tick at 30% opacity; each
+  pinned message a 3 px thick `accent` tick, so a pin reads without colour too. Ticks of the messages on screen grow
+  to 12 px at 75% opacity (pinned: full `accent`). When the branch has more marks than fit, consecutive marks share a
+  tick, bright if any is pinned. The pointer magnifies the ticks within 40 px of it, the nearest to 18 px at full
+  opacity, eased in and out over `small`; under reduced motion only the nearest tick grows, at once. Targets never
+  move: the whole column takes the pointer and the nearest tick answers. Resting on a tick for `tooltip-wait` opens a
+  320 px preview card styled like an anchored menu, 4 px right of the rail, kept within the chat pane and scrolling
+  when taller: per message
+  the role and time in `caption`, a pin `FrameIconAction` (filled `accent` when pinned; absent on a device in view
+  mode) and a two- or three-line excerpt; a merged tick lists four and "and n more". Moving to another tick switches
+  the card at once, sliding over `micro`; the card stays while the pointer moves into it and closes `small` after it
+  leaves both. A click on a tick or a card row, or Enter, jumps without animating: older history loads until the
+  message is there and a 1 px `accent` outline over an 8% `accent` tint marks it for `jump-highlight`; the newest
+  jump wins. Ticks are buttons in tab order, labelled "Pinned message: …" or "Prompt: …"; focus draws a 1.5 px
+  `focus-ring` outline and opens the card; the context-menu key opens Pin or Unpin. `PinRailOverlay`
+  ([pin rail](docs/design/screens/pin-rail-dark.png)).
+- **Transcript scrollbar** — a thumb at the right edge of the transcript, independent of the pin rail: 4 px wide,
+  2 px from the edge, `text-secondary` at 45%, widening to 8 px at 75% over `micro` while hovered or dragged, in a
+  12 px hit strip; at least 24 px long. It follows the scroll position in pixels. Extent changes from measured rows
+  or loaded pages ease in (position 80 ms, length 240 ms time constants) and never move the thumb against the
+  current scroll; it is exact at both ends. A drag keeps the thumb under the pointer and maps the track above and
+  below the grab point onto the content above and below it. `TranscriptScrollbar`.
 - **Pin button** — below 900 px, where there is no pin rail, a `FrameIconAction` with the `accent` pin glyph ends the
   chat pane header's status row while the current branch has a pinned message; its tooltip and label are "Pinned
   messages (n)". It opens an anchored menu of the pinned messages in transcript order, each row a filled pin, the role,

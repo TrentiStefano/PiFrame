@@ -167,6 +167,15 @@ class SubagentsNotifier extends StateNotifier<List<SubagentItem>> {
 
   void _listenToSession() {
     _subscription = ref.listen<SessionState>(sessionStateFamily(sessionId), (prev, next) {
+      // A text or thinking delta cannot change the tools or notifications
+      // in history. Avoid scanning every message and publishing a new list.
+      if (prev != null &&
+          identical(prev.entries, next.entries) &&
+          identical(prev.activeToolCalls, next.activeToolCalls) &&
+          prev.agentStatus == next.agentStatus) {
+        if (prev.isStreaming != next.isStreaming) _checkTimer();
+        return;
+      }
       _syncFromSessionState(next);
       final shouldFetch =
           prev == null ||

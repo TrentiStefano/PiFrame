@@ -73,6 +73,9 @@ abstract final class FrameMotion {
   /// Ease-out with a soft landing: larger surfaces moving across the window.
   static const panelCurve = FrameMotionTokens.panelCurve;
 
+  /// Ease-out for motion that follows direct input: a smoothed wheel step and the transcript's edge feedback.
+  static const inputCurve = Curves.easeOutCubic;
+
   static bool reduced(BuildContext context) => MediaQuery.disableAnimationsOf(context);
 
   /// Duration for a fade or colour change: [token], or the cross-fade under

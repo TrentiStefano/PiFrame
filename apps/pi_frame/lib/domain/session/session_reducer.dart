@@ -740,11 +740,13 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         lastAppliedSeq: nextSeq,
       );
 
+    // An event that changes nothing returns the same state, so nothing watching the session rebuilds (#300): Pi
+    // streams a tool call's arguments as thousands of toolcall.argsDelta events per reply. lastAppliedSeq only
+    // drops duplicates, and a duplicate of an ignored event is ignored again.
     case UnknownEvent():
-      // Forward compatibility: ignore unknown events safely
-      return current.copyWith(lastAppliedSeq: nextSeq);
+      return current;
 
     default:
-      return current.copyWith(lastAppliedSeq: nextSeq);
+      return current;
   }
 }

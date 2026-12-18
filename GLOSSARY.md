@@ -166,7 +166,7 @@ A user prompt or an agent's final answer that the user marked in a session to fi
 _Avoid_: pin (on its own, which also means a pinned session or a package version pin), bookmark, label (that is Pi's own entry marker), starred message
 
 **Pin rail**:
-The column of ticks in the transcript's scrollbar track that marks each user prompt faintly and each pinned message brightly, placed by the message's position in the session, so the user can jump to it.
+The compact column of ticks at the left edge of the transcript that marks each user prompt faintly and each pinned message brightly, in the session's order, so the user can preview, pin and jump to a message. It is independent of the scrollbar.
 _Avoid_: minimap, scroll markers, outline, pinned bar
 
 **Anchored menu**:

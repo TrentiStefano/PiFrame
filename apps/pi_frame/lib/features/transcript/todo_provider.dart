@@ -170,7 +170,7 @@ class TodoNotifier extends StateNotifier<List<TodoItem>> {
           _processToolCall(tool, _cachedHistoricalTasks);
         }
       }
-      _lastParsedEntries = List<SessionEntry>.from(sessionState.entries);
+      _lastParsedEntries = sessionState.entries;
     }
 
     currentTasks.addAll(_cachedHistoricalTasks);
