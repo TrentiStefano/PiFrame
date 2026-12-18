@@ -803,6 +803,13 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   (the count waits for the typing delay); matches (count "N of M", both buttons enabled); older history not searched
   yet (count "N+", both buttons enabled, a move loads older history); no matches ("No matches", both buttons
   disabled). The count is a live region. Its colours, spacing and motion come from theme tokens.
+- **Chat search highlights** — every match of the find bar in the drawn text of the user prompts and final answers
+  is highlighted with an `accent` tint at 25% alpha behind `text-primary` text. The current match is stronger: a solid
+  `accent` background with `background` text. The strong highlight moves with next and previous, and the view scrolls
+  to the current match itself, not the top of its entry; with reduced motion the move is a jump. Closing the bar
+  removes every highlight. Streamed text that adds a match adds its highlight without moving the view. The same
+  highlights apply inside fenced code and diff blocks (the code editor's colours) and in table cells, and on the
+  name of a command chip (its slash stays plain).
 - **Chat search button** (`chat-search-button`) — a `FrameIconAction` with the search glyph in the chat pane header's
   status row, before the pinned messages button. Its tooltip is the translated "Find in chat" label. A press opens the
   chat find bar with its field focused; pressing it while the bar is open refocuses the field and keeps the query. It

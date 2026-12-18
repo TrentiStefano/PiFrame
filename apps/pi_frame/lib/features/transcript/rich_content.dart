@@ -11,7 +11,10 @@ import '../../ui/code/code_block.dart';
 import '../../ui/code/diff_block.dart';
 import '../../ui/frame_focus.dart';
 import '../../data/platform/host_file_opener.dart';
-import 'span_backdrop.dart';
+import 'chat_search_highlights.dart';
+import 'chat_search_provider.dart';
+import '../../ui/span_backdrop.dart';
+import '../../ui/text_highlights.dart';
 import 'task_notification_card.dart';
 
 bool isLikelyFilePath(String s) {
@@ -41,6 +44,9 @@ class RichContent extends ConsumerStatefulWidget {
   /// prompts and final answers.
   final bool selectable;
 
+  /// The chat search entry this text belongs to, when it is searched; its matches are highlighted.
+  final ChatSearchScope? search;
+
   /// Reports the selection of this text (#346); the transcript reads it to seed chat search. Only used when
   /// [selectable] is true.
   final ValueChanged<SelectedContent?>? onSelectionChanged;
@@ -52,6 +58,7 @@ class RichContent extends ConsumerStatefulWidget {
     this.textColor,
     this.selectable = true,
     this.onSelectionChanged,
+    this.search,
   });
 
   @override
@@ -67,19 +74,32 @@ class RichContent extends ConsumerStatefulWidget {
     AppStrings? strings,
     required TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
     required HostFileOpener opener,
+    required TextHighlights highlights,
   }) {
-    Widget cell(MarkdownInline content, {required bool isHeader}) {
+    // Each cell's text starts after the cells before it, one newline apart, as the rendered text joins them.
+    final cellStarts = <int>[];
+    var at = 0;
+    for (final cell in [...header, for (final row in rows) ...row]) {
+      cellStarts.add(at);
+      at += cell.text.length + 1;
+    }
+    Widget cell(MarkdownInline content, int index, {required bool isHeader}) {
+      final cellHighlights = highlights.slice(cellStarts[index], content.text.length);
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: SpanBackdrop(
           child: Text.rich(
-            _parseInlineSpans(
-              content,
+            markTextSpan(
+              _parseInlineSpans(
+                content,
+                tokens,
+                cwd: cwd,
+                strings: strings,
+                createTapRecognizer: createTapRecognizer,
+                opener: opener,
+              ),
+              cellHighlights,
               tokens,
-              cwd: cwd,
-              strings: strings,
-              createTapRecognizer: createTapRecognizer,
-              opener: opener,
             ),
             style: TextStyle(
               color: tokens.textPrimary,
@@ -95,9 +115,10 @@ class RichContent extends ConsumerStatefulWidget {
     final tableRows = <TableRow>[
       TableRow(
         decoration: BoxDecoration(color: tokens.surfaceElevated),
-        children: [for (final c in header) cell(c, isHeader: true)],
+        children: [for (var i = 0; i < header.length; i++) cell(header[i], i, isHeader: true)],
       ),
-      for (final row in rows) TableRow(children: [for (final c in row) cell(c, isHeader: false)]),
+      for (var r = 0, index = header.length; r < rows.length; r++)
+        TableRow(children: [for (final c in rows[r]) cell(c, index++, isHeader: false)]),
     ];
 
     return Padding(
@@ -130,16 +151,21 @@ class RichContent extends ConsumerStatefulWidget {
     AppStrings? strings,
     required TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
     required HostFileOpener opener,
+    required TextHighlights highlights,
     Color? textColor,
   }) {
     final effectiveTextColor = textColor ?? tokens.textPrimary;
-    TextSpan spans() => _parseInlineSpans(
-      block.inline,
+    TextSpan spans() => markTextSpan(
+      _parseInlineSpans(
+        block.inline,
+        tokens,
+        cwd: cwd,
+        strings: strings,
+        createTapRecognizer: createTapRecognizer,
+        opener: opener,
+      ),
+      highlights,
       tokens,
-      cwd: cwd,
-      strings: strings,
-      createTapRecognizer: createTapRecognizer,
-      opener: opener,
     );
 
     switch (block.kind) {
@@ -467,8 +493,9 @@ class RichContent extends ConsumerStatefulWidget {
 
 /// Own the recognizers for exactly as long as their spans are reused.
 class _MarkdownSection {
-  _MarkdownSection(this.source);
+  _MarkdownSection(this.source, this.highlights);
   final String source;
+  final TextHighlights highlights;
   final _recognizers = <TapGestureRecognizer>[];
   late final Widget child;
 
@@ -506,6 +533,7 @@ class _RichContentState extends ConsumerState<RichContent> {
     AppStrings? strings,
     HostFileOpener opener,
     TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
+    TextHighlights highlights,
   ) {
     switch (block) {
       case MarkdownLineBlock():
@@ -517,6 +545,7 @@ class _RichContentState extends ConsumerState<RichContent> {
           createTapRecognizer: createTapRecognizer,
           opener: opener,
           textColor: widget.textColor,
+          highlights: highlights,
         );
       case MarkdownTableBlock():
         return RichContent._buildMarkdownTable(
@@ -527,6 +556,7 @@ class _RichContentState extends ConsumerState<RichContent> {
           strings: strings,
           createTapRecognizer: createTapRecognizer,
           opener: opener,
+          highlights: highlights,
         );
       case MarkdownFenceBlock() || MarkdownNoticeBlock():
         return const SizedBox.shrink();
@@ -538,7 +568,8 @@ class _RichContentState extends ConsumerState<RichContent> {
     final tokens = context.tokens;
     final strings = safeTranscriptStrings(context);
     final opener = ref.read(hostFileOpenerProvider);
-    final style = (tokens, strings, opener, widget.cwd, widget.textColor, widget.selectable);
+    final highlights = ref.watch(chatSearchProvider.select((state) => chatSearchHighlightsFor(state, widget.search)));
+    final style = (tokens, strings, opener, widget.cwd, widget.textColor, widget.selectable, highlights);
     if (_style != style) {
       _discardFrom(0);
       _style = style;
@@ -550,23 +581,37 @@ class _RichContentState extends ConsumerState<RichContent> {
     // Each markdown block keeps its widgets while its source is unchanged, so a streamed
     // tail reparses alone and earlier blocks keep their recognizers and widget identity.
     var index = 0;
+    // Where each block's drawn text starts in the rendered text, which chat search matches, one newline between blocks.
+    var cursor = 0;
+    var started = false;
     final children = <Widget>[];
     for (final block in parseMarkdownBlocks(widget.text, isTaskNotification: _isTaskNotificationCard)) {
+      final length = block.pieces.fold(0, (sum, piece) => sum + piece.text.length);
+      final hasText = block.pieces.isNotEmpty;
+      final blockStart = hasText && started ? cursor + 1 : cursor;
+      if (hasText) {
+        cursor = blockStart + length;
+        started = true;
+      }
+      final blockHighlights = highlights.slice(blockStart, length);
       switch (block) {
         case MarkdownFenceBlock():
           children.add(
             block.language == 'diff'
-                ? DiffBlock(diffText: block.code)
-                : CodeBlock(code: block.code, language: block.language),
+                ? DiffBlock(diffText: block.code, highlights: blockHighlights)
+                : CodeBlock(code: block.code, language: block.language, highlights: blockHighlights),
           );
         case MarkdownNoticeBlock():
           final data = TaskNotificationData.tryParse(block.source);
           if (data != null) children.add(TaskNotificationCard(data: data, cwd: widget.cwd));
         case MarkdownLineBlock() || MarkdownTableBlock():
-          if (index < _sections.length && _sections[index].source != block.source) _discardFrom(index);
+          if (index < _sections.length &&
+              (_sections[index].source != block.source || _sections[index].highlights != blockHighlights)) {
+            _discardFrom(index);
+          }
           if (index == _sections.length) {
-            final section = _MarkdownSection(block.source);
-            section.child = _buildSection(block, tokens, strings, opener, section.recognize);
+            final section = _MarkdownSection(block.source, blockHighlights);
+            section.child = _buildSection(block, tokens, strings, opener, section.recognize, blockHighlights);
             _sections.add(section);
           }
           children.add(_sections[index++].child);

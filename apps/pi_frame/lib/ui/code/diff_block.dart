@@ -8,13 +8,17 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_shell.dart';
+import '../text_highlights.dart';
 import 'syntax_highlighter.dart';
 
 class DiffBlock extends StatefulWidget {
   final String diffText;
   final String? filename;
 
-  const DiffBlock({super.key, required this.diffText, this.filename});
+  /// The ranges of [diffText] that chat search highlights.
+  final TextHighlights highlights;
+
+  const DiffBlock({super.key, required this.diffText, this.filename, this.highlights = TextHighlights.none});
 
   @override
   State<DiffBlock> createState() => _DiffBlockState();
@@ -84,6 +88,13 @@ class _DiffBlockState extends State<DiffBlock> {
   Widget _buildContent(BuildContext context, FrameTokens tokens, AppStrings strings) {
     _parseDiffIfNeeded(widget.diffText);
     final lines = _cachedLines;
+    // Where each line starts in the diff text, which the highlights index.
+    final lineStarts = <int>[];
+    var at = 0;
+    for (final line in lines) {
+      lineStarts.add(at);
+      at += line.length + 1;
+    }
     final additions = _cachedAdditions;
     final deletions = _cachedDeletions;
     final lang = SyntaxHighlighter.inferLanguage(widget.filename);
@@ -200,7 +211,15 @@ class _DiffBlockState extends State<DiffBlock> {
                     child: IntrinsicWidth(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: lines.map((line) => _buildDiffLine(line, tokens, lang)).toList(),
+                        children: [
+                          for (var i = 0; i < lines.length; i++)
+                            _buildDiffLine(
+                              lines[i],
+                              tokens,
+                              lang,
+                              highlights: widget.highlights.slice(lineStarts[i], lines[i].length),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -213,7 +232,7 @@ class _DiffBlockState extends State<DiffBlock> {
     );
   }
 
-  Widget _buildDiffLine(String line, FrameTokens tokens, String lang) {
+  Widget _buildDiffLine(String line, FrameTokens tokens, String lang, {required TextHighlights highlights}) {
     if (line.isEmpty) {
       return Container(
         color: tokens.surface.withValues(alpha: 0),
@@ -337,7 +356,11 @@ class _DiffBlockState extends State<DiffBlock> {
                   fontSize: 12,
                 ),
               ),
-            ...codeSpans,
+            markTextSpan(
+              TextSpan(children: codeSpans),
+              highlights.slice(line.length - code.length, code.length),
+              tokens,
+            ),
           ],
           style: TextStyle(fontFamily: tokens.monoFontFamily, fontSize: 12, height: 1.4),
         ),
