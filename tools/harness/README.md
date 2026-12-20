@@ -117,6 +117,9 @@ The session stays completed. Capture either state with `pnpm harness shot native
 The managed main worker supplies `ui_render` through the same explicit extension path as context settings.
 The real Pi smoke uses a loopback model fixture. Pi 1.8.0 accepts the tool's JSON schema and returns
 structured `details`. A tool-capable model and Pi's `registerTool` API are required. No global installation is needed.
+For a desktop run with `--real-pi`, use a fresh session in the isolated workspace. With Pi 1.8.0 the synthetic
+**Workspace planning** history failed before reaching the loopback model. In a new session the model received
+one request for the tool call and one for the final reply. Revealing the detail caused no additional request.
 The prototype reads the existing PCP tool arguments after successful execution, including the equivalent call
 in Pi history. It accepts plain text only, with up to 120 UTF-16 code units per title and label and 1,000 per
 summary and detail in Flutter. Unsupported calls keep the standard tool display. Checkbox state lasts only
