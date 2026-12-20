@@ -1,0 +1,94 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pi_frame/data/daemon/daemon_providers.dart';
+import 'package:pi_frame/data/transcript/step_grouping_settings.dart';
+import 'package:pi_frame/domain/session/session_reducer.dart';
+import 'package:pi_frame/domain/session/session_state.dart';
+import 'package:pi_frame/domain/session/transcript_grouping.dart';
+import 'package:pi_frame_protocol/pi_frame_protocol.dart';
+import 'package:pi_frame/features/transcript/transcript_view.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
+
+class _Session extends SessionStateNotifier {
+  _Session() : super('a', null);
+  final prompts = <String>[];
+
+  @override
+  Future<void> sendPrompt(String text, {String? streamingBehavior}) async => prompts.add(text);
+}
+
+Widget _wrap(Widget child) => MaterialApp(
+  theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
+  home: Scaffold(body: child),
+);
+
+void main() {
+  for (final mode in [StepGroupingMode.off, StepGroupingMode.full]) {
+    testWidgets('a successful ui_render reveals details locally in $mode', (tester) async {
+      const args = {
+        'title': 'Request path',
+        'summary': 'A cache serves repeated reads.',
+        'label': 'Show cache hit',
+        'detail': 'The database receives no query.',
+      };
+      const call = {'toolCallId': 'view', 'toolName': 'ui_render'};
+      var state = const SessionState(sessionId: 'a', cwd: '/repo');
+      void receive(String type, [Map<String, dynamic> payload = const {}]) {
+        state = reduceSessionState(
+          state,
+          PcpCodec.decodeEvent({'type': type, 'ts': 1000, 'seq': state.lastAppliedSeq + 1, 'payload': payload}),
+        );
+      }
+
+      receive('run.started');
+      receive('message.completed', {
+        'message': {
+          'role': 'assistant',
+          'content': [
+            {'type': 'toolCall', 'id': 'view', 'name': 'ui_render', 'arguments': args},
+          ],
+        },
+      });
+      receive('tool.started', {...call, 'args': args});
+      receive('tool.completed', {
+        ...call,
+        'result': {
+          'content': [
+            {'type': 'text', 'text': args['summary']},
+          ],
+        },
+        'isError': false,
+      });
+      receive('run.settled');
+      final session = _Session()..state = state;
+      final container = ProviderContainer(
+        overrides: [
+          daemonEndpointProvider.overrideWith((ref) async => null),
+          sessionStateFamily('a').overrideWith((ref) => session),
+          stepGroupingSettingsProvider.overrideWith((ref) => StepGroupingSettingsNotifier()..setMode(mode)),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: _wrap(const TranscriptView(sessionId: 'a')),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Request path'), findsOneWidget);
+      expect(find.text('A cache serves repeated reads.'), findsOneWidget);
+      expect(find.text('The database receives no query.'), findsNothing);
+      await tester.tap(find.text('Show cache hit'));
+      await tester.pump();
+      expect(find.text('The database receives no query.'), findsOneWidget);
+      await tester.tap(find.text('Show cache hit'));
+      await tester.pump();
+      expect(find.text('The database receives no query.'), findsNothing);
+      expect(session.prompts, isEmpty);
+      expect(container.read(sessionStateFamily('a')), same(state));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+}

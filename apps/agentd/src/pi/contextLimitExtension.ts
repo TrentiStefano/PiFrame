@@ -1,3 +1,4 @@
+import { nativeSurfaceExtension } from './nativeSurfaceExtension.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getPiFrameBaseDir } from '../config/config.js';
@@ -262,8 +263,10 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir()): stri
   const source = [
     `const piframeContextLimit = ${contextLimitExtension.toString()};`,
     `const piframeSubagentBridge = ${subagentBridgeExtension.toString()};`,
+    `const piframeNativeSurface = ${nativeSurfaceExtension.toString()};`,
     'export default function piframeExtensions(pi) {',
     '  piframeContextLimit(pi);',
+    '  piframeNativeSurface(pi);',
     '  // The bridge must never take the context limit down with it.',
     '  try { piframeSubagentBridge(pi); } catch (error) { console.error(`PiFrame subagent bridge: ${error?.message ?? error}`); }',
     '}',

@@ -16,6 +16,14 @@
     ]
   },
   {
+    "name": "native-surface",
+    "description": "A successful ui_render with a local detail toggle.",
+    "covers": [
+      "transcript",
+      "generated surfaces"
+    ]
+  },
+  {
     "name": "tool-call",
     "description": "Single tool call with progress and result.",
     "covers": [
