@@ -1,0 +1,166 @@
+{
+  "name": "native-surface",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "cache_demo",
+              "name": "ui_render",
+              "arguments": {
+                "title": "Request path",
+                "summary": "A cache serves repeated reads.",
+                "label": "Show cache hit",
+                "detail": "The database receives no query."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_render",
+        "toolCallId": "cache_demo",
+        "args": {
+          "title": "Request path",
+          "summary": "A cache serves repeated reads.",
+          "label": "Show cache hit",
+          "detail": "The database receives no query."
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_render",
+        "toolCallId": "cache_demo",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Request path\nA cache serves repeated reads.\nThe database receives no query."
+            }
+          ],
+          "details": {
+            "title": "Request path",
+            "summary": "A cache serves repeated reads.",
+            "label": "Show cache hit",
+            "detail": "The database receives no query."
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_render",
+          "toolCallId": "cache_demo",
+          "content": [
+            {
+              "type": "text",
+              "text": "Request path\nA cache serves repeated reads.\nThe database receives no query."
+            }
+          ],
+          "details": {
+            "title": "Request path",
+            "summary": "A cache serves repeated reads.",
+            "label": "Show cache hit",
+            "detail": "The database receives no query."
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Try showing the cache hit to see which work is skipped."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}
