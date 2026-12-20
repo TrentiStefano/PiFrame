@@ -106,3 +106,18 @@ Compare `buildP90Ms` and `overBudget` before and after a change: a lag report is
 - Existing protocol coverage: `hello-world`, `tool-call`, `with-thinking`, `slow-stream`, `huge-output`, `parallel-tools`, `compaction`, `crash-mid-stream`, `malformed-line`, `retry-then-success`, `ui-confirm`, `ui-select-timeout`.
 
 Safety model: by default, the harness creates a local fake-Pi launcher and sets `PI_FRAME_PI_PATH` to it; it never copies the user's PiFrame config. It sets `PI_CODING_AGENT_DIR` and `PI_CODING_AGENT_SESSION_DIR` beneath the harness home, and isolates `HOME`/`USERPROFILE`, preventing access to the user's normal Pi sessions. `--real-pi` disables fake-Pi enforcement and prints a loud warning; the Pi process still receives the isolated harness home and session directory. Process cleanup only targets supervisor/Flutter PIDs recorded as owned by that run and the daemon PID in that run's `runtime/daemon.json`; it never kills by process name. On Windows, the CLI refuses to launch against an already-running `apps/pi_frame/build/windows/x64/runner/Debug/PiFrame.exe` outside its own process tree.
+
+### Replay the native surface prototype
+
+Start with `pnpm harness start --seed --scenario native-surface`, open **Workspace implementation** and wait for the
+session to load. Send “What happens when the same request arrives twice?” and wait for **Completed**.
+Use `pnpm harness tap key:surface-toggle` to show “The database receives no query.” and repeat to hide it.
+The session stays completed. Capture either state with `pnpm harness shot native-detail`, then `pnpm harness stop`.
+
+The managed main worker supplies `ui_render` through the same explicit extension path as context settings.
+The real Pi smoke uses a loopback model fixture. Pi 1.8.0 accepts the tool's JSON schema and returns
+structured `details`. A tool-capable model and Pi's `registerTool` API are required. No global installation is needed.
+The prototype reads the existing PCP tool arguments after successful execution, including the equivalent call
+in Pi history. It accepts plain text only, with up to 120 UTF-16 code units per title and label and 1,000 per
+summary and detail in Flutter. Unsupported calls keep the standard tool display. Checkbox state lasts only
+while the widget is mounted. A versioned contract and durable edits remain outside this prototype.

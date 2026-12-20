@@ -102,6 +102,12 @@ PiFrame shows the intermediate steps the agent takes during a turn (thinking blo
 - **Turn state**: a turn that reaches its final answer shows *Completed N steps*, with a warning icon if a step failed. *Stopped with errors* appears only if the turn itself ended in an error; *Stopped after N steps* if the user stopped it. The final answer always stays outside the group.
 - **Working header**: while a group is running, its header text has a slow shimmer and a three-dot progress indicator. With **Reduce animations** the shimmer stops and the text is drawn in the theme's primary text color.
 
+### Interactive details
+
+In a main session, a tool-capable model can use the experimental `ui_render` tool to show a title, summary and
+checkbox. Try asking Pi to explain a cache hit with an interactive detail. Check the box to reveal the extra
+text and uncheck it to hide it. This sends nothing to Pi. The checkbox can reset when the view is rebuilt.
+
 ### Pinned messages
 
 Pin a prompt or a final answer to find it again without scrolling.
