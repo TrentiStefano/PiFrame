@@ -8,13 +8,17 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_shell.dart';
+import '../text_highlights.dart';
 import 'syntax_highlighter.dart';
 
 class CodeBlock extends StatefulWidget {
   final String code;
   final String? language;
 
-  const CodeBlock({super.key, required this.code, this.language});
+  /// The ranges of [code] that chat search highlights.
+  final TextHighlights highlights;
+
+  const CodeBlock({super.key, required this.code, this.language, this.highlights = TextHighlights.none});
 
   @override
   State<CodeBlock> createState() => _CodeBlockState();
@@ -28,6 +32,7 @@ class _CodeBlockState extends State<CodeBlock> {
   String? _cachedCode;
   String? _cachedLang;
   FrameTokens? _cachedTokens;
+  TextHighlights? _cachedHighlights;
   TextSpan? _cachedSpans;
 
   void _copyToClipboard() async {
@@ -43,13 +48,18 @@ class _CodeBlockState extends State<CodeBlock> {
   }
 
   TextSpan _getSpans(String code, String lang, FrameTokens tokens) {
-    if (_cachedSpans != null && _cachedCode == code && _cachedLang == lang && identical(_cachedTokens, tokens)) {
+    if (_cachedSpans != null &&
+        _cachedCode == code &&
+        _cachedLang == lang &&
+        identical(_cachedTokens, tokens) &&
+        _cachedHighlights == widget.highlights) {
       return _cachedSpans!;
     }
     _cachedCode = code;
     _cachedLang = lang;
     _cachedTokens = tokens;
-    _cachedSpans = SyntaxHighlighter.highlight(code, lang, tokens);
+    _cachedHighlights = widget.highlights;
+    _cachedSpans = markTextSpan(SyntaxHighlighter.highlight(code, lang, tokens), widget.highlights, tokens);
     return _cachedSpans!;
   }
 

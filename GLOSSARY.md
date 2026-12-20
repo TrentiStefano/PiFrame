@@ -173,6 +173,10 @@ _Avoid_: minimap, scroll markers, outline, pinned bar
 A list of actions attached to the button that opens it, such as Attach in the composer or the actions for a session in the sidebar.
 _Avoid_: dropdown
 
+**Chat search**:
+Finding text in the whole session as the user reads it: the prompts and final answers, searched across loaded and older history, with each match highlighted. It opens from Ctrl/Cmd+F or the search button in the chat header, and the command palette calls it "Find in chat".
+_Avoid_: find, find bar, chat find
+
 **Bundled theme**:
 A theme shipped with the **PiFrame app** and available on a fresh install.
 _Avoid_: built-in theme, asset theme, preset theme

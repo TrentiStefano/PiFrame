@@ -4,6 +4,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/motion.dart';
+import '../../ui/text_highlights.dart';
 
 /// A Pi slash command staged in the composer. It is a separate token, never text: what is left in
 /// the text field is only the command's arguments. Without [onRemove] it is the read-only chip a sent
@@ -16,6 +17,7 @@ class ComposerCommandChip extends StatefulWidget {
     this.removeTooltip,
     this.running = false,
     this.onRemove,
+    this.highlights = TextHighlights.none,
   });
 
   final String name;
@@ -23,6 +25,9 @@ class ComposerCommandChip extends StatefulWidget {
   final String? removeTooltip;
   final bool running;
   final VoidCallback? onRemove;
+
+  /// The ranges of the chip's text, `/name`, that chat search highlights; the slash counts as the first character.
+  final TextHighlights highlights;
 
   @override
   State<ComposerCommandChip> createState() => _ComposerCommandChipState();
@@ -123,8 +128,8 @@ class _ComposerCommandChipState extends State<ComposerCommandChip> with SingleTi
                       ),
               ),
               const SizedBox(width: 5),
-              Text(
-                '/${widget.name}',
+              Text.rich(
+                TextSpan(children: [markTextSpan(TextSpan(text: '/${widget.name}'), widget.highlights, tokens)]),
                 style: FrameText.of(context).label.copyWith(
                   color: tokens.textPrimary,
                   fontFamily: tokens.monoFontFamily,
