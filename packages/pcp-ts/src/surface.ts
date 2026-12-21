@@ -1,6 +1,20 @@
 // Generated from surface.schema.json by pnpm run codegen.
 
-export type SurfaceComponent = SurfaceColumn | SurfaceText | SurfaceDisclosure;
+export type SurfaceComponent =
+  | SurfaceColumn
+  | SurfaceText
+  | SurfaceDisclosure
+  | SurfaceRow
+  | SurfaceGrid
+  | SurfaceCard
+  | SurfaceDivider
+  | SurfaceTabs
+  | SurfaceAccordion
+  | SurfaceMarkdown
+  | SurfaceCodeBlock
+  | SurfaceBadge
+  | SurfaceIcon
+  | SurfaceImage;
 
 export interface SurfaceDefinition {
   schemaVersion: 1;
@@ -40,6 +54,88 @@ export interface SurfaceDisclosure {
   component: 'Disclosure';
   label: string;
   child: string;
+}
+export interface SurfaceRow {
+  id: string;
+  component: 'Row';
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  children: [string, ...string[]];
+}
+export interface SurfaceGrid {
+  id: string;
+  component: 'Grid';
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  children: [string, ...string[]];
+}
+export interface SurfaceCard {
+  id: string;
+  component: 'Card';
+  child: string;
+}
+export interface SurfaceDivider {
+  id: string;
+  component: 'Divider';
+}
+export interface SurfaceTabs {
+  id: string;
+  component: 'Tabs';
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  tabs: [SurfaceSection, ...SurfaceSection[]];
+}
+export interface SurfaceSection {
+  label: string;
+  child: string;
+}
+export interface SurfaceAccordion {
+  id: string;
+  component: 'Accordion';
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  items: [SurfaceSection1, ...SurfaceSection1[]];
+}
+export interface SurfaceSection1 {
+  label: string;
+  child: string;
+}
+export interface SurfaceMarkdown {
+  id: string;
+  component: 'Markdown';
+  text: string;
+}
+export interface SurfaceCodeBlock {
+  id: string;
+  component: 'CodeBlock';
+  code: string;
+  language: string;
+}
+export interface SurfaceBadge {
+  id: string;
+  component: 'Badge';
+  text: string;
+  tone: string;
+}
+export interface SurfaceIcon {
+  id: string;
+  component: 'Icon';
+  name: string;
+  label: string;
+}
+export interface SurfaceImage {
+  id: string;
+  component: 'Image';
+  png: string;
+  alt: string;
 }
 
 export const surfaceSchema = {
@@ -104,6 +200,183 @@ export const surfaceSchema = {
                       child: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
                     },
                     required: ['id', 'component', 'label', 'child'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceRow',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Row' },
+                      children: {
+                        type: 'array',
+                        minItems: 1,
+                        maxItems: 200,
+                        items: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+                      }
+                    },
+                    required: ['id', 'component', 'children'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceGrid',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Grid' },
+                      children: {
+                        type: 'array',
+                        minItems: 1,
+                        maxItems: 200,
+                        items: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+                      }
+                    },
+                    required: ['id', 'component', 'children'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceCard',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Card' },
+                      child: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+                    },
+                    required: ['id', 'component', 'child'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceDivider',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Divider' }
+                    },
+                    required: ['id', 'component'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceTabs',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Tabs' },
+                      tabs: {
+                        type: 'array',
+                        minItems: 1,
+                        maxItems: 12,
+                        items: {
+                          title: 'SurfaceSection',
+                          type: 'object',
+                          properties: {
+                            label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                            child: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+                          },
+                          required: ['label', 'child'],
+                          additionalProperties: false
+                        }
+                      }
+                    },
+                    required: ['id', 'component', 'tabs'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceAccordion',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Accordion' },
+                      items: {
+                        type: 'array',
+                        minItems: 1,
+                        maxItems: 12,
+                        items: {
+                          title: 'SurfaceSection',
+                          type: 'object',
+                          properties: {
+                            label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                            child: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+                          },
+                          required: ['label', 'child'],
+                          additionalProperties: false
+                        }
+                      }
+                    },
+                    required: ['id', 'component', 'items'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceMarkdown',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Markdown' },
+                      text: { type: 'string', minLength: 1, maxLength: 16384, pattern: '\\S' }
+                    },
+                    required: ['id', 'component', 'text'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceCodeBlock',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'CodeBlock' },
+                      code: { type: 'string', minLength: 1, maxLength: 16384, pattern: '\\S' },
+                      language: { type: 'string', minLength: 1, maxLength: 24, pattern: '^[a-zA-Z0-9_+#-]+$' }
+                    },
+                    required: ['id', 'component', 'code', 'language'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceBadge',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Badge' },
+                      text: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      tone: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 7,
+                        pattern: '^(neutral|info|success|warning|danger)$'
+                      }
+                    },
+                    required: ['id', 'component', 'text', 'tone'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceIcon',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Icon' },
+                      name: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 9,
+                        pattern: '^(info|warning|check|file|folder|branch)$'
+                      },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
+                    },
+                    required: ['id', 'component', 'name', 'label'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceImage',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Image' },
+                      png: {
+                        type: 'string',
+                        minLength: 12,
+                        maxLength: 65536,
+                        pattern: '^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$'
+                      },
+                      alt: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
+                    },
+                    required: ['id', 'component', 'png', 'alt'],
                     additionalProperties: false
                   }
                 ]

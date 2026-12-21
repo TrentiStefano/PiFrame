@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
@@ -25,8 +26,18 @@ final class GeneratedSurface {
         if (depth > 20 || !seen.add(id)) return false;
         return switch (index[id]) {
           SurfaceColumn(:final children) => children.every((child) => visit(child, depth + 1)),
-          SurfaceDisclosure(:final child) => visit(child, depth + 1),
-          SurfaceText() => true,
+          SurfaceRow(:final children) ||
+          SurfaceGrid(:final children) => children.every((child) => visit(child, depth + 1)),
+          SurfaceDisclosure(:final child) || SurfaceCard(:final child) => visit(child, depth + 1),
+          SurfaceTabs(:final tabs) => tabs.every((tab) => visit(tab.child, depth + 1)),
+          SurfaceAccordion(:final items) => items.every((item) => visit(item.child, depth + 1)),
+          SurfaceImage(:final png) => _isSafePng(png),
+          SurfaceText() ||
+          SurfaceMarkdown() ||
+          SurfaceCodeBlock() ||
+          SurfaceBadge() ||
+          SurfaceIcon() ||
+          SurfaceDivider() => true,
           null => false,
         };
       }
@@ -63,4 +74,33 @@ final class GeneratedSurface {
     }
     return null;
   }
+}
+
+bool _isSafePng(String png) {
+  final bytes = base64Decode(png);
+  if (base64Encode(bytes) != png || bytes.length < 45) return false;
+  final data = ByteData.sublistView(bytes);
+  String kindAt(int offset) => String.fromCharCodes(bytes, offset, offset + 4);
+  if (data.getUint32(8) != 13 || kindAt(12) != 'IHDR') return false;
+  final width = data.getUint32(16);
+  final height = data.getUint32(20);
+  if (width < 1 || height < 1 || width > 512 || height > 512) return false;
+
+  // Match the worker's static PNG subset before handing bytes to the codec.
+  const allowedMetadata = {'PLTE', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'pHYs', 'sBIT', 'bKGD'};
+  var hasImageData = false;
+  var offset = 33;
+  while (offset + 12 <= bytes.length) {
+    final length = data.getUint32(offset);
+    final kind = kindAt(offset + 4);
+    offset += 12 + length;
+    if (offset > bytes.length) break;
+    if (kind == 'IEND' && length == 0 && offset == bytes.length && hasImageData) return true;
+    if (kind == 'IDAT') {
+      hasImageData = true;
+    } else if (!allowedMetadata.contains(kind)) {
+      break;
+    }
+  }
+  return false;
 }

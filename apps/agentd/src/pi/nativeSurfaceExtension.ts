@@ -28,7 +28,7 @@ export function nativeSurfaceExtension(
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(path + ' must be an object');
       if (rule.oneOf) {
         const option = rule.oneOf.find((o) => o.properties?.component?.const === Reflect.get(value, 'component'));
-        if (!option) throw new Error(path + '.component must be Column, Text or Disclosure');
+        if (!option) throw new Error(path + '.component is unsupported. See ui_examples.');
         check(option, value, path);
       } else if (rule.properties) {
         for (const [key, child] of Object.entries(rule.properties))
@@ -45,6 +45,34 @@ export function nativeSurfaceExtension(
       throw new Error(path + ' must match ' + rule.pattern + ' and contain at most ' + rule.maxLength + ' characters');
     }
   }
+  function checkPng(png: string) {
+    const bytes = Buffer.from(png, 'base64');
+    if (
+      bytes.toString('base64') !== png ||
+      bytes.length < 45 ||
+      bytes.readUInt32BE(8) !== 13 ||
+      bytes.toString('latin1', 12, 16) !== 'IHDR'
+    ) {
+      throw new Error('Image.png must be canonical base64 for a static PNG.');
+    }
+    const width = bytes.readUInt32BE(16);
+    const height = bytes.readUInt32BE(20);
+    if (!width || !height || width > 512 || height > 512) {
+      throw new Error('Image.png dimensions must be within 512 by 512 pixels.');
+    }
+    // Exclude animation, compressed metadata and any trailing payload.
+    let hasImageData = false;
+    for (let offset = 33; offset + 12 <= bytes.length;) {
+      const length = bytes.readUInt32BE(offset);
+      const kind = bytes.toString('latin1', offset + 4, offset + 8);
+      offset += 12 + length;
+      if (offset > bytes.length) break;
+      if (kind === 'IEND' && length === 0 && offset === bytes.length && hasImageData) return;
+      if (kind === 'IDAT') hasImageData = true;
+      else if (!['PLTE', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'pHYs', 'sBIT', 'bKGD'].includes(kind)) break;
+    }
+    throw new Error('Image.png needs complete static PNG data with only color and size metadata.');
+  }
   function validate(args: SurfaceDefinition) {
     check(schema, args, 'ui_render');
     if (Buffer.byteLength(JSON.stringify(args)) > 2 * 1024 * 1024)
@@ -59,8 +87,33 @@ export function nativeSurfaceExtension(
       const node = index.get(id);
       if (!node) throw new Error('Define missing component ' + id);
       seen.add(id);
-      if (node.component === 'Column') for (const child of node.children) visit(child, depth + 1);
-      if (node.component === 'Disclosure') visit(node.child, depth + 1);
+      switch (node.component) {
+        case 'Column':
+        case 'Row':
+        case 'Grid':
+          for (const child of node.children) visit(child, depth + 1);
+          break;
+        case 'Disclosure':
+        case 'Card':
+          visit(node.child, depth + 1);
+          break;
+        case 'Tabs':
+          for (const tab of node.tabs) visit(tab.child, depth + 1);
+          break;
+        case 'Accordion':
+          for (const item of node.items) visit(item.child, depth + 1);
+          break;
+        case 'Image':
+          checkPng(node.png);
+          break;
+        case 'Text':
+        case 'Markdown':
+        case 'CodeBlock':
+        case 'Badge':
+        case 'Icon':
+        case 'Divider':
+          break;
+      }
     }
     visit('root', 1);
     if (seen.size !== nodes.length) throw new Error('Remove unreachable components or link them from root.');
@@ -86,14 +139,34 @@ export function nativeSurfaceExtension(
     },
     {
       schemaVersion: 1,
-      title: 'Queue depth',
-      alternative: 'Eight tasks are waiting.',
+      title: 'Worker queue',
+      alternative: 'Workers take the oldest waiting task first. Retries return to the queue.',
       message: {
         version: '1.0',
         createSurface: {
           surfaceId: 'queue',
           catalogId: 'piframe:1',
-          components: [{ id: 'root', component: 'Text', text: '8 pending tasks' }]
+          components: [
+            { id: 'root', component: 'Column', children: ['status', 'sections'] },
+            { id: 'status', component: 'Row', children: ['fifo', 'retry'] },
+            { id: 'fifo', component: 'Badge', text: 'First in, first out', tone: 'info' },
+            { id: 'retry', component: 'Icon', name: 'info', label: 'Retry policy below' },
+            {
+              id: 'sections',
+              component: 'Tabs',
+              tabs: [
+                { label: 'Overview', child: 'lanes' },
+                { label: 'Retry policy', child: 'policy' }
+              ]
+            },
+            { id: 'lanes', component: 'Grid', children: ['waiting', 'active'] },
+            { id: 'waiting', component: 'Card', child: 'waitText' },
+            { id: 'waitText', component: 'Markdown', text: '**Waiting**\n\nTasks enter at the back.' },
+            { id: 'active', component: 'Card', child: 'activeText' },
+            { id: 'activeText', component: 'Text', text: 'Workers take tasks from the front.' },
+            { id: 'policy', component: 'Accordion', items: [{ label: 'Retry a task', child: 'code' }] },
+            { id: 'code', component: 'CodeBlock', language: 'js', code: 'waiting.push(retry);' }
+          ]
         }
       }
     }
@@ -111,7 +184,7 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Column lists child IDs, Text is literal, Disclosure reveals its child locally. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     parameters: schema,
     async execute(_id: string, args: SurfaceDefinition) {
       validate(args);

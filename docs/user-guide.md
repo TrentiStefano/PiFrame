@@ -104,10 +104,14 @@ PiFrame shows the intermediate steps the agent takes during a turn (thinking blo
 
 ### Interactive details
 
-In a main session, try asking Pi to explain a cache hit with a checkbox that reveals the work skipped.
+In a main session, try asking Pi to show a worker queue with tabs for flow and retry policy.
 A model that supports tools can use `ui_render` to show a titled view in your theme. Its text alternative
-summarizes the view even with details hidden. Use chat search to find the title or alternative. Check a box
-to show extra text and uncheck it to hide the text. These choices stay local and can reset when the view is rebuilt.
+summarizes the view even with details hidden. Use chat search to find the title or alternative.
+
+Generated surfaces can combine rows, grids and cards with formatted text, code, badges and labeled images.
+Layouts reflow in narrow panes. Click or tap tabs and accordion headers to explore, or use Tab to reach a
+control and Enter or Space to activate it. The selected tab and open sections stay in place as you resize
+the pane or switch themes. Exploring them keeps your choices local to the view.
 
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
