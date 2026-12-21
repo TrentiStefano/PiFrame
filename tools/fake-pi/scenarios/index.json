@@ -24,6 +24,15 @@
     ]
   },
   {
+    "name": "native-surface-layouts",
+    "description": "A worker queue with responsive cards, rich content, tabs and an accordion.",
+    "covers": [
+      "generated surfaces",
+      "responsive layout",
+      "local interaction"
+    ]
+  },
+  {
     "name": "tool-call",
     "description": "Single tool call with progress and result.",
     "covers": [
