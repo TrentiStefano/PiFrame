@@ -1,0 +1,98 @@
+import { compile } from 'json-schema-to-typescript';
+import { format, resolveConfig } from 'prettier';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const banner = '// Generated from surface.schema.json by pnpm run codegen.';
+function dartTypes(root) {
+  const lines = [banner, "part of 'surface.dart';"];
+  function type(node) {
+    if (node.title) return node.title;
+    if (node.items) return 'List<' + type(node.items) + '>';
+    return typeof node.const === 'number' ? 'int' : 'String';
+  }
+  function parse(node, source) {
+    if (node.title) return node.title + '.parse(' + source + ')';
+    if (node.items)
+      return (
+        '_list(' +
+        source +
+        ', ' +
+        node.minItems +
+        ', ' +
+        node.maxItems +
+        ', (item) => ' +
+        parse(node.items, 'item') +
+        ')'
+      );
+    if ('const' in node)
+      return '_literal(' + source + ', ' + (typeof node.const === 'number' ? node.const : "'" + node.const + "'") + ')';
+    return '_string(' + source + ', ' + node.minLength + ', ' + node.maxLength + ", r'" + node.pattern + "')";
+  }
+  function emit(node, base) {
+    if (node.items) return emit(node.items);
+    if (!node.title) return;
+    const name = node.title;
+    if (node.oneOf) {
+      lines.push(
+        '',
+        'sealed class ' + name + ' {',
+        '  String get id;',
+        '',
+        '  static ' + name + ' parse(Object? value) => switch (value) {'
+      );
+      for (const option of node.oneOf)
+        lines.push(
+          "    {'component': '" + option.properties.component.const + "'} => " + option.title + '.parse(value),'
+        );
+      lines.push("    _ => throw const FormatException('Unknown component'),", '  };', '}');
+      for (const option of node.oneOf) emit(option, name);
+      return;
+    }
+    const keys = Object.keys(node.properties);
+    if (node.additionalProperties !== false || keys.join() !== node.required.join())
+      throw new Error('Expected closed, required fields');
+    lines.push('', 'final class ' + name + (base ? ' implements ' + base : '') + ' {');
+    for (const key of keys) {
+      if (base && key === 'id') lines.push('  @override');
+      lines.push('  final ' + type(node.properties[key]) + ' ' + key + ';');
+    }
+    lines.push(
+      '',
+      '  const ' + name + '._(' + keys.map((k) => 'this.' + k).join(', ') + ');',
+      '',
+      '  static ' + name + ' parse(Object? value) {',
+      '    final map = _object(value, ' + keys.length + ');',
+      '    return ' + name + '._('
+    );
+    const args = keys.map((key) => parse(node.properties[key], "map['" + key + "']"));
+    const short = lines.at(-1) + args.join(', ') + ');';
+    if (short.length <= 120) lines[lines.length - 1] = short;
+    else lines.push(...args.map((arg) => '      ' + arg + ','), '    );');
+    lines.push('  }', '}');
+    for (const key of keys) emit(node.properties[key]);
+  }
+  emit(root);
+  return lines.join('\n') + '\n';
+}
+export async function generateSurface(schemaDir) {
+  const schema = JSON.parse(fs.readFileSync(path.join(schemaDir, 'surface.schema.json'), 'utf8'));
+  const ts = path.resolve(schemaDir, '../../pcp-ts/src/surface.ts');
+  const dart = path.resolve(schemaDir, '../../pi_frame_protocol/lib/src/surface.g.dart');
+  const types = await compile(schema, schema.title, { bannerComment: banner, maxItems: -1 });
+  const source = await format(types + '\nexport const surfaceSchema = ' + JSON.stringify(schema) + ' as const;', {
+    ...(await resolveConfig(ts)),
+    parser: 'typescript'
+  });
+  for (const [file, expected] of [
+    [ts, source],
+    [dart, dartTypes(schema)]
+  ]) {
+    if (process.argv.includes('--write')) fs.writeFileSync(file, expected);
+    else if (
+      !fs.existsSync(file) ||
+      fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== expected.replaceAll('\r\n', '\n')
+    )
+      throw new Error('Run pnpm run codegen to update ' + file);
+  }
+}

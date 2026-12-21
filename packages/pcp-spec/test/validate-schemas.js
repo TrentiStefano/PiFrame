@@ -57,6 +57,12 @@ for (const ff of fixtureFiles) {
   }
 }
 
+const surfaces = JSON.parse(fs.readFileSync(path.resolve(fixturesDir, '../surfaces.json'), 'utf8'));
+const assert = require('node:assert/strict');
+assert.equal(validators.surface(surfaces.valid), true);
+assert.equal(validators.surface(surfaces.incompatible), false);
+passed += 2;
+
 console.log(`\nValidation complete: ${passed} passed, ${failed} failed.`);
 if (failed > 0) {
   process.exit(1);

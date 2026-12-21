@@ -1,7 +1,7 @@
 /// Chat search (#343): finds text in the transcript as the user reads it.
 ///
 /// What is searched is the drawn text of the user prompts (steers and follow-ups included, command chips
-/// as shown) and of the final answers, streaming ones included. Step groups, intermediate answers, task
+/// as shown), generated surface titles and alternatives, and final answers including streaming ones. Other steps, intermediate answers, task
 /// notifications, milestones and the side conversation are never searched. Matching is a plain substring,
 /// ignoring case.
 ///
@@ -9,6 +9,7 @@
 library;
 
 import 'attachment_model.dart';
+import 'generated_surface.dart';
 import 'markdown_rendered_text.dart';
 import 'transcript_grouping.dart';
 import 'user_command.dart';
@@ -74,7 +75,12 @@ List<ChatSearchEntry> chatSearchEntries({
         add(entry.id, _drawnMarkdown(_withoutAttachments(entry.text)));
       case LiveTailBlock(:final text):
         add(chatSearchLiveKey, _drawnMarkdown(text));
-      case EntryBlock() || IntermediateTextBlock() || StepsGroupBlock():
+      case StepsGroupBlock(:final steps):
+        for (final step in steps.whereType<ToolStep>()) {
+          final surface = GeneratedSurface.fromTool(step.tool);
+          if (surface != null) add(step.id, '${surface.title}\n${surface.alternative}');
+        }
+      case EntryBlock() || IntermediateTextBlock():
         break;
     }
   }

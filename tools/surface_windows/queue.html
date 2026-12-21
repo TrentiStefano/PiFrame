@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Request queue</title>
+  <style>
+    :root {
+      color: var(--text);
+      background: var(--surface);
+      accent-color: var(--accent);
+      font: 16px "Segoe UI", sans-serif;
+    }
+    body { margin: 20px; }
+    h1 { font-size: 20px; margin: 0 0 10px; }
+    main { max-width: 430px; visibility: hidden; }
+    label { display: block; }
+    input { width: 100%; margin: 8px 0 16px; }
+    output { font-weight: 600; }
+  </style>
+  <script defer src="/queue.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Request queue</h1>
+    <p>20 incoming requests. Adjust how many the worker can finish.</p>
+    <label for="capacity">Requests processed <output id="processed">4</output></label>
+    <input id="capacity" type="range" min="0" max="20" value="4">
+    <p><output id="backlog" aria-live="polite">16</output> requests waiting</p>
+  </main>
+</body>
+</html>

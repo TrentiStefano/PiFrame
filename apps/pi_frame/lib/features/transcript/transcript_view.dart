@@ -43,6 +43,7 @@ import 'assistant_turn_frame.dart';
 import 'empty_chat_view.dart';
 import 'entry_elapsed.dart';
 import 'message_menu.dart';
+import 'native_surface.dart';
 import 'pin_rail_overlay.dart';
 import 'pinned_messages_button.dart';
 import 'rich_content.dart';
@@ -930,6 +931,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   String? _rowOf(String entryId) {
     if (_itemBoxes.containsKey(entryId) || _itemKeys.contains(entryId)) return entryId;
     for (final block in _blocks) {
+      if (block is EntryBlock && block.entry.toolCalls.any((tool) => tool.toolCallId == entryId)) return block.entry.id;
       if (block is StepsGroupBlock && block.steps.any((step) => step.id == entryId)) {
         return 'steps_${block.steps.firstOrNull?.id ?? block.groupId}';
       }
@@ -2126,11 +2128,18 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                                       constraints: const BoxConstraints(maxWidth: 820),
                                       child: RepaintBoundary(
                                         key: ValueKey(itemKeys[index]),
-                                        child: StepsGroup(
-                                          block: block,
-                                          sessionId: widget.sessionId,
-                                          tokens: tokens,
-                                          onExpansionChanged: _pauseStreamFollowing,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                                          children: [
+                                            StepsGroup(
+                                              block: block,
+                                              sessionId: widget.sessionId,
+                                              tokens: tokens,
+                                              onExpansionChanged: _pauseStreamFollowing,
+                                            ),
+                                            for (final step in block.steps.whereType<ToolStep>())
+                                              ?NativeSurface.fromTool(step.tool, widget.sessionId),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -3018,6 +3027,16 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         entry.text.trim().isEmpty &&
         (entry.toolCalls.isNotEmpty || (entry.thinking != null && entry.thinking!.trim().isNotEmpty));
     final hasText = entry.text.isNotEmpty;
+    final timeline = <ToolExecutionState>[];
+    final surfaces = <NativeSurface>[];
+    for (final tool in entry.toolCalls) {
+      final surface = NativeSurface.fromTool(tool, widget.sessionId);
+      if (surface == null) {
+        timeline.add(tool);
+      } else {
+        surfaces.add(surface);
+      }
+    }
     final turnBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -3042,7 +3061,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
         // Tool calls timeline if present
         if (entry.toolCalls.isNotEmpty) ...[
-          ToolTimeline(toolCalls: entry.toolCalls, onCardExpansionChanged: _pauseStreamFollowing),
+          if (timeline.isNotEmpty) ToolTimeline(toolCalls: timeline, onCardExpansionChanged: _pauseStreamFollowing),
+          ...surfaces,
           if (hasText) const SizedBox(height: 6),
         ],
 

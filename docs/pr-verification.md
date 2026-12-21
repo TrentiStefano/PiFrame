@@ -140,6 +140,7 @@ A passing result is valid for the same content (tree hash), the same base (`orig
 - **Pages deploy fails with `No artifacts named "github-pages" were found`**: GitHub had not yet listed the artifact the build job uploaded. Use **Re-run failed jobs**: only the deploy job runs again, against the same artifact. If the build job failed too, start a new run with **Actions → Deploy PiFrame Website to GitHub Pages → Run workflow**.
 - **Rebuilding an old release**: **Actions → Release → Run workflow** with an older tag uses the current workflow but that tag's packaging scripts, so packaging fixes made later are not in the rebuilt installers. Cut a new release instead.
 - **Context-limit smoke test**: after building the daemon, `node tools/scripts/smoke-context-policy.mjs` runs real Pi against a local HTTP model in temporary folders, with no calls to paid providers.
+- **Generated surfaces smoke test** — `pnpm run smoke:real-pi` runs the installed Pi CLI against a loopback model in an isolated agent directory. It checks that bare Pi lacks `ui_render` and `ui_examples`, then asks a PiFrame-managed worker offering both tools to render a cache example and checks the structured result on the daemon event stream. The model response is scripted, so this checks tool dispatch and transport without measuring model quality.
 
 ## Example
 

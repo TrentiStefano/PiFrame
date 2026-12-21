@@ -1,0 +1,13 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pi_frame_protocol/pi_frame_protocol.dart';
+
+void main() {
+  test('only supported A2UI versions decode', () {
+    final fixtures = jsonDecode(File('../pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
+    expect(SurfaceDefinition.parse(fixtures['valid']).title, 'Request path');
+    expect(() => SurfaceDefinition.parse(fixtures['incompatible']), throwsFormatException);
+  });
+}

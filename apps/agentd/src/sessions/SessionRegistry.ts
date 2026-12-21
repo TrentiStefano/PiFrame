@@ -484,6 +484,7 @@ export class SessionRegistry {
       id,
       name: found?.name || id,
       cwd: cwd || found?.cwd || process.cwd(),
+      isSubsession: found.isSubsession,
       sessionFile: found?.sessionFile,
       createdAt: found?.createdAt,
       lastActivityAt: found?.lastActivityAt,

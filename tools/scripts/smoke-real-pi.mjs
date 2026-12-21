@@ -17,15 +17,23 @@ const workspaceDir = path.join(repo, `.piframe-smoke-${process.pid}`);
 fs.mkdirSync(workspaceDir);
 const agentDir = path.join(directory, 'agent');
 fs.mkdirSync(agentDir);
-let calls = 0;
+const surface = JSON.parse(fs.readFileSync(path.join(repo, 'packages/pcp-spec/fixtures/surfaces.json'), 'utf8')).valid;
+const offeredTools = [];
 const server = http.createServer((request, response) => {
   if (request.method !== 'POST' || !request.url.endsWith('/chat/completions')) {
     response.writeHead(404).end();
     return;
   }
-  calls++;
-  request.resume();
+  let body = '';
+  request.setEncoding('utf8');
+  request.on('data', (data) => {
+    body += data;
+  });
   request.on('end', () => {
+    const { tools = [] } = JSON.parse(body);
+    offeredTools.push(tools.map((tool) => tool.function?.name));
+    // The first turn uses bare Pi. The fork uses PiFrame's managed worker.
+    const render = offeredTools.length === 2 && offeredTools[1].includes('ui_render');
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
     const chunk = (delta, finish_reason = null) => ({
       id: 'smoke',
@@ -36,8 +44,21 @@ const server = http.createServer((request, response) => {
     });
     for (const frame of [
       chunk({ role: 'assistant' }),
-      chunk({ content: 'Real Pi transport works.' }),
-      chunk({}, 'stop')
+      chunk(
+        render
+          ? {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: 'call_surface',
+                  type: 'function',
+                  function: { name: 'ui_render', arguments: JSON.stringify(surface) }
+                }
+              ]
+            }
+          : { content: 'Real Pi transport works.' }
+      ),
+      chunk({}, render ? 'tool_calls' : 'stop')
     ]) {
       response.write(`data: ${JSON.stringify(frame)}\n\n`);
     }
@@ -124,7 +145,9 @@ try {
       deadline.unref();
     })
   ]);
-  assert.equal(calls, 1);
+  assert.equal(offeredTools.length, 1);
+  assert.ok(!offeredTools[0].includes('ui_render'));
+  assert.ok(!offeredTools[0].includes('ui_examples'));
   assert.ok(
     events.some((e) => e.type === 'message_update' && e.assistantMessageEvent?.delta === 'Real Pi transport works.')
   );
@@ -152,7 +175,7 @@ try {
     piExecutablePath: installation.path,
     capabilities: { version: installation.version, supported: true, modes: ['rpc'], features: [] },
     workerIdleTimeoutMs: 0,
-    connectionManager: { broadcast: (id, event) => onEvent?.(id, event) },
+    connectionManager: { getAll: () => [], broadcast: (id, event) => onEvent?.(id, event) },
     sessionIndex: new SessionIndex({ sessionsDir: path.join(agentDir, 'sessions') })
   });
   const external = await registry.openSession('frame-smoke-session');
@@ -164,24 +187,33 @@ try {
   const fork = await registry.cloneSession(external.id, history.entries.find((e) => e.message?.role === 'user').id);
   assert.notEqual(fork.sessionFile, saved);
   const forkWorker = await registry.ensureWorkerForSession(fork.id);
+  const completedTools = [];
   const forkSettled = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Fork did not settle')), 15000);
     onEvent = (id, event) => {
+      if (id === fork.id && event.type === 'tool.completed') completedTools.push(event.payload);
       if (id === fork.id && event.type === 'run.settled') {
         clearTimeout(timeout);
         resolve();
       }
     };
   });
-  await forkWorker.send({ command: 'prompt', arguments: { message: 'Persist the fork with one response.' } });
+  await forkWorker.send({ command: 'prompt', arguments: { message: 'Show a cache hit with ui_render.' } });
   await forkSettled;
+  assert.ok(offeredTools[1]?.includes('ui_render'), 'Managed Pi must advertise ui_render');
+  assert.ok(offeredTools[1]?.includes('ui_examples'));
+  assert.equal(completedTools.length, 1);
+  assert.equal(completedTools[0].toolName, 'ui_render');
+  assert.equal(completedTools[0].isError, false);
+  assert.deepEqual(completedTools[0].result.details, surface);
+  assert.equal(offeredTools.length, 3);
   const finalHeader = JSON.parse(fs.readFileSync(fork.sessionFile, 'utf8').split('\n')[0]);
   assert.equal(fork.id, finalHeader.id);
   const list = await registry.listSessions(undefined, 1000);
   assert.equal(list.filter((item) => item.sessionFile === fork.sessionFile).length, 1);
   assert.deepEqual(fs.readFileSync(saved), originalBytes);
   console.log(
-    `Pi ${installation.version}: prompt, stream, settlement, history, reopen, failure propagation, daemon clone/fork PASS (loopback mock model).`
+    `Pi ${installation.version}: prompt, stream, settlement, history, reopen, failure propagation, daemon clone/fork, ui_render PASS (loopback mock model).`
   );
 } finally {
   await registry?.closeAll();
