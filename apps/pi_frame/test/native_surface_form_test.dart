@@ -72,7 +72,7 @@ void main() {
       ),
     );
     Finder inPlan(String id, Finder child) =>
-        find.descendant(of: find.byKey(ValueKey('surface_${id}-plan')), matching: child);
+        find.descendant(of: find.byKey(ValueKey('surface_$id-plan')), matching: child);
     final firstName = inPlan('first', find.byType(TextFormField));
     final firstDryRun = inPlan('first', find.byType(CheckboxListTile));
     final secondDryRun = inPlan('second', find.byType(CheckboxListTile));

@@ -135,7 +135,7 @@ final class GeneratedSurface {
       case SurfaceSlider(:final min, :final max, :final value) when min >= max || value < min || value > max:
         throw const FormatException('Invalid slider range');
       case SurfaceDatePicker(:final value):
-        if (DateTime.parse(value + 'T00:00:00Z').toIso8601String().substring(0, 10) != value) {
+        if (DateTime.parse('${value}T00:00:00Z').toIso8601String().substring(0, 10) != value) {
           throw const FormatException('Invalid calendar date');
         }
       default:
