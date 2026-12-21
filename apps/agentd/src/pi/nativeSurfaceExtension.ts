@@ -112,6 +112,10 @@ export function nativeSurfaceExtension(
     label: 'Show generated surface',
     description:
       'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Column lists child IDs, Text is literal, Disclosure reveals its child locally. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+    promptGuidelines: [
+      'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',
+      'For progressive display, order the arguments as schemaVersion, title, alternative and message, with components last in createSurface. List root first, followed by its children in reading order.'
+    ],
     parameters: schema,
     async execute(_id: string, args: SurfaceDefinition) {
       validate(args);

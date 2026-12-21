@@ -1,5 +1,14 @@
 [
   {
+    "name": "surface-placement",
+    "description": "Progressive worker allocation, reordered references and a trailing retry surface.",
+    "covers": [
+      "generated surfaces",
+      "streaming",
+      "inline placement"
+    ]
+  },
+  {
     "name": "hello-world",
     "description": "Basic text, tool history and successful reply.",
     "covers": [

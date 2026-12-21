@@ -87,6 +87,20 @@ void main() {
     expect(search(blocks, 'steps'), isEmpty);
   });
 
+  test('a missing surface placement is hidden and the same text in a code fence remains searchable', () {
+    const before = 'Before the lookup.';
+    const after = 'After the lookup.';
+    const missing = '[[surface:missing]]';
+    const literal = '[[surface:literal]]';
+    const fence = '\x60\x60\x60';
+    final answer = '$before\n\n$missing\n\n$after\n\n$fence\n$literal\n$fence';
+    final blocks = [FinalTextBlock(entry: entry('a1', 'assistant', answer), turnId: 't1')];
+    expect(search(blocks, missing), isEmpty);
+    expect(search(blocks, literal), hasLength(1));
+    expect(search(blocks, before), hasLength(1));
+    expect(search(blocks, after), hasLength(1));
+  });
+
   test('task notifications never match, even when they sit inside a final answer', () {
     const notice = '<task-notification><task-id>1</task-id><summary>deploy finished</summary></task-notification>';
     final blocks = [FinalTextBlock(entry: entry('a1', 'assistant', 'All done.\n\n$notice'), turnId: 't1')];

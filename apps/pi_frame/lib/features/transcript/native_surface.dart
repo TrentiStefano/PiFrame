@@ -12,12 +12,12 @@ import 'chat_search_provider.dart';
 class NativeSurface extends ConsumerStatefulWidget {
   final GeneratedSurface surface;
   final ChatSearchScope scope;
-  const NativeSurface._({required super.key, required this.surface, required this.scope});
+  const NativeSurface({required super.key, required this.surface, required this.scope});
 
   static NativeSurface? fromTool(ToolExecutionState tool, String sessionId) {
     final surface = GeneratedSurface.fromTool(tool);
     if (surface == null) return null;
-    return NativeSurface._(
+    return NativeSurface(
       key: ValueKey('surface_${tool.toolCallId}'),
       surface: surface,
       scope: ChatSearchScope(sessionId: sessionId, entryId: tool.toolCallId),

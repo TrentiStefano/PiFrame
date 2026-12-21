@@ -1,0 +1,686 @@
+{
+  "name": "surface-placement",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "toolcall_start",
+          "id": "workers-demo",
+          "toolName": "ui_render",
+          "contentIndex": 0
+        }
+      }
+    },
+    {
+      "delayMs": 5500,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "toolcall_delta",
+          "contentIndex": 0,
+          "delta": "{\"schemaVersion\":1,\"title\":\"Worker allocation\",\"alternative\":\"Two workers handle urgent requests.\",\"message\":{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"workers\",\"catalogId\":\"piframe:1\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"purpose\",\"reserve\"]},{\"id\":\"purpose\",\"component\":\"Text\",\"text\":\"Urgent requests go to two workers.\"}"
+        }
+      }
+    },
+    {
+      "delayMs": 5500,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "toolcall_delta",
+          "contentIndex": 0,
+          "delta": ",{\"id\":\"reserve\",\"component\":\"Disclosure\",\"label\":\"Show reserve capacity\",\"child\":\"details\"},{\"id\":\"details\",\"component\":\"Text\",\"text\":\"A third worker handles traffic spikes.\"}]}}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "toolcall_start",
+          "id": "queue-demo",
+          "toolName": "ui_render",
+          "contentIndex": 1
+        }
+      }
+    },
+    {
+      "delayMs": 100,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "toolcall_delta",
+          "contentIndex": 1,
+          "delta": "{\"schemaVersion\":1,\"title\":\"Queue capacity\",\"alternative\":\"The queue holds up to eight pending requests.\",\"message\":{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"queue\",\"catalogId\":\"piframe:1\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"8 pending requests\"}]}}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "toolcall_start",
+          "id": "retry-demo",
+          "toolName": "ui_render",
+          "contentIndex": 2
+        }
+      }
+    },
+    {
+      "delayMs": 100,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "toolcall_delta",
+          "contentIndex": 2,
+          "delta": "{\"schemaVersion\":1,\"title\":\"Retry interval\",\"alternative\":\"Failed jobs wait before retrying.\",\"message\":{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"retry\",\"catalogId\":\"piframe:1\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Retry after 30 seconds.\"}]}}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "workers-demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Worker allocation",
+                "alternative": "Two workers handle urgent requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "workers",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "purpose",
+                          "reserve"
+                        ]
+                      },
+                      {
+                        "id": "purpose",
+                        "component": "Text",
+                        "text": "Urgent requests go to two workers."
+                      },
+                      {
+                        "id": "reserve",
+                        "component": "Disclosure",
+                        "label": "Show reserve capacity",
+                        "child": "details"
+                      },
+                      {
+                        "id": "details",
+                        "component": "Text",
+                        "text": "A third worker handles traffic spikes."
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "queue-demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Queue capacity",
+                "alternative": "The queue holds up to eight pending requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Text",
+                        "text": "8 pending requests"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "retry-demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Retry interval",
+                "alternative": "Failed jobs wait before retrying.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "retry",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Text",
+                        "text": "Retry after 30 seconds."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}",
+          "stopReason": "toolUse"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "workers-demo",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Worker allocation",
+          "alternative": "Two workers handle urgent requests.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "workers",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "purpose",
+                    "reserve"
+                  ]
+                },
+                {
+                  "id": "purpose",
+                  "component": "Text",
+                  "text": "Urgent requests go to two workers."
+                },
+                {
+                  "id": "reserve",
+                  "component": "Disclosure",
+                  "label": "Show reserve capacity",
+                  "child": "details"
+                },
+                {
+                  "id": "details",
+                  "component": "Text",
+                  "text": "A third worker handles traffic spikes."
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "workers-demo",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Worker allocation\nTwo workers handle urgent requests."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Worker allocation",
+            "alternative": "Two workers handle urgent requests.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "workers",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "purpose",
+                      "reserve"
+                    ]
+                  },
+                  {
+                    "id": "purpose",
+                    "component": "Text",
+                    "text": "Urgent requests go to two workers."
+                  },
+                  {
+                    "id": "reserve",
+                    "component": "Disclosure",
+                    "label": "Show reserve capacity",
+                    "child": "details"
+                  },
+                  {
+                    "id": "details",
+                    "component": "Text",
+                    "text": "A third worker handles traffic spikes."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "Worker allocation\nTwo workers handle urgent requests."
+            }
+          ],
+          "timestamp": "{{now}}",
+          "toolCallId": "workers-demo",
+          "toolName": "ui_render",
+          "details": {
+            "schemaVersion": 1,
+            "title": "Worker allocation",
+            "alternative": "Two workers handle urgent requests.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "workers",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "purpose",
+                      "reserve"
+                    ]
+                  },
+                  {
+                    "id": "purpose",
+                    "component": "Text",
+                    "text": "Urgent requests go to two workers."
+                  },
+                  {
+                    "id": "reserve",
+                    "component": "Disclosure",
+                    "label": "Show reserve capacity",
+                    "child": "details"
+                  },
+                  {
+                    "id": "details",
+                    "component": "Text",
+                    "text": "A third worker handles traffic spikes."
+                  }
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "queue-demo",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Queue capacity",
+          "alternative": "The queue holds up to eight pending requests.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "queue",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Text",
+                  "text": "8 pending requests"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "queue-demo",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Queue capacity\nThe queue holds up to eight pending requests."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Queue capacity",
+            "alternative": "The queue holds up to eight pending requests.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "queue",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Text",
+                    "text": "8 pending requests"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "Queue capacity\nThe queue holds up to eight pending requests."
+            }
+          ],
+          "timestamp": "{{now}}",
+          "toolCallId": "queue-demo",
+          "toolName": "ui_render",
+          "details": {
+            "schemaVersion": 1,
+            "title": "Queue capacity",
+            "alternative": "The queue holds up to eight pending requests.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "queue",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Text",
+                    "text": "8 pending requests"
+                  }
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "retry-demo",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Retry interval",
+          "alternative": "Failed jobs wait before retrying.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "retry",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Text",
+                  "text": "Retry after 30 seconds."
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "retry-demo",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Retry interval\nFailed jobs wait before retrying."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Retry interval",
+            "alternative": "Failed jobs wait before retrying.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "retry",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Text",
+                    "text": "Retry after 30 seconds."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "Retry interval\nFailed jobs wait before retrying."
+            }
+          ],
+          "timestamp": "{{now}}",
+          "toolCallId": "retry-demo",
+          "toolName": "ui_render",
+          "details": {
+            "schemaVersion": 1,
+            "title": "Retry interval",
+            "alternative": "Failed jobs wait before retrying.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "retry",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Text",
+                    "text": "Retry after 30 seconds."
+                  }
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 5000,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 2200,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": "Eight requests can wait for an available worker.\n\n[[surface:queue]]\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 2200,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": "Urgent requests reserve two workers.\n\n[[surface:workers]]\n\n"
+        }
+      }
+    },
+    {
+      "delayMs": 2200,
+      "event": {
+        "type": "message_update",
+        "assistantMessageEvent": {
+          "type": "text_delta",
+          "contentIndex": 0,
+          "delta": "A third worker can help when demand spikes."
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Eight requests can wait for an available worker.\n\n[[surface:queue]]\n\nUrgent requests reserve two workers.\n\n[[surface:workers]]\n\nA third worker can help when demand spikes."
+            }
+          ],
+          "timestamp": "{{now}}",
+          "stopReason": "stop"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}
