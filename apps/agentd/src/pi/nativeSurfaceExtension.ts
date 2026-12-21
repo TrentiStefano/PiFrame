@@ -1,4 +1,4 @@
-import type { SurfaceDefinition, surfaceSchema } from '@piframe/pcp-ts';
+import type { SurfaceDefinition, SurfaceTable, surfaceSchema } from '@piframe/pcp-ts';
 
 /** Emitted with the main worker extension. Keep this function self-contained. */
 export function nativeSurfaceExtension(
@@ -8,6 +8,12 @@ export function nativeSurfaceExtension(
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   type Rule = {
     const?: string | number;
+    type?: string;
+    anyOf?: readonly Rule[];
+    minimum?: number;
+    maximum?: number;
+    minItems?: number;
+    minLength?: number;
     oneOf?: readonly Rule[];
     properties?: Record<string, Rule>;
     items?: Rule;
@@ -20,9 +26,20 @@ export function nativeSurfaceExtension(
   function check(rule: Rule, value: unknown, path: string): void {
     if (rule.const !== undefined) {
       if (value !== rule.const) throw new Error(path + ' must be ' + rule.const);
+    } else if (rule.anyOf) {
+      for (const option of rule.anyOf) {
+        try {
+          check(option, value, path);
+          return;
+        } catch {
+          continue;
+        }
+      }
+      throw new Error(path + ' needs one of ' + rule.anyOf.map((option) => option.type).join(', '));
     } else if (rule.items) {
-      if (!Array.isArray(value) || !value.length || value.length > (rule.maxItems ?? 0))
-        throw new Error(path + ' needs 1 to ' + rule.maxItems + ' entries');
+      const min = rule.minItems ?? 0;
+      if (!Array.isArray(value) || value.length < min || value.length > (rule.maxItems ?? Infinity))
+        throw new Error(path + ' needs ' + min + ' to ' + rule.maxItems + ' entries');
       for (const [index, item] of value.entries()) check(rule.items, item, path + '[' + index + ']');
     } else if (rule.oneOf || rule.properties) {
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(path + ' must be an object');
@@ -36,9 +53,24 @@ export function nativeSurfaceExtension(
         if (Object.keys(value).length !== Object.keys(rule.properties).length)
           throw new Error(path + ' has extra fields. See ui_examples.');
       }
+    } else if (rule.type === 'number' || rule.type === 'integer') {
+      if (
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        (rule.type === 'integer' && !Number.isInteger(value)) ||
+        value < (rule.minimum ?? -Infinity) ||
+        value > (rule.maximum ?? Infinity)
+      ) {
+        throw new Error(path + ' needs a ' + rule.type + ' within the specified range');
+      }
+    } else if (rule.type === 'boolean') {
+      if (typeof value !== 'boolean') throw new Error(path + ' needs a boolean');
+    } else if (rule.type === 'null') {
+      if (value !== null) throw new Error(path + ' needs null');
     } else if (
       typeof value !== 'string' ||
       value.length > 2 * (rule.maxLength ?? 0) ||
+      Array.from(value).length < (rule.minLength ?? 0) ||
       Array.from(value).length > (rule.maxLength ?? 0) ||
       !new RegExp(rule.pattern ?? '').test(value)
     ) {
@@ -73,6 +105,24 @@ export function nativeSurfaceExtension(
     }
     throw new Error('Image.png needs complete static PNG data with only color and size metadata.');
   }
+  function checkTable(table: SurfaceTable): void {
+    for (const column of table.columns) {
+      if (column.total && column.kind !== 'number') throw new Error('Only numeric columns can have a total.');
+    }
+    const ids = new Set<string>();
+    for (const row of table.rows) {
+      if (ids.has(row.id)) throw new Error('Duplicate table row ID ' + row.id);
+      ids.add(row.id);
+      if (row.cells.length > table.columns.length) throw new Error('Too many cells in table row ' + row.id);
+      for (const [index, cell] of row.cells.entries()) {
+        const column = table.columns[index]!;
+        const kind = column.kind === 'text' ? 'string' : column.kind;
+        if (cell !== null && typeof cell !== kind) {
+          throw new Error('Table row ' + row.id + ', column ' + column.label + ' needs ' + column.kind);
+        }
+      }
+    }
+  }
   function validate(args: SurfaceDefinition) {
     check(schema, args, 'ui_render');
     if (Buffer.byteLength(JSON.stringify(args)) > 2 * 1024 * 1024)
@@ -106,6 +156,11 @@ export function nativeSurfaceExtension(
         case 'Image':
           checkPng(node.png);
           break;
+        case 'Table':
+          checkTable(node);
+          break;
+        case 'Statistic':
+        case 'Progress':
         case 'Text':
         case 'Markdown':
         case 'CodeBlock':
@@ -169,6 +224,34 @@ export function nativeSurfaceExtension(
           ]
         }
       }
+    },
+    {
+      schemaVersion: 1,
+      title: 'Release checks',
+      alternative: 'The unit tests report 86 checks and the browser job is still pending.',
+      message: {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'checks',
+          catalogId: 'piframe:1',
+          components: [
+            { id: 'root', component: 'Column', children: ['reporting', 'jobs'] },
+            { id: 'reporting', component: 'Progress', label: 'Jobs reporting', value: 0.5 },
+            {
+              id: 'jobs',
+              component: 'Table',
+              columns: [
+                { label: 'Job', kind: 'text', total: false },
+                { label: 'Checks', kind: 'number', total: true }
+              ],
+              rows: [
+                { id: 'unit', cells: ['Unit tests', 86] },
+                { id: 'browser', cells: ['Browser checks', null] }
+              ]
+            }
+          ]
+        }
+      }
     }
   ];
   pi.registerTool?.({
@@ -184,7 +267,7 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',
       'For progressive display, order the arguments as schemaVersion, title, alternative and message, with components last in createSurface. List root first, followed by its children in reading order.'

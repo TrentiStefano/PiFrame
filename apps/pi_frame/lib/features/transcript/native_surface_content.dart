@@ -7,6 +7,8 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../ui/code/code_block.dart';
 import '../../ui/frame_focus.dart';
+import 'native_surface_metric.dart';
+import 'native_surface_table.dart';
 import 'rich_content.dart';
 
 /// The validated native component tree and its local interaction state.
@@ -64,6 +66,13 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       SurfaceBadge(text: final label, :final tone) => _badge(label, tone),
       SurfaceIcon(:final name, :final label) => _icon(name, label),
       SurfaceImage(:final png, :final alt) => _SurfacePicture(png: png, alt: alt),
+      SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table),
+      SurfaceStatistic(:final label, :final value) => NativeSurfaceMetric(label: label, value: value),
+      SurfaceProgress(:final label, :final value) => NativeSurfaceMetric(
+        label: label,
+        value: '${(value * 100).round()}%',
+        progress: value.toDouble(),
+      ),
       SurfaceDisclosure(:final label, :final child) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

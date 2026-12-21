@@ -10,4 +10,8 @@ void main() {
     expect(SurfaceDefinition.parse(fixtures['valid']).title, 'Request path');
     expect(() => SurfaceDefinition.parse(fixtures['incompatible']), throwsFormatException);
   });
+  test('dashboard definitions retain scalar types and missing cells', () {
+    final fixtures = jsonDecode(File('../pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
+    expect(SurfaceDefinition.parse(fixtures['dashboard']).title, 'Release readiness');
+  });
 }

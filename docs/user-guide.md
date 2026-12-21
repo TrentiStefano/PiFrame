@@ -113,6 +113,12 @@ Layouts reflow in narrow panes. Click or tap tabs and accordion headers to explo
 control and Enter or Space to activate it. The selected tab and open sections stay in place as you resize
 the pane or switch themes. Exploring them keeps your choices local to the view.
 
+Ask Pi to compare results in a dashboard to get statistics, progress and an interactive table.
+Select a column heading to sort, type in **Filter rows** to match values and check rows to keep track of them.
+Selections stay with their original rows as you sort or filter. Table totals, when present, summarize the
+matching rows across all pages. Statistics and progress show the overall values Pi supplied. Scroll across
+wide tables to reach more columns. Missing values appear as a dash. These controls work locally in PiFrame.
+
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
 the tool timeline, and Pi can still respond in ordinary text.

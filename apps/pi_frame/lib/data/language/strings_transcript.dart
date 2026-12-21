@@ -19,6 +19,20 @@ extension TranscriptStrings on AppStrings {
   String get retryConversation =>
       isItalian ? 'Caricamento non riuscito. Riprova' : 'Could not load conversation. Retry';
 
+  String get surfaceTableFilter => isItalian ? 'Filtra righe' : 'Filter rows';
+  String get surfaceTableEmpty => isItalian ? 'Nessun dato' : 'No data';
+  String get surfaceTableNoMatches => isItalian ? 'Nessuna riga corrisponde al filtro' : 'No matching rows';
+  String surfaceTableRows(int shown, int total) => isItalian ? '$shown di $total righe' : '$shown of $total rows';
+  String surfaceTableSelected(int count) => isItalian ? '$count selezionate' : '$count selected';
+  String surfaceTableTotal(String column, String value) =>
+      isItalian ? 'Totale $column: $value' : '$column total: $value';
+  String surfaceTableSelectRow(String row) => isItalian ? 'Seleziona $row' : 'Select $row';
+  String get surfaceTableYes => isItalian ? 'Sì' : 'Yes';
+  String get surfaceTableNo => 'No';
+  String get surfaceTablePrevious => isItalian ? 'Pagina precedente' : 'Previous page';
+  String get surfaceTableNext => isItalian ? 'Pagina successiva' : 'Next page';
+  String surfaceTablePage(int page, int total) => isItalian ? 'Pagina $page di $total' : 'Page $page of $total';
+
   // Empty chat (plan 4.6)
   String get emptyChatTitle => isItalian ? 'Inizia una conversazione' : 'Start a conversation';
   String get emptyChatHintCommands => isItalian ? '/ per i comandi' : '/ for commands';
