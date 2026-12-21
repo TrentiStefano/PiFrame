@@ -40,6 +40,9 @@ class RichContent extends ConsumerStatefulWidget {
   final String? cwd;
   final Color? textColor;
 
+  /// Allow activation of Markdown links and rich transcript notices.
+  final bool openResources;
+
   /// False when an enclosing [SelectionArea] owns the selection and its menu, as the message menu does for user
   /// prompts and final answers.
   final bool selectable;
@@ -57,6 +60,7 @@ class RichContent extends ConsumerStatefulWidget {
     this.cwd,
     this.textColor,
     this.selectable = true,
+    this.openResources = true,
     this.onSelectionChanged,
     this.search,
   });
@@ -72,7 +76,7 @@ class RichContent extends ConsumerStatefulWidget {
     String? cwd,
     AppStrings? strings,
     required TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
-    required HostFileOpener opener,
+    required HostFileOpener? opener,
     required TextHighlights highlights,
   }) {
     final header = table.header;
@@ -146,7 +150,7 @@ class RichContent extends ConsumerStatefulWidget {
     String? cwd,
     AppStrings? strings,
     required TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
-    required HostFileOpener opener,
+    required HostFileOpener? opener,
     required TextHighlights highlights,
     Color? textColor,
   }) {
@@ -323,14 +327,14 @@ class RichContent extends ConsumerStatefulWidget {
     String? cwd,
     AppStrings? strings,
     required TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
-    required HostFileOpener opener,
+    required HostFileOpener? opener,
   }) {
     return TextSpan(
       children: [
         for (final piece in inline.pieces)
           switch (piece.kind) {
             MarkdownInlineKind.plain => TextSpan(text: piece.text),
-            MarkdownInlineKind.code when isLikelyFilePath(piece.text) => _buildFileChip(
+            MarkdownInlineKind.code when opener != null && isLikelyFilePath(piece.text) => _buildFileChip(
               displayText: piece.text,
               targetPath: piece.text,
               tokens: tokens,
@@ -352,7 +356,7 @@ class RichContent extends ConsumerStatefulWidget {
               text: piece.text,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            MarkdownInlineKind.filePath => _buildFileChip(
+            MarkdownInlineKind.filePath when opener != null => _buildFileChip(
               displayText: piece.text,
               targetPath: piece.target ?? piece.text,
               tokens: tokens,
@@ -361,7 +365,7 @@ class RichContent extends ConsumerStatefulWidget {
               createTapRecognizer: createTapRecognizer,
               opener: opener,
             ),
-            MarkdownInlineKind.link => _buildLink(
+            MarkdownInlineKind.link when opener != null => _buildLink(
               piece,
               tokens,
               cwd: cwd,
@@ -369,6 +373,7 @@ class RichContent extends ConsumerStatefulWidget {
               createTapRecognizer: createTapRecognizer,
               opener: opener,
             ),
+            MarkdownInlineKind.link || MarkdownInlineKind.filePath => TextSpan(text: piece.text),
           },
       ],
     );
@@ -527,7 +532,7 @@ class _RichContentState extends ConsumerState<RichContent> {
     MarkdownBlock block,
     FrameTokens tokens,
     AppStrings? strings,
-    HostFileOpener opener,
+    HostFileOpener? opener,
     TapGestureRecognizer Function(VoidCallback) createTapRecognizer,
     TextHighlights highlights,
   ) {
@@ -562,7 +567,7 @@ class _RichContentState extends ConsumerState<RichContent> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final strings = safeTranscriptStrings(context);
-    final opener = ref.read(hostFileOpenerProvider);
+    final opener = widget.openResources ? ref.read(hostFileOpenerProvider) : null;
     final highlights = ref.watch(chatSearchProvider.select((state) => chatSearchHighlightsFor(state, widget.search)));
     final style = (tokens, strings, opener, widget.cwd, widget.textColor, widget.selectable, highlights);
     if (_style != style) {
@@ -578,7 +583,10 @@ class _RichContentState extends ConsumerState<RichContent> {
     var index = 0;
     final children = <Widget>[];
     // Each block's drawn text starts where the model says in the rendered text, which chat search matches.
-    final rendered = renderMarkdownText(widget.text, isTaskNotification: _isTaskNotificationCard);
+    final rendered = renderMarkdownText(
+      widget.text,
+      isTaskNotification: widget.openResources ? _isTaskNotificationCard : null,
+    );
     for (var b = 0; b < rendered.blocks.length; b++) {
       final block = rendered.blocks[b];
       final blockHighlights = highlights.slice(rendered.blockStarts[b], block.text.length);

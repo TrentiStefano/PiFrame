@@ -1,49 +1,112 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 import 'session_state.dart';
 
-/// Only completed, valid tools are presented outside the tool timeline.
+/// Native surfaces are validated before they are presented.
 /// Validate replayed history independently of the worker that wrote it.
 final class GeneratedSurface {
+  final String? surfaceId;
   final String title;
   final String alternative;
   final Map<String, SurfaceComponent> components;
-  const GeneratedSurface._(this.title, this.alternative, this.components);
+  const GeneratedSurface._(this.surfaceId, this.title, this.alternative, this.components);
+
+  static final _history = Expando<(GeneratedSurface?,)>();
 
   static GeneratedSurface? fromTool(ToolExecutionState tool) {
-    if (tool.toolName != 'ui_render' || tool.isRunning || tool.isError || tool.output.isEmpty) return null;
-    final args = tool.args;
+    if (tool.toolName != 'ui_render' || tool.isError || (!tool.isRunning && tool.output.isEmpty)) return null;
+    if (tool.isRunning) return _decode(tool.args);
+    return (_history[tool] ??= (_decode(tool.args),)).$1;
+  }
+
+  /// Display complete components from the tool arguments while Pi is writing the rest.
+  static GeneratedSurface? preview(String raw) {
+    if (raw.isEmpty || raw.length > _maxBytes) return null;
     try {
-      final definition = SurfaceDefinition.parse(_legacy(args) ?? args);
+      return _decode(jsonDecode(raw));
+    } on FormatException {
+      final prefix = _completeComponentPrefix(raw);
+      if (prefix == null) return null;
+      try {
+        return _decode(jsonDecode(prefix), incomplete: true);
+      } on FormatException {
+        return null;
+      }
+    }
+  }
+
+  static GeneratedSurface? _decode(Object? args, {bool incomplete = false}) {
+    try {
+      if (utf8.encode(jsonEncode(args)).length > _maxBytes) return null;
+      final legacy = _legacy(args);
+      final definition = SurfaceDefinition.parse(legacy ?? args);
       final nodes = definition.message.createSurface.components;
       final index = {for (final node in nodes) node.id: node};
       if (nodes.length != index.length) return null;
       final seen = <String>{};
+      final visible = <String, SurfaceComponent>{};
+
       bool visit(String id, int depth) {
-        if (depth > 20 || !seen.add(id)) return false;
-        return switch (index[id]) {
-          SurfaceColumn(:final children) => children.every((child) => visit(child, depth + 1)),
-          SurfaceDisclosure(:final child) => visit(child, depth + 1),
-          SurfaceText() => true,
-          null => false,
-        };
+        if (depth > 20 || !seen.add(id)) throw const FormatException('Invalid component tree');
+        final node = index[id];
+        if (node == null) return false;
+        if (node case SurfaceImage(:final png) when !_isSafePng(png)) {
+          throw const FormatException('Invalid surface image');
+        }
+        final children = _children(node).toList();
+        final available = [
+          for (final child in children)
+            if (visit(child, depth + 1)) child,
+        ];
+        if (available.length == children.length) {
+          visible[id] = node;
+        } else if (incomplete && available.isNotEmpty) {
+          final kind = switch (node) {
+            SurfaceColumn() => 'Column',
+            SurfaceRow() => 'Row',
+            SurfaceGrid() => 'Grid',
+            _ => null,
+          };
+          if (kind != null) {
+            visible[id] = SurfaceComponent.parse({'id': id, 'component': kind, 'children': available});
+          }
+        }
+        return visible.containsKey(id);
       }
 
-      if (!visit('root', 1) || seen.length != nodes.length || utf8.encode(jsonEncode(args)).length > 2 * 1024 * 1024) {
-        return null;
-      }
-      return GeneratedSurface._(definition.title, definition.alternative, index);
+      if (!visit('root', 1) || (!incomplete && visible.length != nodes.length)) return null;
+      return GeneratedSurface._(
+        legacy == null ? definition.message.createSurface.surfaceId : null,
+        definition.title,
+        definition.alternative,
+        visible,
+      );
     } on FormatException {
       return null;
     }
   }
 
+  static Iterable<String> _children(SurfaceComponent node) => switch (node) {
+    SurfaceColumn(:final children) || SurfaceRow(:final children) || SurfaceGrid(:final children) => children,
+    SurfaceDisclosure(:final child) || SurfaceCard(:final child) => [child],
+    SurfaceTabs(:final tabs) => tabs.map((tab) => tab.child),
+    SurfaceAccordion(:final items) => items.map((item) => item.child),
+    SurfaceText() ||
+    SurfaceMarkdown() ||
+    SurfaceCodeBlock() ||
+    SurfaceBadge() ||
+    SurfaceIcon() ||
+    SurfaceDivider() ||
+    SurfaceImage() => const [],
+  };
+
   /// Pi history from the four-field prototype is still readable.
-  static Map<String, Object>? _legacy(Map<String, dynamic> args) {
+  static Map<String, Object>? _legacy(Object? args) {
     if (args case {'title': String title, 'summary': String summary, 'label': String label, 'detail': String detail}) {
-      if (args.length != 4 || summary.length > 1000 || detail.length > 1000) return null;
+      if ((args as Map).length != 4 || summary.length > 1000 || detail.length > 1000) return null;
       return {
         'schemaVersion': 1,
         'title': title,
@@ -63,4 +126,74 @@ final class GeneratedSurface {
     }
     return null;
   }
+}
+
+const _maxBytes = 2 * 1024 * 1024;
+final _componentList = RegExp(r'"components"\s*:\s*$');
+
+/// Close the JSON at the last complete component. Strings and escapes can contain
+/// delimiters, and unfinished component objects are never passed to the decoder.
+String? _completeComponentPrefix(String raw) {
+  final closers = <String>[];
+  var inString = false;
+  var escaped = false;
+  var componentArray = false;
+  var lastComponentEnd = -1;
+  for (var i = 0; i < raw.length; i++) {
+    final char = raw[i];
+    if (inString) {
+      if (!escaped && char == '"') inString = false;
+      escaped = !escaped && char == r'\';
+      continue;
+    }
+    switch (char) {
+      case '"':
+        inString = true;
+      case '{':
+        closers.add('}');
+      case '[':
+        if (closers.length == 3 && _componentList.hasMatch(raw.substring(0, i))) {
+          componentArray = true;
+        }
+        closers.add(']');
+      case '}' || ']':
+        if (closers.isEmpty || closers.removeLast() != char) return null;
+        if (componentArray && char == '}' && closers.length == 4) {
+          lastComponentEnd = i + 1;
+        }
+        if (componentArray && closers.length == 3) componentArray = false;
+    }
+    if (closers.length > 10) return null;
+  }
+  if (lastComponentEnd < 0) return null;
+  return '${raw.substring(0, lastComponentEnd)}]}}}';
+}
+
+bool _isSafePng(String png) {
+  final bytes = base64Decode(png);
+  if (base64Encode(bytes) != png || bytes.length < 45) return false;
+  final data = ByteData.sublistView(bytes);
+  String kindAt(int offset) => String.fromCharCodes(bytes, offset, offset + 4);
+  if (data.getUint32(8) != 13 || kindAt(12) != 'IHDR') return false;
+  final width = data.getUint32(16);
+  final height = data.getUint32(20);
+  if (width < 1 || height < 1 || width > 512 || height > 512) return false;
+
+  // Match the worker's static PNG subset before handing bytes to the codec.
+  const allowedMetadata = {'PLTE', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'pHYs', 'sBIT', 'bKGD'};
+  var hasImageData = false;
+  var offset = 33;
+  while (offset + 12 <= bytes.length) {
+    final length = data.getUint32(offset);
+    final kind = kindAt(offset + 4);
+    offset += 12 + length;
+    if (offset > bytes.length) break;
+    if (kind == 'IEND' && length == 0 && offset == bytes.length && hasImageData) return true;
+    if (kind == 'IDAT') {
+      hasImageData = true;
+    } else if (!allowedMetadata.contains(kind)) {
+      break;
+    }
+  }
+  return false;
 }

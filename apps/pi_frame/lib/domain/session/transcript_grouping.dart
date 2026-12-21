@@ -21,6 +21,7 @@ class TranscriptLiveState {
   final bool isRunning;
   final String streamingThinking;
   final String streamingText;
+  final Map<String, String> pendingSurfaces;
   final List<ToolExecutionState> activeToolCalls;
   final bool hasError;
   final bool aborted;
@@ -29,6 +30,7 @@ class TranscriptLiveState {
     this.isRunning = false,
     this.streamingThinking = '',
     this.streamingText = '',
+    this.pendingSurfaces = const {},
     this.activeToolCalls = const [],
     this.hasError = false,
     this.aborted = false,
@@ -37,12 +39,16 @@ class TranscriptLiveState {
   static const empty = TranscriptLiveState();
 
   bool get hasContent =>
-      streamingThinking.trim().isNotEmpty || streamingText.trim().isNotEmpty || activeToolCalls.isNotEmpty;
+      pendingSurfaces.isNotEmpty ||
+      streamingThinking.trim().isNotEmpty ||
+      streamingText.trim().isNotEmpty ||
+      activeToolCalls.isNotEmpty;
 
   TranscriptLiveState copyWith({
     bool? isRunning,
     String? streamingThinking,
     String? streamingText,
+    Map<String, String>? pendingSurfaces,
     List<ToolExecutionState>? activeToolCalls,
     bool? hasError,
     bool? aborted,
@@ -51,6 +57,7 @@ class TranscriptLiveState {
       isRunning: isRunning ?? this.isRunning,
       streamingThinking: streamingThinking ?? this.streamingThinking,
       streamingText: streamingText ?? this.streamingText,
+      pendingSurfaces: pendingSurfaces ?? this.pendingSurfaces,
       activeToolCalls: activeToolCalls ?? this.activeToolCalls,
       hasError: hasError ?? this.hasError,
       aborted: aborted ?? this.aborted,
@@ -84,6 +91,7 @@ class TranscriptLiveState {
       isRunning: isRunning,
       streamingThinking: session.currentStreamingThinking,
       streamingText: session.currentStreamingText,
+      pendingSurfaces: session.pendingSurfaces,
       activeToolCalls: session.activeToolCalls.values.toList(),
       hasError: hasActiveError,
       aborted: isAborted,
@@ -485,6 +493,7 @@ bool _sameLive(TranscriptLiveState a, TranscriptLiveState b) {
   if (a.isRunning != b.isRunning ||
       a.streamingThinking != b.streamingThinking ||
       a.streamingText != b.streamingText ||
+      !identical(a.pendingSurfaces, b.pendingSurfaces) ||
       a.hasError != b.hasError ||
       a.aborted != b.aborted ||
       a.activeToolCalls.length != b.activeToolCalls.length) {

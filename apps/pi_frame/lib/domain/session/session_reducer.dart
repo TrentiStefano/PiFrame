@@ -4,12 +4,27 @@ import 'agent_status.dart';
 import 'attachment_model.dart';
 import 'session_state.dart';
 
+// Providers can reuse a call ID in a later answer. A result belongs to the
+// current prompt, even if an earlier entry contains the same ID.
+int _turnStart(List<SessionEntry> entries) => entries.lastIndexWhere((entry) => entry.role == 'user') + 1;
+
+List<SessionEntry> _updateTurn(List<SessionEntry> entries, SessionEntry Function(SessionEntry) update) {
+  final start = _turnStart(entries);
+  return [...entries.take(start), ...entries.skip(start).map(update)];
+}
+
+Set<String> _recordedIds(List<SessionEntry> entries) => {
+  for (final entry in entries.skip(_turnStart(entries)))
+    for (final tool in entry.toolCalls)
+      if (tool.toolCallId.isNotEmpty) tool.toolCallId,
+};
+
 List<SessionEntry> _mergeRecordedTools(
   List<SessionEntry> entries,
   Map<String, ToolExecutionState> activeTools, {
   int? settledAt,
 }) {
-  return entries.map((entry) {
+  return _updateTurn(entries, (entry) {
     if (!entry.toolCalls.any((tool) => tool.toolCallId.isNotEmpty && activeTools.containsKey(tool.toolCallId))) {
       return entry;
     }
@@ -28,7 +43,7 @@ List<SessionEntry> _mergeRecordedTools(
         );
       }).toList(),
     );
-  }).toList();
+  });
 }
 
 SessionState reduceSessionState(SessionState current, PcpEvent event) {
@@ -39,7 +54,45 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
 
   final nextSeq = event.seq > current.lastAppliedSeq ? event.seq : current.lastAppliedSeq;
 
+  // Only live argument streams own a preview. The recorded message and tool
+  // lifecycle take over even if a provider never sends a toolcall end event.
+  final pending = current.pendingSurfaces;
+  if (pending.isNotEmpty) {
+    switch (event) {
+      case RunStartedEvent() ||
+          RunEndedEvent() ||
+          RunSettledEvent() ||
+          TurnEndedEvent() ||
+          RetryStartedEvent() ||
+          WorkerCrashedEvent() ||
+          MessageCompletedEvent():
+        current = current.copyWith(pendingSurfaces: const {});
+      case ToolStartedEvent(:final toolCallId) || ToolCompletedEvent(:final toolCallId):
+        if (pending.containsKey(toolCallId)) {
+          current = current.copyWith(pendingSurfaces: {...pending}..remove(toolCallId));
+        }
+      default:
+        break;
+    }
+  }
+
   switch (event) {
+    case ToolCallStartedEvent(:final toolName, :final toolCallId):
+      if (toolName != 'ui_render' || toolCallId.isEmpty || pending.containsKey(toolCallId)) return current;
+      return current.copyWith(pendingSurfaces: {...pending, toolCallId: ''}, lastAppliedSeq: nextSeq);
+    case ToolCallArgsDeltaEvent(:final delta):
+      final id = event.payload['toolCallId'];
+      if (id is! String || !pending.containsKey(id) || delta.isEmpty) return current;
+      // Bound the transient copy even for a tool call that will fail validation.
+      const maxPreviewUnits = 2 * 1024 * 1024;
+      final previous = pending[id]!;
+      final next = {...pending};
+      if (previous.length + delta.length > maxPreviewUnits) {
+        next.remove(id);
+      } else {
+        next[id] = previous + delta;
+      }
+      return current.copyWith(pendingSurfaces: next, lastAppliedSeq: nextSeq);
     case SessionStatusEvent(:final status):
       final normalizedStatus = status.toLowerCase();
       final AgentStatus newStatus;
@@ -73,6 +126,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         );
         return current.copyWith(
           agentStatus: AgentStatus.settled,
+          pendingSurfaces: const {},
           clearRunStartedAt: true,
           activeToolCalls: updatedTools,
           streamingTextBlocks: const {},
@@ -81,10 +135,15 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         );
       }
 
-      return current.copyWith(agentStatus: newStatus, lastAppliedSeq: nextSeq);
+      return current.copyWith(
+        agentStatus: newStatus,
+        pendingSurfaces: newStatus == AgentStatus.workerError ? const {} : pending,
+        lastAppliedSeq: nextSeq,
+      );
 
     case RunStartedEvent():
       return current.copyWith(
+        toolOutputs: const {},
         agentStatus: AgentStatus.working,
         runStartedAt: (event.payload['startedAt'] as num?)?.toInt() ?? event.ts,
         lastAppliedSeq: nextSeq,
@@ -113,11 +172,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
 
     case RunSettledEvent():
       var updatedEntries = _mergeRecordedTools(current.entries, current.activeToolCalls, settledAt: event.ts);
-      final recordedIds = {
-        for (final entry in updatedEntries)
-          for (final tool in entry.toolCalls)
-            if (tool.toolCallId.isNotEmpty) tool.toolCallId,
-      };
+      final recordedIds = _recordedIds(updatedEntries);
       final unrecordedTools = current.activeToolCalls.values.where((tool) => !recordedIds.contains(tool.toolCallId));
       final liveThinking = current.currentStreamingThinking.trim();
       final liveText = current.currentStreamingText.trim();
@@ -225,8 +280,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
                 durationMs: existing.elapsedMsAt(event.ts),
               );
             }
-            // Also update any existing entries that contain this tool call
-            final updatedEntries = current.entries.map((entry) {
+            final updatedEntries = _updateTurn(current.entries, (entry) {
               if (entry.toolCalls.any((t) => t.toolCallId == toolCallId)) {
                 final updatedToolCalls = entry.toolCalls.map((t) {
                   if (t.toolCallId == toolCallId) {
@@ -243,7 +297,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
                 return entry.copyWith(toolCalls: updatedToolCalls);
               }
               return entry;
-            }).toList();
+            });
 
             return current.copyWith(
               activeToolCalls: updatedTools,
@@ -395,11 +449,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
       }
 
       // Already recorded calls stay on their original assistant entry.
-      final recordedIds = {
-        for (final entry in current.entries)
-          for (final tool in entry.toolCalls)
-            if (tool.toolCallId.isNotEmpty) tool.toolCallId,
-      };
+      final recordedIds = _recordedIds(current.entries);
       final Map<String, ToolExecutionState> turnTools = {
         for (final tool in current.activeToolCalls.values)
           if (!recordedIds.contains(tool.toolCallId)) tool.toolCallId: tool,
@@ -585,8 +635,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         );
       }
 
-      // Also update any existing entries that contain this tool call
-      final updatedEntries = current.entries.map((entry) {
+      final updatedEntries = _updateTurn(current.entries, (entry) {
         if (entry.toolCalls.any((t) => t.toolCallId == toolCallId)) {
           final updatedToolCalls = entry.toolCalls.map((t) {
             if (t.toolCallId == toolCallId) {
@@ -603,7 +652,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
           return entry.copyWith(toolCalls: updatedToolCalls);
         }
         return entry;
-      }).toList();
+      });
 
       return current.copyWith(
         activeToolCalls: nextActive,

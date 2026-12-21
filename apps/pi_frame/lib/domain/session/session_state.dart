@@ -244,6 +244,9 @@ class SessionState {
   final int? runStartedAt;
   final List<SessionEntry> entries;
   final Map<int, String> streamingTextBlocks;
+
+  /// Untrusted ui_render fragments by call ID, discarded when the message completes.
+  final Map<String, String> pendingSurfaces;
   final Map<int, String> streamingThinkingBlocks;
   final Map<String, ToolExecutionState> activeToolCalls;
   final Map<String, String> toolOutputs;
@@ -275,6 +278,7 @@ class SessionState {
     this.runStartedAt,
     this.entries = const [],
     this.streamingTextBlocks = const {},
+    this.pendingSurfaces = const {},
     this.streamingThinkingBlocks = const {},
     this.activeToolCalls = const {},
     this.toolOutputs = const {},
@@ -313,6 +317,7 @@ class SessionState {
 
   bool get isStreaming =>
       streamingTextBlocks.isNotEmpty ||
+      pendingSurfaces.isNotEmpty ||
       streamingThinkingBlocks.isNotEmpty ||
       activeToolCalls.values.any((t) => t.isRunning) ||
       agentStatus == AgentStatus.working;
@@ -328,6 +333,7 @@ class SessionState {
     bool clearRunStartedAt = false,
     List<SessionEntry>? entries,
     Map<int, String>? streamingTextBlocks,
+    Map<String, String>? pendingSurfaces,
     Map<int, String>? streamingThinkingBlocks,
     Map<String, ToolExecutionState>? activeToolCalls,
     Map<String, String>? toolOutputs,
@@ -360,6 +366,7 @@ class SessionState {
       runStartedAt: clearRunStartedAt ? null : (runStartedAt ?? this.runStartedAt),
       entries: entries ?? this.entries,
       streamingTextBlocks: streamingTextBlocks ?? this.streamingTextBlocks,
+      pendingSurfaces: pendingSurfaces ?? this.pendingSurfaces,
       streamingThinkingBlocks: streamingThinkingBlocks ?? this.streamingThinkingBlocks,
       activeToolCalls: activeToolCalls ?? this.activeToolCalls,
       toolOutputs: toolOutputs ?? this.toolOutputs,

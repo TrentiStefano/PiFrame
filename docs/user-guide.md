@@ -104,14 +104,22 @@ PiFrame shows the intermediate steps the agent takes during a turn (thinking blo
 
 ### Interactive details
 
-In a main session, try asking Pi to explain a cache hit with a checkbox that reveals the work skipped.
+In a main session, try asking Pi to show a worker queue with tabs for flow and retry policy.
 A model that supports tools can use `ui_render` to show a titled view in your theme. Its text alternative
-summarizes the view even with details hidden. Use chat search to find the title or alternative. Check a box
-to show extra text and uncheck it to hide the text. These choices stay local and can reset when the view is rebuilt.
+summarizes the view even with details hidden. Use chat search to find the title or alternative.
+
+Generated surfaces can combine rows, grids and cards with formatted text, code, badges and labeled images.
+Layouts reflow in narrow panes. Click or tap tabs and accordion headers to explore, or use Tab to reach a
+control and Enter or Space to activate it. The selected tab and open sections stay in place as you resize
+the pane or switch themes. Exploring them keeps your choices local to the view.
 
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
 the tool timeline, and Pi can still respond in ordinary text.
+
+Validated components can appear as Pi writes them. A short preparation status stays visible while Pi finishes
+the view. The views appear beside the paragraphs they explain and any other completed views follow the answer
+in creation order. If you stop the run, unfinished views disappear and completed views stay in the conversation.
 
 ### Pinned messages
 
@@ -130,7 +138,7 @@ Pin a prompt or a final answer to find it again without scrolling.
 
 ### Chat search
 
-Find text anywhere in the session, loaded or not: press `Ctrl+F` (`Cmd+F` on macOS) to open it. Without a keyboard, use the search button in the chat header, or choose **Find in chat** in the command palette (`Ctrl+K`); both open the same bar.
+Find text anywhere in the session, loaded or not: press `Ctrl+F` (`Cmd+F` on macOS) to open it. Without a keyboard, use the search button in the chat header, or choose **Find in chat** in the command palette (`Ctrl+K`); both open the same bar.
 
 - **Where `Ctrl+F` goes**: it opens chat search when you are working in the chat pane. That holds when the keyboard focus is in the chat, when your last click was on the transcript (even on text that takes no focus), when the pointer rests over the chat, and in the single-pane layout whenever the chat is the pane on screen. The repository editor, the integrated terminal and the browser pane keep their own `Ctrl+F` while the focus is in them, and chat search does not open there.
 - **Selection seeds the query**: with one line of text selected in a final answer, `Ctrl+F` starts the query with that text. A selection that spans several lines leaves the query as it is.

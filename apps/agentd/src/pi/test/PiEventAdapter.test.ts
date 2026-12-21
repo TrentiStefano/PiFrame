@@ -8,6 +8,23 @@ import { adaptPiEvent } from '../PiEventAdapter.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+test('surface argument deltas keep the Pi call identity across interleaved calls only within their message', () => {
+  const ctx = { sessionId: 'live' };
+  const update = (type: string, contentIndex: number, fields: Record<string, string>) =>
+    adaptPiEvent({ type: 'message_update', assistantMessageEvent: { type, contentIndex, ...fields } }, ctx);
+  const start = update('toolcall_start', 1, { id: 'a', toolName: 'ui_render' });
+  assert.deepEqual(start, [
+    { type: 'toolcall.started', payload: { contentIndex: 1, toolCallId: 'a', toolName: 'ui_render' } }
+  ]);
+  update('toolcall_start', 2, { id: 'b', toolName: 'ui_render' });
+  const delta = (index: number) => update('toolcall_delta', index, { delta: '{' })[0]?.payload.toolCallId;
+  assert.equal(delta(2), 'b');
+  assert.equal(delta(1), 'a');
+  assert.equal(delta(0), undefined);
+  adaptPiEvent({ type: 'message_end', message: { role: 'assistant' } }, ctx);
+  assert.equal(delta(1), undefined);
+});
+
 test('PiEventAdapter: maps agent_start and text_delta', () => {
   const ctx = { sessionId: 'test_session' };
 

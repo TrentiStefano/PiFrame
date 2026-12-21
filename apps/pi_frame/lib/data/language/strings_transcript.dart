@@ -195,6 +195,9 @@ extension TranscriptStrings on AppStrings {
   String get transcriptNoFolderOpened => isItalian ? 'Nessuna cartella aperta' : 'No folder opened';
   String get transcriptContext => isItalian ? 'Contesto' : 'Context';
   String get transcriptCost => isItalian ? 'Costo' : 'Cost';
+  String get transcriptSurfacePreparing =>
+      isItalian ? 'Preparazione della visualizzazione…' : 'Preparing visualization…';
+
   String get transcriptProcessing => isItalian ? 'Elaborazione in corso...' : 'Processing...';
   String get transcriptForkCancelledByExtension =>
       isItalian ? 'Fork annullato dall\'extension' : 'Fork cancelled by extension';

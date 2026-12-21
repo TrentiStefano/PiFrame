@@ -48,6 +48,7 @@ void main() {
         steeringQueue: const ['Prior steer command'],
         followUpQueue: const ['Follow up command'],
         streamingTextBlocks: const {0: 'Generating...'},
+        pendingSurfaces: const {'call': '{"title":'},
       );
 
     expect(notifier.state.isStreaming, isTrue);
@@ -58,6 +59,7 @@ void main() {
     expect(notifier.state.steeringQueue, isEmpty);
     expect(notifier.state.followUpQueue, isEmpty);
     expect(notifier.state.agentStatus, AgentStatus.settled);
+    expect(notifier.state.pendingSurfaces, isEmpty);
     expect(notifier.state.isStreaming, isFalse);
     expect(client.commands.any((c) => c.type == 'agent.interrupt'), isTrue);
   });

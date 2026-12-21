@@ -546,6 +546,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
         steeringQueue: const [],
         followUpQueue: const [],
         agentStatus: AgentStatus.settled,
+        pendingSurfaces: const {},
         streamingTextBlocks: const {},
         streamingThinkingBlocks: const {},
         activeToolCalls: const {},

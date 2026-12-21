@@ -1,5 +1,14 @@
 [
   {
+    "name": "surface-placement",
+    "description": "Progressive worker allocation, reordered references and a trailing retry surface.",
+    "covers": [
+      "generated surfaces",
+      "streaming",
+      "inline placement"
+    ]
+  },
+  {
     "name": "hello-world",
     "description": "Basic text, tool history and successful reply.",
     "covers": [
@@ -21,6 +30,15 @@
     "covers": [
       "transcript",
       "generated surfaces"
+    ]
+  },
+  {
+    "name": "native-surface-layouts",
+    "description": "A worker queue with responsive cards, rich content, tabs and an accordion.",
+    "covers": [
+      "generated surfaces",
+      "responsive layout",
+      "local interaction"
     ]
   },
   {

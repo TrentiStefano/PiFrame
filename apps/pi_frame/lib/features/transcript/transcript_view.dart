@@ -56,6 +56,8 @@ import 'transcript_scrollbar.dart';
 import '../../data/transcript/step_grouping_settings.dart';
 import '../../domain/session/transcript_grouping.dart';
 import '../../domain/session/chat_search.dart';
+import '../../domain/session/surface_placement.dart';
+import '../../domain/session/generated_surface.dart';
 import '../../ui/escape_layers.dart';
 import 'chat_search_bar.dart';
 import 'chat_search_highlights.dart';
@@ -314,8 +316,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   void Function()? _unregisterChatSearchEscape;
 
   /// The entries and live text the chat search bar last searched, so streamed text re-searches once per change.
-  List<SessionEntry>? _chatSearchSource;
-  String? _chatSearchLive;
+  SessionState? _chatSearchSource;
 
   /// Whether a chat search bar move is loading older history to find its match (#345).
   bool _searchingOlderHistory = false;
@@ -330,6 +331,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   /// The grouped blocks of the last build, to find the messages a collapsed step row holds.
   List<TranscriptBlock> _blocks = const [];
+  SurfacePlacement _surfacePlacement = const SurfacePlacement({}, {});
+  final _surfaceKeys = <(String, String), GlobalKey>{};
 
   late final AnimationController _wheelEdgeFeedback = AnimationController(vsync: this, duration: FrameMotion.small);
 
@@ -402,6 +405,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   void didUpdateWidget(TranscriptView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sessionId != widget.sessionId) {
+      _surfaceKeys.clear();
       _isRenaming = false;
       _cachedBentoHeader = null;
       _cachedHeaderExtStatuses = null;
@@ -739,13 +743,10 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     }
     final sessionState = ref.read(sessionStateFamily(widget.sessionId));
     // Searched in the grouping that keeps step groups apart from the answers, whatever grouping the view draws.
-    final blocks = groupTranscript(
-      entries: sessionState.entries,
-      mode: StepGroupingMode.always,
-      live: TranscriptLiveState.fromSession(sessionState),
-    );
+    final live = TranscriptLiveState.fromSession(sessionState);
+    final blocks = groupTranscript(entries: sessionState.entries, mode: StepGroupingMode.always, live: live);
     final templates = ref.read(sessionPromptTemplatesProvider(widget.sessionId));
-    final entries = chatSearchEntries(blocks: blocks, templates: templates);
+    final entries = chatSearchEntries(blocks: blocks, templates: templates, live: live);
     notifier.setResults(
       query: query,
       matches: findChatMatches(entries, query),
@@ -755,12 +756,20 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   /// Streamed text and new entries can add matches to an open search. The results follow them without moving
   /// the view, so this runs after the frame that laid them out.
-  void _refreshChatSearchAfterStream(List<SessionEntry> entries, String liveText) {
+  void _refreshChatSearchAfterStream(SessionState session) {
     final search = ref.read(chatSearchProvider);
     if (!search.isOpenFor(widget.sessionId) || search.query.isEmpty) return;
-    if (identical(entries, _chatSearchSource) && liveText == _chatSearchLive) return;
-    _chatSearchSource = entries;
-    _chatSearchLive = liveText;
+    final previous = _chatSearchSource;
+    if (previous != null &&
+        identical(session.entries, previous.entries) &&
+        identical(session.pendingSurfaces, previous.pendingSurfaces) &&
+        identical(session.activeToolCalls, previous.activeToolCalls) &&
+        session.currentStreamingText == previous.currentStreamingText &&
+        session.isStreaming == previous.isStreaming &&
+        session.agentStatus == previous.agentStatus) {
+      return;
+    }
+    _chatSearchSource = session;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _syncChatSearch();
     });
@@ -771,7 +780,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     final position = _scrollController.positions.lastOrNull;
     if (position == null || !position.hasViewportDimension) return -1;
     final height = position.viewportDimension;
-    final orderOf = {for (final entry in entries) entry.entryId: entry.order};
+    final orderOf = {
+      for (final entry in entries) (_surfacePlacement.rows[entry.entryId] ?? entry.entryId): entry.order,
+    };
     var anchor = -1;
     RenderObject? viewport;
     for (final MapEntry(key: key, value: box) in _itemBoxes.entries) {
@@ -930,10 +941,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   /// The row that shows [entryId]: its own, or the collapsed step row that holds it.
   String? _rowOf(String entryId) {
     if (_itemBoxes.containsKey(entryId) || _itemKeys.contains(entryId)) return entryId;
+    if (_surfacePlacement.rows[entryId] case final row?) return row;
     for (final block in _blocks) {
       if (block is EntryBlock && block.entry.toolCalls.any((tool) => tool.toolCallId == entryId)) return block.entry.id;
       if (block is StepsGroupBlock && block.steps.any((step) => step.id == entryId)) {
-        return 'steps_${block.steps.firstOrNull?.id ?? block.groupId}';
+        return SurfacePlacement.stepRow(block);
       }
     }
     return null;
@@ -969,9 +981,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         visible.add(key);
         continue;
       }
-      final first = key.substring(6);
       for (final block in _blocks) {
-        if (block is StepsGroupBlock && (block.steps.firstOrNull?.id ?? block.groupId) == first) {
+        if (block is StepsGroupBlock && SurfacePlacement.stepRow(block) == key) {
           visible.addAll(block.steps.map((step) => step.id));
           break;
         }
@@ -1828,16 +1839,19 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
     final stepGroupingSettings = ref.watch(stepGroupingSettingsProvider);
     final isGroupedMode = stepGroupingSettings.mode != StepGroupingMode.off;
-    final liveState = isGroupedMode ? TranscriptLiveState.fromSession(sessionState) : TranscriptLiveState.empty;
-    final blocks = isGroupedMode
-        ? grouper.group(
-            entries: sessionState.entries,
-            mode: stepGroupingSettings.mode,
-            live: liveState,
-            showIntermediateAnswers: stepGroupingSettings.showIntermediateAnswers,
-          )
-        : const <TranscriptBlock>[];
-
+    final liveState = TranscriptLiveState.fromSession(sessionState);
+    var blocks = grouper.group(
+      entries: sessionState.entries,
+      mode: stepGroupingSettings.mode,
+      live: liveState,
+      showIntermediateAnswers: stepGroupingSettings.showIntermediateAnswers,
+    );
+    _surfacePlacement = placeSurfaceAnswers(blocks, liveState);
+    _surfaceKeys.removeWhere((identity, _) => !_surfacePlacement.rows.containsKey(identity.$2));
+    final hasLiveSurface = _surfacePlacement.answers.containsKey(chatSearchLiveKey);
+    if (isGroupedMode && hasLiveSurface && blocks.lastOrNull is! LiveTailBlock) {
+      blocks = [...blocks, LiveTailBlock(turnId: '', text: liveText, live: liveState)];
+    }
     // Auto-scroll fluidly with stream if user is near bottom
     if (!_userScrolledUp && showLiveStream) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1851,7 +1865,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       for (final e in cleanEntries) {
         itemKeys.add(e.id);
       }
-      if (showLiveStream) itemKeys.add(chatSearchLiveKey);
+      if (showLiveStream || hasLiveSurface) itemKeys.add(chatSearchLiveKey);
     } else {
       for (final block in blocks) {
         switch (block) {
@@ -1860,7 +1874,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
           case StepsGroupBlock():
             // An older page can supply the prompt for a reply already on screen.
             // The first step stays the same even when the group gets its turn ID.
-            itemKeys.add('steps_${block.steps.firstOrNull?.id ?? block.groupId}');
+            itemKeys.add(SurfacePlacement.stepRow(block));
           case IntermediateTextBlock():
             itemKeys.add(block.entry.id);
           case FinalTextBlock():
@@ -1875,7 +1889,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     ref.listen<ChatSearchState>(chatSearchProvider, _onChatSearchChanged);
     // A view mounted while the bar is already open on its session takes the bar's Escape layer too.
     if (ref.read(chatSearchProvider).isOpenFor(widget.sessionId)) _registerChatSearchEscape();
-    _refreshChatSearchAfterStream(sessionState.entries, liveText);
+    _refreshChatSearchAfterStream(sessionState);
     final railHasMarks = ref.watch(pinRailFamily(widget.sessionId).select((rail) => rail.marks.isNotEmpty));
     final showRail = showPinRail && railHasMarks;
     _trackVisibility = showRail;
@@ -1897,6 +1911,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         cleanEntries,
         sessionState.cwd,
         sessionState.activeToolCalls,
+        _surfacePlacement.answers.containsKey(key),
         templates,
         tokens,
         _currentStrings,
@@ -2137,8 +2152,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                                               tokens: tokens,
                                               onExpansionChanged: _pauseStreamFollowing,
                                             ),
-                                            for (final step in block.steps.whereType<ToolStep>())
-                                              ?NativeSurface.fromTool(step.tool, widget.sessionId),
+                                            ..._placedAnswer(itemKeys[index], '', sessionState.cwd),
                                           ],
                                         ),
                                       ),
@@ -2669,7 +2683,9 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     bool showLoadingIndicator = true,
   }) {
     final hasLiveThinking = liveThinking.trim().isNotEmpty;
-    final hasLiveText = liveText.trim().isNotEmpty;
+    final timeline = liveTools.where((tool) => GeneratedSurface.fromTool(tool) == null).toList();
+    final answer = _placedAnswer(chatSearchLiveKey, liveText, sessionState.cwd, streaming: true);
+    final hasLiveText = answer.isNotEmpty;
     final hasLoadingIndicator =
         showLoadingIndicator && sessionState.agentStatus == AgentStatus.working && !hasLiveThinking && !hasActiveTools;
 
@@ -2708,17 +2724,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
               ),
               if (liveTools.isNotEmpty || hasLiveText || hasLoadingIndicator) const SizedBox(height: 6),
             ],
-            if (liveTools.isNotEmpty) ...[
-              ToolTimeline(toolCalls: liveTools, onCardExpansionChanged: _pauseStreamFollowing),
+            if (timeline.isNotEmpty) ...[
+              ToolTimeline(toolCalls: timeline, onCardExpansionChanged: _pauseStreamFollowing),
               if (hasLiveText || hasLoadingIndicator) const SizedBox(height: 6),
             ],
-            if (hasLiveText)
-              RichContent(
-                text: liveText,
-                cwd: sessionState.cwd,
-                search: ChatSearchScope(sessionId: widget.sessionId, entryId: chatSearchLiveKey),
-              )
-            else if (hasLoadingIndicator)
+            ...answer,
+            if (!hasLiveText && hasLoadingIndicator)
               Row(
                 children: [
                   SizedBox(
@@ -2741,6 +2752,54 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         ),
       ),
     );
+  }
+
+  List<Widget> _placedAnswer(
+    String row,
+    String source,
+    String cwd, {
+    FrameTokens? tokens,
+    bool isCard = false,
+    bool streaming = false,
+  }) {
+    final parts = _surfacePlacement.answers[row] ?? buildSurfaceAnswer(row, source, const [], streaming: streaming);
+    return [
+      for (final part in parts)
+        switch (part) {
+          SurfaceProse(:final id, :final text) => RichContent(
+            key: ValueKey(id),
+            text: text,
+            cwd: cwd,
+            textColor: isCard ? null : tokens?.textSecondary,
+            selectable: !isCard,
+            search: ChatSearchScope(sessionId: widget.sessionId, entryId: id),
+            onSelectionChanged: streaming
+                ? null
+                : (content) =>
+                      ref.read(transcriptSelectedTextProvider.notifier).state = singleLineSelection(content?.plainText),
+          ),
+          PlacedSurface(:final id, :final surface, :final pending) => Column(
+            key: ValueKey(id),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (surface != null)
+                NativeSurface(
+                  key: _surfaceKeys.putIfAbsent((widget.sessionId, id), GlobalKey.new),
+                  surface: surface,
+                  scope: ChatSearchScope(sessionId: widget.sessionId, entryId: id),
+                ),
+              if (pending)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: FrameSpace.x2),
+                  child: Text(
+                    _currentStrings.transcriptSurfacePreparing,
+                    style: FrameText.of(context).label.copyWith(color: context.tokens.textMuted),
+                  ),
+                ),
+            ],
+          ),
+        },
+    ];
   }
 
   Future<void> _handleFork(String entryId) async {
@@ -3027,16 +3086,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         entry.text.trim().isEmpty &&
         (entry.toolCalls.isNotEmpty || (entry.thinking != null && entry.thinking!.trim().isNotEmpty));
     final hasText = entry.text.isNotEmpty;
-    final timeline = <ToolExecutionState>[];
-    final surfaces = <NativeSurface>[];
-    for (final tool in entry.toolCalls) {
-      final surface = NativeSurface.fromTool(tool, widget.sessionId);
-      if (surface == null) {
-        timeline.add(tool);
-      } else {
-        surfaces.add(surface);
-      }
-    }
+    final timeline = entry.toolCalls.where((tool) => GeneratedSurface.fromTool(tool) == null).toList();
     final turnBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -3062,12 +3112,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         // Tool calls timeline if present
         if (entry.toolCalls.isNotEmpty) ...[
           if (timeline.isNotEmpty) ToolTimeline(toolCalls: timeline, onCardExpansionChanged: _pauseStreamFollowing),
-          ...surfaces,
           if (hasText) const SizedBox(height: 6),
         ],
 
         // Message content
-        if (hasText)
+        if (hasText || _surfacePlacement.answers.containsKey(entry.id))
           Builder(
             builder: (context) {
               final (cleanText, attachments) = parseAttachmentsFromText(entry.text);
@@ -3082,17 +3131,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     ),
                     if (cleanText.isNotEmpty) const SizedBox(height: 8),
                   ],
-                  if (cleanText.isNotEmpty)
-                    RichContent(
-                      text: cleanText,
-                      cwd: cwd,
-                      textColor: isCard ? null : tokens.textSecondary,
-                      // A final answer's menu owns the selection (MessageMenuRegion below).
-                      selectable: !isCard,
-                      search: ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
-                      onSelectionChanged: (content) => ref.read(transcriptSelectedTextProvider.notifier).state =
-                          singleLineSelection(content?.plainText),
-                    ),
+                  ..._placedAnswer(entry.id, cleanText, cwd, tokens: tokens, isCard: isCard),
                 ],
               );
             },
@@ -3148,7 +3187,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                   copyKey: ValueKey('entry_copy_${entry.id}'),
                   copyTooltip: _currentStrings.transcriptCopyMessage,
                   onCopy: () {
-                    unawaited(Clipboard.setData(ClipboardData(text: entry.text)));
+                    unawaited(Clipboard.setData(ClipboardData(text: withoutSurfacePlacements(entry.text))));
                     FrameSnackBar.show(
                       context,
                       message: _currentStrings.transcriptMessageCopied,
@@ -3179,7 +3218,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   /// A final answer gets the message menu (Copy, Copy message, Pin); text between steps keeps the plain one.
   Widget _answerMenu(SessionEntry entry, {required bool isFinalAnswer, required Widget child}) => isFinalAnswer
-      ? MessageMenuRegion(sessionId: widget.sessionId, entry: entry, text: entry.text, child: child)
+      ? MessageMenuRegion(
+          sessionId: widget.sessionId,
+          entry: entry,
+          text: withoutSurfacePlacements(entry.text),
+          child: child,
+        )
       : child;
 
   Widget _buildBashExecutionItem(SessionEntry entry, FrameTokens tokens) {

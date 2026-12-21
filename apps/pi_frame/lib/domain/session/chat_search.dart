@@ -9,13 +9,13 @@
 library;
 
 import 'attachment_model.dart';
-import 'generated_surface.dart';
+import 'surface_placement.dart';
 import 'markdown_rendered_text.dart';
 import 'transcript_grouping.dart';
 import 'user_command.dart';
 
 /// The key of the streaming final answer in the transcript, as the transcript view names its row.
-const String chatSearchLiveKey = 'livestream';
+const String chatSearchLiveKey = surfaceLiveRow;
 
 /// One searchable transcript row, as the user reads it.
 class ChatSearchEntry {
@@ -61,28 +61,49 @@ class ChatSearchMatch {
 List<ChatSearchEntry> chatSearchEntries({
   required List<TranscriptBlock> blocks,
   required Map<String, String> templates,
+  TranscriptLiveState? live,
 }) {
   final entries = <ChatSearchEntry>[];
   void add(String entryId, String text) {
     entries.add(ChatSearchEntry(entryId: entryId, order: entries.length, text: text));
   }
 
+  final active = live ?? blocks.whereType<LiveTailBlock>().lastOrNull?.live ?? TranscriptLiveState.empty;
+  final placement = placeSurfaceAnswers(blocks, active);
+  void addAnswer(String row, String source, {bool streaming = false}) {
+    final parts = placement.answers[row] ?? buildSurfaceAnswer(row, source, const [], streaming: streaming);
+    for (final part in parts) {
+      switch (part) {
+        case SurfaceProse(:final id, :final text):
+          add(id, _drawnMarkdown(text));
+        case PlacedSurface(:final id, surface: final surface?):
+          add(id, '${surface.title}\n${surface.alternative}');
+        case PlacedSurface():
+          break;
+      }
+    }
+  }
+
+  var addedLive = false;
   for (final block in blocks) {
     switch (block) {
       case EntryBlock(:final entry) when entry.role == 'user':
         add(entry.id, _userPromptText(entry.text, templates));
+      case EntryBlock(:final entry) when placement.answers.containsKey(entry.id):
+        addAnswer(entry.id, entry.text);
       case FinalTextBlock(:final entry):
-        add(entry.id, _drawnMarkdown(_withoutAttachments(entry.text)));
+        addAnswer(entry.id, entry.text);
       case LiveTailBlock(:final text):
-        add(chatSearchLiveKey, _drawnMarkdown(text));
-      case StepsGroupBlock(:final steps):
-        for (final step in steps.whereType<ToolStep>()) {
-          final surface = GeneratedSurface.fromTool(step.tool);
-          if (surface != null) add(step.id, '${surface.title}\n${surface.alternative}');
-        }
+        addAnswer(chatSearchLiveKey, text, streaming: true);
+        addedLive = true;
+      case StepsGroupBlock():
+        addAnswer(SurfacePlacement.stepRow(block), '');
       case EntryBlock() || IntermediateTextBlock():
         break;
     }
+  }
+  if (!addedLive && placement.answers.containsKey(chatSearchLiveKey)) {
+    addAnswer(chatSearchLiveKey, active.streamingText, streaming: true);
   }
   return entries;
 }

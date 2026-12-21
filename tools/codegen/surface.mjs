@@ -29,9 +29,11 @@ function dartTypes(root) {
       return '_literal(' + source + ', ' + (typeof node.const === 'number' ? node.const : "'" + node.const + "'") + ')';
     return '_string(' + source + ', ' + node.minLength + ', ' + node.maxLength + ", r'" + node.pattern + "')";
   }
+  const emitted = new Set();
   function emit(node, base) {
     if (node.items) return emit(node.items);
-    if (!node.title) return;
+    if (!node.title || emitted.has(node.title)) return;
+    emitted.add(node.title);
     const name = node.title;
     if (node.oneOf) {
       lines.push(
