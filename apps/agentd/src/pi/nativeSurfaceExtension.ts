@@ -8,6 +8,12 @@ export function nativeSurfaceExtension(
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   type Rule = {
     const?: string | number;
+    type?: string;
+    anyOf?: readonly Rule[];
+    minimum?: number;
+    maximum?: number;
+    minItems?: number;
+    minLength?: number;
     oneOf?: readonly Rule[];
     properties?: Record<string, Rule>;
     items?: Rule;
@@ -20,9 +26,20 @@ export function nativeSurfaceExtension(
   function check(rule: Rule, value: unknown, path: string): void {
     if (rule.const !== undefined) {
       if (value !== rule.const) throw new Error(path + ' must be ' + rule.const);
+    } else if (rule.anyOf) {
+      for (const option of rule.anyOf) {
+        try {
+          check(option, value, path);
+          return;
+        } catch {
+          continue;
+        }
+      }
+      throw new Error(path + ' needs one of ' + rule.anyOf.map((option) => option.type).join(', '));
     } else if (rule.items) {
-      if (!Array.isArray(value) || !value.length || value.length > (rule.maxItems ?? 0))
-        throw new Error(path + ' needs 1 to ' + rule.maxItems + ' entries');
+      const min = rule.minItems ?? 0;
+      if (!Array.isArray(value) || value.length < min || value.length > (rule.maxItems ?? Infinity))
+        throw new Error(path + ' needs ' + min + ' to ' + rule.maxItems + ' entries');
       for (const [index, item] of value.entries()) check(rule.items, item, path + '[' + index + ']');
     } else if (rule.oneOf || rule.properties) {
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(path + ' must be an object');
@@ -36,9 +53,24 @@ export function nativeSurfaceExtension(
         if (Object.keys(value).length !== Object.keys(rule.properties).length)
           throw new Error(path + ' has extra fields. See ui_examples.');
       }
+    } else if (rule.type === 'number' || rule.type === 'integer') {
+      if (
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        (rule.type === 'integer' && !Number.isInteger(value)) ||
+        value < (rule.minimum ?? -Infinity) ||
+        value > (rule.maximum ?? Infinity)
+      ) {
+        throw new Error(path + ' needs a ' + rule.type + ' within the specified range');
+      }
+    } else if (rule.type === 'boolean') {
+      if (typeof value !== 'boolean') throw new Error(path + ' needs a boolean');
+    } else if (rule.type === 'null') {
+      if (value !== null) throw new Error(path + ' needs null');
     } else if (
       typeof value !== 'string' ||
       value.length > 2 * (rule.maxLength ?? 0) ||
+      Array.from(value).length < (rule.minLength ?? 0) ||
       Array.from(value).length > (rule.maxLength ?? 0) ||
       !new RegExp(rule.pattern ?? '').test(value)
     ) {

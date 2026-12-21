@@ -9,6 +9,10 @@ function dartTypes(root) {
   function type(node) {
     if (node.title) return node.title;
     if (node.items) return 'List<' + type(node.items) + '>';
+    if (node.anyOf || node.type === 'null') return 'Object?';
+    if (node.type === 'number') return 'num';
+    if (node.type === 'integer') return 'int';
+    if (node.type === 'boolean') return 'bool';
     return typeof node.const === 'number' ? 'int' : 'String';
   }
   function parse(node, source) {
@@ -25,9 +29,21 @@ function dartTypes(root) {
         parse(node.items, 'item') +
         ')'
       );
+    if (node.anyOf)
+      return (
+        '_choice(' + source + ', [' + node.anyOf.map((rule) => '(value) => ' + parse(rule, 'value')).join(', ') + '])'
+      );
+    if (node.type === 'number' || node.type === 'integer') {
+      const bounds = [node.minimum ?? 'null', node.maximum ?? 'null'].join(', ');
+      return node.type === 'integer'
+        ? '_number(' + source + ', ' + bounds + ', integer: true).toInt()'
+        : '_number(' + source + ', ' + bounds + ')';
+    }
+    if (node.type === 'boolean') return '_boolean(' + source + ')';
+    if (node.type === 'null') return '_literal(' + source + ', null)';
     if ('const' in node)
       return '_literal(' + source + ', ' + (typeof node.const === 'number' ? node.const : "'" + node.const + "'") + ')';
-    return '_string(' + source + ', ' + node.minLength + ', ' + node.maxLength + ", r'" + node.pattern + "')";
+    return '_string(' + source + ', ' + node.minLength + ', ' + node.maxLength + ", r'" + (node.pattern ?? '') + "')";
   }
   const emitted = new Set();
   function emit(node, base) {
