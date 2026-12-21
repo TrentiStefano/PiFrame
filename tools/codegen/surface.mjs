@@ -21,18 +21,21 @@ function dartTypes(root) {
   }
   function parse(node, source) {
     if (node.title) return node.title + '.parse(' + source + ')';
-    if (node.items)
-      return (
-        '_list(' +
-        source +
-        ', ' +
-        node.minItems +
-        ', ' +
-        node.maxItems +
-        ', (item) => ' +
-        parse(node.items, 'item') +
-        ')'
-      );
+    if (node.items) {
+      const prefix = [source, node.minItems, node.maxItems];
+      if (node.items.anyOf) {
+        const options = node.items.anyOf.map((rule) => '          (value) => ' + parse(rule, 'value') + ',');
+        return [
+          '_list(',
+          ...prefix.map((arg) => '        ' + arg + ','),
+          '        (item) => _choice(item, [',
+          ...options,
+          '        ]),',
+          '      )'
+        ].join('\n');
+      }
+      return '_list(' + prefix.join(', ') + ', (item) => ' + parse(node.items, 'item') + ')';
+    }
     if (node.anyOf)
       return (
         '_choice(' + source + ', [' + node.anyOf.map((rule) => '(value) => ' + parse(rule, 'value')).join(', ') + '])'

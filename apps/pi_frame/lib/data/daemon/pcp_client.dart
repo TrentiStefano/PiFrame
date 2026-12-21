@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -9,6 +10,15 @@ import '../runtime/app_version.dart';
 import '../agents/agents_config_model.dart';
 
 enum DaemonConnectionState { disconnected, connecting, authenticating, connected, reconnecting }
+
+/// Only one contiguous transfer can be in flight on an ordered WebSocket.
+class _Transfer {
+  _Transfer(this.id, this.count);
+  final String id;
+  final int count;
+  final bytes = BytesBuilder(copy: false);
+  int next = 0;
+}
 
 class PcpClient {
   final String host;
@@ -109,16 +119,43 @@ class PcpClient {
         'token': token,
         'client': {'name': 'pi_frame_flutter', 'version': piFrameVersion, 'platform': defaultTargetPlatform.name},
         'encoding': 'json',
-        'capabilities': ['replay.v1', 'ui.claim.v1', 'workspace.v1'],
+        'capabilities': ['replay.v1', 'ui.claim.v1', 'workspace.v1', 'chunks.v1'],
       },
     };
     _sendRaw(jsonEncode(hello));
   }
 
+  _Transfer? _transfer;
+
+  Map<String, dynamic>? _readFrame(String text) {
+    final frame = jsonDecode(text) as Map<String, dynamic>;
+    final pending = _transfer;
+    _transfer = null;
+    if (frame['kind'] != 'chunk') return frame;
+    if (frame['type'] != 'connection.chunk') return null;
+    final payload = frame['payload'] as Map<String, dynamic>;
+    final id = payload['transferId'] as String;
+    final index = payload['index'] as int;
+    final count = payload['count'] as int;
+    final data = payload['data'] as String;
+    if (id.isEmpty || count < 2 || count > 24 || data.isEmpty || data.length > 2796204) return null;
+    final current = index == 0 ? _Transfer(id, count) : pending;
+    if (current == null || current.id != id || current.count != count || current.next != index) return null;
+    final part = base64Decode(data);
+    if (part.length > 2 * 1024 * 1024) return null;
+    current.bytes.add(part);
+    if (++current.next < count) {
+      _transfer = current;
+      return null;
+    }
+    return jsonDecode(utf8.decode(current.bytes.takeBytes())) as Map<String, dynamic>;
+  }
+
   void _onMessage(dynamic raw) {
     try {
       final String text = raw is String ? raw : (raw is List<int> ? utf8.decode(raw) : raw.toString());
-      final map = jsonDecode(text) as Map<String, dynamic>;
+      final map = _readFrame(text);
+      if (map == null) return;
       final kind = map['kind'] as String?;
 
       if (kind == 'welcome') {
@@ -253,6 +290,7 @@ class PcpClient {
   }
 
   void _cleanupChannel() {
+    _transfer = null;
     unawaited(_subscription?.cancel());
     _subscription = null;
     unawaited(_channel?.sink.close());

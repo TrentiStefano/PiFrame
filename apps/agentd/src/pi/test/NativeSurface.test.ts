@@ -26,7 +26,7 @@ async function tools(t: TestContext, child = false) {
   });
   return registered;
 }
-const fixtures: { valid: SurfaceDefinition; incompatible: unknown } = JSON.parse(
+const fixtures: { valid: SurfaceDefinition; incompatible: unknown; dashboard: SurfaceDefinition } = JSON.parse(
   fs.readFileSync(new URL('../../../../../packages/pcp-spec/fixtures/surfaces.json', import.meta.url), 'utf8')
 );
 
@@ -92,6 +92,20 @@ test('ui_render accepts a nested catalog tree and rejects unsafe images', async 
   const orphan = tree(png);
   orphan.message.createSurface.components[1]!.child = 'missing';
   await assert.rejects(render.execute('bad', orphan), /missing/);
+});
+test('ui_render accepts partial dashboards and rejects mismatched cells and duplicate row IDs', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  const dashboard = structuredClone(fixtures.dashboard);
+  assert.match((await render.execute('ok', dashboard)).content[0]!.text, /Release readiness/);
+  const table = dashboard.message.createSurface.components.find((node) => node.component === 'Table');
+  assert.ok(table);
+  const row = table.rows[0]!;
+  row.cells[1] = '12';
+  await assert.rejects(render.execute('wrong-type', dashboard), /lint-linux.*Checks/);
+  row.cells[1] = 12;
+  table.rows.push(row);
+  await assert.rejects(render.execute('duplicate', dashboard), /duplicate.*lint-linux/i);
 });
 test('ui_render accepts a locally editable text field and rejects an outgoing action', async (t) => {
   const render = (await tools(t)).get('ui_render');

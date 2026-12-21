@@ -57,6 +57,9 @@ final class GeneratedSurface {
           throw const FormatException('Invalid surface image');
         }
         _validateFormComponent(node, index);
+        if (node is SurfaceTable && !_validTable(node)) {
+          throw const FormatException('Invalid surface table');
+        }
         final children = _children(node).toList();
         final available = [
           for (final child in children)
@@ -111,7 +114,10 @@ final class GeneratedSurface {
     SurfaceBadge() ||
     SurfaceIcon() ||
     SurfaceDivider() ||
-    SurfaceImage() => const [],
+    SurfaceImage() ||
+    SurfaceTable() ||
+    SurfaceStatistic() ||
+    SurfaceProgress() => const [],
   };
 
   static void _validateFormComponent(SurfaceComponent node, Map<String, SurfaceComponent> index) {
@@ -144,6 +150,24 @@ final class GeneratedSurface {
         !selected.every(values.contains)) {
       throw const FormatException('Invalid selection options');
     }
+  }
+
+  static bool _validTable(SurfaceTable table) {
+    if (table.columns.any((column) => column.total && column.kind != 'number')) return false;
+    final ids = <String>{};
+    for (final row in table.rows) {
+      if (!ids.add(row.id) || row.cells.length > table.columns.length) return false;
+      for (final (index, cell) in row.cells.indexed) {
+        final valid = switch (table.columns[index].kind) {
+          'text' => cell is String,
+          'number' => cell is num,
+          'boolean' => cell is bool,
+          _ => false,
+        };
+        if (cell != null && !valid) return false;
+      }
+    }
+    return true;
   }
 
   /// Pi history from the four-field prototype is still readable.

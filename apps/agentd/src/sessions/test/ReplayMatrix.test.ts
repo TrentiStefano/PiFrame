@@ -50,6 +50,116 @@ function framesOf(conn: Connection): CapturedFrame[] {
   return (sockets.get(conn)?.sent ?? []).map((text) => JSON.parse(text));
 }
 
+test('a large surface snapshot travels only over the authenticated connection in bounded ordered frames', () => {
+  const conn = createMockConnection();
+  const socket = sockets.get(conn)!;
+  try {
+    socket.emit(
+      'message',
+      JSON.stringify({
+        protocol: 1,
+        kind: 'hello',
+        id: 'h',
+        ts: 1,
+        type: 'connection.hello',
+        payload: {
+          token: 'tok',
+          capabilities: ['chunks.v1'],
+          encoding: 'json',
+          client: { name: 'test', version: '1', platform: 'windows' }
+        }
+      })
+    );
+    assert.equal(framesOf(conn)[0]?.kind, 'welcome');
+    socket.sent.length = 0;
+    const entries = Array.from({ length: 4 }, (_, i) => ({
+      id: String(i),
+      role: 'assistant',
+      content: [
+        {
+          type: 'toolCall',
+          name: 'ui_render',
+          arguments: { title: 'Test', alternative: 'Summary', text: '🌳'.repeat(310000) }
+        }
+      ]
+    }));
+    const snapshot = {
+      protocol: 1,
+      kind: 'snapshot',
+      type: 'session.snapshot',
+      id: 'snap',
+      sessionId: 's_large',
+      ts: 1,
+      seq: 7,
+      payload: { transcript: { entries } }
+    } as const;
+    assert.ok(conn.send(snapshot));
+    assert.ok(socket.sent.every((frame) => Buffer.byteLength(frame) <= 4194304));
+    const parts = framesOf(conn);
+    assert.ok(parts.length > 1);
+    const bytes = parts.map((part, index) => {
+      assert.equal(part.type, 'connection.chunk');
+      assert.equal(part.payload?.index, index);
+      assert.equal(part.payload?.count, parts.length);
+      return Buffer.from(String(part.payload?.data), 'base64');
+    });
+    assert.equal(Buffer.concat(bytes).toString(), JSON.stringify(snapshot));
+  } finally {
+    conn.close(1000, 'end');
+  }
+});
+
+test('a legacy client receives readable surface summaries when the definitions exceed its frame limit', () => {
+  const conn = createMockConnection();
+  const socket = sockets.get(conn)!;
+  try {
+    socket.emit(
+      'message',
+      JSON.stringify({
+        protocol: 1,
+        kind: 'hello',
+        id: 'h',
+        ts: 1,
+        type: 'connection.hello',
+        payload: {
+          token: 'tok',
+          capabilities: [],
+          encoding: 'json',
+          client: { name: 'older', version: '1', platform: 'windows' }
+        }
+      })
+    );
+    assert.equal(framesOf(conn)[0]?.kind, 'welcome');
+    socket.sent.length = 0;
+    const definition = {
+      schemaVersion: 1,
+      title: 'Queue',
+      alternative: 'Two jobs',
+      message: { createSurface: { components: [{ text: 'x'.repeat(1500000) }] } }
+    };
+    const entries = Array.from({ length: 3 }, () => [
+      { role: 'assistant', content: [{ type: 'toolCall', name: 'ui_render', arguments: definition }] },
+      { role: 'toolResult', toolName: 'ui_render', content: 'Two jobs' }
+    ]).flat();
+    assert.ok(
+      conn.send({
+        protocol: 1,
+        kind: 'result',
+        type: 'session.getHistory',
+        id: 'history',
+        ts: 1,
+        payload: { data: { entries } }
+      })
+    );
+    assert.equal(socket.sent.length, 1);
+    assert.ok(Buffer.byteLength(socket.sent[0]!) <= 4194304);
+    assert.match(socket.sent[0]!, /Two jobs/);
+    assert.doesNotMatch(socket.sent[0]!, /createSurface/);
+  } finally {
+    conn.close(1000, 'end');
+  }
+});
+
 test('SessionRegistry: attachClient §4.6 replay matrix coverage', async () => {
   const registry = new SessionRegistry({
     piExecutablePath: process.execPath,

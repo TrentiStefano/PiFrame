@@ -8,6 +8,8 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../ui/code/code_block.dart';
 import '../../ui/frame_focus.dart';
 import 'native_surface_form.dart';
+import 'native_surface_metric.dart';
+import 'native_surface_table.dart';
 import 'rich_content.dart';
 
 /// The validated native component tree and its local interaction state.
@@ -86,6 +88,13 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       SurfaceDatePicker() ||
       SurfaceTimePicker() ||
       SurfaceButton() => _formControl(node),
+      SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table),
+      SurfaceStatistic(:final label, :final value) => NativeSurfaceMetric(label: label, value: value),
+      SurfaceProgress(:final label, :final value) => NativeSurfaceMetric(
+        label: label,
+        value: '${(value * 100).round()}%',
+        progress: value.toDouble(),
+      ),
       SurfaceDisclosure(:final label, :final child) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

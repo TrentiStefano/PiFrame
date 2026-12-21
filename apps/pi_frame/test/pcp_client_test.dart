@@ -47,6 +47,65 @@ void main() {
     await server.close(force: true);
   });
 
+  test('a split snapshot is delivered once before subsequent events, without any tool command', () async {
+    final seen = <String>[];
+    final complete = Completer<void>();
+    final snapshots = client.snapshots('s').listen((snapshot) => seen.add(snapshot.payload['label'] as String));
+    final events = client.events('s').listen((event) {
+      seen.add(event.type);
+      complete.complete();
+    });
+    final bytes = utf8.encode(
+      jsonEncode({
+        'protocol': 1,
+        'kind': 'snapshot',
+        'type': 'session.snapshot',
+        'id': 'frame',
+        'sessionId': 's',
+        'ts': 1,
+        'seq': 5,
+        'payload': {'label': 'Cache 🌳'},
+      }),
+    );
+    final split = bytes.indexOf(0xf0) + 1;
+    void chunk(String id, int index) => socket.add(
+      jsonEncode({
+        'protocol': 1,
+        'kind': 'chunk',
+        'type': 'connection.chunk',
+        'id': 'part-$id-$index',
+        'ts': 1,
+        'payload': {
+          'transferId': id,
+          'count': 2,
+          'index': index,
+          'data': base64Encode(index == 0 ? bytes.sublist(0, split) : bytes.sublist(split)),
+        },
+      }),
+    );
+    chunk('incomplete', 0);
+    chunk('wrong', 1);
+    chunk('valid', 0);
+    chunk('valid', 1);
+    socket.add(
+      jsonEncode({
+        'protocol': 1,
+        'kind': 'event',
+        'type': 'run.settled',
+        'id': 'end',
+        'sessionId': 's',
+        'ts': 2,
+        'seq': 6,
+        'payload': <String, dynamic>{},
+      }),
+    );
+    await complete.future.timeout(const Duration(seconds: 3));
+    await snapshots.cancel();
+    await events.cancel();
+    expect(seen, ['Cache 🌳', 'run.settled']);
+    expect(commands, isEmpty);
+  });
+
   test('failed results reject instead of hiding daemon errors', () async {
     final result = client.listSessions();
     final assertion = expectLater(result, throwsA(isA<StateError>()));

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/domain/session/session_reducer.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
+import 'package:pi_frame/domain/session/snapshot_reducer.dart';
 import 'package:pi_frame/domain/session/transcript_grouping.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
@@ -12,6 +13,29 @@ void main() {
       PcpCodec.decodeEvent({'type': type, 'seq': seq ?? state.lastAppliedSeq + 1, 'ts': 1, 'payload': payload}),
     );
   }
+
+  test('reopening a page keeps each result with its prompt even when Pi reuses the call ID', () {
+    final entries = parseSessionEntries([
+      for (final label in ['saved', 'failed']) ...[
+        {'role': 'user', 'content': label},
+        {
+          'role': 'assistant',
+          'content': [
+            {
+              'type': 'toolCall',
+              'id': 'a',
+              'name': 'ui_render',
+              'arguments': {'title': label},
+            },
+          ],
+        },
+        {'role': 'toolResult', 'toolCallId': 'a', 'content': label, 'isError': label == 'failed'},
+      ],
+    ]);
+    final calls = entries.expand((entry) => entry.toolCalls);
+    expect(calls.map((tool) => tool.output), ['saved', 'failed']);
+    expect(calls.map((tool) => tool.isError), [false, true]);
+  });
 
   const first = {'toolCallId': 'a', 'toolName': 'ui_render'};
   setUp(() {

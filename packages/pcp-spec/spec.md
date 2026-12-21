@@ -13,6 +13,14 @@ PCP/1 defines the bidirectional, asynchronous, message-based protocol used betwe
 - **Framing Rule:** Exactly one valid JSON object per text frame.
 - **Max Frame Size:** 4,194,304 bytes (4 MiB). Larger payloads (e.g. large images) use `POST /api/blobs`.
 - **Heartbeat:** The daemon sends a ping message every 15 seconds; client must respond with pong within 10 seconds. Inactivity without pong causes disconnect with code `4008`.
+- **Large server messages** use the optional `chunks.v1` capability. When the client advertises it, the daemon
+  can send a snapshot, result or event over 4 MiB as consecutive `connection.chunk` envelopes (kind `chunk`).
+  Each carries a transfer ID, zero-based index, count and base64 data for up to 2 MiB of UTF-8 bytes.
+  At most 24 parts form one message. Decode UTF-8 only after joining the bytes. Discard an unfinished transfer
+  on a disconnect, interleaved message or mismatched index, count or ID. Apply sequence and command handling
+  once to the complete message. The chunks follow the original authorization on the same connection. No
+  separate fetch or reusable access token exists. If the limit is exceeded or the peer lacks this capability,
+  the daemon can omit surface definitions and retain tool summaries. A still oversized message closes with 1009.
 - **Close Codes:**
   - `4001`: Handshake timeout (no valid `hello` within 5 seconds).
   - `4002`: Protocol version unsupported.
@@ -160,6 +168,11 @@ When a command fails or is rejected, the daemon sends the detailed `kind: "error
 ### Session history
 
 A session snapshot includes recent transcript entries and may provide `olderMessageCount` and `beforeId`. The count covers older user messages and final agent replies. The cursor identifies the first raw entry of the returned page and is exclusive on the next request.
+
+Committed native views belong to the session, stored Pi assistant entry and tool call. The daemon joins
+successful `ui_render` results to calls on the active branch and restores the definition in the call arguments
+for both snapshots and older history. Result text remains available when the definition is missing. Replaying
+history performs no action. Deleting a session removes its saved definitions.
 
 Send `session.getHistory` with `{unit:"message", beforeId?, limit?}` to read up to 20 older messages. The response includes `entries`, `olderMessageCount`, `beforeId` when available, and `hasMore`. Entries are oldest first and include associated intermediate steps. An interrupted run contributes only its user message to the count. Requests without `unit` keep the existing raw-entry pagination.
 
