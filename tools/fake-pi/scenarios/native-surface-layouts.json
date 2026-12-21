@@ -1,0 +1,270 @@
+{
+  "name": "native-surface-layouts",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "layout_demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Worker queue",
+                "alternative": "Tasks enter at the back. The next available worker takes the oldest task.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {"id": "root","component": "Column","children": ["mode","rule","views"]},
+                      {"id": "mode","component": "Row","children": ["fifo","ready"]},
+                      {"id": "fifo","component": "Badge","text": "First in, first out","tone": "info"},
+                      {"id": "ready","component": "Icon","name": "check","label": "Worker available"},
+                      {"id": "rule","component": "Divider"},
+                      {"id": "views","component": "Tabs","tabs": [{"label": "Queue flow","child": "flow"},{"label": "Retry policy","child": "policy"}]},
+                      {"id": "flow","component": "Grid","children": ["waiting","active"]},
+                      {"id": "waiting","component": "Card","child": "waitingContent"},
+                      {"id": "waitingContent","component": "Column","children": ["arrivals","queueImage"]},
+                      {"id": "arrivals","component": "Markdown","text": "**Waiting tasks**\n\nNew work joins the back of the queue."},
+                      {"id": "queueImage","component": "Image","png": "iVBORw0KGgoAAAANSUhEUgAAAJQAAAAgCAYAAAD0Z1G3AAAA0UlEQVR4nO3YwQ2CQBBGYZrTSuzADuzACz1okxgLEAgrOsv/vWRvHB4zjwQYBgAAAGzmfHtOex5+//U7jZdpz9PdQPi1ISh+gkpeWHU/QfETVPLCqvsJip+gkhdW3S8uqOv9MXsNvza/uKCWhsKvzS8yqLmh8Gvziw3q01D4tfkdNqj3za49/L7nd9igtj5h/Nr8YoPq9R2lul9kUD1/RVX3iwuq9/881f3iglqCXxuC4ieo5IVV9xMUP0ElL6y6n6D4CSp5YdX9fh4UAAAAVvMCEDgf12YNdPoAAAAASUVORK5CYII=","alt": "Three waiting tasks move towards the available worker."},
+                      {"id": "active","component": "Card","child": "activeText"},
+                      {"id": "activeText","component": "Markdown","text": "**Active worker**\n\nThe worker takes the oldest task when it is free."},
+                      {"id": "policy","component": "Accordion","items": [{"label": "Where a retry enters","child": "retry"},{"label": "When retries stop","child": "limit"}]},
+                      {"id": "retry","component": "Column","children": ["retryText","retryCode"]},
+                      {"id": "retryText","component": "Text","text": "A retried task returns to the back so newer work can finish."},
+                      {"id": "retryCode","component": "CodeBlock","code": "waiting.push(retry);","language": "js"},
+                      {"id": "limit","component": "Text","text": "After three failed attempts, send the task to the dead-letter queue."}
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_render",
+        "toolCallId": "layout_demo",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Worker queue",
+          "alternative": "Tasks enter at the back. The next available worker takes the oldest task.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "queue",
+              "catalogId": "piframe:1",
+              "components": [
+                {"id": "root","component": "Column","children": ["mode","rule","views"]},
+                {"id": "mode","component": "Row","children": ["fifo","ready"]},
+                {"id": "fifo","component": "Badge","text": "First in, first out","tone": "info"},
+                {"id": "ready","component": "Icon","name": "check","label": "Worker available"},
+                {"id": "rule","component": "Divider"},
+                {"id": "views","component": "Tabs","tabs": [{"label": "Queue flow","child": "flow"},{"label": "Retry policy","child": "policy"}]},
+                {"id": "flow","component": "Grid","children": ["waiting","active"]},
+                {"id": "waiting","component": "Card","child": "waitingContent"},
+                {"id": "waitingContent","component": "Column","children": ["arrivals","queueImage"]},
+                {"id": "arrivals","component": "Markdown","text": "**Waiting tasks**\n\nNew work joins the back of the queue."},
+                {"id": "queueImage","component": "Image","png": "iVBORw0KGgoAAAANSUhEUgAAAJQAAAAgCAYAAAD0Z1G3AAAA0UlEQVR4nO3YwQ2CQBBGYZrTSuzADuzACz1okxgLEAgrOsv/vWRvHB4zjwQYBgAAAGzmfHtOex5+//U7jZdpz9PdQPi1ISh+gkpeWHU/QfETVPLCqvsJip+gkhdW3S8uqOv9MXsNvza/uKCWhsKvzS8yqLmh8Gvziw3q01D4tfkdNqj3za49/L7nd9igtj5h/Nr8YoPq9R2lul9kUD1/RVX3iwuq9/881f3iglqCXxuC4ieo5IVV9xMUP0ElL6y6n6D4CSp5YdX9fh4UAAAAVvMCEDgf12YNdPoAAAAASUVORK5CYII=","alt": "Three waiting tasks move towards the available worker."},
+                {"id": "active","component": "Card","child": "activeText"},
+                {"id": "activeText","component": "Markdown","text": "**Active worker**\n\nThe worker takes the oldest task when it is free."},
+                {"id": "policy","component": "Accordion","items": [{"label": "Where a retry enters","child": "retry"},{"label": "When retries stop","child": "limit"}]},
+                {"id": "retry","component": "Column","children": ["retryText","retryCode"]},
+                {"id": "retryText","component": "Text","text": "A retried task returns to the back so newer work can finish."},
+                {"id": "retryCode","component": "CodeBlock","code": "waiting.push(retry);","language": "js"},
+                {"id": "limit","component": "Text","text": "After three failed attempts, send the task to the dead-letter queue."}
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_render",
+        "toolCallId": "layout_demo",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Worker queue\nTasks enter at the back. The next available worker takes the oldest task."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Worker queue",
+            "alternative": "Tasks enter at the back. The next available worker takes the oldest task.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "queue",
+                "catalogId": "piframe:1",
+                "components": [
+                  {"id": "root","component": "Column","children": ["mode","rule","views"]},
+                  {"id": "mode","component": "Row","children": ["fifo","ready"]},
+                  {"id": "fifo","component": "Badge","text": "First in, first out","tone": "info"},
+                  {"id": "ready","component": "Icon","name": "check","label": "Worker available"},
+                  {"id": "rule","component": "Divider"},
+                  {"id": "views","component": "Tabs","tabs": [{"label": "Queue flow","child": "flow"},{"label": "Retry policy","child": "policy"}]},
+                  {"id": "flow","component": "Grid","children": ["waiting","active"]},
+                  {"id": "waiting","component": "Card","child": "waitingContent"},
+                  {"id": "waitingContent","component": "Column","children": ["arrivals","queueImage"]},
+                  {"id": "arrivals","component": "Markdown","text": "**Waiting tasks**\n\nNew work joins the back of the queue."},
+                  {"id": "queueImage","component": "Image","png": "iVBORw0KGgoAAAANSUhEUgAAAJQAAAAgCAYAAAD0Z1G3AAAA0UlEQVR4nO3YwQ2CQBBGYZrTSuzADuzACz1okxgLEAgrOsv/vWRvHB4zjwQYBgAAAGzmfHtOex5+//U7jZdpz9PdQPi1ISh+gkpeWHU/QfETVPLCqvsJip+gkhdW3S8uqOv9MXsNvza/uKCWhsKvzS8yqLmh8Gvziw3q01D4tfkdNqj3za49/L7nd9igtj5h/Nr8YoPq9R2lul9kUD1/RVX3iwuq9/881f3iglqCXxuC4ieo5IVV9xMUP0ElL6y6n6D4CSp5YdX9fh4UAAAAVvMCEDgf12YNdPoAAAAASUVORK5CYII=","alt": "Three waiting tasks move towards the available worker."},
+                  {"id": "active","component": "Card","child": "activeText"},
+                  {"id": "activeText","component": "Markdown","text": "**Active worker**\n\nThe worker takes the oldest task when it is free."},
+                  {"id": "policy","component": "Accordion","items": [{"label": "Where a retry enters","child": "retry"},{"label": "When retries stop","child": "limit"}]},
+                  {"id": "retry","component": "Column","children": ["retryText","retryCode"]},
+                  {"id": "retryText","component": "Text","text": "A retried task returns to the back so newer work can finish."},
+                  {"id": "retryCode","component": "CodeBlock","code": "waiting.push(retry);","language": "js"},
+                  {"id": "limit","component": "Text","text": "After three failed attempts, send the task to the dead-letter queue."}
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_render",
+          "toolCallId": "layout_demo",
+          "content": [
+            {
+              "type": "text",
+              "text": "Worker queue\nTasks enter at the back. The next available worker takes the oldest task."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Worker queue",
+            "alternative": "Tasks enter at the back. The next available worker takes the oldest task.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "queue",
+                "catalogId": "piframe:1",
+                "components": [
+                  {"id": "root","component": "Column","children": ["mode","rule","views"]},
+                  {"id": "mode","component": "Row","children": ["fifo","ready"]},
+                  {"id": "fifo","component": "Badge","text": "First in, first out","tone": "info"},
+                  {"id": "ready","component": "Icon","name": "check","label": "Worker available"},
+                  {"id": "rule","component": "Divider"},
+                  {"id": "views","component": "Tabs","tabs": [{"label": "Queue flow","child": "flow"},{"label": "Retry policy","child": "policy"}]},
+                  {"id": "flow","component": "Grid","children": ["waiting","active"]},
+                  {"id": "waiting","component": "Card","child": "waitingContent"},
+                  {"id": "waitingContent","component": "Column","children": ["arrivals","queueImage"]},
+                  {"id": "arrivals","component": "Markdown","text": "**Waiting tasks**\n\nNew work joins the back of the queue."},
+                  {"id": "queueImage","component": "Image","png": "iVBORw0KGgoAAAANSUhEUgAAAJQAAAAgCAYAAAD0Z1G3AAAA0UlEQVR4nO3YwQ2CQBBGYZrTSuzADuzACz1okxgLEAgrOsv/vWRvHB4zjwQYBgAAAGzmfHtOex5+//U7jZdpz9PdQPi1ISh+gkpeWHU/QfETVPLCqvsJip+gkhdW3S8uqOv9MXsNvza/uKCWhsKvzS8yqLmh8Gvziw3q01D4tfkdNqj3za49/L7nd9igtj5h/Nr8YoPq9R2lul9kUD1/RVX3iwuq9/881f3iglqCXxuC4ieo5IVV9xMUP0ElL6y6n6D4CSp5YdX9fh4UAAAAVvMCEDgf12YNdPoAAAAASUVORK5CYII=","alt": "Three waiting tasks move towards the available worker."},
+                  {"id": "active","component": "Card","child": "activeText"},
+                  {"id": "activeText","component": "Markdown","text": "**Active worker**\n\nThe worker takes the oldest task when it is free."},
+                  {"id": "policy","component": "Accordion","items": [{"label": "Where a retry enters","child": "retry"},{"label": "When retries stop","child": "limit"}]},
+                  {"id": "retry","component": "Column","children": ["retryText","retryCode"]},
+                  {"id": "retryText","component": "Text","text": "A retried task returns to the back so newer work can finish."},
+                  {"id": "retryCode","component": "CodeBlock","code": "waiting.push(retry);","language": "js"},
+                  {"id": "limit","component": "Text","text": "After three failed attempts, send the task to the dead-letter queue."}
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is how work moves through the queue.\n\nOpen Retry policy to see what happens after a failure."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

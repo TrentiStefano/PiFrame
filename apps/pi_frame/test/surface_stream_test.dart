@@ -29,6 +29,43 @@ void main() {
     receive('tool.started', first);
     expect(state.pendingSurfaces, {'b': ''});
   });
+  test('a reused call ID cannot give a new surface an old result or erase the earlier answer', () {
+    void startAnswer(String prompt) {
+      receive('run.started');
+      receive('message.completed', {
+        'message': {'id': prompt, 'role': 'user', 'content': prompt},
+      });
+      receive('message.completed', {
+        'message': {
+          'id': 'answer-$prompt',
+          'role': 'assistant',
+          'content': [
+            {
+              'type': 'toolCall',
+              'id': 'a',
+              'name': 'ui_render',
+              'arguments': {'title': prompt},
+            },
+          ],
+        },
+      });
+      receive('tool.started', first);
+    }
+
+    startAnswer('first');
+    receive('tool.completed', {...first, 'result': 'valid'});
+    receive('run.settled');
+    startAnswer('second');
+    expect(state.entries.last.toolCalls.single.output, isEmpty);
+    receive('tool.completed', {...first, 'result': 'failed', 'isError': true});
+    receive('message.completed', {
+      'message': {'role': 'toolResult', 'toolCallId': 'a', 'content': 'failed', 'isError': true},
+    });
+    receive('run.settled');
+    final calls = state.entries.expand((entry) => entry.toolCalls);
+    expect(calls.map((tool) => tool.output), ['valid', 'failed']);
+    expect(calls.map((tool) => tool.isError), [false, true]);
+  });
   for (final end in ['run.settled', 'turn.ended', 'run.ended', 'worker.crashed', 'message.completed']) {
     test('$end releases incomplete surfaces and ignores late fragments', () {
       expect(state.pendingSurfaces, contains('a'));

@@ -64,6 +64,35 @@ test('ui_render rejects incompatible, unsafe and oversized definitions with a co
   ];
   for (const [input, diagnostic] of cases) await assert.rejects(render.execute('bad', input), diagnostic);
 });
+test('ui_render accepts a nested catalog tree and rejects unsafe images', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==';
+  const tree = (image: string) => ({
+    ...fixtures.valid,
+    message: {
+      ...fixtures.valid.message,
+      createSurface: {
+        ...fixtures.valid.message.createSurface,
+        components: [
+          { id: 'root', component: 'Tabs', tabs: [{ label: 'Preview', child: 'card' }] },
+          { id: 'card', component: 'Card', child: 'image' },
+          { id: 'image', component: 'Image', png: image, alt: 'A sample preview' }
+        ]
+      }
+    }
+  });
+  assert.match((await render.execute('ok', tree(png))).content[0]!.text, /Request path/);
+  const oversized = Buffer.from(png, 'base64');
+  oversized.writeUInt32BE(50_000, 16);
+  await assert.rejects(render.execute('bad', tree(oversized.toString('base64'))), /512/);
+  for (const resource of ['https://example.test/x.png', 'file:///secret.png', 'data:image/svg+xml;base64,AAAA']) {
+    await assert.rejects(render.execute('bad', tree(resource)), /png/);
+  }
+  const orphan = tree(png);
+  orphan.message.createSurface.components[1]!.child = 'missing';
+  await assert.rejects(render.execute('bad', orphan), /missing/);
+});
 test('reopened child sessions get the bridge without surface tools', async (t) => {
   const child = await tools(t, true);
   assert.ok(!child.has('ui_render') && !child.has('ui_examples'));

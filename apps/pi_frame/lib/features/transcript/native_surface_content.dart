@@ -1,0 +1,276 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:pi_frame_protocol/pi_frame_protocol.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
+
+import '../../ui/code/code_block.dart';
+import '../../ui/frame_focus.dart';
+import 'rich_content.dart';
+
+/// The validated native component tree and its local interaction state.
+class NativeSurfaceContent extends StatefulWidget {
+  const NativeSurfaceContent({super.key, required this.components});
+
+  final Map<String, SurfaceComponent> components;
+
+  @override
+  State<NativeSurfaceContent> createState() => _NativeSurfaceContentState();
+}
+
+class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
+  final _expanded = <String>{};
+  final _selected = <String, String>{};
+
+  void _toggle(String id) => setState(() {
+    if (!_expanded.add(id)) _expanded.remove(id);
+  });
+
+  @override
+  Widget build(BuildContext context) => _render('root');
+
+  Widget _render(String id) {
+    final tokens = context.tokens;
+    final text = FrameText.of(context);
+    return switch (widget.components[id]!) {
+      SurfaceText(text: final value) => Text(value, style: text.bodyLarge.copyWith(color: tokens.textPrimary)),
+      SurfaceColumn(:final children) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: FrameSpace.x2,
+        children: children.map(_render).toList(),
+      ),
+      SurfaceRow(:final children) => Wrap(
+        spacing: FrameSpace.x2,
+        runSpacing: FrameSpace.x2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: children.map(_render).toList(),
+      ),
+      SurfaceGrid(:final children) => _grid(children),
+      SurfaceCard(:final child) => Container(
+        padding: const EdgeInsets.all(FrameSpace.x3),
+        decoration: BoxDecoration(
+          color: tokens.surfaceElevated,
+          borderRadius: BorderRadius.circular(tokens.radiusSm),
+          border: Border.all(color: tokens.border),
+        ),
+        child: _render(child),
+      ),
+      SurfaceDivider() => Divider(height: 1, color: tokens.border),
+      SurfaceTabs(:final tabs) => _tabs(id, tabs),
+      SurfaceAccordion(:final items) => _accordion(items),
+      SurfaceMarkdown(text: final markdown) => RichContent(text: markdown, openResources: false, selectable: false),
+      SurfaceCodeBlock(:final code, :final language) => CodeBlock(code: code, language: language),
+      SurfaceBadge(text: final label, :final tone) => _badge(label, tone),
+      SurfaceIcon(:final name, :final label) => _icon(name, label),
+      SurfaceImage(:final png, :final alt) => _SurfacePicture(png: png, alt: alt),
+      SurfaceDisclosure(:final label, :final child) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              key: ValueKey('surface-toggle-$id'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(label, style: text.bodyLarge.copyWith(color: tokens.textPrimary)),
+              value: _expanded.contains(id),
+              onChanged: (_) => _toggle(id),
+            ),
+          ),
+          if (_expanded.contains(id)) _render(child),
+        ],
+      ),
+    };
+  }
+
+  Widget _grid(List<String> children) => LayoutBuilder(
+    builder: (context, constraints) {
+      // Keep cells readable before adding columns, including at a larger text scale.
+      const gap = FrameSpace.x2;
+      const minimumCellWidth = FrameSpace.x12 * 4;
+      final size = FrameText.of(context).bodyLarge.fontSize!;
+      final scale = MediaQuery.textScalerOf(context).scale(size) / size;
+      final count = ((constraints.maxWidth + gap) / (minimumCellWidth * scale + gap))
+          .floor()
+          .clamp(1, 4)
+          .clamp(1, children.length);
+      final width = (constraints.maxWidth - (count - 1) * gap) / count;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [for (final child in children) SizedBox(width: width, child: _render(child))],
+      );
+    },
+  );
+
+  Widget _tabs(String id, List<SurfaceSection> tabs) {
+    final tokens = context.tokens;
+    final selected = tabs.firstWhere((tab) => tab.child == _selected[id], orElse: () => tabs.first);
+    return Column(
+      spacing: FrameSpace.x2,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          type: MaterialType.transparency,
+          child: Wrap(
+            spacing: FrameSpace.x2,
+            runSpacing: FrameSpace.x1,
+            children: [
+              for (final tab in tabs)
+                FrameFocusRing(
+                  child: ChoiceChip(
+                    key: ValueKey('surface-tab-${tab.child}'),
+                    label: Text(tab.label),
+                    labelStyle: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
+                    backgroundColor: tokens.surface,
+                    selectedColor: tokens.surfaceElevated,
+                    side: BorderSide(color: tab == selected ? tokens.accent : tokens.border),
+                    selected: tab == selected,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _selected[id] = tab.child),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _render(selected.child),
+      ],
+    );
+  }
+
+  Widget _accordion(List<SurfaceSection> items) {
+    final tokens = context.tokens;
+    final radius = BorderRadius.circular(tokens.radiusSm);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, item) in items.indexed) ...[
+          if (index > 0) Divider(height: 1, color: tokens.border),
+          Semantics(
+            button: true,
+            expanded: _expanded.contains(item.child),
+            child: FrameFocusRing(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  key: ValueKey('surface-section-${item.child}'),
+                  borderRadius: radius,
+                  onTap: () => _toggle(item.child),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: FrameSize.rowForm),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2, vertical: FrameSpace.x1),
+                      child: Row(
+                        spacing: FrameSpace.x2,
+                        children: [
+                          Icon(
+                            (_expanded.contains(item.child) ? FrameIcons.chevronDown : FrameIcons.chevronRight).regular,
+                            size: FrameSize.iconSm,
+                            color: tokens.textSecondary,
+                          ),
+                          Expanded(
+                            child: Text(
+                              item.label,
+                              style: FrameText.of(context).label.copyWith(color: tokens.textPrimary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_expanded.contains(item.child))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(FrameSpace.x2, 0, FrameSpace.x2, FrameSpace.x2),
+              child: _render(item.child),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _badge(String label, String tone) {
+    final tokens = context.tokens;
+    final color = switch (tone) {
+      'info' => tokens.info,
+      'success' => tokens.success,
+      'warning' => tokens.warning,
+      'danger' => tokens.danger,
+      _ => tokens.textSecondary,
+    };
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      widthFactor: 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: tokens.surfaceElevated,
+          borderRadius: BorderRadius.circular(tokens.radiusSm),
+          border: Border.all(color: tokens.border),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: FrameSpace.x2, vertical: FrameSpace.x1),
+          child: Text(label, style: FrameText.of(context).label.copyWith(color: color)),
+        ),
+      ),
+    );
+  }
+
+  Widget _icon(String name, String label) {
+    final icon = switch (name) {
+      'warning' => FrameIcons.warning,
+      'check' => FrameIcons.check,
+      'file' => FrameIcons.file,
+      'folder' => FrameIcons.folder,
+      'branch' => FrameIcons.gitBranch,
+      _ => FrameIcons.info,
+    };
+    final tokens = context.tokens;
+    return Wrap(
+      spacing: FrameSpace.x1,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Icon(icon.regular, color: tokens.textSecondary, size: FrameSize.icon),
+        Text(label, style: FrameText.of(context).label.copyWith(color: tokens.textSecondary)),
+      ],
+    );
+  }
+}
+
+class _SurfacePicture extends StatefulWidget {
+  const _SurfacePicture({required this.png, required this.alt});
+  final String png;
+  final String alt;
+
+  @override
+  State<_SurfacePicture> createState() => _SurfacePictureState();
+}
+
+class _SurfacePictureState extends State<_SurfacePicture> {
+  late Uint8List _bytes = base64Decode(widget.png);
+
+  @override
+  void didUpdateWidget(_SurfacePicture oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.png != oldWidget.png) _bytes = base64Decode(widget.png);
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    widthFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: FrameSpace.x12 * 4),
+      child: Image.memory(
+        _bytes,
+        fit: BoxFit.scaleDown,
+        semanticLabel: widget.alt,
+        errorBuilder: (context, error, stackTrace) =>
+            Text(widget.alt, style: FrameText.of(context).body.copyWith(color: context.tokens.textSecondary)),
+      ),
+    ),
+  );
+}

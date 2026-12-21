@@ -386,8 +386,24 @@ The tool result includes the searchable title and plain text alternative. [Examp
 cover supported and incompatible versions. Regenerate TypeScript and Dart with `pnpm run codegen`.
 The CI parity check runs `node tools/codegen/generate.js` without writing files.
 
-The catalog supports literal `Text`, ordered `Column` child IDs and `Disclosure` with a checkbox label and
-a single locally revealed child ID. Components must form one tree rooted at `root` with unique IDs.
+Components must form one tree rooted at `root` with unique IDs.
+
+| Component | Fields beside `id` and `component` |
+| --- | --- |
+| `Column`, `Row`, `Grid` | `children` lists IDs in reading order. Rows wrap and grids reduce their column count when space is limited. |
+| `Card` | `child` identifies the content inside the card. |
+| `Divider` | No fields. Draws a horizontal rule. |
+| `Tabs`, `Accordion` | `tabs` or `items` lists up to 12 ordered objects with `label` and `child`. The first tab starts selected and all accordion sections start collapsed. |
+| `Disclosure` | `label` and `child` describe the prototype checkbox toggle, still understood in saved sessions. |
+| `Text`, `Markdown` | `text` is literal text or PiFrame transcript Markdown. Markdown links and file references render as text. |
+| `CodeBlock` | `code` and `language` display source text. Use `text` as the language for plain code. |
+| `Badge` | `text` and `tone` show a short label. Tones are `neutral`, `info`, `success`, `warning` and `danger`. |
+| `Icon` | `name` chooses a bundled icon (`info`, `warning`, `check`, `file`, `folder`, `branch`). `label` is visible text. |
+| `Image` | `png` contains canonical base64 for a static PNG, at most 65,536 characters and 512 by 512 pixels. Supply `alt` as the screen-reader description and the text shown if image decoding fails. |
+
+Images accept embedded PNG bytes with palette, transparency and basic color or size metadata. The
+worker and replaying client reject URLs, file paths, animated PNG and compressed metadata.
+
 Reject missing, repeated and unreachable references, cycles, unknown fields, unsupported versions and bindings.
 Allow up to 200 components, 20 levels including the root and 2 MiB of compact UTF-8 JSON per definition.
 Existing transport limits still apply. The schema bounds individual strings in Unicode code points.

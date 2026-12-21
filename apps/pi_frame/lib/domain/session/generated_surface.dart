@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
@@ -52,6 +53,9 @@ final class GeneratedSurface {
         if (depth > 20 || !seen.add(id)) throw const FormatException('Invalid component tree');
         final node = index[id];
         if (node == null) return false;
+        if (node case SurfaceImage(:final png) when !_isSafePng(png)) {
+          throw const FormatException('Invalid surface image');
+        }
         final children = _children(node).toList();
         final available = [
           for (final child in children)
@@ -59,8 +63,16 @@ final class GeneratedSurface {
         ];
         if (available.length == children.length) {
           visible[id] = node;
-        } else if (incomplete && available.isNotEmpty && node is SurfaceColumn) {
-          visible[id] = SurfaceColumn.parse({'id': id, 'component': 'Column', 'children': available});
+        } else if (incomplete && available.isNotEmpty) {
+          final kind = switch (node) {
+            SurfaceColumn() => 'Column',
+            SurfaceRow() => 'Row',
+            SurfaceGrid() => 'Grid',
+            _ => null,
+          };
+          if (kind != null) {
+            visible[id] = SurfaceComponent.parse({'id': id, 'component': kind, 'children': available});
+          }
         }
         return visible.containsKey(id);
       }
@@ -78,9 +90,17 @@ final class GeneratedSurface {
   }
 
   static Iterable<String> _children(SurfaceComponent node) => switch (node) {
-    SurfaceColumn(:final children) => children,
-    SurfaceDisclosure(:final child) => [child],
-    SurfaceText() => const [],
+    SurfaceColumn(:final children) || SurfaceRow(:final children) || SurfaceGrid(:final children) => children,
+    SurfaceDisclosure(:final child) || SurfaceCard(:final child) => [child],
+    SurfaceTabs(:final tabs) => tabs.map((tab) => tab.child),
+    SurfaceAccordion(:final items) => items.map((item) => item.child),
+    SurfaceText() ||
+    SurfaceMarkdown() ||
+    SurfaceCodeBlock() ||
+    SurfaceBadge() ||
+    SurfaceIcon() ||
+    SurfaceDivider() ||
+    SurfaceImage() => const [],
   };
 
   /// Pi history from the four-field prototype is still readable.
@@ -147,4 +167,33 @@ String? _completeComponentPrefix(String raw) {
   }
   if (lastComponentEnd < 0) return null;
   return raw.substring(0, lastComponentEnd) + ']}}}';
+}
+
+bool _isSafePng(String png) {
+  final bytes = base64Decode(png);
+  if (base64Encode(bytes) != png || bytes.length < 45) return false;
+  final data = ByteData.sublistView(bytes);
+  String kindAt(int offset) => String.fromCharCodes(bytes, offset, offset + 4);
+  if (data.getUint32(8) != 13 || kindAt(12) != 'IHDR') return false;
+  final width = data.getUint32(16);
+  final height = data.getUint32(20);
+  if (width < 1 || height < 1 || width > 512 || height > 512) return false;
+
+  // Match the worker's static PNG subset before handing bytes to the codec.
+  const allowedMetadata = {'PLTE', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'pHYs', 'sBIT', 'bKGD'};
+  var hasImageData = false;
+  var offset = 33;
+  while (offset + 12 <= bytes.length) {
+    final length = data.getUint32(offset);
+    final kind = kindAt(offset + 4);
+    offset += 12 + length;
+    if (offset > bytes.length) break;
+    if (kind == 'IEND' && length == 0 && offset == bytes.length && hasImageData) return true;
+    if (kind == 'IDAT') {
+      hasImageData = true;
+    } else if (!allowedMetadata.contains(kind)) {
+      break;
+    }
+  }
+  return false;
 }
