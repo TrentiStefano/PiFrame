@@ -7,6 +7,11 @@ import 'language_settings.dart';
 
 /// Extension on [AppStrings] providing localized strings for the transcript and tool timeline features.
 extension TranscriptStrings on AppStrings {
+  String get surfaceFormRequired => isItalian ? 'Inserisci un valore.' : 'Enter a value.';
+  String surfaceFormLength(int max) => isItalian ? 'Usa al massimo $max caratteri.' : 'Use at most $max characters.';
+  String get surfaceFormValid => isItalian ? 'Il modulo contiene valori validi.' : 'The form is valid.';
+  String get surfaceFormInvalid => isItalian ? 'Controlla i campi evidenziati.' : 'Check the highlighted fields.';
+
   // Tool card
   String get toolCardExecutedCommand => isItalian ? 'Comando lanciato' : 'Executed command';
   String get toolCardCommandParams => isItalian ? 'Parametri comando' : 'Command parameters';

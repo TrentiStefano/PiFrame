@@ -93,6 +93,34 @@ test('ui_render accepts a nested catalog tree and rejects unsafe images', async 
   orphan.message.createSurface.components[1]!.child = 'missing';
   await assert.rejects(render.execute('bad', orphan), /missing/);
 });
+test('ui_render accepts a locally editable text field and rejects an outgoing action', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  const surface = {
+    ...fixtures.valid,
+    message: {
+      ...fixtures.valid.message,
+      createSurface: {
+        ...fixtures.valid.message.createSurface,
+        components: [
+          {
+            id: 'root',
+            component: 'TextField',
+            label: 'Plan name',
+            value: 'Canary rollout',
+            required: true,
+            maxLength: 80,
+            disabled: false
+          }
+        ]
+      }
+    }
+  };
+  assert.match((await render.execute('ok', surface)).content[0]!.text, /Request path/);
+  const field = surface.message.createSurface.components[0]!;
+  Object.assign(field, { action: 'Submit to Pi' });
+  await assert.rejects(render.execute('bad', surface), /extra fields/);
+});
 test('reopened child sessions get the bridge without surface tools', async (t) => {
   const child = await tools(t, true);
   assert.ok(!child.has('ui_render') && !child.has('ui_examples'));

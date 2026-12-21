@@ -123,3 +123,13 @@ three requests for the examples, rendering and final reply. Revealing the detail
 additional request. A cyclic root produced a tool diagnostic and the model could still answer in prose.
 The view reads successful tool arguments, including calls in Pi history. See the [surface contract](../../packages/pcp-spec/spec.md#generated-surfaces).
 Unsupported calls keep the standard tool display. Checkbox state lasts only while the widget is mounted.
+
+### Edit a native form
+
+Start with `pnpm harness start --seed --scenario native-surface-form`. Open **Workspace implementation**
+and send "Set up a release rollout plan I can adjust." Wait for **Completed**. Edit
+`key:surface-field-name`, choose a different region and verification step, and open the maintenance
+date picker. Tap the disabled switch and check that its setting stays fixed.
+Clear the plan name and choose **Check plan** to see a required-field error, then choose **Reset plan**.
+Check the transcript stays at the same completed response. Capture the form with `pnpm harness shot`
+and stop the run with `pnpm harness stop`.

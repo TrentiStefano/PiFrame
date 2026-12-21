@@ -113,6 +113,12 @@ Layouts reflow in narrow panes. Click or tap tabs and accordion headers to explo
 control and Enter or Space to activate it. The selected tab and open sections stay in place as you resize
 the pane or switch themes. Exploring them keeps your choices local to the view.
 
+Ask Pi for an editable rollout plan to try a generated form. Forms can include text fields, checkboxes,
+switches, choices, sliders, and date and time pickers. Use Tab to move between controls or edit them by
+touch. A form can offer buttons to check its fields or reset the draft to its starting values. PiFrame
+marks invalid fields and keeps each form's edits local while the view stays open. Editing, checking
+and resetting a form leave the chat and model unchanged.
+
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
 the tool timeline, and Pi can still respond in ordinary text.

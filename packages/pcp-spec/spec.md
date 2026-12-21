@@ -399,12 +399,26 @@ Components must form one tree rooted at `root` with unique IDs.
 | `CodeBlock` | `code` and `language` display source text. Use `text` as the language for plain code. |
 | `Badge` | `text` and `tone` show a short label. Tones are `neutral`, `info`, `success`, `warning` and `danger`. |
 | `Icon` | `name` chooses a bundled icon (`info`, `warning`, `check`, `file`, `folder`, `branch`). `label` is visible text. |
+| `TextField` | `label`, initial string `value`, boolean `required`, and `maxLength` from 1 to 2,000 code points. A required field must contain a non-whitespace character. |
+| `Checkbox`, `Switch` | `label` and an initial boolean `value`. |
+| `Select`, `MultiSelect` | `label` and up to 16 `options` with a unique ID-like `value` and a visible `label`. `value` selects one option ID for `Select`, or 0 to 16 distinct option IDs for `MultiSelect`. |
+| `Slider` | `label`, integer `min` and `max` within -1,000 to 1,000, and an initial integer `value` within those bounds. `min` must be less than `max`. |
+| `DatePicker`, `TimePicker` | `label` and an initial local `value` in `YYYY-MM-DD` (1900 through 2100) or 24-hour `HH:mm` format. |
+| `Button` | `label` and a local `action` of `validate` or `reset`. |
+| `ButtonGroup` | `children` holds 1 to 8 Button IDs in reading order. |
 | `Image` | `png` contains canonical base64 for a static PNG, at most 65,536 characters and 512 by 512 pixels. Supply `alt` as the screen-reader description and the text shown if image decoding fails. |
 
 Images accept embedded PNG bytes with palette, transparency and basic color or size metadata. The
 worker and replaying client reject URLs, file paths, animated PNG and compressed metadata.
 
-Reject missing, repeated and unreachable references, cycles, unknown fields, unsupported versions and bindings.
+Individual form controls and buttons take a boolean `disabled`. Each editable value is bound to the
+component ID in a client-local draft for that surface instance. A validation button reports missing
+required text or exceeded length limits. Reset restores every field's initial value and clears
+validation feedback. The draft stays with its mounted surface across rebuilds. These actions have
+no PCP command or Pi tool request.
+
+Reject missing, repeated and unreachable references, cycles, unknown fields, unsupported versions and
+unsupported bindings.
 Allow up to 200 components, 20 levels including the root and 2 MiB of compact UTF-8 JSON per definition.
 Existing transport limits still apply. The schema bounds individual strings in Unicode code points.
 Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure

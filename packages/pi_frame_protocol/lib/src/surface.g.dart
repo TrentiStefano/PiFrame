@@ -67,6 +67,16 @@ sealed class SurfaceComponent {
     {'component': 'Badge'} => SurfaceBadge.parse(value),
     {'component': 'Icon'} => SurfaceIcon.parse(value),
     {'component': 'Image'} => SurfaceImage.parse(value),
+    {'component': 'TextField'} => SurfaceTextField.parse(value),
+    {'component': 'Checkbox'} => SurfaceCheckbox.parse(value),
+    {'component': 'Switch'} => SurfaceSwitch.parse(value),
+    {'component': 'Select'} => SurfaceSelect.parse(value),
+    {'component': 'MultiSelect'} => SurfaceMultiSelect.parse(value),
+    {'component': 'Slider'} => SurfaceSlider.parse(value),
+    {'component': 'DatePicker'} => SurfaceDatePicker.parse(value),
+    {'component': 'TimePicker'} => SurfaceTimePicker.parse(value),
+    {'component': 'Button'} => SurfaceButton.parse(value),
+    {'component': 'ButtonGroup'} => SurfaceButtonGroup.parse(value),
     _ => throw const FormatException('Unknown component'),
   };
 }
@@ -342,6 +352,257 @@ final class SurfaceImage implements SurfaceComponent {
       _literal(map['component'], 'Image'),
       _string(map['png'], 12, 65536, r'^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$'),
       _string(map['alt'], 1, 120, r'\S'),
+    );
+  }
+}
+
+final class SurfaceTextField implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String value;
+  final bool required;
+  final int maxLength;
+  final bool disabled;
+
+  const SurfaceTextField._(
+    this.id,
+    this.component,
+    this.label,
+    this.value,
+    this.required,
+    this.maxLength,
+    this.disabled,
+  );
+
+  static SurfaceTextField parse(Object? value) {
+    final map = _object(value, 7);
+    return SurfaceTextField._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'TextField'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['value'], 0, 2000, r'[\s\S]*'),
+      _boolean(map['required']),
+      _number(map['maxLength'], 1, 2000, integer: true).toInt(),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceCheckbox implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final bool value;
+  final bool disabled;
+
+  const SurfaceCheckbox._(this.id, this.component, this.label, this.value, this.disabled);
+
+  static SurfaceCheckbox parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceCheckbox._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Checkbox'),
+      _string(map['label'], 1, 120, r'\S'),
+      _boolean(map['value']),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceSwitch implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final bool value;
+  final bool disabled;
+
+  const SurfaceSwitch._(this.id, this.component, this.label, this.value, this.disabled);
+
+  static SurfaceSwitch parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceSwitch._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Switch'),
+      _string(map['label'], 1, 120, r'\S'),
+      _boolean(map['value']),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceSelect implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String value;
+  final List<SurfaceOption> options;
+  final bool disabled;
+
+  const SurfaceSelect._(this.id, this.component, this.label, this.value, this.options, this.disabled);
+
+  static SurfaceSelect parse(Object? value) {
+    final map = _object(value, 6);
+    return SurfaceSelect._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Select'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['value'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _list(map['options'], 1, 16, (item) => SurfaceOption.parse(item)),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceOption {
+  final String value;
+  final String label;
+
+  const SurfaceOption._(this.value, this.label);
+
+  static SurfaceOption parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfaceOption._(
+      _string(map['value'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _string(map['label'], 1, 120, r'\S'),
+    );
+  }
+}
+
+final class SurfaceMultiSelect implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final List<String> value;
+  final List<SurfaceOption> options;
+  final bool disabled;
+
+  const SurfaceMultiSelect._(this.id, this.component, this.label, this.value, this.options, this.disabled);
+
+  static SurfaceMultiSelect parse(Object? value) {
+    final map = _object(value, 6);
+    return SurfaceMultiSelect._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'MultiSelect'),
+      _string(map['label'], 1, 120, r'\S'),
+      _list(map['value'], 0, 16, (item) => _string(item, 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$')),
+      _list(map['options'], 1, 16, (item) => SurfaceOption.parse(item)),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceSlider implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final bool disabled;
+
+  const SurfaceSlider._(this.id, this.component, this.label, this.value, this.min, this.max, this.disabled);
+
+  static SurfaceSlider parse(Object? value) {
+    final map = _object(value, 7);
+    return SurfaceSlider._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Slider'),
+      _string(map['label'], 1, 120, r'\S'),
+      _number(map['value'], -1000, 1000, integer: true).toInt(),
+      _number(map['min'], -1000, 1000, integer: true).toInt(),
+      _number(map['max'], -1000, 1000, integer: true).toInt(),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceDatePicker implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String value;
+  final bool disabled;
+
+  const SurfaceDatePicker._(this.id, this.component, this.label, this.value, this.disabled);
+
+  static SurfaceDatePicker parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceDatePicker._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'DatePicker'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['value'], 10, 10, r'^(19[0-9]{2}|20[0-9]{2}|2100)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceTimePicker implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String value;
+  final bool disabled;
+
+  const SurfaceTimePicker._(this.id, this.component, this.label, this.value, this.disabled);
+
+  static SurfaceTimePicker parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceTimePicker._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'TimePicker'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['value'], 5, 5, r'^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceButton implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String action;
+  final bool disabled;
+
+  const SurfaceButton._(this.id, this.component, this.label, this.action, this.disabled);
+
+  static SurfaceButton parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceButton._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Button'),
+      _string(map['label'], 1, 120, r'\S'),
+      _choice(map['action'], [(value) => _literal(value, 'validate'), (value) => _literal(value, 'reset')]),
+      _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceButtonGroup implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final List<String> children;
+
+  const SurfaceButtonGroup._(this.id, this.component, this.children);
+
+  static SurfaceButtonGroup parse(Object? value) {
+    final map = _object(value, 3);
+    return SurfaceButtonGroup._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'ButtonGroup'),
+      _list(map['children'], 1, 8, (item) => _string(item, 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$')),
     );
   }
 }

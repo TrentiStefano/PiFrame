@@ -20,7 +20,7 @@ num _number(Object? value, num? min, num? max, {bool integer = false}) {
   return value;
 }
 
-Object? _choice(Object? value, List<Object? Function(Object?)> options) {
+T _choice<T>(Object? value, List<T Function(Object?)> options) {
   for (final parse in options) {
     try {
       return parse(value);

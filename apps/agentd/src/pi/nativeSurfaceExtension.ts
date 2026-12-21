@@ -125,6 +125,36 @@ export function nativeSurfaceExtension(
         case 'Grid':
           for (const child of node.children) visit(child, depth + 1);
           break;
+        case 'ButtonGroup':
+          for (const child of node.children) {
+            if (index.get(child)?.component !== 'Button') throw new Error('ButtonGroup children must be Buttons.');
+            visit(child, depth + 1);
+          }
+          break;
+        case 'TextField':
+          if (Array.from(node.value).length > node.maxLength) throw new Error(id + '.value exceeds maxLength.');
+          break;
+        case 'Select':
+        case 'MultiSelect': {
+          const options = new Set(node.options.map(({ value }) => value));
+          const selected = node.component === 'Select' ? [node.value] : node.value;
+          if (
+            options.size !== node.options.length ||
+            new Set(selected).size !== selected.length ||
+            selected.some((value) => !options.has(value))
+          ) {
+            throw new Error(id + ' needs unique options and selected values from those options.');
+          }
+          break;
+        }
+        case 'Slider':
+          if (node.min >= node.max || node.value < node.min || node.value > node.max)
+            throw new Error(id + ' needs min < max and a value within that range.');
+          break;
+        case 'DatePicker':
+          if (new Date(node.value + 'T00:00:00Z').toISOString().slice(0, 10) !== node.value)
+            throw new Error(id + '.value must be a valid calendar date.');
+          break;
         case 'Disclosure':
         case 'Card':
           visit(node.child, depth + 1);
@@ -144,6 +174,10 @@ export function nativeSurfaceExtension(
         case 'Badge':
         case 'Icon':
         case 'Divider':
+        case 'Button':
+        case 'Checkbox':
+        case 'Switch':
+        case 'TimePicker':
           break;
       }
     }
@@ -201,6 +235,44 @@ export function nativeSurfaceExtension(
           ]
         }
       }
+    },
+    {
+      schemaVersion: 1,
+      title: 'Release rollout',
+      alternative: 'Choose deployment limits, verification steps, and a maintenance window.',
+      message: {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'rollout',
+          catalogId: 'piframe:1',
+          components: [
+            { id: 'root', component: 'Column', children: ['name', 'region', 'actions'] },
+            {
+              id: 'name',
+              component: 'TextField',
+              label: 'Plan name',
+              value: 'Checkout API rollout',
+              required: true,
+              maxLength: 80,
+              disabled: false
+            },
+            {
+              id: 'region',
+              component: 'Select',
+              label: 'First region',
+              value: 'eu',
+              options: [
+                { label: 'Europe', value: 'eu' },
+                { label: 'North America', value: 'na' }
+              ],
+              disabled: false
+            },
+            { id: 'actions', component: 'ButtonGroup', children: ['validate', 'reset'] },
+            { id: 'validate', component: 'Button', label: 'Check plan', action: 'validate', disabled: false },
+            { id: 'reset', component: 'Button', label: 'Reset plan', action: 'reset', disabled: false }
+          ]
+        }
+      }
     }
   ];
   pi.registerTool?.({
@@ -216,7 +288,7 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. For a draft plan, use native form controls and local validate or reset buttons. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',
       'For progressive display, order the arguments as schemaVersion, title, alternative and message, with components last in createSurface. List root first, followed by its children in reading order.'

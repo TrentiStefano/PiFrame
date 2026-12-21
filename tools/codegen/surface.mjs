@@ -9,7 +9,11 @@ function dartTypes(root) {
   function type(node) {
     if (node.title) return node.title;
     if (node.items) return 'List<' + type(node.items) + '>';
-    if (node.anyOf || node.type === 'null') return 'Object?';
+    if (node.anyOf) {
+      const variants = new Set(node.anyOf.map(type));
+      return variants.size === 1 ? [...variants][0] : 'Object?';
+    }
+    if (node.type === 'null') return 'Object?';
     if (node.type === 'number') return 'num';
     if (node.type === 'integer') return 'int';
     if (node.type === 'boolean') return 'bool';
@@ -75,9 +79,13 @@ function dartTypes(root) {
       if (base && key === 'id') lines.push('  @override');
       lines.push('  final ' + type(node.properties[key]) + ' ' + key + ';');
     }
+    const constructor = '  const ' + name + '._(';
+    const fields = keys.map((key) => 'this.' + key);
+    const compact = constructor + fields.join(', ') + ');';
+    lines.push('');
+    if (compact.length <= 120) lines.push(compact);
+    else lines.push(constructor, ...fields.map((field) => '    ' + field + ','), '  );');
     lines.push(
-      '',
-      '  const ' + name + '._(' + keys.map((k) => 'this.' + k).join(', ') + ');',
       '',
       '  static ' + name + ' parse(Object? value) {',
       '    final map = _object(value, ' + keys.length + ');',

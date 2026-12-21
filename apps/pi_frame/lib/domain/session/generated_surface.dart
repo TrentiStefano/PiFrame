@@ -56,6 +56,7 @@ final class GeneratedSurface {
         if (node case SurfaceImage(:final png) when !_isSafePng(png)) {
           throw const FormatException('Invalid surface image');
         }
+        _validateFormComponent(node, index);
         final children = _children(node).toList();
         final available = [
           for (final child in children)
@@ -91,10 +92,20 @@ final class GeneratedSurface {
 
   static Iterable<String> _children(SurfaceComponent node) => switch (node) {
     SurfaceColumn(:final children) || SurfaceRow(:final children) || SurfaceGrid(:final children) => children,
+    SurfaceButtonGroup(:final children) => children,
     SurfaceDisclosure(:final child) || SurfaceCard(:final child) => [child],
     SurfaceTabs(:final tabs) => tabs.map((tab) => tab.child),
     SurfaceAccordion(:final items) => items.map((item) => item.child),
     SurfaceText() ||
+    SurfaceButton() ||
+    SurfaceTextField() ||
+    SurfaceCheckbox() ||
+    SurfaceSwitch() ||
+    SurfaceSelect() ||
+    SurfaceMultiSelect() ||
+    SurfaceSlider() ||
+    SurfaceDatePicker() ||
+    SurfaceTimePicker() ||
     SurfaceMarkdown() ||
     SurfaceCodeBlock() ||
     SurfaceBadge() ||
@@ -102,6 +113,38 @@ final class GeneratedSurface {
     SurfaceDivider() ||
     SurfaceImage() => const [],
   };
+
+  static void _validateFormComponent(SurfaceComponent node, Map<String, SurfaceComponent> index) {
+    switch (node) {
+      case SurfaceButtonGroup(:final children):
+        if (children.any((child) => index.containsKey(child) && index[child] is! SurfaceButton)) {
+          throw const FormatException('ButtonGroup children must be Buttons');
+        }
+      case SurfaceTextField(:final value, :final maxLength) when value.runes.length > maxLength:
+        throw const FormatException('TextField exceeds maxLength');
+      case SurfaceSelect(:final options, :final value):
+        _validateOptions(options, [value]);
+      case SurfaceMultiSelect(:final options, :final value):
+        _validateOptions(options, value);
+      case SurfaceSlider(:final min, :final max, :final value) when min >= max || value < min || value > max:
+        throw const FormatException('Invalid slider range');
+      case SurfaceDatePicker(:final value):
+        if (DateTime.parse(value + 'T00:00:00Z').toIso8601String().substring(0, 10) != value) {
+          throw const FormatException('Invalid calendar date');
+        }
+      default:
+        break;
+    }
+  }
+
+  static void _validateOptions(List<SurfaceOption> options, List<String> selected) {
+    final values = options.map((option) => option.value).toSet();
+    if (values.length != options.length ||
+        selected.toSet().length != selected.length ||
+        !selected.every(values.contains)) {
+      throw const FormatException('Invalid selection options');
+    }
+  }
 
   /// Pi history from the four-field prototype is still readable.
   static Map<String, Object>? _legacy(Object? args) {
