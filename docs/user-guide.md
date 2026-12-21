@@ -121,6 +121,12 @@ Validated components can appear as Pi writes them. A short preparation status st
 the view. The views appear beside the paragraphs they explain and any other completed views follow the answer
 in creation order. If you stop the run, unfinished views disappear and completed views stay in the conversation.
 
+Reopening a session restores saved views alongside their original answers, including when you load older
+messages. The daemon keeps a copy of successful views and can recover them from Pi history. Reopening a
+view sends nothing to Pi. Local choices such as a selected tab reset when you leave the session. If a
+definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
+its saved views.
+
 ### Pinned messages
 
 Pin a prompt or a final answer to find it again without scrolling.

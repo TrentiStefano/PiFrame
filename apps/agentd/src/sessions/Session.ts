@@ -5,6 +5,7 @@ import { EventJournal } from '../journal/EventJournal.js';
 import { SnapshotBuilder, type SnapshotContext } from '../journal/SnapshotBuilder.js';
 import { adaptPiEvent, PROVISIONAL_KEY, type SessionContext } from '../pi/PiEventAdapter.js';
 import { identifyMessages, lastStoredId } from './messageIdentity.js';
+import { restoreSurfaces } from './surfaceHistory.js';
 import type { StdioPiTransport } from '../pi/StdioPiTransport.js';
 import type { PcpEvent, PcpEventType, PcpSnapshotPayload, SessionMeta } from '@piframe/pcp-ts';
 import { isKnownPiEvent, type PiEvent, type PiModelInfo } from '../pi/piCommands.js';
@@ -168,6 +169,11 @@ export class Session {
     return SnapshotBuilder.build(this.getSnapshotContext(), seq ?? this.journal.currentSeq);
   }
 
+  public restoreTranscript(entries: JsonRecord[]): void {
+    this.entries = entries;
+    if (!this.isSubsession) restoreSurfaces(this.id, entries);
+  }
+
   public reconcileEntries(newEntries: Array<Record<string, unknown>>, leafId?: string | null): void {
     if (leafId !== undefined) {
       this.leafId = leafId;
@@ -182,6 +188,7 @@ export class Session {
         if (id) existingIds.add(id);
       }
     }
+    if (!this.isSubsession) restoreSurfaces(this.id, this.entries);
   }
 
   public dispatchPiEvent(rawEvent: PiEvent): PcpEvent[] {
@@ -240,6 +247,14 @@ export class Session {
     for (const identification of identifyMessages(this.entries, stored)) {
       this.emitCustomEvent('message.identified', { ...identification });
     }
+    if (this.isSubsession) return;
+    const results = new Set<string>();
+    for (const entry of stored) {
+      const id = readProperty(entry, 'id');
+      if (typeof id === 'string' && readProperty(readProperty(entry, 'message'), 'toolName') === 'ui_render')
+        results.add(id);
+    }
+    if (results.size) restoreSurfaces(this.id, this.entries, results);
   }
 
   public emitCustomEvent(type: PcpEventType, payload: EventPayload): PcpEvent {

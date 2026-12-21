@@ -26,6 +26,7 @@
         },
         "encoding": { "type": "string", "enum": ["json"] },
         "capabilities": {
+          "description": "chunks.v1 accepts ordered connection.chunk frames for oversized server messages.",
           "type": "array",
           "items": { "type": "string" }
         }

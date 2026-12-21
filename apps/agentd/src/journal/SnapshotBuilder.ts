@@ -33,6 +33,11 @@ export class SnapshotBuilder {
     if (!entry || typeof entry !== 'object') return entry;
     let modified = false;
     const sanitized = { ...entry };
+    // The assistant call carries the restored definition. Keep the tool's text alternative only.
+    if (entry.role === 'toolResult' && entry.toolName === 'ui_render' && !entry.isError && entry.details) {
+      delete sanitized.details;
+      modified = true;
+    }
     if (typeof sanitized.text === 'string' && sanitized.text.length > SnapshotBuilder.MAX_ENTRY_TEXT_BYTES) {
       sanitized.text =
         sanitized.text.slice(0, SnapshotBuilder.MAX_ENTRY_TEXT_BYTES) +

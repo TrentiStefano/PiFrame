@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pi-frame.dev/pcp/schema/chunk.schema.json",
+  "title": "PcpChunk",
+  "type": "object",
+  "required": [
+    "protocol",
+    "kind",
+    "id",
+    "ts",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "protocol": {
+      "const": 1
+    },
+    "kind": {
+      "const": "chunk"
+    },
+    "type": {
+      "const": "connection.chunk"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ts": {
+      "type": "integer"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "transferId",
+        "index",
+        "count",
+        "data"
+      ],
+      "properties": {
+        "transferId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 24
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2796204,
+          "contentEncoding": "base64"
+        }
+      }
+    }
+  }
+}

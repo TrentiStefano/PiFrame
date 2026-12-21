@@ -13,6 +13,32 @@ import { timingSafeEqualStrings } from '../auth/auth.js';
 import type { RemoteManager } from '../remote/RemoteManager.js';
 import type { RemoteDeviceMode } from '../remote/types.js';
 
+const MAX_FRAME_BYTES = 4 * 1024 * 1024;
+const CHUNK_BYTES = 2 * 1024 * 1024;
+const MAX_TRANSFER_BYTES = 24 * CHUNK_BYTES;
+
+/** Split only after authorization, on the same connection. No content URL or lookup token exists. */
+function chunkFrames(serialized: string) {
+  const buffer = Buffer.from(serialized);
+  const count = Math.ceil(buffer.length / CHUNK_BYTES);
+  const transferId = ulid();
+  return Array.from({ length: count }, (_, index) =>
+    encode({
+      protocol: 1,
+      kind: 'chunk',
+      id: ulid(),
+      ts: Date.now(),
+      type: 'connection.chunk',
+      payload: {
+        transferId,
+        index,
+        count,
+        data: buffer.toString('base64', index * CHUNK_BYTES, (index + 1) * CHUNK_BYTES)
+      }
+    })
+  );
+}
+
 export type ConnectionState = 'authenticating' | 'ready' | 'attached' | 'closed';
 
 /** The socket operations a connection uses. A `ws` WebSocket satisfies it; tests supply a typed fake. */
@@ -82,6 +108,7 @@ export class Connection {
   private heartbeatInterval?: NodeJS.Timeout;
   private pongTimeout?: NodeJS.Timeout;
 
+  private acceptsChunks = false;
   // Bounded output queue
   private readonly maxQueueBytes = 64 * 1024 * 1024; // 64 MB
   private queuedBytes = 0;
@@ -259,6 +286,7 @@ export class Connection {
       }
     }
 
+    this.acceptsChunks = Array.isArray(msg.payload.capabilities) && msg.payload.capabilities.includes('chunks.v1');
     this.authenticated = true;
     this.state = 'ready';
 
@@ -276,9 +304,9 @@ export class Connection {
         pid: process.pid
       },
       pi: this.piInfo,
-      capabilities: ['replay.v1', 'ui.claim.v1', 'workspace.v1', 'system.metrics.v1', 'pi.agents.v1'],
+      capabilities: ['replay.v1', 'ui.claim.v1', 'workspace.v1', 'system.metrics.v1', 'pi.agents.v1', 'chunks.v1'],
       limits: {
-        maxFrameBytes: 4 * 1024 * 1024,
+        maxFrameBytes: MAX_FRAME_BYTES,
         journalMaxEvents: 2000
       }
     };
@@ -338,8 +366,31 @@ export class Connection {
       return false;
     }
 
-    const serialized = encode(msg as PcpMessage);
-    const byteLength = Buffer.byteLength(serialized);
+    let serialized = encode(msg as PcpMessage);
+    let byteLength = Buffer.byteLength(serialized);
+    if (byteLength > MAX_FRAME_BYTES && (!this.acceptsChunks || byteLength > MAX_TRANSFER_BYTES)) {
+      // Older clients can still read the tool result's text alternative.
+      serialized = JSON.stringify(msg, (_key, value: unknown) => {
+        if (
+          typeof value === 'object' &&
+          value !== null &&
+          'schemaVersion' in value &&
+          'message' in value &&
+          typeof value.message === 'object' &&
+          value.message !== null &&
+          'createSurface' in value.message
+        )
+          return {};
+        return value;
+      });
+      byteLength = Buffer.byteLength(serialized);
+      if (byteLength > MAX_FRAME_BYTES && (!this.acceptsChunks || byteLength > MAX_TRANSFER_BYTES)) {
+        this.close(1009, 'Message exceeds negotiated transfer limit');
+        return false;
+      }
+    }
+    const frames = byteLength <= MAX_FRAME_BYTES ? [serialized] : chunkFrames(serialized);
+    if (frames.length > 1) byteLength = frames.reduce((sum, frame) => sum + Buffer.byteLength(frame), 0);
 
     // Check backpressure buffer
     if (this.queuedBytes + byteLength > this.maxQueueBytes * 2) {
@@ -370,10 +421,13 @@ export class Connection {
       this.hasEmittedGapWarning = false;
     }
 
-    this.queuedBytes += byteLength;
-    this.ws.send(serialized, () => {
-      this.queuedBytes -= byteLength;
-    });
+    for (const frame of frames) {
+      const size = frames.length === 1 ? byteLength : Buffer.byteLength(frame);
+      this.queuedBytes += size;
+      this.ws.send(frame, () => {
+        this.queuedBytes -= size;
+      });
+    }
 
     return true;
   }

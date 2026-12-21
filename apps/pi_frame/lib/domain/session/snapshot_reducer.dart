@@ -29,26 +29,28 @@ ToolExecutionState _tool(Map<String, dynamic> tool) => ToolExecutionState(
 List<SessionEntry> parseSessionEntries(Iterable<Map<String, dynamic>> rawList) {
   final entries = <SessionEntry>[];
 
-  // Pre-collect outputs from toolResult messages keyed by toolCallId
-  final toolResults = <String, String>{};
-  final toolErrors = <String, bool>{};
+  // Pi may reuse a call ID on a later prompt in the same page.
+  final toolResults = <(int, String), ({String output, bool error})>{};
+  var prompt = 0;
   for (final raw in rawList) {
     final message = raw['message'] is Map ? raw['message'] as Map<String, dynamic> : raw;
     final role = message['role']?.toString() ?? '';
+    if (role == 'user') prompt++;
     if (role == 'toolResult' || role == 'tool') {
       final callId = (message['toolCallId'] ?? message['tool_call_id'] ?? raw['toolCallId'])?.toString();
       final out =
           message['result']?.toString() ?? message['output']?.toString() ?? _contentText(message['content'], 'text');
       if (callId != null) {
-        toolResults[callId] = out;
-        toolErrors[callId] = message['isError'] == true;
+        toolResults[(prompt, callId)] = (output: out, error: message['isError'] == true);
       }
     }
   }
 
+  prompt = 0;
   for (final raw in rawList) {
     final message = raw['message'] is Map ? raw['message'] as Map<String, dynamic> : raw;
     final role = message['role']?.toString() ?? 'assistant';
+    if (role == 'user') prompt++;
     if (role == 'system' || role == 'toolResult' || role == 'tool') continue;
 
     final timestampRaw = message['timestamp'] ?? raw['timestamp'];
@@ -169,9 +171,11 @@ List<SessionEntry> parseSessionEntries(Iterable<Map<String, dynamic>> rawList) {
         if (b['type'] == 'toolCall' || b['type'] == 'tool_call' || b['type'] == 'tool_use') {
           final callId = (b['id'] ?? b['toolCallId'])?.toString() ?? '';
           final name = (b['name'] ?? b['toolName'])?.toString() ?? '';
-          final args = Map<String, dynamic>.from((b['arguments'] ?? b['args'] ?? b['input']) as Map? ?? {});
-          final out = toolResults[callId] ?? b['output']?.toString() ?? '';
-          final hasError = (toolErrors[callId] == true) || (b['isError'] == true);
+          final rawArgs = b['arguments'] ?? b['args'] ?? b['input'];
+          final args = rawArgs is Map ? Map<String, dynamic>.from(rawArgs) : <String, dynamic>{};
+          final result = toolResults[(prompt, callId)];
+          final out = result?.output ?? b['output']?.toString() ?? '';
+          final hasError = result?.error == true || b['isError'] == true;
           entryToolCalls.add(
             ToolExecutionState(
               toolCallId: callId,

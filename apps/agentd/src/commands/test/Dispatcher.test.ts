@@ -774,6 +774,46 @@ test('Dispatcher: session.getHistory paginates historical entries backwards', as
   assert.equal(at(result2, 'payload', 'data', 'hasMore'), false);
 });
 
+test('Dispatcher: paging back restores the original surface from the recorded result without a worker', async () => {
+  const setup = createTestSetup();
+  try {
+    const session = await setup.registry.createSession({ cwd: os.tmpdir() });
+    const details = {
+      schemaVersion: 1,
+      title: 'Queue',
+      alternative: 'Two jobs',
+      message: {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'queue',
+          catalogId: 'piframe:1',
+          components: [{ id: 'root', component: 'Text', text: 'Jobs left: 2' }]
+        }
+      }
+    };
+    session.restoreTranscript([
+      { id: 'old', role: 'user', content: 'Queue?' },
+      { id: 'call', role: 'assistant', content: [{ type: 'toolCall', id: 'tc', name: 'ui_render', arguments: {} }] },
+      { id: 'result', role: 'toolResult', toolCallId: 'tc', toolName: 'ui_render', content: 'Two jobs', details },
+      { id: 'reply', role: 'assistant', content: 'The queue.', stopReason: 'stop' },
+      ...Array.from({ length: 20 }, (_, i) => ({ id: 'later_' + i, role: 'user', content: 'Later' }))
+    ]);
+    const beforeId = session.getSnapshot().transcript.beforeId;
+    assert.equal(beforeId, 'later_0');
+    const page = await sendCommand(setup, 'session.getHistory', session.id, { unit: 'message', beforeId });
+    const data = at(
+      page.find((m) => m.kind === 'result'),
+      'payload',
+      'data'
+    );
+    assert.deepEqual(at(data, 'entries', '1', 'content', '0', 'arguments'), details);
+    assert.equal(at(data, 'entries', '2', 'content'), 'Two jobs');
+    assert.equal(session.worker, undefined);
+  } finally {
+    await setup.registry.closeAll();
+  }
+});
+
 test('Dispatcher: conversation history includes a whole reply at the page boundary', async () => {
   const setup = createTestSetup();
   try {
