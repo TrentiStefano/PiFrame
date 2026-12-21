@@ -166,7 +166,7 @@ String? _completeComponentPrefix(String raw) {
     if (closers.length > 10) return null;
   }
   if (lastComponentEnd < 0) return null;
-  return raw.substring(0, lastComponentEnd) + ']}}}';
+  return '${raw.substring(0, lastComponentEnd)}]}}}';
 }
 
 bool _isSafePng(String png) {

@@ -124,7 +124,8 @@ void main() {
       'isError': false,
     });
     final surfaceId = ((args['message'] as Map<String, dynamic>)['createSurface'] as Map<String, dynamic>)['surfaceId'];
-    final answer = 'Before the surface.\n\n[[surface:$surfaceId]]\n\nAfter the surface.';
+    final answer =
+        'Before the surface.\n\n[[surface:$surfaceId]]\n\nAfter the surface.\n\n[[surface:$surfaceId]]\n\n[[surface:missing]]';
     receive('message.started', {'messageId': 'answer', 'role': 'assistant'});
     receive('text.delta', {'contentIndex': 0, 'delta': answer});
     await tester.pump();

@@ -1911,7 +1911,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         cleanEntries,
         sessionState.cwd,
         sessionState.activeToolCalls,
-        _surfacePlacement.answers[key],
+        _surfacePlacement.answers.containsKey(key),
         templates,
         tokens,
         _currentStrings,
