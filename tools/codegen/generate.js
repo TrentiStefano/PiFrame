@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { generateSurface } from './surface.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +53,7 @@ if (driftDetected) {
   process.exit(1);
 }
 
+await generateSurface(schemaDir);
 console.log(
   `Verified ${schemaCommandTypes.length} command types and ${schemaEventTypes.length} event types across Schema, TypeScript, and Dart.`
 );

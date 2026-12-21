@@ -107,20 +107,19 @@ Compare `buildP90Ms` and `overBudget` before and after a change: a lag report is
 
 Safety model: by default, the harness creates a local fake-Pi launcher and sets `PI_FRAME_PI_PATH` to it; it never copies the user's PiFrame config. It sets `PI_CODING_AGENT_DIR` and `PI_CODING_AGENT_SESSION_DIR` beneath the harness home, and isolates `HOME`/`USERPROFILE`, preventing access to the user's normal Pi sessions. `--real-pi` disables fake-Pi enforcement and prints a loud warning; the Pi process still receives the isolated harness home and session directory. Process cleanup only targets supervisor/Flutter PIDs recorded as owned by that run and the daemon PID in that run's `runtime/daemon.json`; it never kills by process name. On Windows, the CLI refuses to launch against an already-running `apps/pi_frame/build/windows/x64/runner/Debug/PiFrame.exe` outside its own process tree.
 
-### Replay the native surface prototype
+### Replay a native surface
 
 Start with `pnpm harness start --seed --scenario native-surface`, open **Workspace implementation** and wait for the
 session to load. Send “What happens when the same request arrives twice?” and wait for **Completed**.
-Use `pnpm harness tap key:surface-toggle` to show “The database receives no query.” and repeat to hide it.
-The session stays completed. Capture either state with `pnpm harness shot native-detail`, then `pnpm harness stop`.
+Use `pnpm harness tap key:surface-toggle-hit` to show “The database receives no query.” and repeat to hide it.
+The session stays completed. Use chat search to find “bypass storage” in the text alternative. Capture either state with `pnpm harness shot native-detail`, then `pnpm harness stop`.
 
-The managed main worker supplies `ui_render` through the same explicit extension path as context settings.
+The managed main worker supplies `ui_render` and `ui_examples` through the same explicit extension path as context settings.
 The real Pi smoke uses a loopback model fixture. Pi 1.8.0 accepts the tool's JSON schema and returns
 structured `details`. A tool-capable model and Pi's `registerTool` API are required. No global installation is needed.
 For a desktop run with `--real-pi`, use a fresh session in the isolated workspace. With Pi 1.8.0 the synthetic
 **Workspace planning** history failed before reaching the loopback model. In a new session the model received
-one request for the tool call and one for the final reply. Revealing the detail caused no additional request.
-The prototype reads the existing PCP tool arguments after successful execution, including the equivalent call
-in Pi history. It accepts plain text only, with up to 120 UTF-16 code units per title and label and 1,000 per
-summary and detail in Flutter. Unsupported calls keep the standard tool display. Checkbox state lasts only
-while the widget is mounted. A versioned contract and durable edits remain outside this prototype.
+three requests for the examples, rendering and final reply. Revealing the detail and searching caused no
+additional request. A cyclic root produced a tool diagnostic and the model could still answer in prose.
+The view reads successful tool arguments, including calls in Pi history. See the [surface contract](../../packages/pcp-spec/spec.md#generated-surfaces).
+Unsupported calls keep the standard tool display. Checkbox state lasts only while the widget is mounted.

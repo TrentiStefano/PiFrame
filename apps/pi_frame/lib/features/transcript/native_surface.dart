@@ -1,58 +1,88 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
+import '../../domain/session/generated_surface.dart';
 import '../../domain/session/session_state.dart';
+import '../../ui/text_highlights.dart';
+import 'chat_search_highlights.dart';
+import 'chat_search_provider.dart';
 
-/// The prototype accepts plain text only. Both live PCP events and Pi history
-/// carry the definition in the call arguments, with success in the result.
-class NativeSurface extends StatefulWidget {
-  final String title;
-  final String summary;
-  final String label;
-  final String detail;
+class NativeSurface extends ConsumerStatefulWidget {
+  final GeneratedSurface surface;
+  final ChatSearchScope scope;
+  const NativeSurface._({required super.key, required this.surface, required this.scope});
 
-  const NativeSurface._({
-    required super.key,
-    required this.title,
-    required this.summary,
-    required this.label,
-    required this.detail,
-  });
-
-  static NativeSurface? fromTool(ToolExecutionState tool) {
-    if (tool.toolName != 'ui_render' || tool.isRunning || tool.isError || tool.output.isEmpty) return null;
-    final args = tool.args;
-    if (args case {'title': String title, 'summary': String summary, 'label': String label, 'detail': String detail}) {
-      if (args.length != 4 ||
-          title.length > 120 ||
-          label.length > 120 ||
-          summary.length > 1000 ||
-          detail.length > 1000 ||
-          [title, summary, label, detail].any((s) => s.trim().isEmpty)) {
-        return null;
-      }
-      return NativeSurface._(
-        key: ValueKey('surface_${tool.toolCallId}'),
-        title: title,
-        summary: summary,
-        label: label,
-        detail: detail,
-      );
-    }
-    return null;
+  static NativeSurface? fromTool(ToolExecutionState tool, String sessionId) {
+    final surface = GeneratedSurface.fromTool(tool);
+    if (surface == null) return null;
+    return NativeSurface._(
+      key: ValueKey('surface_${tool.toolCallId}'),
+      surface: surface,
+      scope: ChatSearchScope(sessionId: sessionId, entryId: tool.toolCallId),
+    );
   }
 
   @override
-  State<NativeSurface> createState() => _NativeSurfaceState();
+  ConsumerState<NativeSurface> createState() => _NativeSurfaceState();
 }
 
-class _NativeSurfaceState extends State<NativeSurface> {
-  bool _shown = false;
+class _NativeSurfaceState extends ConsumerState<NativeSurface> {
+  final _shown = <String>{};
 
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<FrameTokens>() ?? FrameTokens.dark;
     final text = FrameText.of(context);
+    final surface = widget.surface;
+    final marks = ref.watch(chatSearchProvider.select((state) => chatSearchHighlightsFor(state, widget.scope)));
+    Widget render(String id) => switch (surface.components[id]!) {
+      SurfaceText(:final text) => Text(
+        text,
+        style: FrameText.of(context).bodyLarge.copyWith(color: tokens.textPrimary),
+      ),
+      SurfaceColumn(:final children) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final child in children)
+            Padding(
+              padding: const EdgeInsets.only(top: FrameSpace.x1),
+              child: render(child),
+            ),
+        ],
+      ),
+      SurfaceDisclosure(:final label, :final child) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              key: ValueKey('surface-toggle-$id'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(label, style: text.bodyLarge.copyWith(color: tokens.textPrimary)),
+              value: _shown.contains(id),
+              onChanged: (value) => setState(() {
+                if (value == true) {
+                  _shown.add(id);
+                } else {
+                  _shown.remove(id);
+                }
+              }),
+            ),
+          ),
+          if (_shown.contains(id)) render(child),
+        ],
+      ),
+    };
+    Widget highlighted(String value, int offset, TextStyle style) {
+      final highlights = marks.slice(offset, value.length);
+      return highlights.isEmpty
+          ? Text(value, style: style)
+          : Text.rich(markTextSpan(TextSpan(text: value, style: style), highlights, tokens));
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: FrameSpace.x3),
       padding: const EdgeInsets.all(FrameSpace.x4),
@@ -64,21 +94,16 @@ class _NativeSurfaceState extends State<NativeSurface> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.title, style: text.title.copyWith(color: tokens.textPrimary)),
-          const SizedBox(height: FrameSpace.x1),
-          Text(widget.summary, style: text.bodyLarge.copyWith(color: tokens.textSecondary)),
-          Material(
-            type: MaterialType.transparency,
-            child: CheckboxListTile(
-              key: const ValueKey('surface-toggle'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(widget.label, style: text.bodyLarge.copyWith(color: tokens.textPrimary)),
-              value: _shown,
-              onChanged: (value) => setState(() => _shown = value ?? false),
+          highlighted(surface.title, 0, text.title.copyWith(color: tokens.textPrimary)),
+          Padding(
+            padding: const EdgeInsets.only(top: FrameSpace.x1),
+            child: highlighted(
+              surface.alternative,
+              surface.title.length + 1,
+              text.bodyLarge.copyWith(color: tokens.textSecondary),
             ),
           ),
-          if (_shown) Text(widget.detail, style: text.bodyLarge.copyWith(color: tokens.textPrimary)),
+          render('root'),
         ],
       ),
     );

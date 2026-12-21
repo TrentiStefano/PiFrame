@@ -26,6 +26,7 @@ export interface SessionOptions {
   name?: string;
   cwd: string;
   gitRoot?: string | null;
+  isSubsession?: boolean;
   sessionFile?: string | null;
   createdAt?: number;
   lastActivityAt?: number;
@@ -43,6 +44,7 @@ export class Session {
   public name?: string;
   public cwd: string;
   public gitRoot?: string | null;
+  public readonly isSubsession: boolean;
   public sessionFile?: string | null;
   public forkSourceFile?: string;
   public readOnly = false;
@@ -101,6 +103,7 @@ export class Session {
     this.name = opts.name || opts.id;
     this.cwd = opts.cwd;
     this.gitRoot = opts.gitRoot;
+    this.isSubsession = opts.isSubsession ?? false;
     this.sessionFile = opts.sessionFile;
     this.createdAt = opts.createdAt || Date.now();
     this.lastActivityAt = opts.lastActivityAt ?? this.createdAt;

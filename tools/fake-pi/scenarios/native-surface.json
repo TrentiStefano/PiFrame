@@ -45,10 +45,42 @@
               "id": "cache_demo",
               "name": "ui_render",
               "arguments": {
+                "schemaVersion": 1,
                 "title": "Request path",
-                "summary": "A cache serves repeated reads.",
-                "label": "Show cache hit",
-                "detail": "The database receives no query."
+                "alternative": "Repeated reads bypass storage on a cache hit.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "cache",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "intro",
+                          "hit"
+                        ]
+                      },
+                      {
+                        "id": "intro",
+                        "component": "Text",
+                        "text": "A cache serves repeated reads."
+                      },
+                      {
+                        "id": "hit",
+                        "component": "Disclosure",
+                        "label": "Show cache hit",
+                        "child": "detail"
+                      },
+                      {
+                        "id": "detail",
+                        "component": "Text",
+                        "text": "The database receives no query."
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
@@ -62,10 +94,42 @@
         "toolName": "ui_render",
         "toolCallId": "cache_demo",
         "args": {
+          "schemaVersion": 1,
           "title": "Request path",
-          "summary": "A cache serves repeated reads.",
-          "label": "Show cache hit",
-          "detail": "The database receives no query."
+          "alternative": "Repeated reads bypass storage on a cache hit.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "cache",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "intro",
+                    "hit"
+                  ]
+                },
+                {
+                  "id": "intro",
+                  "component": "Text",
+                  "text": "A cache serves repeated reads."
+                },
+                {
+                  "id": "hit",
+                  "component": "Disclosure",
+                  "label": "Show cache hit",
+                  "child": "detail"
+                },
+                {
+                  "id": "detail",
+                  "component": "Text",
+                  "text": "The database receives no query."
+                }
+              ]
+            }
+          }
         }
       }
     },
@@ -79,14 +143,46 @@
           "content": [
             {
               "type": "text",
-              "text": "Request path\nA cache serves repeated reads.\nThe database receives no query."
+              "text": "Request path\nRepeated reads bypass storage on a cache hit."
             }
           ],
           "details": {
+            "schemaVersion": 1,
             "title": "Request path",
-            "summary": "A cache serves repeated reads.",
-            "label": "Show cache hit",
-            "detail": "The database receives no query."
+            "alternative": "Repeated reads bypass storage on a cache hit.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "cache",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "intro",
+                      "hit"
+                    ]
+                  },
+                  {
+                    "id": "intro",
+                    "component": "Text",
+                    "text": "A cache serves repeated reads."
+                  },
+                  {
+                    "id": "hit",
+                    "component": "Disclosure",
+                    "label": "Show cache hit",
+                    "child": "detail"
+                  },
+                  {
+                    "id": "detail",
+                    "component": "Text",
+                    "text": "The database receives no query."
+                  }
+                ]
+              }
+            }
           }
         },
         "isError": false
@@ -103,14 +199,46 @@
           "content": [
             {
               "type": "text",
-              "text": "Request path\nA cache serves repeated reads.\nThe database receives no query."
+              "text": "Request path\nRepeated reads bypass storage on a cache hit."
             }
           ],
           "details": {
+            "schemaVersion": 1,
             "title": "Request path",
-            "summary": "A cache serves repeated reads.",
-            "label": "Show cache hit",
-            "detail": "The database receives no query."
+            "alternative": "Repeated reads bypass storage on a cache hit.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "cache",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "intro",
+                      "hit"
+                    ]
+                  },
+                  {
+                    "id": "intro",
+                    "component": "Text",
+                    "text": "A cache serves repeated reads."
+                  },
+                  {
+                    "id": "hit",
+                    "component": "Disclosure",
+                    "label": "Show cache hit",
+                    "child": "detail"
+                  },
+                  {
+                    "id": "detail",
+                    "component": "Text",
+                    "text": "The database receives no query."
+                  }
+                ]
+              }
+            }
           },
           "isError": false
         }

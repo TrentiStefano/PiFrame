@@ -17,12 +17,7 @@ const workspaceDir = path.join(repo, `.piframe-smoke-${process.pid}`);
 fs.mkdirSync(workspaceDir);
 const agentDir = path.join(directory, 'agent');
 fs.mkdirSync(agentDir);
-const surface = {
-  title: 'Request path',
-  summary: 'A cache serves repeated reads.',
-  label: 'Show cache hit',
-  detail: 'The database receives no query.'
-};
+const surface = JSON.parse(fs.readFileSync(path.join(repo, 'packages/pcp-spec/fixtures/surfaces.json'), 'utf8')).valid;
 const offeredTools = [];
 const server = http.createServer((request, response) => {
   if (request.method !== 'POST' || !request.url.endsWith('/chat/completions')) {
@@ -152,6 +147,7 @@ try {
   ]);
   assert.equal(offeredTools.length, 1);
   assert.ok(!offeredTools[0].includes('ui_render'));
+  assert.ok(!offeredTools[0].includes('ui_examples'));
   assert.ok(
     events.some((e) => e.type === 'message_update' && e.assistantMessageEvent?.delta === 'Real Pi transport works.')
   );
@@ -205,6 +201,7 @@ try {
   await forkWorker.send({ command: 'prompt', arguments: { message: 'Show a cache hit with ui_render.' } });
   await forkSettled;
   assert.ok(offeredTools[1]?.includes('ui_render'), 'Managed Pi must advertise ui_render');
+  assert.ok(offeredTools[1]?.includes('ui_examples'));
   assert.equal(completedTools.length, 1);
   assert.equal(completedTools[0].toolName, 'ui_render');
   assert.equal(completedTools[0].isError, false);

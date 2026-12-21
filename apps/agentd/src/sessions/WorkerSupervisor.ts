@@ -109,7 +109,7 @@ export class WorkerSupervisor {
       capabilities: this.capabilities
     });
 
-    const args = ['--mode', 'rpc', '--extension', ensureContextLimitExtension()];
+    const args = ['--mode', 'rpc', '--extension', ensureContextLimitExtension(undefined, session.isSubsession)];
     if (session.forkSourceFile) {
       args.push('--fork', session.forkSourceFile, '--session-id', session.id);
     } else if (session.sessionFile) {

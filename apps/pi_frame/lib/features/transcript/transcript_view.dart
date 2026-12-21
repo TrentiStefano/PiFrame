@@ -931,6 +931,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
   String? _rowOf(String entryId) {
     if (_itemBoxes.containsKey(entryId) || _itemKeys.contains(entryId)) return entryId;
     for (final block in _blocks) {
+      if (block is EntryBlock && block.entry.toolCalls.any((tool) => tool.toolCallId == entryId)) return block.entry.id;
       if (block is StepsGroupBlock && block.steps.any((step) => step.id == entryId)) {
         return 'steps_${block.steps.firstOrNull?.id ?? block.groupId}';
       }
@@ -2137,7 +2138,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                                               onExpansionChanged: _pauseStreamFollowing,
                                             ),
                                             for (final step in block.steps.whereType<ToolStep>())
-                                              ?NativeSurface.fromTool(step.tool),
+                                              ?NativeSurface.fromTool(step.tool, widget.sessionId),
                                           ],
                                         ),
                                       ),
@@ -3029,7 +3030,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     final timeline = <ToolExecutionState>[];
     final surfaces = <NativeSurface>[];
     for (final tool in entry.toolCalls) {
-      final surface = NativeSurface.fromTool(tool);
+      final surface = NativeSurface.fromTool(tool, widget.sessionId);
       if (surface == null) {
         timeline.add(tool);
       } else {

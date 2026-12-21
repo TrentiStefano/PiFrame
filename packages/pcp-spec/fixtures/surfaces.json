@@ -1,0 +1,78 @@
+{
+  "valid": {
+    "schemaVersion": 1,
+    "title": "Request path",
+    "alternative": "Repeated reads bypass storage on a cache hit.",
+    "message": {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "cache",
+        "catalogId": "piframe:1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "intro",
+              "hit"
+            ]
+          },
+          {
+            "id": "intro",
+            "component": "Text",
+            "text": "A cache serves repeated reads."
+          },
+          {
+            "id": "hit",
+            "component": "Disclosure",
+            "label": "Show cache hit",
+            "child": "detail"
+          },
+          {
+            "id": "detail",
+            "component": "Text",
+            "text": "The database receives no query."
+          }
+        ]
+      }
+    }
+  },
+  "incompatible": {
+    "schemaVersion": 1,
+    "title": "Request path",
+    "alternative": "Repeated reads bypass storage on a cache hit.",
+    "message": {
+      "version": "0.9",
+      "createSurface": {
+        "surfaceId": "cache",
+        "catalogId": "piframe:1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "intro",
+              "hit"
+            ]
+          },
+          {
+            "id": "intro",
+            "component": "Text",
+            "text": "A cache serves repeated reads."
+          },
+          {
+            "id": "hit",
+            "component": "Disclosure",
+            "label": "Show cache hit",
+            "child": "detail"
+          },
+          {
+            "id": "detail",
+            "component": "Text",
+            "text": "The database receives no query."
+          }
+        ]
+      }
+    }
+  }
+}

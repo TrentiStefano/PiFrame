@@ -375,3 +375,21 @@ When attaching to a session (`session.attach{ lastSeq }`):
 2. `lastSeq >= journal.minSeq - 1 && lastSeq <= currentSeq`: Daemon sends `ack{ state: "resume" }` followed by replay events `lastSeq+1 ... currentSeq`, then live stream.
 3. `lastSeq < journal.minSeq - 1`: Journal gap detected. Daemon sends `snapshot`, emits `journal.gap{ fromSeq, toSeq }`, then live stream.
 4. `lastSeq > currentSeq`: Reset. Daemon sends `snapshot` and `journal.reset`.
+
+## Generated surfaces
+
+The [surface schema](schema/surface.schema.json) defines the arguments of a successful main-worker
+`ui_render` call carried in existing PCP tool events and Pi history. Its wrapper version (`schemaVersion: 1`),
+[A2UI message version](https://a2ui.org/specification/v1.0-a2ui/) (`1.0`) and PiFrame catalog identifier
+(`piframe:1`) evolve independently. Each tool call scopes one self-contained `createSurface` message.
+The tool result includes the searchable title and plain text alternative. [Examples](fixtures/surfaces.json)
+cover supported and incompatible versions. Regenerate TypeScript and Dart with `pnpm run codegen`.
+The CI parity check runs `node tools/codegen/generate.js` without writing files.
+
+The catalog supports literal `Text`, ordered `Column` child IDs and `Disclosure` with a checkbox label and
+a single locally revealed child ID. Components must form one tree rooted at `root` with unique IDs.
+Reject missing, repeated and unreachable references, cycles, unknown fields, unsupported versions and bindings.
+Allow up to 200 components, 20 levels including the root and 2 MiB of compact UTF-8 JSON per definition.
+Existing transport limits still apply. The schema bounds individual strings in Unicode code points.
+Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure
+and still understand four-field prototype calls saved in existing history.

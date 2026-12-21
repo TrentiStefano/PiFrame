@@ -1,3 +1,4 @@
+import { surfaceSchema } from '@piframe/pcp-ts';
 import { nativeSurfaceExtension } from './nativeSurfaceExtension.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -254,19 +255,19 @@ export function contextLimitExtension(pi: any): void {
   });
 }
 
-export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir()): string {
+export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSubsession = false): string {
   const directory = path.join(baseDir, 'runtime');
   fs.mkdirSync(directory, { recursive: true });
-  const file = path.join(directory, 'context-limit.mjs');
-  // One extension file for both: the context limit, and the bridge that
+  const file = path.join(directory, isSubsession ? 'child-context-limit.mjs' : 'context-limit.mjs');
+  // Main workers also receive surface tools. All workers keep the context limit and the bridge that
   // reports pi-subagents' live state and stops agents (subagentBridgeExtension).
   const source = [
     `const piframeContextLimit = ${contextLimitExtension.toString()};`,
     `const piframeSubagentBridge = ${subagentBridgeExtension.toString()};`,
-    `const piframeNativeSurface = ${nativeSurfaceExtension.toString()};`,
+    ...(isSubsession ? [] : [`const piframeNativeSurface = ${nativeSurfaceExtension.toString()};`]),
     'export default function piframeExtensions(pi) {',
     '  piframeContextLimit(pi);',
-    '  piframeNativeSurface(pi);',
+    ...(isSubsession ? [] : [`  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)});`]),
     '  // The bridge must never take the context limit down with it.',
     '  try { piframeSubagentBridge(pi); } catch (error) { console.error(`PiFrame subagent bridge: ${error?.message ?? error}`); }',
     '}',

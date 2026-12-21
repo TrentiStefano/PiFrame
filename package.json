@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "setup": "pnpm install && pnpm -r run build && node tools/scripts/setup-flutter.js",
-    "codegen": "node tools/codegen/generate.js",
+    "codegen": "node tools/codegen/generate.js --write",
     "lint": "node tools/scripts/lint-typescript.mjs && node tools/scripts/lint-flutter.mjs",
     "format": "node tools/scripts/format.mjs",
     "format:check": "node tools/scripts/format.mjs --check",

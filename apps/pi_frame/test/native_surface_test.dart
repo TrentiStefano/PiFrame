@@ -1,3 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:pi_frame/domain/session/generated_surface.dart';
+
+import 'package:pi_frame/features/transcript/chat_search_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,14 +30,32 @@ Widget _wrap(Widget child) => MaterialApp(
 );
 
 void main() {
+  test('saved prototype history survives and incompatible or cyclic calls stay ordinary tools', () {
+    GeneratedSurface? decode(Map<String, dynamic> args) => GeneratedSurface.fromTool(
+      ToolExecutionState(toolCallId: 'id', toolName: 'ui_render', args: args, output: 'alternative'),
+    );
+    expect(decode({'title': 'Old', 'summary': 'Summary', 'label': 'Show', 'detail': 'Detail'})?.alternative, 'Summary');
+    final fixtures =
+        jsonDecode(File('../../packages/pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
+    expect(decode(fixtures['incompatible'] as Map<String, dynamic>), isNull);
+    final valid = fixtures['valid'] as Map<String, dynamic>;
+    final message = valid['message'] as Map<String, dynamic>;
+    final create = message['createSurface'] as Map<String, dynamic>;
+    create['components'] = [
+      {
+        'id': 'root',
+        'component': 'Column',
+        'children': ['root'],
+      },
+    ];
+    expect(decode(valid), isNull);
+  });
   for (final mode in [StepGroupingMode.off, StepGroupingMode.full]) {
     testWidgets('a successful ui_render reveals details locally in $mode', (tester) async {
-      const args = {
-        'title': 'Request path',
-        'summary': 'A cache serves repeated reads.',
-        'label': 'Show cache hit',
-        'detail': 'The database receives no query.',
-      };
+      final fixtures =
+          jsonDecode(File('../../packages/pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
+      final args = fixtures['valid'] as Map<String, dynamic>;
+
       const call = {'toolCallId': 'view', 'toolName': 'ui_render'};
       var state = const SessionState(sessionId: 'a', cwd: '/repo');
       void receive(String type, [Map<String, dynamic> payload = const {}]) {
@@ -55,7 +79,7 @@ void main() {
         ...call,
         'result': {
           'content': [
-            {'type': 'text', 'text': args['summary']},
+            {'type': 'text', 'text': args['alternative']},
           ],
         },
         'isError': false,
@@ -86,6 +110,9 @@ void main() {
       await tester.tap(find.text('Show cache hit'));
       await tester.pump();
       expect(find.text('The database receives no query.'), findsNothing);
+      container.read(chatSearchProvider.notifier).open('a', query: 'bypass storage');
+      await tester.pumpAndSettle();
+      expect(container.read(chatSearchProvider).matches, hasLength(1));
       expect(session.prompts, isEmpty);
       expect(container.read(sessionStateFamily('a')), same(state));
       await tester.pumpWidget(const SizedBox.shrink());

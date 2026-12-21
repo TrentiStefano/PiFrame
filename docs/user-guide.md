@@ -104,9 +104,14 @@ PiFrame shows the intermediate steps the agent takes during a turn (thinking blo
 
 ### Interactive details
 
-In a main session, a tool-capable model can use the experimental `ui_render` tool to show a title, summary and
-checkbox. Try asking Pi to explain a cache hit with an interactive detail. Check the box to reveal the extra
-text and uncheck it to hide it. This sends nothing to Pi. The checkbox can reset when the view is rebuilt.
+In a main session, try asking Pi to explain a cache hit with a checkbox that reveals the work skipped.
+A model that supports tools can use `ui_render` to show a titled view in your theme. Its text alternative
+summarizes the view even with details hidden. Use chat search to find the title or alternative. Check a box
+to show extra text and uncheck it to hide the text. These choices stay local and can reset when the view is rebuilt.
+
+PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
+The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
+the tool timeline, and Pi can still respond in ordinary text.
 
 ### Pinned messages
 
@@ -130,7 +135,7 @@ Find text anywhere in the session, loaded or not: press `Ctrl+F` (`Cmd+F` on mac
 - **Where `Ctrl+F` goes**: it opens chat search when you are working in the chat pane. That holds when the keyboard focus is in the chat, when your last click was on the transcript (even on text that takes no focus), when the pointer rests over the chat, and in the single-pane layout whenever the chat is the pane on screen. The repository editor, the integrated terminal and the browser pane keep their own `Ctrl+F` while the focus is in them, and chat search does not open there.
 - **Selection seeds the query**: with one line of text selected in a final answer, `Ctrl+F` starts the query with that text. A selection that spans several lines leaves the query as it is.
 - **The chat search bar**: a small bar at the top right of the chat opens with its field focused, and an open bar takes the next `Ctrl+F` back to its field. Type to search; the search runs a moment after you stop typing. The count reads *N of M*, or *No matches*. While older history is not searched yet it reads *N of M+*: *N* is the position of the current match among the *M* found so far, and more may follow.
-- **What is searched**: your prompts (steers and follow-ups included; a command shows its name and what you typed after it) and the agent's final answers, including one that is still being written. The steps the agent takes, its intermediate messages, task notifications and the side conversation are not searched. Matching ignores upper and lower case.
+- **What is searched**: your prompts (steers and follow-ups included; a command shows its name and what you typed after it) and the agent's final answers, including one that is still being written. Search also includes generated view titles and text alternatives. The steps the agent takes, its intermediate messages, task notifications and the side conversation are not searched. Matching ignores upper and lower case.
 - **Moving between matches**: `Enter` or the down arrow button goes to the next match, `Shift+Enter` or the up arrow button to the previous one; both wrap around. The first match is the nearest one above the bottom of the chat, so you look at older messages from where you are.
 - **Older history**: the search reaches the whole session. A query with no match among the messages you have loaded searches older messages on its own, page by page, until a match turns up or the history runs out; then the view moves to that match. Going past the oldest match you have loaded does the same. If none turns up, the current match stays where it is.
 - **Streaming**: while the agent writes, a match that appears in its answer raises the count, but the view stays where it is and the current match does not change.
