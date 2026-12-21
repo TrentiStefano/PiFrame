@@ -42,6 +42,8 @@ const server = http.createServer((request, response) => {
       model: 'smoke',
       choices: [{ index: 0, delta, finish_reason }]
     });
+    const definition = JSON.stringify(surface);
+    const split = definition.indexOf('"components"');
     for (const frame of [
       chunk({ role: 'assistant' }),
       chunk(
@@ -52,12 +54,13 @@ const server = http.createServer((request, response) => {
                   index: 0,
                   id: 'call_surface',
                   type: 'function',
-                  function: { name: 'ui_render', arguments: JSON.stringify(surface) }
+                  function: { name: 'ui_render', arguments: definition.slice(0, split) }
                 }
               ]
             }
           : { content: 'Real Pi transport works.' }
       ),
+      ...(render ? [chunk({ tool_calls: [{ index: 0, function: { arguments: definition.slice(split) } }] })] : []),
       chunk({}, render ? 'tool_calls' : 'stop')
     ]) {
       response.write(`data: ${JSON.stringify(frame)}\n\n`);
@@ -188,11 +191,18 @@ try {
   assert.notEqual(fork.sessionFile, saved);
   const forkWorker = await registry.ensureWorkerForSession(fork.id);
   const completedTools = [];
+  const surfaceCalls = new Map();
   const forkSettled = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Fork did not settle')), 15000);
     onEvent = (id, event) => {
-      if (id === fork.id && event.type === 'tool.completed') completedTools.push(event.payload);
-      if (id === fork.id && event.type === 'run.settled') {
+      if (id !== fork.id) return;
+      const { toolCallId, toolName, delta } = event.payload;
+      if (event.type === 'toolcall.started' && toolName === 'ui_render') surfaceCalls.set(toolCallId, '');
+      if (event.type === 'toolcall.argsDelta' && surfaceCalls.has(toolCallId)) {
+        surfaceCalls.set(toolCallId, surfaceCalls.get(toolCallId) + delta);
+      }
+      if (event.type === 'tool.completed') completedTools.push(event.payload);
+      if (event.type === 'run.settled') {
         clearTimeout(timeout);
         resolve();
       }
@@ -203,6 +213,8 @@ try {
   assert.ok(offeredTools[1]?.includes('ui_render'), 'Managed Pi must advertise ui_render');
   assert.ok(offeredTools[1]?.includes('ui_examples'));
   assert.equal(completedTools.length, 1);
+  assert.equal(surfaceCalls.size, 1);
+  assert.deepEqual(JSON.parse(surfaceCalls.get(completedTools[0].toolCallId)), surface);
   assert.equal(completedTools[0].toolName, 'ui_render');
   assert.equal(completedTools[0].isError, false);
   assert.deepEqual(completedTools[0].result.details, surface);
