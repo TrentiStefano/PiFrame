@@ -65,6 +65,8 @@ export interface PiMessageEvent extends PiUsageCarrier {
 
 export interface PiAssistantMessageDelta {
   type: string;
+  id?: string;
+  toolName?: string;
   contentIndex?: number;
   delta?: string;
   toolCallId?: string;

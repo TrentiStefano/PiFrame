@@ -39,7 +39,45 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
 
   final nextSeq = event.seq > current.lastAppliedSeq ? event.seq : current.lastAppliedSeq;
 
+  // Only live argument streams own a preview. The recorded message and tool
+  // lifecycle take over even if a provider never sends a toolcall end event.
+  final pending = current.pendingSurfaces;
+  if (pending.isNotEmpty) {
+    switch (event) {
+      case RunStartedEvent() ||
+          RunEndedEvent() ||
+          RunSettledEvent() ||
+          TurnEndedEvent() ||
+          RetryStartedEvent() ||
+          WorkerCrashedEvent() ||
+          MessageCompletedEvent():
+        current = current.copyWith(pendingSurfaces: const {});
+      case ToolStartedEvent(:final toolCallId) || ToolCompletedEvent(:final toolCallId):
+        if (pending.containsKey(toolCallId)) {
+          current = current.copyWith(pendingSurfaces: {...pending}..remove(toolCallId));
+        }
+      default:
+        break;
+    }
+  }
+
   switch (event) {
+    case ToolCallStartedEvent(:final toolName, :final toolCallId):
+      if (toolName != 'ui_render' || toolCallId.isEmpty || pending.containsKey(toolCallId)) return current;
+      return current.copyWith(pendingSurfaces: {...pending, toolCallId: ''}, lastAppliedSeq: nextSeq);
+    case ToolCallArgsDeltaEvent(:final delta):
+      final id = event.payload['toolCallId'];
+      if (id is! String || !pending.containsKey(id) || delta.isEmpty) return current;
+      // Bound the transient copy even for a tool call that will fail validation.
+      const maxPreviewUnits = 2 * 1024 * 1024;
+      final previous = pending[id]!;
+      final next = {...pending};
+      if (previous.length + delta.length > maxPreviewUnits) {
+        next.remove(id);
+      } else {
+        next[id] = previous + delta;
+      }
+      return current.copyWith(pendingSurfaces: next, lastAppliedSeq: nextSeq);
     case SessionStatusEvent(:final status):
       final normalizedStatus = status.toLowerCase();
       final AgentStatus newStatus;
@@ -73,6 +111,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         );
         return current.copyWith(
           agentStatus: AgentStatus.settled,
+          pendingSurfaces: const {},
           clearRunStartedAt: true,
           activeToolCalls: updatedTools,
           streamingTextBlocks: const {},
@@ -81,7 +120,11 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         );
       }
 
-      return current.copyWith(agentStatus: newStatus, lastAppliedSeq: nextSeq);
+      return current.copyWith(
+        agentStatus: newStatus,
+        pendingSurfaces: newStatus == AgentStatus.workerError ? const {} : pending,
+        lastAppliedSeq: nextSeq,
+      );
 
     case RunStartedEvent():
       return current.copyWith(

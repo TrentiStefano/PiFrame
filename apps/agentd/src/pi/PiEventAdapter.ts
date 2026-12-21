@@ -7,6 +7,8 @@ export const PROVISIONAL_KEY = 'provisional';
 
 export interface SessionContext {
   sessionId: string;
+  /** Pi sends the call id only at start, then identifies fragments by message-local index. */
+  surfaceCalls?: Map<number, string>;
   lastUsage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
 }
 
@@ -51,6 +53,7 @@ export function adaptPiEvent(
 
   switch (rawEvent.type) {
     case 'agent_start':
+      ctx.surfaceCalls?.clear();
       results.push({ type: 'run.started', payload: {} });
       break;
 
@@ -75,6 +78,7 @@ export function adaptPiEvent(
       break;
 
     case 'message_start':
+      ctx.surfaceCalls?.clear();
       results.push({
         type: 'message.started',
         payload: {
@@ -103,12 +107,20 @@ export function adaptPiEvent(
               delta: sub.delta ?? ''
             }
           });
+        } else if (sub.type === 'toolcall_start' || sub.type === 'tool_call_start') {
+          const contentIndex = sub.contentIndex ?? 0;
+          ctx.surfaceCalls?.delete(contentIndex);
+          const toolCallId = sub.id ?? sub.toolCallId;
+          if (sub.toolName === 'ui_render' && toolCallId) {
+            (ctx.surfaceCalls ??= new Map()).set(contentIndex, toolCallId);
+            results.push({ type: 'toolcall.started', payload: { contentIndex, toolCallId, toolName: sub.toolName } });
+          }
         } else if (sub.type === 'toolcall_delta' || sub.type === 'tool_call_delta') {
           results.push({
             type: 'toolcall.argsDelta',
             payload: {
               contentIndex: sub.contentIndex ?? 0,
-              toolCallId: sub.toolCallId,
+              toolCallId: sub.toolCallId ?? ctx.surfaceCalls?.get(sub.contentIndex ?? 0),
               delta: sub.delta ?? ''
             }
           });
@@ -121,6 +133,7 @@ export function adaptPiEvent(
     }
 
     case 'message_end':
+      ctx.surfaceCalls?.clear();
       checkUsage(rawEvent, ctx, results);
       results.push({
         type: 'message.completed',
