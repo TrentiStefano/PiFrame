@@ -42,6 +42,15 @@
     ]
   },
   {
+    "name": "native-surface-dashboard",
+    "description": "Release readiness dashboard with numeric checks, partial results and local exploration.",
+    "covers": [
+      "generated surfaces",
+      "typed table sorting",
+      "local filters and row selection"
+    ]
+  },
+  {
     "name": "tool-call",
     "description": "Single tool call with progress and result.",
     "covers": [

@@ -14,7 +14,10 @@ export type SurfaceComponent =
   | SurfaceCodeBlock
   | SurfaceBadge
   | SurfaceIcon
-  | SurfaceImage;
+  | SurfaceImage
+  | SurfaceTable
+  | SurfaceStatistic
+  | SurfaceProgress;
 
 export interface SurfaceDefinition {
   schemaVersion: 1;
@@ -136,6 +139,45 @@ export interface SurfaceImage {
   component: 'Image';
   png: string;
   alt: string;
+}
+export interface SurfaceTable {
+  id: string;
+  component: 'Table';
+  /**
+   * @minItems 1
+   * @maxItems 16
+   */
+  columns: [SurfaceTableColumn, ...SurfaceTableColumn[]];
+  /**
+   * @minItems 0
+   * @maxItems 200
+   */
+  rows: SurfaceTableRow[];
+}
+export interface SurfaceTableColumn {
+  label: string;
+  kind: string;
+  total: boolean;
+}
+export interface SurfaceTableRow {
+  id: string;
+  /**
+   * @minItems 0
+   * @maxItems 16
+   */
+  cells: (string | number | boolean | null)[];
+}
+export interface SurfaceStatistic {
+  id: string;
+  component: 'Statistic';
+  label: string;
+  value: string;
+}
+export interface SurfaceProgress {
+  id: string;
+  component: 'Progress';
+  label: string;
+  value: number;
 }
 
 export const surfaceSchema = {
@@ -377,6 +419,83 @@ export const surfaceSchema = {
                       alt: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
                     },
                     required: ['id', 'component', 'png', 'alt'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceTable',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Table' },
+                      columns: {
+                        type: 'array',
+                        minItems: 1,
+                        maxItems: 16,
+                        items: {
+                          title: 'SurfaceTableColumn',
+                          type: 'object',
+                          properties: {
+                            label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                            kind: { type: 'string', minLength: 4, maxLength: 7, pattern: '^(text|number|boolean)$' },
+                            total: { type: 'boolean' }
+                          },
+                          required: ['label', 'kind', 'total'],
+                          additionalProperties: false
+                        }
+                      },
+                      rows: {
+                        type: 'array',
+                        minItems: 0,
+                        maxItems: 200,
+                        items: {
+                          title: 'SurfaceTableRow',
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            cells: {
+                              type: 'array',
+                              minItems: 0,
+                              maxItems: 16,
+                              items: {
+                                anyOf: [
+                                  { type: 'string', minLength: 0, maxLength: 256 },
+                                  { type: 'number', minimum: -1000000000000000, maximum: 1000000000000000 },
+                                  { type: 'boolean' },
+                                  { type: 'null' }
+                                ]
+                              }
+                            }
+                          },
+                          required: ['id', 'cells'],
+                          additionalProperties: false
+                        }
+                      }
+                    },
+                    required: ['id', 'component', 'columns', 'rows'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceStatistic',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Statistic' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
+                    },
+                    required: ['id', 'component', 'label', 'value'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceProgress',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Progress' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'number', minimum: 0, maximum: 1 }
+                    },
+                    required: ['id', 'component', 'label', 'value'],
                     additionalProperties: false
                   }
                 ]

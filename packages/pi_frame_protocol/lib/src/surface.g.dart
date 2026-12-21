@@ -67,6 +67,9 @@ sealed class SurfaceComponent {
     {'component': 'Badge'} => SurfaceBadge.parse(value),
     {'component': 'Icon'} => SurfaceIcon.parse(value),
     {'component': 'Image'} => SurfaceImage.parse(value),
+    {'component': 'Table'} => SurfaceTable.parse(value),
+    {'component': 'Statistic'} => SurfaceStatistic.parse(value),
+    {'component': 'Progress'} => SurfaceProgress.parse(value),
     _ => throw const FormatException('Unknown component'),
   };
 }
@@ -342,6 +345,108 @@ final class SurfaceImage implements SurfaceComponent {
       _literal(map['component'], 'Image'),
       _string(map['png'], 12, 65536, r'^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$'),
       _string(map['alt'], 1, 120, r'\S'),
+    );
+  }
+}
+
+final class SurfaceTable implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final List<SurfaceTableColumn> columns;
+  final List<SurfaceTableRow> rows;
+
+  const SurfaceTable._(this.id, this.component, this.columns, this.rows);
+
+  static SurfaceTable parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceTable._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Table'),
+      _list(map['columns'], 1, 16, (item) => SurfaceTableColumn.parse(item)),
+      _list(map['rows'], 0, 200, (item) => SurfaceTableRow.parse(item)),
+    );
+  }
+}
+
+final class SurfaceTableColumn {
+  final String label;
+  final String kind;
+  final bool total;
+
+  const SurfaceTableColumn._(this.label, this.kind, this.total);
+
+  static SurfaceTableColumn parse(Object? value) {
+    final map = _object(value, 3);
+    return SurfaceTableColumn._(
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['kind'], 4, 7, r'^(text|number|boolean)$'),
+      _boolean(map['total']),
+    );
+  }
+}
+
+final class SurfaceTableRow {
+  final String id;
+  final List<Object?> cells;
+
+  const SurfaceTableRow._(this.id, this.cells);
+
+  static SurfaceTableRow parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfaceTableRow._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _list(
+        map['cells'],
+        0,
+        16,
+        (item) => _choice(item, [
+          (value) => _string(value, 0, 256, r''),
+          (value) => _number(value, -1000000000000000, 1000000000000000),
+          (value) => _boolean(value),
+          (value) => _literal(value, null),
+        ]),
+      ),
+    );
+  }
+}
+
+final class SurfaceStatistic implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String value;
+
+  const SurfaceStatistic._(this.id, this.component, this.label, this.value);
+
+  static SurfaceStatistic parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceStatistic._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Statistic'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['value'], 1, 120, r'\S'),
+    );
+  }
+}
+
+final class SurfaceProgress implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final num value;
+
+  const SurfaceProgress._(this.id, this.component, this.label, this.value);
+
+  static SurfaceProgress parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceProgress._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Progress'),
+      _string(map['label'], 1, 120, r'\S'),
+      _number(map['value'], 0, 1),
     );
   }
 }

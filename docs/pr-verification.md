@@ -216,6 +216,14 @@ The logic is `checkDocLinks` in `tools/guardrails/src/doc-links.mjs` (pure, test
 
 Each message names the line, for example ``AGENTS.md:11 names `scratch/release_ui_screenshots/*.png`, which matches no tracked file or folder. Fix the path or remove the mention.`` The logic is `checkAgentMap` in `tools/guardrails/src/agent-map.mjs` (pure, tested with in-memory fixtures in `tools/guardrails/test/agent-map.test.mjs`); the script only reads `AGENTS.md`, `git ls-files` and the root `package.json`.
 
+### Generated dashboards
+
+Use `pnpm harness start --scenario native-surface-dashboard`, open a session and send a prompt. The
+release-readiness fixture checks numeric sorting, filtering, row selections, totals and missing cells in the
+real app. Sort **Checks** and select **Smoke tests**, then filter **Linux** to see two rows and 98 checks.
+Filter **Windows** to see the selected row again with nine checks. Resize the pane to check horizontal scrolling.
+Stop the run with `pnpm harness stop`.
+
 ## Import boundaries
 
 `node tools/scripts/check-boundaries.mjs` (in `check`, `verify` and CI) enforces the layer rules on the sources as they are on disk (tracked plus untracked, not ignored). It reads Dart `import`/`export` lines and TypeScript `import`/`export ... from` and literal `import()`, and resolves relative imports and `package:pi_frame/` imports to the same file.

@@ -74,5 +74,118 @@
         ]
       }
     }
+  },
+  "dashboard": {
+    "schemaVersion": 1,
+    "title": "Release readiness",
+    "alternative": "The release has 107 checks across four jobs. One job still needs a result.",
+    "message": {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "readiness",
+        "catalogId": "piframe:1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "metrics",
+              "jobs"
+            ]
+          },
+          {
+            "id": "metrics",
+            "component": "Grid",
+            "children": [
+              "checks",
+              "coverage"
+            ]
+          },
+          {
+            "id": "checks",
+            "component": "Statistic",
+            "label": "Checks run",
+            "value": "107"
+          },
+          {
+            "id": "coverage",
+            "component": "Progress",
+            "label": "Jobs reporting",
+            "value": 0.75
+          },
+          {
+            "id": "jobs",
+            "component": "Table",
+            "columns": [
+              {
+                "label": "Job",
+                "kind": "text",
+                "total": false
+              },
+              {
+                "label": "Checks",
+                "kind": "number",
+                "total": true
+              },
+              {
+                "label": "Runner",
+                "kind": "text",
+                "total": false
+              },
+              {
+                "label": "Passed",
+                "kind": "boolean",
+                "total": false
+              },
+              {
+                "label": "Duration (s)",
+                "kind": "number",
+                "total": false
+              }
+            ],
+            "rows": [
+              {
+                "id": "lint-linux",
+                "cells": [
+                  "Lint",
+                  12,
+                  "Linux",
+                  true,
+                  15.6
+                ]
+              },
+              {
+                "id": "unit-linux",
+                "cells": [
+                  "Unit tests",
+                  86,
+                  "Linux",
+                  true,
+                  94.2
+                ]
+              },
+              {
+                "id": "smoke-win",
+                "cells": [
+                  "Smoke tests",
+                  9,
+                  "Windows",
+                  false,
+                  28.1
+                ]
+              },
+              {
+                "id": "web-safari",
+                "cells": [
+                  "Browser checks",
+                  null,
+                  "macOS"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
   }
 }
