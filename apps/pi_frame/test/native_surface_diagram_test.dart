@@ -11,6 +11,7 @@ import 'package:pi_frame/domain/session/generated_surface.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/features/transcript/native_surface.dart';
 import 'package:pi_frame/features/transcript/native_surface_diagram.dart';
+import 'package:pi_frame/features/transcript/native_surface_diagram_painter.dart';
 import 'package:pi_frame/features/transcript/native_surface_view_state.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
@@ -290,6 +291,20 @@ void main() {
       expect(find.byKey(const ValueKey('surface-diagram-root-canvas')), findsNothing);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('a group title is drawn over the lines that cross it', (tester) async {
+    await show(tester, _diagrams([_mermaid('flowchart TB\na --> b\nsubgraph s [Storage]\nb\nend')]));
+    final drawing = find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is DiagramPainter);
+    // The only text the painter draws here is the title: the edge has no label and nodes are widgets.
+    expect(
+      tester.renderObject(drawing),
+      paints
+        ..path()
+        ..path()
+        ..rrect()
+        ..paragraph(),
+    );
   });
 
   testWidgets('a diagram too tangled to lay out keeps its summary and list', (tester) async {

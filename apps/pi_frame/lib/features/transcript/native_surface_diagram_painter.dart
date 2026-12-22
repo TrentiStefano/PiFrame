@@ -55,11 +55,6 @@ class DiagramPainter extends CustomPainter {
           Paint()..color = tokens.surfaceElevated.withValues(alpha: 0.5),
         )
         ..drawRRect(RRect.fromRectAndRadius(rect, radius), outline);
-      _text(
-        group.label,
-        rect.width - 2 * FrameSpace.x2,
-        lines: 1,
-      ).paint(canvas, rect.topLeft + const Offset(FrameSpace.x2, FrameSpace.x1));
     }
 
     final labels = <(TextPainter, Offset)>[];
@@ -108,8 +103,23 @@ class DiagramPainter extends CustomPainter {
       }
     }
 
-    // Labels go over every line, and step down past one another.
+    // Group titles and labels go over every line, and labels step down past them and one another.
     final placed = <Rect>[];
+    void patch(Rect rect, TextPainter label) {
+      placed.add(rect);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(tokens.radiusSm)),
+        Paint()..color = tokens.surface,
+      );
+      label.paint(canvas, rect.topLeft + const Offset(FrameSpace.x1, 0));
+    }
+
+    for (final group in graph.groups) {
+      final box = layout.groups[group.id]!;
+      final title = _text(group.label, box.width - 2 * FrameSpace.x2, lines: 1);
+      final corner = Offset(box.left + FrameSpace.x1, box.top + FrameSpace.x1);
+      patch(corner & Size(title.width + 2 * FrameSpace.x1, title.height), title);
+    }
     for (final (label, anchor) in labels) {
       var rect = Rect.fromCenter(center: anchor, width: label.width + 2 * FrameSpace.x1, height: label.height);
       for (var moved = true; moved;) {
@@ -121,12 +131,7 @@ class DiagramPainter extends CustomPainter {
           }
         }
       }
-      placed.add(rect);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(tokens.radiusSm)),
-        Paint()..color = tokens.surface,
-      );
-      label.paint(canvas, rect.topLeft + const Offset(FrameSpace.x1, 0));
+      patch(rect, label);
     }
   }
 
