@@ -215,6 +215,17 @@ page will keep showing this fallback there.
 While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
 program or 2 MiB of data is never shown as a visual.
 
+### Asking about an earlier view
+
+Refer to a view in your own words, for example "what did the latency table say for checkout?". Pi can list the
+views of the current branch and read one back, at any revision, with the values you sent from its form. It does not
+see form edits you have not sent.
+
+To keep requests small, PiFrame leaves a view's older definitions out of what Pi sends to the model once a new
+complete one replaces them, from your next message on; Pi reads them back if needed. Your saved session keeps
+everything. With a Claude model that thinks, the older definitions usually stay in the request, and Pi versions
+before 0.87 always send everything.
+
 ### Choosing when Pi draws views
 
 **Settings → General → Generated visuals → Generation** is shared by all your devices and kept by the daemon.
@@ -223,7 +234,8 @@ program or 2 MiB of data is never shown as a visual.
 - **On request**: Pi is told to draw or update a view only when you explicitly ask, in your own words or with
   `/visualize`. This is guidance to the model: PiFrame cannot tell whether a message asked for a view, so the
   tools stay available and a model can still ignore the instruction.
-- **Off**: enforced by PiFrame. Pi gets no tools to create or update views, and a call is refused. Views you
+- **Off**: enforced by PiFrame. Pi gets no tools to create or update views, and a call is refused. Pi can still
+  read the views already in the conversation when you ask about one. Views you
   already have stay visible and usable, subject to this device's settings.
 
 A change applies from the next message, in sessions that are already open too. Switching to **Off** during an

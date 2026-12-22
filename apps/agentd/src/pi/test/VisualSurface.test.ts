@@ -148,6 +148,16 @@ test('a call from a reply that was cut off is refused, even when what arrived is
   }
 });
 
+test('ui_inspect lists a visual and reads its source back', async (t) => {
+  const branch = [assistant([call('a', 'ui_visualize')]), result('a', { revision: 1, definition: definition() })];
+  const inspect = (await tools(t)).get('ui_inspect')!;
+  const read = async (args: object) =>
+    (await inspect.execute('i', args, undefined, undefined, { sessionManager: { getBranch: () => branch } }))
+      .content[0]!.text;
+  assert.match(await read({}), /orbit: "Orbit", custom, revision 1/);
+  assert.match(await read({ surfaceId: 'orbit' }), /onmessage = \(\) => \{\};/);
+});
+
 test('subagents get no ui_visualize', async (t) => {
   assert.equal((await tools(t, true)).has('ui_visualize'), false);
 });
