@@ -342,7 +342,7 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
                     // The chart above it holds the focus, the semantics and the feedback.
                     canRequestFocus: false,
                     excludeFromSemantics: true,
-                    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                    overlayColor: WidgetStatePropertyAll(context.tokens.surface.withValues(alpha: 0)),
                     onTapDown: (details) => _pressed = details.localPosition,
                     onTapUp: (details) =>
                         press(details.localPosition, extend: HardwareKeyboard.instance.isShiftPressed),
