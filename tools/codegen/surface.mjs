@@ -53,7 +53,11 @@ function dartTypes(root) {
     if (node.type === 'null') return '_literal(' + source + ', null)';
     if ('const' in node)
       return '_literal(' + source + ', ' + (typeof node.const === 'number' ? node.const : "'" + node.const + "'") + ')';
-    return '_string(' + source + ', ' + node.minLength + ', ' + node.maxLength + ", r'" + (node.pattern ?? '') + "')";
+    const args = [source, node.minLength, node.maxLength, "r'" + (node.pattern ?? '') + "'"];
+    const short = '_string(' + args.join(', ') + ')';
+    // A field's line has six spaces before it and a comma after: past 120 columns, wrap it as dart format does.
+    if (short.length <= 113) return short;
+    return ['_string(', ...args.map((arg) => '        ' + arg + ','), '      )'].join('\n');
   }
   const emitted = new Set();
   function emit(node, base) {
