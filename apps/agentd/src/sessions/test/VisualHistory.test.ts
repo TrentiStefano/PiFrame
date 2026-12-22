@@ -54,17 +54,22 @@ test('replay restores a numbered visual, sends it once and recovers it from the 
   assert.deepEqual([bare.call.surfaceRevision, bare.call.arguments], [1, largest]);
 });
 
-test('a failed call, an oversized definition and a deleted session restore no visual', async () => {
+test('a failed call and a deleted session restore no visual, and an oversized one keeps only its summary', async () => {
   const failed = await reopen('s_failed', history(definition(), undefined, true));
   assert.equal(failed.call.surfaceRevision, undefined);
-  const huge = definition('x'.repeat(1024 * 1024 + 1));
-  const over = await reopen('s_over', history(huge, { revision: 1, definition: huge }));
-  assert.equal(over.call.surfaceRevision, undefined);
-  const wide = definition('x', { rows: 'x'.repeat(2 * 1024 * 1024) });
-  assert.equal(
-    (await reopen('s_wide', history(wide, { revision: 1, definition: wide }))).call.surfaceRevision,
-    undefined
-  );
+  const summary = {
+    schemaVersion: 1,
+    title: 'Orbit',
+    alternative: 'One planet circles a star.',
+    message: { createSurface: { surfaceId: 'orbit', components: [] } }
+  };
+  for (const [id, over] of [
+    ['s_over', definition('x'.repeat(1024 * 1024 + 1))],
+    ['s_wide', definition('x', { rows: 'x'.repeat(2 * 1024 * 1024) })]
+  ] as const) {
+    const { call } = await reopen(id, history(over, { revision: 1, definition: over }));
+    assert.deepEqual([call.surfaceRevision, call.arguments], [1, summary]);
+  }
 
   await reopen('s_deleted', history(definition(), { revision: 1, definition: definition() }));
   deleteSurfaceHistory('s_deleted');

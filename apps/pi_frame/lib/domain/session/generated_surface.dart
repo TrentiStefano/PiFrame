@@ -15,6 +15,8 @@ final class GeneratedSurface {
   final String? surfaceId;
   final String title;
   final String alternative;
+
+  /// Empty for a saved revision this version cannot draw: only its title and summary are shown.
   final Map<String, SurfaceComponent> components;
 
   /// The program of a custom visual, which has no [components].
@@ -54,10 +56,26 @@ final class GeneratedSurface {
     // A visual is shown only as the complete definition a successful call published and numbered.
     if (tool.toolName == _visualTool) {
       if (tool.isRunning || tool.surfaceRevision == null) return null;
-      return (_history[tool] ??= (_decodeVisual(tool.args)?._published(tool),)).$1;
+      return (_history[tool] ??= (_saved(tool, _decodeVisual),)).$1;
     }
     if (tool.isRunning) return _decode(tool.args);
-    return (_history[tool] ??= (_decode(tool.args)?._published(tool),)).$1;
+    return (_history[tool] ??= (_saved(tool, _decode),)).$1;
+  }
+
+  /// A published revision is never dropped from its answer: what cannot be drawn keeps its saved summary.
+  static GeneratedSurface? _saved(ToolExecutionState tool, GeneratedSurface? Function(Object?) decode) =>
+      (decode(tool.args) ?? (tool.surfaceRevision == null ? null : _summary(tool.args)))?._published(tool);
+
+  static GeneratedSurface? _summary(Map<String, dynamic> args) {
+    if (args case {'schemaVersion': int _, 'title': String title, 'alternative': String alternative}) {
+      final surfaceId = switch (args) {
+        {'message': {'createSurface': {'surfaceId': String id}}} => id,
+        {'visual': {'surfaceId': String id}} => id,
+        _ => null,
+      };
+      return GeneratedSurface._(surfaceId, title, alternative, const {});
+    }
+    return null;
   }
 
   static GeneratedSurface? _decodeVisual(Object? args) {
@@ -101,6 +119,8 @@ final class GeneratedSurface {
   }
 
   static GeneratedSurface? _decode(Object? args, {bool incomplete = false}) {
+    // A program is published only by ui_visualize, and its size is not the native bound.
+    if (args case {'visual': _}) return null;
     try {
       if (utf8.encode(jsonEncode(args)).length > _maxBytes) return null;
       final legacy = _legacy(args);

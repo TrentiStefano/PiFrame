@@ -339,6 +339,10 @@ extension TranscriptStrings on AppStrings {
   String get transcriptSurfaceSuperseded =>
       isItalian ? 'Versione più recente più avanti in questa chat' : 'Newer version later in this chat';
 
+  String get transcriptSurfaceUnsupported => isItalian
+      ? 'Questa versione di PiFrame non può mostrare questa vista. Il riepilogo salvato è qui sopra.'
+      : 'This version of PiFrame cannot display this view. Its saved summary is above.';
+
   String get transcriptSurfacePreparing =>
       isItalian ? 'Preparazione della visualizzazione…' : 'Preparing visualization…';
 

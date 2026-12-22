@@ -304,6 +304,21 @@ test('ui_update rejects stale bases and invalid results and keeps the last good 
   assert.match(JSON.stringify(forked.details), /"revision":2.*"value":3/);
 });
 
+test('two forks of one branch each continue from the inherited revision', async (t) => {
+  const parent = conversation();
+  await parent.call(await tools(t), 'a', 'ui_render', plan);
+  const published = [];
+  for (const limit of [3, 12]) {
+    const fork = conversation();
+    fork.branch.push(...structuredClone(parent.branch));
+    const change = update(1, { data: [{ id: 'limit', fields: { value: limit } }] });
+    published.push(JSON.stringify((await fork.call(await tools(t), 'b', 'ui_update', change)).details));
+  }
+  assert.match(published[0]!, /"revision":2.*"value":3/);
+  assert.match(published[1]!, /"revision":2.*"value":12/);
+  assert.equal(parent.branch.length, 2);
+});
+
 test('updates in one assistant message build on each other before Pi records their results', async (t) => {
   const registered = await tools(t);
   const branch = [

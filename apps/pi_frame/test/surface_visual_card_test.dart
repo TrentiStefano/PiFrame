@@ -198,7 +198,7 @@ void main() {
     expect(find.textContaining('could not start'), findsOneWidget);
   });
 
-  test('forbidden, malformed, oversize and unpublished visuals are never shown', () {
+  test('forbidden, malformed, oversize and unpublished visuals are never shown as visuals', () {
     expect(GeneratedSurface.fromTool(_call())?.visual?.source, _source);
     Map<String, dynamic> with_(String key, Object? value) => {
       ..._definition(),
@@ -223,7 +223,9 @@ void main() {
       with_('data', {'rows': 'x' * (2 * 1024 * 1024)}),
     ];
     for (final (index, args) in refused.indexed) {
-      expect(GeneratedSurface.fromTool(_call().copyWith(args: args)), isNull, reason: '$index');
+      // Published, so its title and summary stay; there is no program to run.
+      final surface = GeneratedSurface.fromTool(_call().copyWith(args: args));
+      expect((surface?.title, surface?.visual), ('Orbit orbit', null), reason: '$index');
     }
     expect(GeneratedSurface.fromTool(_call(revision: null)), isNull);
     expect(GeneratedSurface.fromTool(_call().copyWith(isError: true)), isNull);
@@ -232,7 +234,7 @@ void main() {
     expect(
       GeneratedSurface.fromTool(
         ToolExecutionState(toolCallId: 'n', toolName: 'ui_render', output: 'x', args: _definition()),
-      ),
+      )?.visual,
       isNull,
     );
   });
