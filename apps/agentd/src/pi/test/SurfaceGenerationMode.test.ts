@@ -48,7 +48,7 @@ async function worker(t: TestContext, mode?: string) {
   };
   return { tools, run, setMode };
 }
-const UI_TOOLS = ['ui_examples', 'ui_render', 'ui_update'];
+const UI_TOOLS = ['ui_examples', 'ui_render', 'ui_update', 'ui_visualize'];
 
 test('Automatic, the default, offers the generation tools without extra guidance', async (t) => {
   const { tools, run } = await worker(t);

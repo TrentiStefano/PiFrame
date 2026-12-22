@@ -1,0 +1,153 @@
+// `ui_visualize` in the emitted worker extension (#324): the contract only. Nothing here or there runs the source.
+import { test, type TestContext } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ensureContextLimitExtension } from '../contextLimitExtension.js';
+
+type Result = { content: { text: string }[]; details?: unknown };
+type Tool = {
+  name: string;
+  description: string;
+  execute(id: string, args: unknown, ...rest: unknown[]): Promise<Result>;
+};
+
+async function tools(t: TestContext, child = false) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-visual-'));
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, Symbol.for('piframe:subagent-bridge'));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const module: { default: (pi: object) => void } = await import(
+    pathToFileURL(ensureContextLimitExtension(dir, child)).href
+  );
+  const registered = new Map<string, Tool>();
+  module.default({
+    on() {},
+    registerCommand() {},
+    registerTool(tool: Tool) {
+      registered.set(tool.name, tool);
+    }
+  });
+  return registered;
+}
+async function visualize(t: TestContext) {
+  const tool = (await tools(t)).get('ui_visualize');
+  assert.ok(tool);
+  return tool;
+}
+
+const visual = {
+  surfaceId: 'orbit',
+  kind: 'canvas',
+  source: 'onmessage = () => {};',
+  data: { planets: [{ name: 'Mercury', radius: 4 }] }
+};
+const definition = (change: object = {}) => ({
+  schemaVersion: 1,
+  title: 'Orbit',
+  alternative: 'One planet circles a star.',
+  visual: { ...visual, ...change }
+});
+
+test('a complete visual publishes revision 1 with its definition, and the text alternative is the result', async (t) => {
+  for (const kind of ['canvas', 'document']) {
+    const result = await (await visualize(t)).execute('call', definition({ kind }));
+    assert.equal(result.content[0]?.text, 'Orbit\nOne planet circles a star.');
+    assert.deepEqual(result.details, { revision: 1, definition: definition({ kind }) });
+  }
+});
+
+test('the guidance tells the model to pick canvas, because web and iPhone cannot show a document', async (t) => {
+  const tool = await visualize(t);
+  assert.match(tool.description, /canvas/);
+  assert.match(tool.description, /web.*iPhone.*fallback/s);
+});
+
+test('ui_examples gives a canvas and a document visual that validate', async (t) => {
+  const registered = await tools(t);
+  const example = await registered.get('ui_examples')!.execute('read', {});
+  const visuals = JSON.parse(example.content[0]!.text).filter((item: object) => 'visual' in item);
+  assert.deepEqual(visuals.map((item: { visual: { kind: string } }) => item.visual.kind).sort(), [
+    'canvas',
+    'document'
+  ]);
+  for (const item of visuals) await registered.get('ui_visualize')!.execute('example', item);
+});
+
+test('forbidden and malformed payloads are refused with a correction', async (t) => {
+  const tool = await visualize(t);
+  const deep = (levels: number): object => (levels ? { next: deep(levels - 1) } : {});
+  const without = (key: string) => {
+    const copy: Record<string, unknown> = { ...visual };
+    delete copy[key];
+    return { ...definition(), visual: copy };
+  };
+  const cases: [unknown, RegExp][] = [
+    [definition({ kind: 'webgl' }), /kind/],
+    [definition({ url: 'https://example.com' }), /extra fields/],
+    [{ ...definition(), actions: [] }, /extra fields/],
+    [{ ...definition(), schemaVersion: 2 }, /schemaVersion/],
+    [definition({ surfaceId: '../x' }), /surfaceId/],
+    [without('source'), /source/],
+    [without('data'), /data/],
+    [definition({ source: '   ' }), /source/],
+    [definition({ source: 'a\u0000b' }), /source/i],
+    [definition({ source: 'a\ud800b' }), /source/i],
+    [definition({ data: [1, 2] }), /data must be an object/],
+    [definition({ data: 'x' }), /data must be an object/],
+    [definition({ data: deep(40) }), /32 levels/]
+  ];
+  for (const [input, diagnostic] of cases) await assert.rejects(tool.execute('bad', input), diagnostic);
+});
+
+test('source is limited to 1 MiB and data to 2 MiB of UTF-8, counted in bytes', async (t) => {
+  const tool = await visualize(t);
+  const mebibyte = 1024 * 1024;
+  await tool.execute('max', definition({ source: 'x'.repeat(mebibyte) }));
+  await assert.rejects(tool.execute('over', definition({ source: 'x'.repeat(mebibyte + 1) })), /source.*1 MiB|1048576/);
+  // Half the characters, but three bytes each.
+  await assert.rejects(tool.execute('wide', definition({ source: '€'.repeat(mebibyte / 2) })), /source.*1 MiB/);
+  await assert.rejects(tool.execute('data', definition({ data: { rows: 'x'.repeat(2 * mebibyte) } })), /data.*2 MiB/);
+});
+
+const call = (id: string, name: string) => ({ type: 'toolCall', id, name });
+const assistant = (content: object[], stopReason = 'toolUse') => ({
+  message: { role: 'assistant', content, stopReason }
+});
+const result = (toolCallId: string, details: unknown) => ({
+  message: { role: 'toolResult', toolCallId, details, isError: false }
+});
+
+test('the same surfaceId publishes the next revision, and ui_update cannot patch a visual', async (t) => {
+  const registered = await tools(t);
+  const branch: object[] = [
+    assistant([call('a', 'ui_visualize')]),
+    result('a', { revision: 1, definition: definition() })
+  ];
+  const ctx = { sessionManager: { getBranch: () => branch } };
+  const next = await registered
+    .get('ui_visualize')!
+    .execute('b', definition({ source: 'onmessage = 1;' }), undefined, undefined, ctx);
+  assert.equal((next.details as { revision: number }).revision, 2);
+  await assert.rejects(
+    registered
+      .get('ui_update')!
+      .execute('c', { surfaceId: 'orbit', baseRevision: 1, data: [] }, undefined, undefined, ctx),
+    /custom visual.*ui_visualize/
+  );
+});
+
+test('a call from a reply that was cut off is refused, even when what arrived is well formed', async (t) => {
+  const tool = await visualize(t);
+  for (const stopReason of ['length', 'aborted', 'error']) {
+    const ctx = { sessionManager: { getBranch: () => [assistant([call('cut', 'ui_visualize')], stopReason)] } };
+    await assert.rejects(tool.execute('cut', definition(), undefined, undefined, ctx), /cut off.*complete/i);
+  }
+});
+
+test('subagents get no ui_visualize', async (t) => {
+  assert.equal((await tools(t, true)).has('ui_visualize'), false);
+});

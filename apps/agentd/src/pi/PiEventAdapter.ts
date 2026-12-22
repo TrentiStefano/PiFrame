@@ -8,7 +8,8 @@ export const PROVISIONAL_KEY = 'provisional';
 export interface SessionContext {
   sessionId: string;
   /** Pi sends the call id only at start, then identifies fragments by message-local index. */
-  surfaceCalls?: Map<number, string>;
+  /** The call being written at each content index; null for one whose arguments are not streamed. */
+  surfaceCalls?: Map<number, string | null>;
   lastUsage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
 }
 
@@ -111,11 +112,16 @@ export function adaptPiEvent(
           const contentIndex = sub.contentIndex ?? 0;
           ctx.surfaceCalls?.delete(contentIndex);
           const toolCallId = sub.id ?? sub.toolCallId;
-          if (sub.toolName === 'ui_render' && toolCallId) {
-            (ctx.surfaceCalls ??= new Map()).set(contentIndex, toolCallId);
+          // A custom visual is shown only complete, so its source never streams.
+          const visual = sub.toolName === 'ui_visualize';
+          if ((sub.toolName === 'ui_render' || visual) && toolCallId) {
+            (ctx.surfaceCalls ??= new Map()).set(contentIndex, visual ? null : toolCallId);
             results.push({ type: 'toolcall.started', payload: { contentIndex, toolCallId, toolName: sub.toolName } });
           }
-        } else if (sub.type === 'toolcall_delta' || sub.type === 'tool_call_delta') {
+        } else if (
+          (sub.type === 'toolcall_delta' || sub.type === 'tool_call_delta') &&
+          ctx.surfaceCalls?.get(sub.contentIndex ?? 0) !== null
+        ) {
           results.push({
             type: 'toolcall.argsDelta',
             payload: {

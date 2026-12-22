@@ -512,6 +512,35 @@ Existing transport limits still apply. The schema bounds individual strings in U
 Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure
 and still understand four-field prototype calls saved in existing history.
 
+### Custom visuals
+
+A successful main-worker `ui_visualize` call publishes a [visual definition](schema/visual.schema.json):
+`schemaVersion: 1`, `title`, `alternative` and `visual` (`surfaceId`, `kind`, `source`, `data`). `kind` is `canvas`
+(a script for a worker that draws on an `OffscreenCanvas`) or `document` (one self-contained HTML document).
+`source` is at most 1 MiB and `data`, a JSON object at most 32 levels deep, at most 2 MiB, both in UTF-8 bytes.
+`source` holds no NUL or unpaired surrogate. The worker, the daemon and the client each check the bounds.
+
+A visual shares the surface identity, revisions, placement, history and generation mode of the other surfaces:
+calling `ui_visualize` again with a `surfaceId` publishes its next revision, `ui_update` rejects a visual, and it
+has no form submission. The worker refuses a call from a reply that ended in `length`, `aborted` or `error`.
+`toolcall.started` announces one and its arguments are not streamed. A client shows it only from a successful,
+numbered revision; otherwise it shows progress and then the ordinary tool output. A definition that makes a
+message exceed 4 MiB travels in `connection.chunk` frames on the same connection, after the same authorization; a
+client without `chunks.v1` gets the message without the definition.
+
+A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
+allows custom scripts. No backend is verified yet. Web and the iPhone home-screen app run `canvas` only. The bridge
+is closed:
+
+| Direction | Message |
+| --- | --- |
+| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}` |
+| From the visual | `{"type":"ready"}` within 5 seconds, or `{"type":"error","message"}` of at most 500 characters |
+
+`theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
+is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
+stopped visual is not started again for that revision. No message submits, prompts or repairs.
+
 ### Form submission
 
 A submit button never sends by itself. The client validates the form, composes a message from the view's

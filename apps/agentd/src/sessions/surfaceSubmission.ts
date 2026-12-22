@@ -24,8 +24,9 @@ function recorded(entries: JsonRecord[], surface: JsonRecord): Component[] {
       // Only a successful call carries a revision.
       if (block.id !== surface.toolCallId || block.surfaceRevision !== surface.revision) continue;
       // restoreSurfaces put the published definition here when it numbered the call.
-      const created = (block.arguments as SurfaceDefinition).message.createSurface;
-      if (created.surfaceId === surface.surfaceId) return created.components;
+      // A custom visual has no form and sends nothing to Pi.
+      const created = (block.arguments as Partial<SurfaceDefinition>).message?.createSurface;
+      if (created && created.surfaceId === surface.surfaceId) return created.components;
     }
   }
   return refuse('this session has no such view revision.');

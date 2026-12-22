@@ -18,6 +18,7 @@ import 'native_surface_height.dart';
 import 'native_surface_review.dart';
 import 'expanded_surface.dart';
 import 'native_surface_view_state.dart';
+import 'native_surface_visual.dart';
 import 'native_surface_submit.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
@@ -181,6 +182,9 @@ class NativeSurfaceBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (surface.visual case final visual?) {
+      return CustomVisual(surface: surface, visual: visual, view: view);
+    }
     // A surface still being written has no revision to name, so it cannot submit.
     final submits = surface.revision != null && surface.components.values.any((c) => submitIntent(c) != null);
     final readOnly = submits && ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly));

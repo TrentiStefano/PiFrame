@@ -1,4 +1,5 @@
 part 'surface.g.dart';
+part 'visual.g.dart';
 
 Never _invalid() => throw const FormatException('Invalid surface');
 
@@ -6,6 +7,8 @@ Map<String, dynamic> _object(Object? value, int size) =>
     value is Map<String, dynamic> && value.length == size ? value : _invalid();
 
 T _literal<T>(Object? value, T expected) => value == expected ? expected : _invalid();
+
+Map<String, dynamic> _json(Object? value) => value is Map<String, dynamic> ? value : _invalid();
 
 bool _boolean(Object? value) => value is bool ? value : _invalid();
 

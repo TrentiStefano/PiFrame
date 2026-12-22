@@ -4,10 +4,11 @@ import * as path from 'node:path';
 import { getPiFrameBaseDir } from '../config/config.js';
 import { isRecord, type JsonRecord } from '../errors/errors.js';
 import { isProvisional } from './messageIdentity.js';
+import { maxVisualFileBytes, visualDefinition } from './visualDefinition.js';
 
 const maxDefinitionBytes = 2 * 1024 * 1024;
 /** A saved copy also holds its revision number. */
-const maxFileBytes = maxDefinitionBytes + 1024;
+const maxFileBytes = Math.max(maxDefinitionBytes + 1024, maxVisualFileBytes);
 function key(...parts: string[]) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
@@ -19,6 +20,7 @@ export function deleteSurfaceHistory(sessionId: string) {
 }
 
 function definition(value: unknown): JsonRecord | undefined {
+  if (isRecord(value) && value.visual !== undefined) return visualDefinition(value);
   if (
     !isRecord(value) ||
     value.schemaVersion !== 1 ||
@@ -70,7 +72,7 @@ function recover(file: string, recorded: Revision | undefined) {
 }
 
 export function isSurfaceTool(name: unknown) {
-  return name === 'ui_render' || name === 'ui_update';
+  return name === 'ui_render' || name === 'ui_update' || name === 'ui_visualize';
 }
 
 /** Only rehydrate calls on the active branch with a matching successful result. Each call's
@@ -106,8 +108,8 @@ export function restoreSurfaces(sessionId: string, entries: JsonRecord[], newRes
       saved = recover(file, saved);
     }
     if (!saved) continue;
-    const surface = saved.definition.message as { createSurface: JsonRecord };
-    const id = surface.createSurface.surfaceId;
+    const surface = saved.definition as { message?: { createSurface: JsonRecord }; visual?: JsonRecord };
+    const id = (surface.message?.createSurface ?? surface.visual!).surfaceId;
     const revision = saved.revision ?? (latest.get(id) ?? 0) + 1;
     latest.set(id, revision);
     block.arguments = saved.definition;

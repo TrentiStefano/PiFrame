@@ -7,8 +7,10 @@ import type {
   SurfacePieChart,
   SurfaceScatterChart,
   SurfaceTable,
+  SurfaceVisualDefinition,
   surfaceSchema
 } from '@piframe/pcp-ts';
+import type { VisualTool } from './visualTool.js';
 
 /** Emitted with the main worker extension. Keep this function self-contained. */
 export function nativeSurfaceExtension(
@@ -19,7 +21,8 @@ export function nativeSurfaceExtension(
     setActiveTools?: (names: string[]) => void;
   },
   schema: typeof surfaceSchema,
-  storedMode: () => unknown = () => undefined
+  storedMode: () => unknown = () => undefined,
+  visual?: VisualTool
 ): void {
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   type Rule = {
@@ -69,6 +72,9 @@ export function nativeSurfaceExtension(
         if (Object.keys(value).length !== Object.keys(rule.properties).length)
           throw new Error(path + ' has extra fields. See ui_examples.');
       }
+    } else if (rule.type === 'object') {
+      // Free JSON data; its owner bounds it.
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(path + ' must be an object');
     } else if (rule.type === 'number' || rule.type === 'integer') {
       if (
         typeof value !== 'number' ||
@@ -517,7 +523,8 @@ export function nativeSurfaceExtension(
       }
     }
   });
-  type Revision = { revision: number; definition: SurfaceDefinition };
+  type Published = SurfaceDefinition | SurfaceVisualDefinition;
+  type Revision = { revision: number; definition: Published };
   type Context = { sessionManager?: { getBranch?: () => unknown[] } };
   type Node = SurfaceDefinition['message']['createSurface']['components'][number];
   type Change = {
@@ -535,6 +542,9 @@ export function nativeSurfaceExtension(
   function field(value: unknown, key: string): unknown {
     return value && typeof value === 'object' ? Reflect.get(value, key) : undefined;
   }
+  function surfaceIdOf(definition: Published | undefined): unknown {
+    return field(field(field(definition, 'message'), 'createSurface') ?? field(definition, 'visual'), 'surfaceId');
+  }
   function latest(ctx: Context | undefined, surfaceId: string): Revision | undefined {
     const calls: { id: unknown; result?: unknown }[] = [];
     for (const entry of ctx?.sessionManager?.getBranch?.() ?? []) {
@@ -543,7 +553,10 @@ export function nativeSurfaceExtension(
       if (field(message, 'role') === 'assistant' && Array.isArray(content)) {
         for (const block of content) {
           const name = field(block, 'name');
-          if (field(block, 'type') === 'toolCall' && (name === 'ui_render' || name === 'ui_update'))
+          if (
+            field(block, 'type') === 'toolCall' &&
+            (name === 'ui_render' || name === 'ui_update' || name === 'ui_visualize')
+          )
             calls.push({ id: field(block, 'id') });
         }
       } else if (field(message, 'role') === 'toolResult') {
@@ -557,20 +570,20 @@ export function nativeSurfaceExtension(
       const record = result === undefined ? unrecorded.get(String(id)) : result;
       if (result !== undefined) unrecorded.delete(String(id));
       // Sessions saved before revisions hold the bare definition.
-      const definition = (field(record, 'definition') ?? record) as SurfaceDefinition | undefined;
-      if (definition?.message?.createSurface?.surfaceId !== surfaceId) continue;
+      const definition = (field(record, 'definition') ?? record) as Published | undefined;
+      if (!definition || surfaceIdOf(definition) !== surfaceId) continue;
       const revision = field(record, 'revision');
       current = { definition, revision: typeof revision === 'number' ? revision : (current?.revision ?? 0) + 1 };
     }
     return current;
   }
-  function publish(callId: string, definition: SurfaceDefinition, revision: number) {
+  function publish(callId: string, definition: Published, revision: number) {
     const record: Revision = { revision, definition };
     unrecorded.set(callId, record);
     return {
       content: [
         { type: 'text', text: [definition.title, definition.alternative].join('\n') },
-        { type: 'text', text: `Surface ${definition.message.createSurface.surfaceId}, revision ${revision}.` }
+        { type: 'text', text: `Surface ${surfaceIdOf(definition)}, revision ${revision}.` }
       ],
       details: record
     };
@@ -638,7 +651,11 @@ export function nativeSurfaceExtension(
     const current = latest(ctx, change.surfaceId);
     if (!current)
       throw new Error('No surface ' + change.surfaceId + ' in this conversation. Create it with ui_render.');
-    const { revision } = current;
+    const { revision, definition: base } = current;
+    if (!('message' in base))
+      throw new Error(
+        `Surface ${change.surfaceId} is a custom visual. Call ui_visualize again with the same surfaceId and the complete source.`
+      );
     if (change.baseRevision !== revision) {
       throw new Error(
         `Surface ${change.surfaceId} is at revision ${revision}, not ${change.baseRevision}. ` +
@@ -646,7 +663,7 @@ export function nativeSurfaceExtension(
       );
     }
     try {
-      const next = apply(current.definition, change);
+      const next = apply(base, change);
       validate(next, 'ui_update');
       return publish(callId, next, revision + 1);
     } catch (error) {
@@ -661,7 +678,7 @@ export function nativeSurfaceExtension(
     description: 'Read complete ui_render examples for the PiFrame catalog when needed.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     async execute() {
-      return { content: [{ type: 'text', text: JSON.stringify(examples) }] };
+      return { content: [{ type: 'text', text: JSON.stringify([...examples, ...(visual?.examples ?? [])]) }] };
     }
   });
   tools.push({
@@ -716,6 +733,35 @@ export function nativeSurfaceExtension(
     }
   });
 
+  /** A reply that ran out of tokens or was stopped can still leave arguments that look complete. */
+  function cutOff(ctx: Context | undefined, callId: string): boolean {
+    return (ctx?.sessionManager?.getBranch?.() ?? []).some((entry) => {
+      const message = field(entry, 'message');
+      const content = field(message, 'content');
+      return (
+        ['length', 'aborted', 'error'].includes(String(field(message, 'stopReason'))) &&
+        Array.isArray(content) &&
+        content.some((block) => field(block, 'id') === callId)
+      );
+    });
+  }
+  if (visual) {
+    tools.push({
+      name: visual.name,
+      label: visual.label,
+      description: visual.description,
+      parameters: visual.parameters,
+      async execute(id: string, args: SurfaceVisualDefinition, _signal?: unknown, _update?: unknown, ctx?: Context) {
+        if (cutOff(ctx, id))
+          throw new Error('The reply was cut off before this call was complete. Send the whole visual again, smaller.');
+        check(visual.parameters as Rule, args, 'ui_visualize');
+        visual.validate(args);
+        const previous = latest(ctx, args.visual.surfaceId);
+        return publish(id, args, (previous?.revision ?? 0) + 1);
+      }
+    });
+  }
+
   // The shared generation mode (PCP spec 4.8). It is read again before every run and every call, so a change in
   // Settings reaches a running worker without a restart. Off is enforced here; On request is guidance.
   let registered = false;
@@ -747,7 +793,7 @@ export function nativeSurfaceExtension(
     if (!sections) return;
     if (mode === 'onRequest')
       sections['piframe-visuals'] =
-        'PiFrame generates visuals on request. Call ui_render or ui_update only when the user explicitly asks ' +
+        'PiFrame generates visuals on request. Call ui_render, ui_update or ui_visualize only when the user explicitly asks ' +
         'for a visual, diagram, chart, table or interactive view, in words or with /visualize. Otherwise answer in prose.';
     else delete sections['piframe-visuals'];
   });

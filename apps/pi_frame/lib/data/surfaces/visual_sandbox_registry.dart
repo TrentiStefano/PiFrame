@@ -1,0 +1,96 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/session/surface_visual.dart';
+import 'surface_device_settings.dart';
+import 'visual_sandbox.dart';
+
+/// Where a client runs. `iphone` is the home-screen web app, which has its own evidence.
+enum VisualPlatform { windows, macos, linux, web, iphone, other }
+
+/// Why no renderer runs a visual here.
+enum VisualUnavailable {
+  /// Web and iPhone run canvas visuals only: a script with a document can reach the network there (ADR 0032).
+  canvasOnly,
+
+  /// No backend has verified isolation on this platform.
+  notVerified,
+
+  /// This device does not allow custom scripts.
+  executionOff,
+}
+
+/// Which backend is verified on this platform, and why not.
+class VisualSandboxRegistry {
+  const VisualSandboxRegistry({required this.platform, required this.backends, required this.executionAllowed});
+
+  final VisualPlatform platform;
+  final Map<VisualPlatform, VisualSandboxBackend> backends;
+  final bool executionAllowed;
+
+  ({VisualSandboxBackend? backend, VisualUnavailable? unavailable}) resolve(VisualKind kind) {
+    final canvasOnly = platform == VisualPlatform.web || platform == VisualPlatform.iphone;
+    if (canvasOnly && kind == VisualKind.document) return (backend: null, unavailable: VisualUnavailable.canvasOnly);
+    final backend = backends[platform];
+    if (backend == null) return (backend: null, unavailable: VisualUnavailable.notVerified);
+    if (!executionAllowed) return (backend: null, unavailable: VisualUnavailable.executionOff);
+    return (backend: backend, unavailable: null);
+  }
+}
+
+/// The active renderers of this client. A visual holds a place only while it is on screen.
+class VisualRendererPool extends ChangeNotifier {
+  final _holders = <Object>{};
+  var _disposed = false;
+
+  bool acquire(Object holder, int limit) {
+    if (_holders.contains(holder)) return true;
+    if (_holders.length >= limit) return false;
+    _holders.add(holder);
+    return true;
+  }
+
+  void release(Object holder) {
+    // Releasing happens while widgets are being removed, so the waiting ones are told afterwards.
+    if (!_holders.remove(holder)) return;
+    scheduleMicrotask(() {
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+final visualPlatformProvider = Provider<VisualPlatform>((ref) {
+  if (kIsWeb) return defaultTargetPlatform == TargetPlatform.iOS ? VisualPlatform.iphone : VisualPlatform.web;
+  return switch (defaultTargetPlatform) {
+    TargetPlatform.windows => VisualPlatform.windows,
+    TargetPlatform.macOS => VisualPlatform.macos,
+    TargetPlatform.linux => VisualPlatform.linux,
+    _ => VisualPlatform.other,
+  };
+});
+
+/// The verified backends. None is: no platform runs a custom visual yet.
+final verifiedVisualBackendsProvider = Provider<Map<VisualPlatform, VisualSandboxBackend>>((ref) => const {});
+
+/// The local policy, which no shared preference can override.
+final visualExecutionAllowedProvider = Provider<bool>(
+  (ref) => ref.watch(surfaceDeviceSettingsProvider.select((settings) => settings.scriptExecutionAllowed)),
+);
+
+final visualSandboxRegistryProvider = Provider<VisualSandboxRegistry>(
+  (ref) => VisualSandboxRegistry(
+    platform: ref.watch(visualPlatformProvider),
+    backends: ref.watch(verifiedVisualBackendsProvider),
+    executionAllowed: ref.watch(visualExecutionAllowedProvider),
+  ),
+);
+
+final visualRendererPoolProvider = ChangeNotifierProvider((ref) => VisualRendererPool());

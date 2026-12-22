@@ -201,6 +201,20 @@ confirmation. Close it with the close button, `Esc` or the back gesture (in the 
 left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
 opening Settings or Review changes closes the view.
 
+### Custom visuals
+
+Pi can also write its own simulation or graphic. Such a visual is a program written by a model, so it is framed and
+labelled **Custom visual · written by the model**, apart from PiFrame's own controls.
+
+**PiFrame does not run custom visuals yet, on any device.** It runs one only where the isolation of the renderer has
+been verified, and no platform is verified so far. The card shows the title, the text summary and the reason it is
+not running. **Show source** opens the program as selectable text; a very long one is shown in part, with a button
+that copies all of it. Web and the iPhone home-screen app will run canvas drawings only; a visual that needs a web
+page will keep showing this fallback there.
+
+While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
+program or 2 MiB of data is never shown as a visual.
+
 ### Choosing when Pi draws views
 
 **Settings → General → Generated visuals → Generation** is shared by all your devices and kept by the daemon.
@@ -227,7 +241,7 @@ Under **This device** each device keeps its own choices:
 - **Height in the answer**: **Full** (default), **Short**, **Medium** or **Tall**. A taller view scrolls inside
   its card. The expanded view is never limited.
 - **Custom scripts**: off, and not available on any device yet. No preference turns it on.
-- **Active custom views**: up to 3, a limit that will apply once custom views exist.
+- **Active custom views**: up to 3 visuals run at once, and only while they are on screen.
 
 [Reduced motion](#reduced-motion) is a device setting too.
 

@@ -49,7 +49,7 @@ test('main worker offers on-demand examples and returns a readable tool result',
   const result = await render.execute('call', fixtures.valid);
   assert.equal(result.content[0]?.text, 'Request path\nRepeated reads bypass storage on a cache hit.');
   const example = await examples.execute('read', {});
-  for (const args of JSON.parse(example.content[0]!.text)) await render.execute('example', args);
+  for (const args of JSON.parse(example.content[0]!.text)) if ('message' in args) await render.execute('example', args);
 });
 test('ui_render rejects incompatible, unsafe and oversized definitions with a correction', async (t) => {
   const render = (await tools(t)).get('ui_render');

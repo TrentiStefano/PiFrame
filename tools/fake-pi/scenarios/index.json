@@ -1,5 +1,13 @@
 [
   {
+    "name": "native-visual",
+    "description": "A canvas and a document custom visual, placed in the answer. Neither is run.",
+    "covers": [
+      "generated surfaces",
+      "custom visuals"
+    ]
+  },
+  {
     "name": "surface-revisions",
     "description": "One surface per prompt: render, update in a later answer, then a rejected stale update.",
     "covers": [

@@ -7,6 +7,7 @@ import 'session_state.dart';
 import 'surface_chart.dart';
 import 'surface_diagram.dart';
 import 'surface_review.dart';
+import 'surface_visual.dart';
 
 /// Native surfaces are validated before they are presented.
 /// Validate replayed history independently of the worker that wrote it.
@@ -15,6 +16,9 @@ final class GeneratedSurface {
   final String title;
   final String alternative;
   final Map<String, SurfaceComponent> components;
+
+  /// The program of a custom visual, which has no [components].
+  final SurfaceVisualPayload? visual;
 
   /// The immutable revision and the call that published it, to name them in a request.
   /// Both are null while the call is still being written.
@@ -31,17 +35,42 @@ final class GeneratedSurface {
     this.components, {
     this.revision,
     this.toolCallId,
+    this.visual,
   });
 
   /// The tools whose successful results publish a surface revision.
-  static bool isSurfaceTool(String name) => name == 'ui_render' || name == 'ui_update';
+  static bool isSurfaceTool(String name) => name == 'ui_render' || name == 'ui_update' || name == _visualTool;
+
+  static const _visualTool = 'ui_visualize';
+
+  /// Whether the transcript leaves out this call's own tool row. A visual being published never lists its source.
+  static bool hidesToolRow(ToolExecutionState tool) =>
+      (tool.toolName == _visualTool && tool.isRunning) || fromTool(tool) != null;
 
   static final _history = Expando<(GeneratedSurface?,)>();
 
   static GeneratedSurface? fromTool(ToolExecutionState tool) {
     if (!isSurfaceTool(tool.toolName) || tool.isError || (!tool.isRunning && tool.output.isEmpty)) return null;
+    // A visual is shown only as the complete definition a successful call published and numbered.
+    if (tool.toolName == _visualTool) {
+      if (tool.isRunning || tool.surfaceRevision == null) return null;
+      return (_history[tool] ??= (_decodeVisual(tool.args)?._published(tool),)).$1;
+    }
     if (tool.isRunning) return _decode(tool.args);
     return (_history[tool] ??= (_decode(tool.args)?._published(tool),)).$1;
+  }
+
+  static GeneratedSurface? _decodeVisual(Object? args) {
+    final decoded = decodeSurfaceVisual(args);
+    if (decoded == null) return null;
+    final (:definition, :payload) = decoded;
+    return GeneratedSurface._(
+      definition.visual.surfaceId,
+      definition.title,
+      definition.alternative,
+      const {},
+      visual: payload,
+    );
   }
 
   GeneratedSurface _published(ToolExecutionState tool) => GeneratedSurface._(
@@ -52,6 +81,7 @@ final class GeneratedSurface {
     // Calls saved before revisions were numbered are first revisions.
     revision: tool.surfaceRevision ?? 1,
     toolCallId: tool.toolCallId,
+    visual: visual,
   );
 
   /// Display complete components from the tool arguments while Pi is writing the rest.
