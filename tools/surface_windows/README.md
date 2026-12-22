@@ -86,6 +86,9 @@ Windows can be considered for custom visuals on the strength of two browser-leve
 
 ## What #324 must do to rely on this
 
+The product renderer built from this list, with its own probes, is in
+[apps/surface_host_windows](../../apps/surface_host_windows/README.md).
+
 1. Run one helper process per surface, so that each has its own profile and budgets. Three active renderers can then commit up to 1.5 GiB; measure real payloads with the pinned libraries before keeping 512 MiB each.
 2. Keep both layers. Serve generated documents and pinned libraries only from the synthetic origin, and keep `default-src 'none'` with no `connect-src` or `worker-src`. Inline or generated script needs a different `script-src` than the one tested, so rerun the probes with the payload served that way.
 3. Check the network layer on the installed runtime before enabling: the Evergreen runtime updates itself and Chromium switches carry no compatibility promise. Run at least the STUN and HTTP listener probes at startup, or after a runtime version change, and fall back when either is reached.

@@ -20,6 +20,8 @@ import 'app/startup_intro.dart';
 import 'data/language/language_settings.dart';
 import 'data/metrics/launch_timings.dart';
 import 'data/theme/deferred_fonts.dart';
+import 'data/surfaces/surface_scene.dart';
+import 'data/surfaces/windows_visual_providers.dart';
 import 'data/theme/theme_providers.dart';
 import 'data/notifications/desktop_notification_service.dart';
 import 'data/platform/host_environment_service.dart';
@@ -32,7 +34,11 @@ import 'ui/startup_audio.dart';
 
 Future<void> main() => runPiFrame();
 
-Future<void> runPiFrame({Future<void> Function()? configureWindow, Widget Function(Widget child)? rootWrapper}) async {
+Future<void> runPiFrame({
+  Future<void> Function()? configureWindow,
+  Widget Function(Widget child)? rootWrapper,
+  List<Override> overrides = const [],
+}) async {
   startLaunchClock();
   WidgetsFlutterBinding.ensureInitialized();
   // Decide (and save) the language before anything else writes a settings
@@ -68,6 +74,7 @@ Future<void> runPiFrame({Future<void> Function()? configureWindow, Widget Functi
       overrides: [
         desktopChromeProvider.overrideWithValue(customDesktopChrome),
         desktopWindowLifecycleProvider.overrideWithValue(desktopWindowLifecycle),
+        ...overrides,
       ],
       child: app,
     ),
@@ -89,6 +96,8 @@ class PiFrameApp extends ConsumerWidget {
     final readStatusBarInset = ref.watch(statusBarInsetReaderProvider);
     final reduceMotion = ref.watch(reducedMotionSettingsProvider).enabled;
     final playStartupIntro = ref.watch(startupIntroPlaysProvider);
+    // The self-test of custom visuals starts with the app and never holds it up.
+    ref.listen(windowsVisualStatusProvider, (_, _) {});
 
     return MaterialApp.router(
       title: 'PiFrame',
@@ -128,12 +137,15 @@ class PiFrameApp extends ConsumerWidget {
           );
         }
 
-        if (!isHarnessMode) {
-          return buildWithOverrides(const HarnessMediaOverrides());
-        }
-        return ValueListenableBuilder<HarnessMediaOverrides>(
-          valueListenable: harnessMediaOverrides,
-          builder: (context, overrides, _) => buildWithOverrides(overrides),
+        // The whole scene, which a view under a native window reads back.
+        return SurfaceScene(
+          key: surfaceSceneKey,
+          child: !isHarnessMode
+              ? buildWithOverrides(const HarnessMediaOverrides())
+              : ValueListenableBuilder<HarnessMediaOverrides>(
+                  valueListenable: harnessMediaOverrides,
+                  builder: (context, overrides, _) => buildWithOverrides(overrides),
+                ),
         );
       },
     );

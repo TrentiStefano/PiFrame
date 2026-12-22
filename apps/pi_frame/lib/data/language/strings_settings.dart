@@ -58,10 +58,19 @@ extension SettingsStrings on AppStrings {
   String get surfaceScriptsUnavailable => isItalian
       ? 'Non ancora disponibile su nessun dispositivo: PiFrame non esegue il codice delle viste generate.'
       : 'Not available yet on any device: PiFrame runs no scripts from generated views.';
+  String get surfaceScriptsDescription => isItalian
+      ? 'Esegue il codice delle viste generate, isolato da file, rete e sessioni.'
+      : 'Runs the code of generated views, isolated from files, the network and sessions.';
+  String get surfaceScriptsUnchecked => isItalian
+      ? 'Non disponibile: l\'isolamento non è verificato su questo dispositivo.'
+      : 'Not available: isolation is not verified on this device.';
+  String get surfaceCheckTitle => isItalian ? 'Verifica dell\'isolamento' : 'Isolation check';
+  String get surfaceCheckRunning => isItalian ? 'In corso…' : 'Running…';
+  String surfaceCheckPassed(String runtime) =>
+      isItalian ? 'Superata con WebView2 Runtime $runtime' : 'Passed with WebView2 Runtime $runtime';
+  String surfaceCheckFailed(String reason) => isItalian ? 'Non superata: $reason' : 'Failed: $reason';
   String get surfaceRendererLimitTitle => isItalian ? 'Viste personalizzate attive' : 'Active custom views';
-  String surfaceRendererLimit(int limit) => isItalian
-      ? 'Al massimo $limit, quando le viste personalizzate esisteranno'
-      : 'Up to $limit, once custom views exist';
+  String surfaceRendererLimit(int limit) => isItalian ? 'Al massimo $limit insieme' : 'Up to $limit at once';
   String surfaceSettingSaveFailed(Object error) =>
       isItalian ? failureText(this, 'Impostazione non salvata', error) : failureText(this, 'Setting not saved', error);
 

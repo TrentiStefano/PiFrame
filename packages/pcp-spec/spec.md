@@ -536,7 +536,8 @@ message exceed 4 MiB travels in `connection.chunk` frames on the same connection
 client without `chunks.v1` gets the message without the definition.
 
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
-allows custom scripts. No backend is verified yet. Web and the iPhone home-screen app run `canvas` only. The bridge
+allows custom scripts. Windows has a backend, verified on each device by a self-test, but no release enables it yet;
+no other platform has one. Web and the iPhone home-screen app run `canvas` only. The bridge
 is closed:
 
 | Direction | Message |

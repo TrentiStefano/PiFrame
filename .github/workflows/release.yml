@@ -224,6 +224,9 @@ jobs:
           Copy-Item (Join-Path (Split-Path $nodePath -Parent) 'LICENSE') (Join-Path $bundle 'NODE-LICENSE.txt') -Force
           Copy-Item 'LICENSE' (Join-Path $bundle 'LICENSE.txt') -Force
           Copy-Item 'THIRD_PARTY_NOTICES.md' (Join-Path $bundle 'THIRD_PARTY_NOTICES.md') -Force
+          foreach ($file in 'surface_host/PiFrameSurfaceHost.exe', 'surface_host/Microsoft.Web.WebView2.Core.dll', 'surface_host/WebView2Loader.dll') {
+            if (!(Test-Path (Join-Path $bundle $file))) { throw "Windows app bundle is missing $file." }
+          }
           if (!(Test-Path (Join-Path $bundle 'PiFrame.exe')) -or !(Test-Path (Join-Path $bundle 'pi-agentd.cjs')) -or !(Test-Path (Join-Path $bundle 'node.exe')) -or !(Test-Path (Join-Path $bundle 'NODE-LICENSE.txt')) -or !(Test-Path (Join-Path $bundle 'web/index.html'))) {
             throw 'Windows app bundle is missing app, daemon, Node runtime, or remote web assets.'
           }

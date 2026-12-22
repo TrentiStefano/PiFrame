@@ -10,6 +10,9 @@ import '../../../data/language/language_settings.dart';
 import '../../../data/language/strings_settings.dart';
 import '../../../data/surfaces/surface_device_settings.dart';
 import '../../../data/surfaces/surface_preferences.dart';
+import '../../../data/surfaces/visual_sandbox_registry.dart';
+import '../../../data/surfaces/windows_visual_host.dart';
+import '../../../data/surfaces/windows_visual_providers.dart';
 import '../../../ui/frame_section.dart';
 import '../../../ui/frame_snack_bar.dart';
 import 'settings_common.dart';
@@ -38,6 +41,8 @@ class SurfacesSection extends ConsumerWidget {
     final device = ref.watch(surfaceDeviceSettingsProvider);
     // A paired device in view mode reads the shared preferences but cannot change them.
     final canChange = ref.watch(remoteModeProvider) != RemoteAccessMode.view;
+    final check = ref.watch(windowsVisualStatusProvider);
+    final verified = ref.watch(verifiedVisualBackendsProvider).containsKey(ref.watch(visualPlatformProvider));
     final titleStyle = text.body.copyWith(color: tokens.textPrimary);
     final subtitleStyle = text.caption.copyWith(color: tokens.textMuted);
 
@@ -112,12 +117,30 @@ class SurfacesSection extends ConsumerWidget {
                       ref.read(surfaceDeviceSettingsProvider.notifier).setInlineHeight(selection.single),
                 ),
                 const SizedBox(height: FrameSpace.x3),
-                unavailable(
-                  'settings-surface-scripts',
-                  strings.surfaceScriptsTitle,
-                  strings.surfaceScriptsUnavailable,
+                SwitchListTile(
+                  key: const ValueKey('settings-surface-scripts'),
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: tokens.accent,
+                  title: Text(strings.surfaceScriptsTitle, style: titleStyle),
+                  subtitle: Text(
+                    !visualExecutionReleased
+                        ? strings.surfaceScriptsUnavailable
+                        : verified
+                        ? strings.surfaceScriptsDescription
+                        : strings.surfaceScriptsUnchecked,
+                    style: subtitleStyle,
+                  ),
                   value: device.scriptExecutionAllowed,
+                  onChanged: visualExecutionReleased && verified
+                      ? ref.read(surfaceDeviceSettingsProvider.notifier).setScriptExecution
+                      : null,
                 ),
+                if (check != null)
+                  buildSettingsInfoRow(tokens, strings.surfaceCheckTitle, switch (check.state) {
+                    VisualHostState.checking => strings.surfaceCheckRunning,
+                    VisualHostState.verified => strings.surfaceCheckPassed(check.runtime),
+                    VisualHostState.failed => strings.surfaceCheckFailed(check.reason),
+                  }),
                 buildSettingsInfoRow(
                   tokens,
                   strings.surfaceRendererLimitTitle,

@@ -201,7 +201,7 @@ if ($vcRedistDir -and (Test-Path $vcRedistDir)) {
 }
 
 # Verify bundle integrity
-$requiredFiles = @('PiFrame.exe', 'pi-agentd.cjs', 'node.exe', 'NODE-LICENSE.txt', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'web/index.html')
+$requiredFiles = @('PiFrame.exe', 'surface_host/PiFrameSurfaceHost.exe', 'surface_host/Microsoft.Web.WebView2.Core.dll', 'surface_host/WebView2Loader.dll', 'pi-agentd.cjs', 'node.exe', 'NODE-LICENSE.txt', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'web/index.html')
 foreach ($f in $requiredFiles) {
     $fullPath = Join-Path $bundle $f
     if (!(Test-Path $fullPath)) {

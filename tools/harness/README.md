@@ -167,6 +167,12 @@ For custom visuals, start with `--scenario native-visual`, open **Workspace impl
 a canvas and a document visual show their fallback. `tap text:Show source` opens a program; the theme button in the title
 bar switches between dark and light.
 
+
+To run them on Windows while execution is not released, set `PIFRAME_HARNESS_VISUALS=1` before `start`: the run
+still needs the isolation self-test to pass on this device. `--scenario native-visual-runaway` adds a canvas that
+stops answering. `shot` cannot see a visual's own window (it is not part of Flutter's scene); capture the harness
+window with `PrintWindow` and `PW_RENDERFULLCONTENT` instead.
+
 For diagrams, start with `--scenario native-surface-diagrams`, open **Workspace implementation** and send any prompt:
 a flowchart, a Mermaid source, a timeline and a sequence diagram that is shown as source. Select a node with
 `tap key:surface-diagram-flow-node-cache`, zoom with `tap key:surface-diagram-flow-zoom-in` and pan with a drag on

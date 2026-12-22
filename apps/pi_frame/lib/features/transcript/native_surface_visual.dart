@@ -154,6 +154,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         theme: _theme,
         width: _width,
         height: _visualHeight,
+        label: widget.surface.title,
       ),
     )..addListener(_sessionChanged);
     setState(() {

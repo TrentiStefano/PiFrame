@@ -212,7 +212,8 @@ Pi can also write its own simulation or graphic. Such a visual is a program writ
 labelled **Custom visual · written by the model**, apart from PiFrame's own controls.
 
 **PiFrame does not run custom visuals yet, on any device.** It runs one only where the isolation of the renderer has
-been verified, and no platform is verified so far. The card shows the title, the text summary and the reason it is
+been verified. The Windows app already checks this on your device (**Settings → General → Generated visuals →
+Isolation check**, with the reason when it fails), but no release turns execution on. The card shows the title, the text summary and the reason it is
 not running. **Show source** opens the program as selectable text; a very long one is shown in part, with a button
 that copies all of it. Web and the iPhone home-screen app will run canvas drawings only; a visual that needs a web
 page will keep showing this fallback there.

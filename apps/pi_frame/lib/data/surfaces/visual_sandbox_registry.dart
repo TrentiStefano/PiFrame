@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/session/surface_visual.dart';
 import 'surface_device_settings.dart';
 import 'visual_sandbox.dart';
+import 'windows_visual_providers.dart';
 
 /// Where a client runs. `iphone` is the home-screen web app, which has its own evidence.
 enum VisualPlatform { windows, macos, linux, web, iphone, other }
@@ -77,8 +78,10 @@ final visualPlatformProvider = Provider<VisualPlatform>((ref) {
   };
 });
 
-/// The verified backends. None is: no platform runs a custom visual yet.
-final verifiedVisualBackendsProvider = Provider<Map<VisualPlatform, VisualSandboxBackend>>((ref) => const {});
+/// The verified backends: Windows once its self-test passed on this device (ADR 0032), and no other yet.
+final verifiedVisualBackendsProvider = Provider<Map<VisualPlatform, VisualSandboxBackend>>(
+  (ref) => {VisualPlatform.windows: ?ref.watch(windowsVisualSandboxProvider)},
+);
 
 /// The local policy, which no shared preference can override.
 final visualExecutionAllowedProvider = Provider<bool>(

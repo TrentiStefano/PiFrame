@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'data/runtime/harness_mode.dart';
+import 'data/surfaces/visual_sandbox_registry.dart';
 import 'harness/harness_extensions.dart';
 import 'harness/harness_window.dart';
 import 'main.dart' show runPiFrame;
@@ -15,6 +18,11 @@ Future<void> main() async {
   await runPiFrame(
     configureWindow: () => configureHarnessWindow(size),
     rootWrapper: (child) => RepaintBoundary(key: _rootBoundaryKey, child: child),
+    // Only a harness run can allow custom scripts before a release does (tools/harness/README.md).
+    overrides: [
+      if (Platform.environment['PIFRAME_HARNESS_VISUALS'] == '1')
+        visualExecutionAllowedProvider.overrideWithValue(true),
+    ],
   );
   registerHarnessExtensions(_rootBoundaryKey);
   // --size is the app's drawing area: grow the window by its frame.
