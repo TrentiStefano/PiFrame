@@ -5,6 +5,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
+import '../../domain/session/surface_component_state.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_search_field.dart';
 import 'native_surface_view_state.dart';

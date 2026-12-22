@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -41,7 +42,7 @@ Map<String, dynamic> _plan({String text = 'Eight requests wait.', int lines = 0}
         {
           'id': 'root',
           'component': 'Column',
-          'children': ['owner', 'tabs', 'more', 'queues', 'send', for (var i = 0; i < lines; i++) 'line$i'],
+          'children': ['owner', 'tabs', 'more', 'queues', 'load', 'send', for (var i = 0; i < lines; i++) 'line$i'],
         },
         for (var i = 0; i < lines; i++) {'id': 'line$i', 'component': 'Text', 'text': 'Request $i waits.'},
         {
@@ -82,6 +83,7 @@ Map<String, dynamic> _plan({String text = 'Eight requests wait.', int lines = 0}
             },
           ],
         },
+        _loadChart(),
         {
           'id': 'send',
           'component': 'Button',
@@ -93,6 +95,15 @@ Map<String, dynamic> _plan({String text = 'Eight requests wait.', int lines = 0}
     },
   },
 };
+
+/// The bar chart of the shared fixtures, under a short ID.
+Map<String, dynamic> _loadChart() {
+  final fixtures =
+      jsonDecode(File('../../packages/pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
+  final message = (fixtures['charts'] as Map)['message'] as Map;
+  final components = ((message['createSurface'] as Map)['components'] as List).cast<Map<String, dynamic>>();
+  return {...components.firstWhere((component) => component['component'] == 'Chart'), 'id': 'load'};
+}
 
 class _Chat {
   _Chat([this.id = 'a']) : session = _Session(id) {
@@ -251,6 +262,13 @@ void main() {
     await tester.ensureVisible(inPane(find.byKey(const ValueKey('surface-table-queues-filter-field'))));
     await tester.enterText(inPane(find.byKey(const ValueKey('surface-table-queues-filter-field'))), 'syn');
     await _settle(tester);
+    await Scrollable.ensureVisible(tester.element(inPane(find.byKey(const ValueKey('surface-chart-load-legend-0')))));
+    await _settle(tester);
+    await tester.tap(inPane(find.byKey(const ValueKey('surface-chart-load-legend-0'))));
+    await tester.ensureVisible(inPane(find.byKey(const ValueKey('surface-chart-load-values'))));
+    await tester.tap(inPane(find.byKey(const ValueKey('surface-chart-load-values'))));
+    await _settle(tester);
+    expect(find.text('Hide values'), findsNWidgets(2));
     // The inline view of the same revision follows.
     expect(owners(tester), ['Grace', 'Grace']);
     expect(find.text('Second page'), findsNWidgets(2));

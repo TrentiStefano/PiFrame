@@ -59,6 +59,8 @@ Adapt Alfred's renderer to a documented subset of A2UI v1.0 with a PiFrame catal
 
 Prototype a shared sandbox interface over WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux and sandboxed iframes on web and the iPhone home-screen app. These are candidates pending platform tests. Test resource exhaustion and termination as well as access restrictions. A backend that fails isolation tests must use the fallback.
 
+On Windows, the maintainer accepted browser-level network blocking on 2026-12-22, without an egress policy enforced by the operating system. The [Windows evidence](../../tools/surface_windows/README.md) covers what was tested. The condition is a self-test: PiFrame probes the network restrictions at startup and whenever the WebView2 Runtime version changes, and uses the fallback if any probe gets through or cannot run. A visual receives only the data explicitly supplied to it, which bounds what a leak could expose. This decision covers Windows only.
+
 ## Persistence and transport
 
 The daemon owns durable surface definitions, user edits saved as revisions and committed state under its data directory. Scope records by session and Pi entry, following the ownership pattern in [ADR 0031](0031-pinned-messages-on-the-daemon.md). Recover Pi-generated content from recorded tool calls where possible. Never edit Pi's session files. Delete associated records with the session while preserving independent forks. Side conversations retain surfaces only in memory.

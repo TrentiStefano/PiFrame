@@ -7,6 +7,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../ui/code/code_block.dart';
 import '../../ui/frame_focus.dart';
+import 'native_surface_chart.dart';
 import 'native_surface_drafts.dart';
 import 'native_surface_form.dart';
 import 'native_surface_metric.dart';
@@ -96,6 +97,9 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       SurfaceDatePicker() ||
       SurfaceTimePicker() ||
       SurfaceButton() => _formControl(node),
+      SurfaceChart() ||
+      SurfacePieChart() ||
+      SurfaceScatterChart() => NativeSurfaceChart(key: ValueKey(id), chart: node, view: widget.view),
       SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table, view: widget.view),
       SurfaceStatistic(:final label, :final value) => NativeSurfaceMetric(label: label, value: value),
       SurfaceProgress(:final label, :final value) => NativeSurfaceMetric(

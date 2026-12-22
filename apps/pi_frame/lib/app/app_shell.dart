@@ -2149,31 +2149,16 @@ class _AppShellState extends ConsumerState<AppShell>
           children: [
             Expanded(child: workspace),
             if (viewer != null) ...[
-              FocusTraversalOrder(
-                order: NumericFocusOrder(FocusRegion.companion.index + 0.7),
-                child: MouseRegion(
-                  key: const ValueKey('surface-pane-divider'),
-                  cursor: SystemMouseCursors.resizeLeftRight,
-                  child: _ResizeDividerFocus(
-                    label: strings.paneDividerLabel(_paneLabel(WorkspacePane.chat), strings.surfaceViewerName),
-                    value: strings.dividerPercentValue(
-                      ((constraints.maxWidth - width) / constraints.maxWidth * 100).round(),
-                    ),
-                    onIncrease: width > minimum ? () => resize(-_kSurfacePaneStep) : null,
-                    onDecrease: width < maximum ? () => resize(_kSurfacePaneStep) : null,
-                    builder: (context, focused) => GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragStart: (_) => ref.read(paneDraggingProvider.notifier).state = true,
-                      onHorizontalDragUpdate: (details) => resize(-details.delta.dx),
-                      onHorizontalDragEnd: (_) => ref.read(paneDraggingProvider.notifier).state = false,
-                      onHorizontalDragCancel: () => ref.read(paneDraggingProvider.notifier).state = false,
-                      child: SizedBox(
-                        width: _kSurfaceDividerWidth,
-                        child: Center(child: _dividerLine(context, focused)),
-                      ),
-                    ),
-                  ),
+              _dragDivider(
+                key: const ValueKey('surface-pane-divider'),
+                order: FocusRegion.companion.index + 0.7,
+                label: strings.paneDividerLabel(_paneLabel(WorkspacePane.chat), strings.surfaceViewerName),
+                value: strings.dividerPercentValue(
+                  ((constraints.maxWidth - width) / constraints.maxWidth * 100).round(),
                 ),
+                onIncrease: width > minimum ? () => resize(-_kSurfacePaneStep) : null,
+                onDecrease: width < maximum ? () => resize(_kSurfacePaneStep) : null,
+                onDrag: (dx) => resize(-dx),
               ),
               FocusTraversalOrder(
                 order: NumericFocusOrder(FocusRegion.companion.index + 0.8),
@@ -2201,30 +2186,50 @@ class _AppShellState extends ConsumerState<AppShell>
     onSwipe: (_) => closeExpandedSurface(ref),
   );
 
-  Widget _paneDivider(WorkspacePane left, WorkspacePane right, double availableWidth) {
+  Widget _paneDivider(WorkspacePane left, WorkspacePane right, double availableWidth) => _dragDivider(
+    key: ValueKey('pane-divider-$left-$right'),
+    order: _dividerFocusOrder(left),
+    label: strings.paneDividerLabel(_paneLabel(left), _paneLabel(right)),
+    value: strings.dividerPercentValue(_leftSharePercent(left, right)),
+    onIncrease: () => _stepAdjacent(left, right, 20, availableWidth),
+    onDecrease: () => _stepAdjacent(left, right, -20, availableWidth),
+    onDrag: (dx) => _resizeAdjacent(left, right, dx, availableWidth),
+    onDragEnd: _persistLayout,
+  );
+
+  /// A divider between two panes: dragged, or focused and moved with the arrow keys.
+  Widget _dragDivider({
+    required Key key,
+    required double order,
+    required String label,
+    required String value,
+    required VoidCallback? onIncrease,
+    required VoidCallback? onDecrease,
+    required ValueChanged<double> onDrag,
+    VoidCallback? onDragEnd,
+  }) {
     const dividerWidth = 8.0;
+    void end() {
+      ref.read(paneDraggingProvider.notifier).state = false;
+      onDragEnd?.call();
+    }
+
     return FocusTraversalOrder(
-      order: NumericFocusOrder(_dividerFocusOrder(left)),
+      order: NumericFocusOrder(order),
       child: MouseRegion(
-        key: ValueKey('pane-divider-$left-$right'),
+        key: key,
         cursor: SystemMouseCursors.resizeLeftRight,
         child: _ResizeDividerFocus(
-          label: strings.paneDividerLabel(_paneLabel(left), _paneLabel(right)),
-          value: strings.dividerPercentValue(_leftSharePercent(left, right)),
-          onIncrease: () => _stepAdjacent(left, right, 20, availableWidth),
-          onDecrease: () => _stepAdjacent(left, right, -20, availableWidth),
+          label: label,
+          value: value,
+          onIncrease: onIncrease,
+          onDecrease: onDecrease,
           builder: (context, focused) => GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) => ref.read(paneDraggingProvider.notifier).state = true,
-            onHorizontalDragEnd: (_) {
-              ref.read(paneDraggingProvider.notifier).state = false;
-              _persistLayout();
-            },
-            onHorizontalDragCancel: () {
-              ref.read(paneDraggingProvider.notifier).state = false;
-              _persistLayout();
-            },
-            onHorizontalDragUpdate: (details) => _resizeAdjacent(left, right, details.delta.dx, availableWidth),
+            onHorizontalDragEnd: (_) => end(),
+            onHorizontalDragCancel: end,
+            onHorizontalDragUpdate: (details) => onDrag(details.delta.dx),
             child: SizedBox(
               width: dividerWidth,
               child: Center(child: _dividerLine(context, focused)),

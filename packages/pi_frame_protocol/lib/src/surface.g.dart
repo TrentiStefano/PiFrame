@@ -80,6 +80,9 @@ sealed class SurfaceComponent {
     {'component': 'TimePicker'} => SurfaceTimePicker.parse(value),
     {'component': 'Button'} => SurfaceButton.parse(value),
     {'component': 'ButtonGroup'} => SurfaceButtonGroup.parse(value),
+    {'component': 'Chart'} => SurfaceChart.parse(value),
+    {'component': 'PieChart'} => SurfacePieChart.parse(value),
+    {'component': 'ScatterChart'} => SurfaceScatterChart.parse(value),
     _ => throw const FormatException('Unknown component'),
   };
 }
@@ -724,6 +727,157 @@ final class SurfaceButtonGroup implements SurfaceComponent {
       _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
       _literal(map['component'], 'ButtonGroup'),
       _list(map['children'], 1, 8, (item) => _string(item, 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$')),
+    );
+  }
+}
+
+final class SurfaceChart implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String kind;
+  final bool stacked;
+  final String label;
+  final String xLabel;
+  final String yLabel;
+  final List<String> categories;
+  final List<SurfaceChartSeries> series;
+
+  const SurfaceChart._(
+    this.id,
+    this.component,
+    this.kind,
+    this.stacked,
+    this.label,
+    this.xLabel,
+    this.yLabel,
+    this.categories,
+    this.series,
+  );
+
+  static SurfaceChart parse(Object? value) {
+    final map = _object(value, 9);
+    return SurfaceChart._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Chart'),
+      _string(map['kind'], 3, 4, r'^(line|bar|area)$'),
+      _boolean(map['stacked']),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['xLabel'], 0, 80, r''),
+      _string(map['yLabel'], 0, 80, r''),
+      _list(map['categories'], 0, 100, (item) => _string(item, 1, 80, r'\S')),
+      _list(map['series'], 1, 6, (item) => SurfaceChartSeries.parse(item)),
+    );
+  }
+}
+
+final class SurfaceChartSeries {
+  final String label;
+  final List<Object?> values;
+
+  const SurfaceChartSeries._(this.label, this.values);
+
+  static SurfaceChartSeries parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfaceChartSeries._(
+      _string(map['label'], 1, 80, r'\S'),
+      _list(
+        map['values'],
+        0,
+        100,
+        (item) => _choice(item, [
+          (value) => _number(value, -1000000000000000, 1000000000000000),
+          (value) => _literal(value, null),
+        ]),
+      ),
+    );
+  }
+}
+
+final class SurfacePieChart implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String kind;
+  final String label;
+  final List<SurfaceChartSlice> slices;
+
+  const SurfacePieChart._(this.id, this.component, this.kind, this.label, this.slices);
+
+  static SurfacePieChart parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfacePieChart._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'PieChart'),
+      _string(map['kind'], 3, 5, r'^(pie|donut)$'),
+      _string(map['label'], 1, 120, r'\S'),
+      _list(map['slices'], 0, 8, (item) => SurfaceChartSlice.parse(item)),
+    );
+  }
+}
+
+final class SurfaceChartSlice {
+  final String label;
+  final num value;
+
+  const SurfaceChartSlice._(this.label, this.value);
+
+  static SurfaceChartSlice parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfaceChartSlice._(_string(map['label'], 1, 80, r'\S'), _number(map['value'], 0, 1000000000000000));
+  }
+}
+
+final class SurfaceScatterChart implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String xLabel;
+  final String yLabel;
+  final List<SurfaceScatterSeries> series;
+
+  const SurfaceScatterChart._(this.id, this.component, this.label, this.xLabel, this.yLabel, this.series);
+
+  static SurfaceScatterChart parse(Object? value) {
+    final map = _object(value, 6);
+    return SurfaceScatterChart._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'ScatterChart'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['xLabel'], 0, 80, r''),
+      _string(map['yLabel'], 0, 80, r''),
+      _list(map['series'], 1, 6, (item) => SurfaceScatterSeries.parse(item)),
+    );
+  }
+}
+
+final class SurfaceScatterSeries {
+  final String label;
+  final List<SurfacePoint> points;
+
+  const SurfaceScatterSeries._(this.label, this.points);
+
+  static SurfaceScatterSeries parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfaceScatterSeries._(
+      _string(map['label'], 1, 80, r'\S'),
+      _list(map['points'], 0, 200, (item) => SurfacePoint.parse(item)),
+    );
+  }
+}
+
+final class SurfacePoint {
+  final num x;
+  final num y;
+
+  const SurfacePoint._(this.x, this.y);
+
+  static SurfacePoint parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfacePoint._(
+      _number(map['x'], -1000000000000000, 1000000000000000),
+      _number(map['y'], -1000000000000000, 1000000000000000),
     );
   }
 }

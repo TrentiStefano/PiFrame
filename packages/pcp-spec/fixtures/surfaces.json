@@ -187,5 +187,592 @@
         ]
       }
     }
-  }
+  },
+  "charts": {
+    "schemaVersion": 1,
+    "title": "Service measurements",
+    "alternative": "Latency, queue changes, traffic, stage times and payload cost.",
+    "message": {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "measurements",
+        "catalogId": "piframe:1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "latency",
+              "balance",
+              "traffic",
+              "share",
+              "cost"
+            ]
+          },
+          {
+            "id": "latency",
+            "component": "Chart",
+            "kind": "line",
+            "stacked": false,
+            "label": "Response time",
+            "xLabel": "Day",
+            "yLabel": "Milliseconds",
+            "categories": [
+              "Monday",
+              "Tuesday",
+              "Wednesday"
+            ],
+            "series": [
+              {
+                "label": "Median",
+                "values": [
+                  120,
+                  95,
+                  101
+                ]
+              },
+              {
+                "label": "95th percentile",
+                "values": [
+                  310,
+                  null,
+                  280
+                ]
+              }
+            ]
+          },
+          {
+            "id": "balance",
+            "component": "Chart",
+            "kind": "bar",
+            "stacked": true,
+            "label": "Queue change",
+            "xLabel": "Day",
+            "yLabel": "Tasks",
+            "categories": [
+              "Monday",
+              "Tuesday",
+              "Wednesday"
+            ],
+            "series": [
+              {
+                "label": "Added",
+                "values": [
+                  8,
+                  5,
+                  2
+                ]
+              },
+              {
+                "label": "Removed",
+                "values": [
+                  -3,
+                  -6,
+                  -4
+                ]
+              },
+              {
+                "label": "Retried",
+                "values": [
+                  2,
+                  -1,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "traffic",
+            "component": "Chart",
+            "kind": "area",
+            "stacked": true,
+            "label": "Traffic by client",
+            "xLabel": "Day",
+            "yLabel": "Requests",
+            "categories": [
+              "Monday",
+              "Tuesday",
+              "Wednesday"
+            ],
+            "series": [
+              {
+                "label": "Web",
+                "values": [
+                  40,
+                  55,
+                  60
+                ]
+              },
+              {
+                "label": "Desktop",
+                "values": [
+                  20,
+                  25,
+                  22
+                ]
+              }
+            ]
+          },
+          {
+            "id": "share",
+            "component": "PieChart",
+            "kind": "donut",
+            "label": "Time per stage",
+            "slices": [
+              {
+                "label": "Build",
+                "value": 210
+              },
+              {
+                "label": "Unit tests",
+                "value": 90
+              },
+              {
+                "label": "Publish",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "id": "cost",
+            "component": "ScatterChart",
+            "label": "Payload size and latency",
+            "xLabel": "Kilobytes",
+            "yLabel": "Milliseconds",
+            "series": [
+              {
+                "label": "Cached",
+                "points": [
+                  {
+                    "x": 4,
+                    "y": 12
+                  },
+                  {
+                    "x": 64,
+                    "y": 19
+                  }
+                ]
+              },
+              {
+                "label": "Uncached",
+                "points": [
+                  {
+                    "x": 4,
+                    "y": 80
+                  },
+                  {
+                    "x": 64,
+                    "y": 140
+                  },
+                  {
+                    "x": 1e-06,
+                    "y": -2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rejectedCharts": [
+    {
+      "reason": "value needs a number",
+      "chart": {
+        "id": "root",
+        "component": "PieChart",
+        "kind": "donut",
+        "label": "Time per stage",
+        "slices": [
+          {
+            "label": "Build",
+            "value": -1
+          }
+        ]
+      }
+    },
+    {
+      "reason": "only bar and area",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "line",
+        "stacked": true,
+        "label": "Response time",
+        "xLabel": "Day",
+        "yLabel": "Milliseconds",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": [
+          {
+            "label": "Median",
+            "values": [
+              120,
+              95,
+              101
+            ]
+          },
+          {
+            "label": "95th percentile",
+            "values": [
+              310,
+              null,
+              280
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "stacked area",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "area",
+        "stacked": true,
+        "label": "Traffic by client",
+        "xLabel": "Day",
+        "yLabel": "Requests",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": [
+          {
+            "label": "Web",
+            "values": [
+              4,
+              -1,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "one value per category",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "line",
+        "stacked": false,
+        "label": "Response time",
+        "xLabel": "Day",
+        "yLabel": "Milliseconds",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": [
+          {
+            "label": "Median",
+            "values": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "unique",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "line",
+        "stacked": false,
+        "label": "Response time",
+        "xLabel": "Day",
+        "yLabel": "Milliseconds",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": [
+          {
+            "label": "Median",
+            "values": [
+              120,
+              95,
+              101
+            ]
+          },
+          {
+            "label": "Median",
+            "values": [
+              120,
+              95,
+              101
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "unique",
+      "chart": {
+        "id": "root",
+        "component": "PieChart",
+        "kind": "donut",
+        "label": "Time per stage",
+        "slices": [
+          {
+            "label": "Build",
+            "value": 210
+          },
+          {
+            "label": "Build",
+            "value": 210
+          }
+        ]
+      }
+    },
+    {
+      "reason": "unique",
+      "chart": {
+        "id": "root",
+        "component": "ScatterChart",
+        "label": "Payload size and latency",
+        "xLabel": "Kilobytes",
+        "yLabel": "Milliseconds",
+        "series": [
+          {
+            "label": "Cached",
+            "points": [
+              {
+                "x": 4,
+                "y": 12
+              },
+              {
+                "x": 64,
+                "y": 19
+              }
+            ]
+          },
+          {
+            "label": "Cached",
+            "points": [
+              {
+                "x": 4,
+                "y": 12
+              },
+              {
+                "x": 64,
+                "y": 19
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "kind",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "radar",
+        "stacked": false,
+        "label": "Response time",
+        "xLabel": "Day",
+        "yLabel": "Milliseconds",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": [
+          {
+            "label": "Median",
+            "values": [
+              120,
+              95,
+              101
+            ]
+          },
+          {
+            "label": "95th percentile",
+            "values": [
+              310,
+              null,
+              280
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "series",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "line",
+        "stacked": false,
+        "label": "Response time",
+        "xLabel": "Day",
+        "yLabel": "Milliseconds",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": [
+          {
+            "label": "S0",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "S1",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "S2",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "S3",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "S4",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "S5",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "label": "S6",
+            "values": [
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "series",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "line",
+        "stacked": false,
+        "label": "Response time",
+        "xLabel": "Day",
+        "yLabel": "Milliseconds",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": []
+      }
+    },
+    {
+      "reason": "slices",
+      "chart": {
+        "id": "root",
+        "component": "PieChart",
+        "kind": "donut",
+        "label": "Time per stage",
+        "slices": [
+          {
+            "label": "S0",
+            "value": 1
+          },
+          {
+            "label": "S1",
+            "value": 1
+          },
+          {
+            "label": "S2",
+            "value": 1
+          },
+          {
+            "label": "S3",
+            "value": 1
+          },
+          {
+            "label": "S4",
+            "value": 1
+          },
+          {
+            "label": "S5",
+            "value": 1
+          },
+          {
+            "label": "S6",
+            "value": 1
+          },
+          {
+            "label": "S7",
+            "value": 1
+          },
+          {
+            "label": "S8",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "reason": "values",
+      "chart": {
+        "id": "root",
+        "component": "Chart",
+        "kind": "line",
+        "stacked": false,
+        "label": "Response time",
+        "xLabel": "Day",
+        "yLabel": "Milliseconds",
+        "categories": [
+          "Monday",
+          "Tuesday",
+          "Wednesday"
+        ],
+        "series": [
+          {
+            "label": "Median",
+            "values": [
+              10000000000000000,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

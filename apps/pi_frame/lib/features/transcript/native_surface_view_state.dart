@@ -2,14 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
+import '../../domain/session/surface_component_state.dart';
 import 'native_surface_drafts.dart';
-
-/// Local state one component keeps between the views of a surface, such as a table's sort or a chart's range.
-/// A later revision starts from a [copy].
-abstract class SurfaceComponentState {
-  bool get isPristine;
-  SurfaceComponentState copy();
-}
 
 /// Everything a reader changed in one revision of a surface. The inline and expanded views of that revision share it
 /// and follow each other. It stays in this client and is never saved.

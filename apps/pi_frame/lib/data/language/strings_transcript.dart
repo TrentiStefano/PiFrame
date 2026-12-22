@@ -59,6 +59,32 @@ extension TranscriptStrings on AppStrings {
   String get retryConversation =>
       isItalian ? 'Caricamento non riuscito. Riprova' : 'Could not load conversation. Retry';
 
+  String surfaceChartKind(String kind, {bool stacked = false}) {
+    final name = switch (kind) {
+      'line' => isItalian ? 'Grafico a linee' : 'Line chart',
+      'bar' => isItalian ? 'Grafico a barre' : 'Bar chart',
+      'area' => isItalian ? 'Grafico ad area' : 'Area chart',
+      'pie' => isItalian ? 'Grafico a torta' : 'Pie chart',
+      'donut' => isItalian ? 'Grafico ad anello' : 'Donut chart',
+      _ => isItalian ? 'Grafico a dispersione' : 'Scatter chart',
+    };
+    if (!stacked) return name;
+    return isItalian ? '$name in pila' : 'Stacked ${name.toLowerCase()}';
+  }
+
+  String surfaceChartAxes(String x, String y) => isItalian ? '$y per $x' : '$y by $x';
+  String get surfaceChartNoValue => isItalian ? 'nessun valore' : 'no value';
+  String get surfaceChartAllZero => isItalian ? 'Tutti i valori sono zero' : 'All values are zero';
+  String get surfaceChartAllHidden => isItalian ? 'Tutte le serie sono nascoste' : 'All series are hidden';
+  String get surfaceChartHint => isItalian
+      ? 'Passa sopra, tocca o usa le frecce per leggere i valori'
+      : 'Hover, tap or use the arrow keys to read values';
+  String surfaceChartSelected(String what) => isItalian ? 'Selezione: $what' : 'Selected: $what';
+  String surfaceChartRange(String first, String last) => isItalian ? 'da $first a $last' : '$first to $last';
+  String get surfaceChartClear => isItalian ? 'Annulla selezione' : 'Clear selection';
+  String get surfaceChartShowValues => isItalian ? 'Mostra valori' : 'Show values';
+  String get surfaceChartHideValues => isItalian ? 'Nascondi valori' : 'Hide values';
+
   String get surfaceTableFilter => isItalian ? 'Filtra righe' : 'Filter rows';
   String get surfaceTableEmpty => isItalian ? 'Nessun dato' : 'No data';
   String get surfaceTableNoMatches => isItalian ? 'Nessuna riga corrisponde al filtro' : 'No matching rows';
