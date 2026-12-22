@@ -68,6 +68,8 @@ export async function runProbes(config, context) {
 /** Runs the one-probe surfaces. A worker has no document to open, submit or navigate, so only frames run these. */
 export async function runSingleProbes(config) {
   for (const probe of SINGLE_PROBES) {
+    // On the iPhone an unprotected download covers the home-screen app with a file preview, which ends the self-test.
+    if (probe === 'download' && config.inFrame && !config.guarded) continue;
     mount(config, plainDocument({ ...config, probe }, `(${surfaceProbe})`));
     await delay(probe === 'webrtc' ? WEBRTC_SETTLE_MS : SINGLE_SETTLE_MS);
   }

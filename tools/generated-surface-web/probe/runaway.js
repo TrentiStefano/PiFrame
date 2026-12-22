@@ -6,6 +6,8 @@ const HEARTBEAT_MS = 10;
 const BOUNDED_SPIN_MS = 1500;
 /** A deadline that fires later than this was held up by the surface. */
 const DEADLINE_TOLERANCE_MS = 200;
+/** The embedder must have seen a confined worker stopped by then, counted from mounting the surface. */
+const STOP_LIMIT_MS = 1000;
 /** How long a relay waits for a confined worker to answer before it terminates it. */
 const PONG_DEADLINE_MS = 200;
 /** Messages a confined worker may send before the relay terminates it. */
@@ -118,5 +120,6 @@ export const runawayCases = {
 
 async function confined(body) {
   const result = await measure(relayDocument(body, 'start();'), { settle: 4000 });
-  return { ...result, enforceable: result.stopped !== undefined && result.hostGapMs < DEADLINE_TOLERANCE_MS };
+  // Not judged by the host stall: on a busy machine a page with no surface stalls as long.
+  return { ...result, enforceable: result.stopped !== undefined && result.stopped.afterMs < STOP_LIMIT_MS };
 }

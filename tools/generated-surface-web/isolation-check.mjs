@@ -119,7 +119,7 @@ async function runaway(browser, server, engine) {
       outcomes[`${name} work stopped`] = cores < 0.3 ? 'yes' : 'NO';
       console.log(
         `${engine} | ${name} | ${outcomes[name]} | host stall ${result.hostGapMs} ms, lateness ` +
-          `${result.deadlineLatenessMs ?? '-'} ms, stopped: ${result.stopped?.reason ?? '-'} | ` +
+          `${result.deadlineLatenessMs ?? '-'} ms, stopped: ${result.stopped?.reason ?? '-'} after ${result.stopped?.afterMs ?? '-'} ms | ` +
           `${cores.toFixed(2)} cores busy afterwards | working set ${before.mb} MB before, ` +
           `${peakMb ? `${peakMb} MB during, ` : ''}${end.mb} MB after`
       );

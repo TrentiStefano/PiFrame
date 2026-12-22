@@ -61,6 +61,8 @@ Prototype a shared sandbox interface over WebView2 on Windows, WKWebView on macO
 
 On Windows, the maintainer accepted browser-level network blocking on 2026-12-22, without an egress policy enforced by the operating system. The [Windows evidence](../../tools/surface_windows/README.md) covers what was tested. The condition is a self-test: PiFrame probes the network restrictions at startup and whenever the WebView2 Runtime version changes, and uses the fallback if any probe gets through or cannot run. A visual receives only the data explicitly supplied to it, which bounds what a leak could expose. This decision covers Windows only.
 
+On the web and in the iPhone home-screen app, the maintainer limited custom visuals to canvas drawings on 2026-12-22. Generated script runs only in a worker inside the sandboxed iframe, because the [web evidence](../prototypes/generated-surface-web/README.md) shows that script with a document can reach the network through WebRTC and, in WebKit, cannot be stopped. A worker has no document, so visuals that need HTML or SVG show the fallback there. No browser offers a memory limit.
+
 ## Persistence and transport
 
 The daemon owns durable surface definitions, user edits saved as revisions and committed state under its data directory. Scope records by session and Pi entry, following the ownership pattern in [ADR 0031](0031-pinned-messages-on-the-daemon.md). Recover Pi-generated content from recorded tool calls where possible. Never edit Pi's session files. Delete associated records with the session while preserving independent forks. Side conversations retain surfaces only in memory.
