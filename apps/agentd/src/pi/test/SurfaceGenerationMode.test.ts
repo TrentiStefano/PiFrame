@@ -44,18 +44,20 @@ async function worker(t: TestContext, mode?: string) {
   /** One run of the agent: the tools the model is offered and the guidance added to its prompt. */
   const run = async () => {
     for (const handler of runHandlers) await handler({ systemPromptOptions: { sections } }, {});
-    return { offered: active.filter((name) => name.startsWith('ui_')), guidance: Object.values(sections).join('') };
+    return {
+      offered: active.filter((name) => name.startsWith('ui_')).sort(),
+      guidance: Object.values(sections).join('')
+    };
   };
   return { tools, run, setMode };
 }
-const UI_TOOLS = ['ui_examples', 'ui_render', 'ui_update'];
+const UI_TOOLS = ['ui_examples', 'ui_inspect', 'ui_render', 'ui_update'];
+/** Reading creates and changes nothing, so Off keeps it (#323). */
+const READ_TOOLS = ['ui_inspect'];
 
 test('Automatic, the default, offers the generation tools without extra guidance', async (t) => {
   const { tools, run } = await worker(t);
-  assert.deepEqual(
-    [...tools.keys()].filter((name) => name.startsWith('ui_')),
-    UI_TOOLS
-  );
+  assert.deepEqual([...tools.keys()].filter((name) => name.startsWith('ui_')).sort(), UI_TOOLS);
   assert.deepEqual(await run(), { offered: UI_TOOLS, guidance: '' });
 });
 
@@ -68,20 +70,18 @@ test('On request offers the tools and tells the model to wait for the user to as
 
 test('Off registers no generation tools', async (t) => {
   const { tools, run } = await worker(t, 'off');
-  assert.deepEqual(
-    [...tools.keys()].filter((name) => name.startsWith('ui_')),
-    []
-  );
-  assert.deepEqual((await run()).offered, []);
+  assert.deepEqual([...tools.keys()].filter((name) => name.startsWith('ui_')).sort(), READ_TOOLS);
+  assert.deepEqual((await run()).offered, READ_TOOLS);
 });
 
 test('a running worker follows a mode change from its next run, and refuses a call once Off', async (t) => {
   const { tools, run, setMode } = await worker(t);
   await run();
   setMode('off');
-  for (const name of UI_TOOLS)
+  const drawing = UI_TOOLS.filter((name) => !READ_TOOLS.includes(name));
+  for (const name of drawing)
     await assert.rejects(tools.get(name)!.execute('call', {}), /turned off.*PiFrame settings/i, name);
-  assert.deepEqual((await run()).offered, []);
+  assert.deepEqual((await run()).offered, READ_TOOLS);
   setMode('onRequest');
   assert.deepEqual((await run()).offered, UI_TOOLS);
   setMode('automatic');
@@ -92,8 +92,5 @@ test('a worker started while Off gains the tools when generation is turned on', 
   const { tools, run, setMode } = await worker(t, 'off');
   setMode('automatic');
   assert.deepEqual((await run()).offered, UI_TOOLS);
-  assert.deepEqual(
-    [...tools.keys()].filter((name) => name.startsWith('ui_')),
-    UI_TOOLS
-  );
+  assert.deepEqual([...tools.keys()].filter((name) => name.startsWith('ui_')).sort(), UI_TOOLS);
 });
