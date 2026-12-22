@@ -36,10 +36,13 @@ function dartTypes(root) {
       }
       return '_list(' + prefix.join(', ') + ', (item) => ' + parse(node.items, 'item') + ')';
     }
-    if (node.anyOf)
-      return (
-        '_choice(' + source + ', [' + node.anyOf.map((rule) => '(value) => ' + parse(rule, 'value')).join(', ') + '])'
-      );
+    if (node.anyOf) {
+      const options = node.anyOf.map((rule) => '(value) => ' + parse(rule, 'value'));
+      const short = '_choice(' + source + ', [' + options.join(', ') + '])';
+      if (short.length <= 100) return short;
+      const lines = options.map((option) => '        ' + option + ',');
+      return ['_choice(' + source + ', [', ...lines, '      ])'].join('\n');
+    }
     if (node.type === 'number' || node.type === 'integer') {
       const bounds = [node.minimum ?? 'null', node.maximum ?? 'null'].join(', ');
       return node.type === 'integer'
@@ -55,6 +58,7 @@ function dartTypes(root) {
   const emitted = new Set();
   function emit(node, base) {
     if (node.items) return emit(node.items);
+    if (node.anyOf) return node.anyOf.forEach((option) => emit(option));
     if (!node.title || emitted.has(node.title)) return;
     emitted.add(node.title);
     const name = node.title;

@@ -422,7 +422,17 @@ class PcpClient {
     String text, {
     String? streamingBehavior,
     List<dynamic>? images,
-  }) {
+  }) => _agentPrompt(sessionId, {'text': text, 'streamingBehavior': ?streamingBehavior, 'images': ?images});
+
+  /// The same prompt, with the structured values of a generated form beside its readable [text].
+  Future<Map<String, dynamic>> submitSurface(
+    String sessionId,
+    String text,
+    Map<String, Object> surface, {
+    String? streamingBehavior,
+  }) => _agentPrompt(sessionId, {'text': text, 'streamingBehavior': ?streamingBehavior, 'surface': surface});
+
+  Future<Map<String, dynamic>> _agentPrompt(String sessionId, Map<String, dynamic> payload) {
     final cmd = PcpCommand(
       protocol: 1,
       id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
@@ -430,7 +440,7 @@ class PcpClient {
       sessionId: sessionId,
       commandId: newCommandId('prm'),
       type: 'agent.prompt',
-      payload: {'text': text, 'streamingBehavior': ?streamingBehavior, 'images': ?images},
+      payload: payload,
     );
     return sendCommand(cmd);
   }

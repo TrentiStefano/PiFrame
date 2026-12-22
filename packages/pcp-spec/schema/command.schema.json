@@ -116,6 +116,43 @@
       }
     },
     {
+      "if": { "properties": { "type": { "const": "agent.prompt" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" },
+              "streamingBehavior": { "enum": ["steer", "followUp"] },
+              "surface": {
+                "type": "object",
+                "required": ["submissionId", "surfaceId", "revision", "toolCallId", "values"],
+                "properties": {
+                  "submissionId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+                  "surfaceId": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$" },
+                  "revision": { "type": "integer", "minimum": 1 },
+                  "toolCallId": { "type": "string", "minLength": 1, "maxLength": 256 },
+                  "values": {
+                    "type": "object",
+                    "maxProperties": 200,
+                    "additionalProperties": {
+                      "anyOf": [
+                        { "type": "string", "maxLength": 2000 },
+                        { "type": "boolean" },
+                        { "type": "integer" },
+                        { "type": "array", "maxItems": 16, "items": { "type": "string", "maxLength": 64 } }
+                      ]
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "if": { "properties": { "type": { "const": "session.getHistory" } }, "required": ["type"] },
       "then": {
         "properties": {

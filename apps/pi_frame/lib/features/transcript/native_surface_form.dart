@@ -27,11 +27,20 @@ class NativeSurfaceFormStatus extends ConsumerWidget {
 }
 
 class NativeSurfaceFormControl extends ConsumerWidget {
-  const NativeSurfaceFormControl({super.key, required this.component, required this.draft, required this.onChange});
+  const NativeSurfaceFormControl({
+    super.key,
+    required this.component,
+    required this.draft,
+    required this.onChange,
+    this.onSubmit,
+  });
 
   final SurfaceComponent component;
   final NativeSurfaceDraft draft;
   final VoidCallback onChange;
+
+  /// Asks to send the form with a submit button's intent; null where nothing can be sent.
+  final ValueChanged<String>? onSubmit;
 
   void _update(Object value) {
     draft.update(component, value);
@@ -153,6 +162,14 @@ class NativeSurfaceFormControl extends ConsumerWidget {
       ),
       final SurfaceDatePicker field => _date(context, controlKey, field),
       final SurfaceTimePicker field => _time(context, controlKey, field),
+      SurfaceButton(:final label, action: SurfaceSubmit(:final intent), :final disabled) => FrameFocusRing(
+        child: OutlinedButton.icon(
+          key: controlKey,
+          icon: Icon(FrameIcons.send.regular, size: FrameSize.iconSm),
+          onPressed: disabled || onSubmit == null ? null : () => onSubmit!(intent),
+          label: Text(label),
+        ),
+      ),
       SurfaceButton(:final label, :final action, :final disabled) => FrameFocusRing(
         child: OutlinedButton(
           key: controlKey,

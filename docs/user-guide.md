@@ -125,6 +125,14 @@ touch. A form can offer buttons to check its fields or reset the draft to its st
 marks invalid fields and keeps each form's edits local while the view stays open. Editing, checking
 and resetting a form leave the chat and model unchanged.
 
+A form can also offer a button that sends your choices to Pi. PiFrame first checks the fields, then shows
+its own confirmation with the complete message: the request the view wrote, quoted as such, your values by
+label and a last line with the same values as data. Nothing is sent until you choose there. **Send** sends it
+as your next prompt; while Pi is working the choices are **Queue follow-up** (the default), **Steer now** and
+**Cancel**. Cancelling or a failed send keeps your edits. The message appears in the chat and in Pi's history
+like anything you type, and sending it grants no permission: tools ask for approval as usual. A device in
+view mode cannot send, and a read-only session disables the button.
+
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
 the tool timeline, and Pi can still respond in ordinary text.

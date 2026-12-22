@@ -495,7 +495,15 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     }
   }
 
-  Future<void> sendPrompt(String text, {String? streamingBehavior}) async {
+  Future<void> sendPrompt(String text, {String? streamingBehavior}) =>
+      _sendPrompt(text, streamingBehavior: streamingBehavior);
+
+  /// Sends a confirmed form submission down the same path. A rejected one leaves no failed message behind:
+  /// a retry from the transcript would send its text without the values, and the form still has the edits.
+  Future<void> submitSurface(String text, Map<String, Object> surface, {String? streamingBehavior}) =>
+      _sendPrompt(text, streamingBehavior: streamingBehavior, surface: surface);
+
+  Future<void> _sendPrompt(String text, {String? streamingBehavior, Map<String, Object>? surface}) async {
     final promptClient = client;
 
     if (streamingBehavior != null && promptClient == null) {
@@ -515,9 +523,18 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     }
     try {
       if (promptClient == null) throw StateError('Daemon not connected');
-      await promptClient.sendPrompt(sessionId, text, streamingBehavior: streamingBehavior);
+      if (surface == null) {
+        await promptClient.sendPrompt(sessionId, text, streamingBehavior: streamingBehavior);
+      } else {
+        await promptClient.submitSurface(sessionId, text, surface, streamingBehavior: streamingBehavior);
+      }
     } catch (error) {
-      if (mounted && optimisticId != null) {
+      if (mounted && optimisticId != null && surface != null) {
+        state = state.copyWith(
+          entries: [...state.entries.where((entry) => entry.id != optimisticId)],
+          agentStatus: prevStatus,
+        );
+      } else if (mounted && optimisticId != null) {
         _markPromptFailed(
           text,
           error.toString().replaceFirst(RegExp(r'^(Bad state|Exception):\s*'), ''),

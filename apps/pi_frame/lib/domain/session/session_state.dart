@@ -280,6 +280,12 @@ class SessionState {
   final bool hasMoreHistory;
   final ({String? beforeId, int olderMessageCount})? historyPage;
 
+  /// Whether Pi takes only steer and follow-up messages now. A stopped worker has no run left to stop or
+  /// steer, even if the stream flag was not cleared. Compaction runs inside the agent run: the daemon rejects a
+  /// plain prompt then.
+  bool get isRunActive =>
+      agentStatus != AgentStatus.workerError && (isStreaming || agentStatus == AgentStatus.compacting);
+
   const SessionState({
     this.historyLoad = HistoryLoad.ready,
     required this.sessionId,

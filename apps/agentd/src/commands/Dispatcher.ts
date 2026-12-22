@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { ulid } from 'ulid';
 import type { Connection } from '../server/connection.js';
 import type { SessionRegistry } from '../sessions/SessionRegistry.js';
+import { assertSurfaceSubmission } from '../sessions/surfaceSubmission.js';
 import type { ConnectionManager } from '../server/wsServer.js';
 import { CommandDeduplicator } from './CommandRecord.js';
 import { getPiFrameBaseDir, loadConfig, patchConfig } from '../config/config.js';
@@ -1104,6 +1105,9 @@ export class Dispatcher {
           );
           throw err;
         }
+
+        // A form submission carries structured values beside its readable text. Check both before Pi sees either.
+        if (payload.surface !== undefined) assertSurfaceSubmission(session, payload);
 
         // §2.8 Rule: If streaming is active, require explicit streamingBehavior
         if (session.isStreaming && !payload.streamingBehavior) {

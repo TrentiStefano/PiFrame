@@ -5,6 +5,7 @@ import type { RemoteManager } from '../../remote/RemoteManager.js';
 import type { StdioPiTransport } from '../../pi/StdioPiTransport.js';
 import type { Connection } from '../../server/connection.js';
 import type { ConnectionManager } from '../../server/wsServer.js';
+import type { Session } from '../../sessions/Session.js';
 import type { SessionIndex } from '../../sessions/SessionIndex.js';
 import type { SessionRegistry } from '../../sessions/SessionRegistry.js';
 import type { UiRequestBroker } from '../../ui/UiRequestBroker.js';
@@ -36,6 +37,10 @@ export class MockWebSocket extends EventEmitter {
 
 export function fakeWorker(members: Partial<StdioPiTransport>): StdioPiTransport {
   return members as StdioPiTransport;
+}
+
+export function fakeSession(members: Partial<Session>): Session {
+  return members as Session;
 }
 
 export function fakeRegistry(members: Partial<SessionRegistry>): SessionRegistry {

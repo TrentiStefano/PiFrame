@@ -136,6 +136,31 @@ test('ui_render accepts a locally editable text field and rejects an outgoing ac
   Object.assign(field, { action: 'Submit to Pi' });
   await assert.rejects(render.execute('bad', surface), /extra fields/);
 });
+test('a Button may ask to submit with an intent, and with nothing else', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  const submit = (action: unknown) => ({
+    ...fixtures.valid,
+    message: {
+      ...fixtures.valid.message,
+      createSurface: {
+        ...fixtures.valid.message.createSurface,
+        components: [{ id: 'root', component: 'Button', label: 'Send', action, disabled: false }]
+      }
+    }
+  });
+  await render.execute('ok', submit({ type: 'submit', intent: 'Apply these settings.' }));
+  for (const action of [
+    'submit',
+    { type: 'submit' },
+    { type: 'submit', intent: '  ' },
+    { type: 'submit', intent: 'x'.repeat(501) },
+    { type: 'submit', intent: 'Deploy', command: '/deploy' },
+    { type: 'approve', intent: 'Deploy' }
+  ])
+    await assert.rejects(render.execute('bad', submit(action)), /action needs one of/);
+});
+
 test('reopened child sessions get the bridge without surface tools', async (t) => {
   const child = await tools(t, true);
   assert.ok(!child.has('ui_render') && !child.has('ui_examples'));
