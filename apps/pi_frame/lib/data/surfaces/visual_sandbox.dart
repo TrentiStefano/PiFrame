@@ -69,6 +69,7 @@ class VisualSandboxSession extends ChangeNotifier {
   Timer? _window;
   var _messages = 0;
   Map<String, Object>? _theme;
+  Map<String, Object>? _size;
 
   var _phase = VisualSandboxPhase.starting;
   VisualSandboxPhase get phase => _phase;
@@ -112,8 +113,11 @@ class VisualSandboxSession extends ChangeNotifier {
     if (_phase == VisualSandboxPhase.running) _send({'type': 'theme', 'theme': theme});
   }
 
+  /// A size that changes while starting is sent once the visual is ready.
   void resize(double width, double height) {
-    if (_phase == VisualSandboxPhase.running) _send({'type': 'resize', 'width': width, 'height': height});
+    final size = <String, Object>{'type': 'resize', 'width': width, 'height': height};
+    if (_phase == VisualSandboxPhase.running) return _send(size);
+    _size = size;
   }
 
   void stop() {
@@ -164,6 +168,8 @@ class VisualSandboxSession extends ChangeNotifier {
     _phase = VisualSandboxPhase.running;
     final theme = _theme;
     if (theme != null) _send({'type': 'theme', 'theme': theme});
+    final size = _size;
+    if (size != null) _send(size);
     notifyListeners();
   }
 

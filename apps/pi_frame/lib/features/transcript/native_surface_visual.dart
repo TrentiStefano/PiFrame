@@ -50,7 +50,7 @@ class CustomVisual extends ConsumerStatefulWidget {
 }
 
 class _CustomVisualState extends ConsumerState<CustomVisual> {
-  late final VisualRendererPool _pool = ref.read(visualRendererPoolProvider);
+  late final VisualRendererPool _pool;
   VisualSandboxSession? _session;
   final _positions = <ScrollPosition>[];
   final _scrollables = <ScrollableState>[];
@@ -60,6 +60,12 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   var _width = 0.0;
 
   _VisualState get _run => widget.view.component('_visual', _VisualState.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _pool = ref.read(visualRendererPoolProvider);
+  }
 
   @override
   void didChangeDependencies() {
@@ -137,6 +143,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
       if (!_waiting) setState(() => _waiting = true);
       return;
     }
+    // The card is laid out by now; the renderer sits inside its border and padding.
+    _width = (context.findRenderObject()! as RenderBox).size.width - (FrameSpace.x3 + 1) * 2;
     final next = VisualSandboxSession(
       backend,
       VisualStart(

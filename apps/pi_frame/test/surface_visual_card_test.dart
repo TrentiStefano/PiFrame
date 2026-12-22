@@ -1,5 +1,4 @@
 // What a reader sees of a custom visual (#324): the fallback everywhere, and the sandbox contract with a fake backend.
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,6 +95,7 @@ void main() {
     await _settle(tester);
     final channel = backend.channels.single;
     expect(channel.start.source, _source);
+    expect(channel.start.width, greaterThan(0));
     expect(channel.start.data, {'period': 4});
     expect(channel.start.theme['dark'], isTrue);
     expect(find.text('Starting the visual…'), findsOneWidget);
@@ -108,6 +108,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(channel.sent.last, contains('"dark":false'));
     expect(backend.channels, hasLength(1));
+  });
+
+  testWidgets('a card removed before its first frame ends leaves nothing behind', (tester) async {
+    final backend = FakeVisualSandbox();
+    await tester.pumpWidget(_app(_surface(_call()), backend: backend), phase: EnginePhase.build);
+    await tester.pumpWidget(_app(const SizedBox(), backend: backend));
+    expect(tester.takeException(), isNull);
+    expect(backend.running, isEmpty);
   });
 
   testWidgets('a failed visual shows why and is not started again when it scrolls back', (tester) async {

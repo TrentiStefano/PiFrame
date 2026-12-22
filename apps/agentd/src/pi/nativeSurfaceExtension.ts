@@ -754,7 +754,7 @@ export function nativeSurfaceExtension(
       async execute(id: string, args: SurfaceVisualDefinition, _signal?: unknown, _update?: unknown, ctx?: Context) {
         if (cutOff(ctx, id))
           throw new Error('The reply was cut off before this call was complete. Send the whole visual again, smaller.');
-        check(visual.parameters as Rule, args, 'ui_visualize');
+        check(visual.parameters, args, 'ui_visualize');
         visual.validate(args);
         const previous = latest(ctx, args.visual.surfaceId);
         return publish(id, args, (previous?.revision ?? 0) + 1);

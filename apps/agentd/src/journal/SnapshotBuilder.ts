@@ -1,5 +1,4 @@
 import type { PcpSnapshotPayload, SessionMeta, RuntimeMeta, TranscriptMeta } from '@piframe/pcp-ts';
-import { isSurfaceTool } from '../sessions/surfaceHistory.js';
 import { TRANSCRIPT_MESSAGE_PAGE_SIZE, transcriptMessagePage } from './transcriptMessagePage.js';
 
 export interface SnapshotContext {
@@ -35,7 +34,7 @@ export class SnapshotBuilder {
     let modified = false;
     const sanitized = { ...entry };
     // The assistant call carries the restored definition. Keep the tool's text alternative only.
-    const surface = isSurfaceTool(entry.toolName);
+    const surface = ['ui_render', 'ui_update', 'ui_visualize'].includes(entry.toolName as string);
     if (entry.role === 'toolResult' && surface && !entry.isError && entry.details) {
       delete sanitized.details;
       modified = true;
