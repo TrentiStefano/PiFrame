@@ -45,7 +45,38 @@ extension TranscriptStrings on AppStrings {
     yes: isItalian ? 'sì' : 'yes',
     no: 'no',
     none: isItalian ? 'nessuno' : 'none',
+    older: (revision, latest) => isItalian
+        ? 'Questi valori sono della revisione $revision, precedente alla revisione $latest.'
+        : 'These values are from revision $revision, which is older than revision $latest.',
   );
+
+  String surfaceSubmitted(int times) => switch (times) {
+    1 => isItalian ? 'Inviato a Pi' : 'Sent to Pi',
+    _ => isItalian ? 'Inviato a Pi $times volte' : 'Sent to Pi $times times',
+  };
+  String surfaceSubmissionRepeated(int times) => isItalian
+      ? 'Questa versione del modulo è già stata inviata${times > 1 ? ' $times volte' : ''}. '
+            'Inviandola di nuovo, Pi riceve un\'altra richiesta.'
+      : 'This version of the form was already sent${times > 1 ? ' $times times' : ''}. '
+            'Sending it again gives Pi another request.';
+  String get surfaceSubmissionUnconfirmed => isItalian
+      ? 'Un invio precedente è stato interrotto: potrebbe essere arrivato a Pi oppure no.'
+      : 'An earlier send was interrupted: it may or may not have reached Pi.';
+  String get surfaceSubmissionAnyway => isItalian ? 'Invia comunque' : 'Send anyway';
+  String get surfaceSubmissionNewerTitle => isItalian ? 'Esiste una versione più recente' : 'A newer version exists';
+  String surfaceSubmissionNewer(int revision, int latest) => isItalian
+      ? 'Il modulo che hai compilato è la revisione $revision. Pi ha pubblicato la revisione $latest.'
+      : 'You filled in revision $revision of this form. Pi has published revision $latest.';
+  String surfaceSubmissionLatestUnavailable(int latest) => isItalian
+      ? 'La revisione $latest non ha un modulo che qui si possa inviare.'
+      : 'Revision $latest has no form that can be sent here.';
+  String get surfaceSubmissionUseLatest => isItalian ? 'Usa l\'ultima versione' : 'Use latest revision';
+  String get surfaceSubmissionSendOlder => isItalian ? 'Invia i valori precedenti' : 'Send older values';
+  String surfaceSubmissionDropped(int latest, String labels) =>
+      isItalian ? 'Non riportati nella revisione $latest: $labels.' : 'Not carried over to revision $latest: $labels.';
+  String surfaceSubmissionIncomplete(int latest) => isItalian
+      ? 'La revisione $latest richiede valori che mancano: compila quel modulo.'
+      : 'Revision $latest needs values that are missing: fill in that form.';
 
   // Tool card
   String get toolCardExecutedCommand => isItalian ? 'Comando lanciato' : 'Executed command';
