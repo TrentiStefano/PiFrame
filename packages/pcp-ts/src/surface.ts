@@ -14,7 +14,20 @@ export type SurfaceComponent =
   | SurfaceCodeBlock
   | SurfaceBadge
   | SurfaceIcon
-  | SurfaceImage;
+  | SurfaceImage
+  | SurfaceTable
+  | SurfaceStatistic
+  | SurfaceProgress
+  | SurfaceTextField
+  | SurfaceCheckbox
+  | SurfaceSwitch
+  | SurfaceSelect
+  | SurfaceMultiSelect
+  | SurfaceSlider
+  | SurfaceDatePicker
+  | SurfaceTimePicker
+  | SurfaceButton
+  | SurfaceButtonGroup;
 
 export interface SurfaceDefinition {
   schemaVersion: 1;
@@ -136,6 +149,143 @@ export interface SurfaceImage {
   component: 'Image';
   png: string;
   alt: string;
+}
+export interface SurfaceTable {
+  id: string;
+  component: 'Table';
+  /**
+   * @minItems 1
+   * @maxItems 16
+   */
+  columns: [SurfaceTableColumn, ...SurfaceTableColumn[]];
+  /**
+   * @minItems 0
+   * @maxItems 200
+   */
+  rows: SurfaceTableRow[];
+}
+export interface SurfaceTableColumn {
+  label: string;
+  kind: string;
+  total: boolean;
+}
+export interface SurfaceTableRow {
+  id: string;
+  /**
+   * @minItems 0
+   * @maxItems 16
+   */
+  cells: (string | number | boolean | null)[];
+}
+export interface SurfaceStatistic {
+  id: string;
+  component: 'Statistic';
+  label: string;
+  value: string;
+}
+export interface SurfaceProgress {
+  id: string;
+  component: 'Progress';
+  label: string;
+  value: number;
+}
+export interface SurfaceTextField {
+  id: string;
+  component: 'TextField';
+  label: string;
+  value: string;
+  required: boolean;
+  maxLength: number;
+  disabled: boolean;
+}
+export interface SurfaceCheckbox {
+  id: string;
+  component: 'Checkbox';
+  label: string;
+  value: boolean;
+  disabled: boolean;
+}
+export interface SurfaceSwitch {
+  id: string;
+  component: 'Switch';
+  label: string;
+  value: boolean;
+  disabled: boolean;
+}
+export interface SurfaceSelect {
+  id: string;
+  component: 'Select';
+  label: string;
+  value: string;
+  /**
+   * @minItems 1
+   * @maxItems 16
+   */
+  options: [SurfaceOption, ...SurfaceOption[]];
+  disabled: boolean;
+}
+export interface SurfaceOption {
+  value: string;
+  label: string;
+}
+export interface SurfaceMultiSelect {
+  id: string;
+  component: 'MultiSelect';
+  label: string;
+  /**
+   * @minItems 0
+   * @maxItems 16
+   */
+  value: string[];
+  /**
+   * @minItems 1
+   * @maxItems 16
+   */
+  options: [SurfaceOption1, ...SurfaceOption1[]];
+  disabled: boolean;
+}
+export interface SurfaceOption1 {
+  value: string;
+  label: string;
+}
+export interface SurfaceSlider {
+  id: string;
+  component: 'Slider';
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  disabled: boolean;
+}
+export interface SurfaceDatePicker {
+  id: string;
+  component: 'DatePicker';
+  label: string;
+  value: string;
+  disabled: boolean;
+}
+export interface SurfaceTimePicker {
+  id: string;
+  component: 'TimePicker';
+  label: string;
+  value: string;
+  disabled: boolean;
+}
+export interface SurfaceButton {
+  id: string;
+  component: 'Button';
+  label: string;
+  action: 'validate' | 'reset';
+  disabled: boolean;
+}
+export interface SurfaceButtonGroup {
+  id: string;
+  component: 'ButtonGroup';
+  /**
+   * @minItems 1
+   * @maxItems 8
+   */
+  children: [string, ...string[]];
 }
 
 export const surfaceSchema = {
@@ -377,6 +527,260 @@ export const surfaceSchema = {
                       alt: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
                     },
                     required: ['id', 'component', 'png', 'alt'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceTable',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Table' },
+                      columns: {
+                        type: 'array',
+                        minItems: 1,
+                        maxItems: 16,
+                        items: {
+                          title: 'SurfaceTableColumn',
+                          type: 'object',
+                          properties: {
+                            label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                            kind: { type: 'string', minLength: 4, maxLength: 7, pattern: '^(text|number|boolean)$' },
+                            total: { type: 'boolean' }
+                          },
+                          required: ['label', 'kind', 'total'],
+                          additionalProperties: false
+                        }
+                      },
+                      rows: {
+                        type: 'array',
+                        minItems: 0,
+                        maxItems: 200,
+                        items: {
+                          title: 'SurfaceTableRow',
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            cells: {
+                              type: 'array',
+                              minItems: 0,
+                              maxItems: 16,
+                              items: {
+                                anyOf: [
+                                  { type: 'string', minLength: 0, maxLength: 256 },
+                                  { type: 'number', minimum: -1000000000000000, maximum: 1000000000000000 },
+                                  { type: 'boolean' },
+                                  { type: 'null' }
+                                ]
+                              }
+                            }
+                          },
+                          required: ['id', 'cells'],
+                          additionalProperties: false
+                        }
+                      }
+                    },
+                    required: ['id', 'component', 'columns', 'rows'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceStatistic',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Statistic' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
+                    },
+                    required: ['id', 'component', 'label', 'value'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceProgress',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Progress' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'number', minimum: 0, maximum: 1 }
+                    },
+                    required: ['id', 'component', 'label', 'value'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceTextField',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'TextField' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'string', minLength: 0, maxLength: 2000, pattern: '[\\s\\S]*' },
+                      required: { type: 'boolean' },
+                      maxLength: { type: 'integer', minimum: 1, maximum: 2000 },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'required', 'maxLength', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceCheckbox',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Checkbox' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'boolean' },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceSwitch',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Switch' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'boolean' },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceSelect',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Select' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      options: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceOption',
+                          type: 'object',
+                          properties: {
+                            value: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
+                          },
+                          required: ['value', 'label'],
+                          additionalProperties: false
+                        },
+                        minItems: 1,
+                        maxItems: 16
+                      },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'options', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceMultiSelect',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'MultiSelect' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: {
+                        type: 'array',
+                        items: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                        minItems: 0,
+                        maxItems: 16
+                      },
+                      options: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceOption',
+                          type: 'object',
+                          properties: {
+                            value: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
+                          },
+                          required: ['value', 'label'],
+                          additionalProperties: false
+                        },
+                        minItems: 1,
+                        maxItems: 16
+                      },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'options', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceSlider',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Slider' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'integer', minimum: -1000, maximum: 1000 },
+                      min: { type: 'integer', minimum: -1000, maximum: 1000 },
+                      max: { type: 'integer', minimum: -1000, maximum: 1000 },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'min', 'max', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceDatePicker',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'DatePicker' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: {
+                        type: 'string',
+                        minLength: 10,
+                        maxLength: 10,
+                        pattern: '^(19[0-9]{2}|20[0-9]{2}|2100)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+                      },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceTimePicker',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'TimePicker' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: { type: 'string', minLength: 5, maxLength: 5, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceButton',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Button' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      action: { anyOf: [{ const: 'validate' }, { const: 'reset' }] },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'action', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceButtonGroup',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'ButtonGroup' },
+                      children: {
+                        type: 'array',
+                        items: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                        minItems: 1,
+                        maxItems: 8
+                      }
+                    },
+                    required: ['id', 'component', 'children'],
                     additionalProperties: false
                   }
                 ]

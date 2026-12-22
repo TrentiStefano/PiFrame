@@ -1,0 +1,258 @@
+{
+  "name": "native-surface-form",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "rollout_demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Release rollout",
+                "alternative": "Choose deployment limits, verification steps, and a maintenance window.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "rollout",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      { "id": "root", "component": "Column", "children": [ "name", "details", "verification", "actions" ] },
+                      { "id": "name", "component": "TextField", "label": "Plan name", "value": "Checkout API rollout", "required": true, "maxLength": 80, "disabled": false },
+                      { "id": "details", "component": "Grid", "children": [ "strategy", "schedule" ] },
+                      { "id": "strategy", "component": "Column", "children": [ "region", "traffic", "mode" ] },
+                      { "id": "region", "component": "Select", "label": "First region", "value": "eu", "options": [ { "label": "Europe", "value": "eu" }, { "label": "North America", "value": "na" } ], "disabled": false },
+                      { "id": "traffic", "component": "Slider", "label": "Initial traffic (%)", "value": 10, "min": 0, "max": 50, "disabled": false },
+                      { "id": "mode", "component": "Checkbox", "label": "Run a dry run first", "value": true, "disabled": false },
+                      { "id": "schedule", "component": "Column", "children": [ "day", "start", "automatic" ] },
+                      { "id": "day", "component": "DatePicker", "label": "Maintenance date", "value": "2027-01-21", "disabled": false },
+                      { "id": "start", "component": "TimePicker", "label": "Start time", "value": "09:30", "disabled": false },
+                      { "id": "automatic", "component": "Switch", "label": "Auto-promote after checks", "value": false, "disabled": true },
+                      { "id": "verification", "component": "MultiSelect", "label": "Verification steps", "value": [ "smoke" ], "options": [ { "label": "Smoke tests", "value": "smoke" }, { "label": "Latency check", "value": "latency" }, { "label": "Error budget", "value": "errors" } ], "disabled": false },
+                      { "id": "actions", "component": "ButtonGroup", "children": [ "validate", "reset" ] },
+                      { "id": "validate", "component": "Button", "label": "Check plan", "action": "validate", "disabled": false },
+                      { "id": "reset", "component": "Button", "label": "Reset plan", "action": "reset", "disabled": false }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_render",
+        "toolCallId": "rollout_demo",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Release rollout",
+          "alternative": "Choose deployment limits, verification steps, and a maintenance window.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "rollout",
+              "catalogId": "piframe:1",
+              "components": [
+                { "id": "root", "component": "Column", "children": [ "name", "details", "verification", "actions" ] },
+                { "id": "name", "component": "TextField", "label": "Plan name", "value": "Checkout API rollout", "required": true, "maxLength": 80, "disabled": false },
+                { "id": "details", "component": "Grid", "children": [ "strategy", "schedule" ] },
+                { "id": "strategy", "component": "Column", "children": [ "region", "traffic", "mode" ] },
+                { "id": "region", "component": "Select", "label": "First region", "value": "eu", "options": [ { "label": "Europe", "value": "eu" }, { "label": "North America", "value": "na" } ], "disabled": false },
+                { "id": "traffic", "component": "Slider", "label": "Initial traffic (%)", "value": 10, "min": 0, "max": 50, "disabled": false },
+                { "id": "mode", "component": "Checkbox", "label": "Run a dry run first", "value": true, "disabled": false },
+                { "id": "schedule", "component": "Column", "children": [ "day", "start", "automatic" ] },
+                { "id": "day", "component": "DatePicker", "label": "Maintenance date", "value": "2027-01-21", "disabled": false },
+                { "id": "start", "component": "TimePicker", "label": "Start time", "value": "09:30", "disabled": false },
+                { "id": "automatic", "component": "Switch", "label": "Auto-promote after checks", "value": false, "disabled": true },
+                { "id": "verification", "component": "MultiSelect", "label": "Verification steps", "value": [ "smoke" ], "options": [ { "label": "Smoke tests", "value": "smoke" }, { "label": "Latency check", "value": "latency" }, { "label": "Error budget", "value": "errors" } ], "disabled": false },
+                { "id": "actions", "component": "ButtonGroup", "children": [ "validate", "reset" ] },
+                { "id": "validate", "component": "Button", "label": "Check plan", "action": "validate", "disabled": false },
+                { "id": "reset", "component": "Button", "label": "Reset plan", "action": "reset", "disabled": false }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_render",
+        "toolCallId": "rollout_demo",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Release rollout\nChoose deployment limits, verification steps, and a maintenance window."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Release rollout",
+            "alternative": "Choose deployment limits, verification steps, and a maintenance window.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "rollout",
+                "catalogId": "piframe:1",
+                "components": [
+                  { "id": "root", "component": "Column", "children": [ "name", "details", "verification", "actions" ] },
+                  { "id": "name", "component": "TextField", "label": "Plan name", "value": "Checkout API rollout", "required": true, "maxLength": 80, "disabled": false },
+                  { "id": "details", "component": "Grid", "children": [ "strategy", "schedule" ] },
+                  { "id": "strategy", "component": "Column", "children": [ "region", "traffic", "mode" ] },
+                  { "id": "region", "component": "Select", "label": "First region", "value": "eu", "options": [ { "label": "Europe", "value": "eu" }, { "label": "North America", "value": "na" } ], "disabled": false },
+                  { "id": "traffic", "component": "Slider", "label": "Initial traffic (%)", "value": 10, "min": 0, "max": 50, "disabled": false },
+                  { "id": "mode", "component": "Checkbox", "label": "Run a dry run first", "value": true, "disabled": false },
+                  { "id": "schedule", "component": "Column", "children": [ "day", "start", "automatic" ] },
+                  { "id": "day", "component": "DatePicker", "label": "Maintenance date", "value": "2027-01-21", "disabled": false },
+                  { "id": "start", "component": "TimePicker", "label": "Start time", "value": "09:30", "disabled": false },
+                  { "id": "automatic", "component": "Switch", "label": "Auto-promote after checks", "value": false, "disabled": true },
+                  { "id": "verification", "component": "MultiSelect", "label": "Verification steps", "value": [ "smoke" ], "options": [ { "label": "Smoke tests", "value": "smoke" }, { "label": "Latency check", "value": "latency" }, { "label": "Error budget", "value": "errors" } ], "disabled": false },
+                  { "id": "actions", "component": "ButtonGroup", "children": [ "validate", "reset" ] },
+                  { "id": "validate", "component": "Button", "label": "Check plan", "action": "validate", "disabled": false },
+                  { "id": "reset", "component": "Button", "label": "Reset plan", "action": "reset", "disabled": false }
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_render",
+          "toolCallId": "rollout_demo",
+          "content": [
+            {
+              "type": "text",
+              "text": "Release rollout\nChoose deployment limits, verification steps, and a maintenance window."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Release rollout",
+            "alternative": "Choose deployment limits, verification steps, and a maintenance window.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "rollout",
+                "catalogId": "piframe:1",
+                "components": [
+                  { "id": "root", "component": "Column", "children": [ "name", "details", "verification", "actions" ] },
+                  { "id": "name", "component": "TextField", "label": "Plan name", "value": "Checkout API rollout", "required": true, "maxLength": 80, "disabled": false },
+                  { "id": "details", "component": "Grid", "children": [ "strategy", "schedule" ] },
+                  { "id": "strategy", "component": "Column", "children": [ "region", "traffic", "mode" ] },
+                  { "id": "region", "component": "Select", "label": "First region", "value": "eu", "options": [ { "label": "Europe", "value": "eu" }, { "label": "North America", "value": "na" } ], "disabled": false },
+                  { "id": "traffic", "component": "Slider", "label": "Initial traffic (%)", "value": 10, "min": 0, "max": 50, "disabled": false },
+                  { "id": "mode", "component": "Checkbox", "label": "Run a dry run first", "value": true, "disabled": false },
+                  { "id": "schedule", "component": "Column", "children": [ "day", "start", "automatic" ] },
+                  { "id": "day", "component": "DatePicker", "label": "Maintenance date", "value": "2027-01-21", "disabled": false },
+                  { "id": "start", "component": "TimePicker", "label": "Start time", "value": "09:30", "disabled": false },
+                  { "id": "automatic", "component": "Switch", "label": "Auto-promote after checks", "value": false, "disabled": true },
+                  { "id": "verification", "component": "MultiSelect", "label": "Verification steps", "value": [ "smoke" ], "options": [ { "label": "Smoke tests", "value": "smoke" }, { "label": "Latency check", "value": "latency" }, { "label": "Error budget", "value": "errors" } ], "disabled": false },
+                  { "id": "actions", "component": "ButtonGroup", "children": [ "validate", "reset" ] },
+                  { "id": "validate", "component": "Button", "label": "Check plan", "action": "validate", "disabled": false },
+                  { "id": "reset", "component": "Button", "label": "Reset plan", "action": "reset", "disabled": false }
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Start in one region at low traffic. Configure the initial rollout below.\n\n[[surface:rollout]]\n\nBefore a live rollout, verify your checks and maintenance window."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

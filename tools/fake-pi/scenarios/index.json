@@ -33,12 +33,29 @@
     ]
   },
   {
+    "name": "native-surface-form",
+    "description": "A release plan with locally editable controls, validation and reset.",
+    "covers": [
+      "generated surfaces",
+      "local form drafts"
+    ]
+  },
+  {
     "name": "native-surface-layouts",
     "description": "A worker queue with responsive cards, rich content, tabs and an accordion.",
     "covers": [
       "generated surfaces",
       "responsive layout",
       "local interaction"
+    ]
+  },
+  {
+    "name": "native-surface-dashboard",
+    "description": "Release readiness dashboard with numeric checks, partial results and local exploration.",
+    "covers": [
+      "generated surfaces",
+      "typed table sorting",
+      "local filters and row selection"
     ]
   },
   {

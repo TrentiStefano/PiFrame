@@ -20,6 +20,7 @@
         "result",
         "event",
         "snapshot",
+        "chunk",
         "error",
         "ping",
         "pong"

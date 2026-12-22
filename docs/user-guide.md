@@ -113,6 +113,18 @@ Layouts reflow in narrow panes. Click or tap tabs and accordion headers to explo
 control and Enter or Space to activate it. The selected tab and open sections stay in place as you resize
 the pane or switch themes. Exploring them keeps your choices local to the view.
 
+Ask Pi to compare results in a dashboard to get statistics, progress and an interactive table.
+Select a column heading to sort, type in **Filter rows** to match values and check rows to keep track of them.
+Selections stay with their original rows as you sort or filter. Table totals, when present, summarize the
+matching rows across all pages. Statistics and progress show the overall values Pi supplied. Scroll across
+wide tables to reach more columns. Missing values appear as a dash. These controls work locally in PiFrame.
+
+Ask Pi for an editable rollout plan to try a generated form. Forms can include text fields, checkboxes,
+switches, choices, sliders, and date and time pickers. Use Tab to move between controls or edit them by
+touch. A form can offer buttons to check its fields or reset the draft to its starting values. PiFrame
+marks invalid fields and keeps each form's edits local while the view stays open. Editing, checking
+and resetting a form leave the chat and model unchanged.
+
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
 the tool timeline, and Pi can still respond in ordinary text.
@@ -120,6 +132,12 @@ the tool timeline, and Pi can still respond in ordinary text.
 Validated components can appear as Pi writes them. A short preparation status stays visible while Pi finishes
 the view. The views appear beside the paragraphs they explain and any other completed views follow the answer
 in creation order. If you stop the run, unfinished views disappear and completed views stay in the conversation.
+
+Reopening a session restores saved views alongside their original answers, including when you load older
+messages. The daemon keeps a copy of successful views and can recover them from Pi history. Reopening a
+view sends nothing to Pi. Local choices such as a selected tab reset when you leave the session. If a
+definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
+its saved views.
 
 ### Pinned messages
 

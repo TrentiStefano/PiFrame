@@ -6,7 +6,7 @@
 export type ProtocolVersion = 1;
 
 export type ProtocolKind =
-  'hello' | 'welcome' | 'command' | 'ack' | 'result' | 'event' | 'snapshot' | 'error' | 'ping' | 'pong';
+  'hello' | 'welcome' | 'command' | 'ack' | 'result' | 'event' | 'snapshot' | 'error' | 'ping' | 'pong' | 'chunk';
 
 export interface PcpEnvelope<T = Record<string, unknown>> {
   protocol: ProtocolVersion;
@@ -821,4 +821,9 @@ export type ClientMessage = PcpHello | PcpCommand<any> | PcpPong;
 
 export type ServerMessage = PcpWelcome | PcpAck | PcpResult<any> | PcpEvent<any> | PcpSnapshot | PcpError | PcpPing;
 
-export type PcpMessage = ClientMessage | ServerMessage;
+export type PcpChunk = PcpEnvelope<{ transferId: string; index: number; count: number; data: string }> & {
+  kind: 'chunk';
+  type: 'connection.chunk';
+};
+
+export type PcpMessage = ClientMessage | ServerMessage | PcpChunk;

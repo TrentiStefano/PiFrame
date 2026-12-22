@@ -7,6 +7,9 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../ui/code/code_block.dart';
 import '../../ui/frame_focus.dart';
+import 'native_surface_form.dart';
+import 'native_surface_metric.dart';
+import 'native_surface_table.dart';
 import 'rich_content.dart';
 
 /// The validated native component tree and its local interaction state.
@@ -20,6 +23,7 @@ class NativeSurfaceContent extends StatefulWidget {
 }
 
 class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
+  final _draft = NativeSurfaceDraft();
   final _expanded = <String>{};
   final _selected = <String, String>{};
 
@@ -28,19 +32,30 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
   });
 
   @override
-  Widget build(BuildContext context) => _render('root');
+  Widget build(BuildContext context) {
+    return Column(
+      spacing: FrameSpace.x2,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _render('root'),
+        if (_draft.showValidation)
+          NativeSurfaceFormStatus(valid: !widget.components.values.whereType<SurfaceTextField>().any(_draft.isInvalid)),
+      ],
+    );
+  }
 
   Widget _render(String id) {
     final tokens = context.tokens;
     final text = FrameText.of(context);
-    return switch (widget.components[id]!) {
+    final node = widget.components[id]!;
+    return switch (node) {
       SurfaceText(text: final value) => Text(value, style: text.bodyLarge.copyWith(color: tokens.textPrimary)),
       SurfaceColumn(:final children) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: FrameSpace.x2,
         children: children.map(_render).toList(),
       ),
-      SurfaceRow(:final children) => Wrap(
+      SurfaceRow(:final children) || SurfaceButtonGroup(:final children) => Wrap(
         spacing: FrameSpace.x2,
         runSpacing: FrameSpace.x2,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -64,6 +79,22 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       SurfaceBadge(text: final label, :final tone) => _badge(label, tone),
       SurfaceIcon(:final name, :final label) => _icon(name, label),
       SurfaceImage(:final png, :final alt) => _SurfacePicture(png: png, alt: alt),
+      SurfaceTextField() ||
+      SurfaceCheckbox() ||
+      SurfaceSwitch() ||
+      SurfaceSelect() ||
+      SurfaceMultiSelect() ||
+      SurfaceSlider() ||
+      SurfaceDatePicker() ||
+      SurfaceTimePicker() ||
+      SurfaceButton() => _formControl(node),
+      SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table),
+      SurfaceStatistic(:final label, :final value) => NativeSurfaceMetric(label: label, value: value),
+      SurfaceProgress(:final label, :final value) => NativeSurfaceMetric(
+        label: label,
+        value: '${(value * 100).round()}%',
+        progress: value.toDouble(),
+      ),
       SurfaceDisclosure(:final label, :final child) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -83,6 +114,9 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       ),
     };
   }
+
+  Widget _formControl(SurfaceComponent node) =>
+      NativeSurfaceFormControl(key: ValueKey(node.id), component: node, draft: _draft, onChange: () => setState(() {}));
 
   Widget _grid(List<String> children) => LayoutBuilder(
     builder: (context, constraints) {

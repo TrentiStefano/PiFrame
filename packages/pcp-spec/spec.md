@@ -13,6 +13,14 @@ PCP/1 defines the bidirectional, asynchronous, message-based protocol used betwe
 - **Framing Rule:** Exactly one valid JSON object per text frame.
 - **Max Frame Size:** 4,194,304 bytes (4 MiB). Larger payloads (e.g. large images) use `POST /api/blobs`.
 - **Heartbeat:** The daemon sends a ping message every 15 seconds; client must respond with pong within 10 seconds. Inactivity without pong causes disconnect with code `4008`.
+- **Large server messages** use the optional `chunks.v1` capability. When the client advertises it, the daemon
+  can send a snapshot, result or event over 4 MiB as consecutive `connection.chunk` envelopes (kind `chunk`).
+  Each carries a transfer ID, zero-based index, count and base64 data for up to 2 MiB of UTF-8 bytes.
+  At most 24 parts form one message. Decode UTF-8 only after joining the bytes. Discard an unfinished transfer
+  on a disconnect, interleaved message or mismatched index, count or ID. Apply sequence and command handling
+  once to the complete message. The chunks follow the original authorization on the same connection. No
+  separate fetch or reusable access token exists. If the limit is exceeded or the peer lacks this capability,
+  the daemon can omit surface definitions and retain tool summaries. A still oversized message closes with 1009.
 - **Close Codes:**
   - `4001`: Handshake timeout (no valid `hello` within 5 seconds).
   - `4002`: Protocol version unsupported.
@@ -160,6 +168,11 @@ When a command fails or is rejected, the daemon sends the detailed `kind: "error
 ### Session history
 
 A session snapshot includes recent transcript entries and may provide `olderMessageCount` and `beforeId`. The count covers older user messages and final agent replies. The cursor identifies the first raw entry of the returned page and is exclusive on the next request.
+
+Committed native views belong to the session, stored Pi assistant entry and tool call. The daemon joins
+successful `ui_render` results to calls on the active branch and restores the definition in the call arguments
+for both snapshots and older history. Result text remains available when the definition is missing. Replaying
+history performs no action. Deleting a session removes its saved definitions.
 
 Send `session.getHistory` with `{unit:"message", beforeId?, limit?}` to read up to 20 older messages. The response includes `entries`, `olderMessageCount`, `beforeId` when available, and `hasMore`. Entries are oldest first and include associated intermediate steps. An interrupted run contributes only its user message to the count. Requests without `unit` keep the existing raw-entry pagination.
 
@@ -399,12 +412,26 @@ Components must form one tree rooted at `root` with unique IDs.
 | `CodeBlock` | `code` and `language` display source text. Use `text` as the language for plain code. |
 | `Badge` | `text` and `tone` show a short label. Tones are `neutral`, `info`, `success`, `warning` and `danger`. |
 | `Icon` | `name` chooses a bundled icon (`info`, `warning`, `check`, `file`, `folder`, `branch`). `label` is visible text. |
+| `TextField` | `label`, initial string `value`, boolean `required`, and `maxLength` from 1 to 2,000 code points. A required field must contain a non-whitespace character. |
+| `Checkbox`, `Switch` | `label` and an initial boolean `value`. |
+| `Select`, `MultiSelect` | `label` and up to 16 `options` with a unique ID-like `value` and a visible `label`. `value` selects one option ID for `Select`, or 0 to 16 distinct option IDs for `MultiSelect`. |
+| `Slider` | `label`, integer `min` and `max` within -1,000 to 1,000, and an initial integer `value` within those bounds. `min` must be less than `max`. |
+| `DatePicker`, `TimePicker` | `label` and an initial local `value` in `YYYY-MM-DD` (1900 through 2100) or 24-hour `HH:mm` format. |
+| `Button` | `label` and a local `action` of `validate` or `reset`. |
+| `ButtonGroup` | `children` holds 1 to 8 Button IDs in reading order. |
 | `Image` | `png` contains canonical base64 for a static PNG, at most 65,536 characters and 512 by 512 pixels. Supply `alt` as the screen-reader description and the text shown if image decoding fails. |
 
 Images accept embedded PNG bytes with palette, transparency and basic color or size metadata. The
 worker and replaying client reject URLs, file paths, animated PNG and compressed metadata.
 
-Reject missing, repeated and unreachable references, cycles, unknown fields, unsupported versions and bindings.
+Individual form controls and buttons take a boolean `disabled`. Each editable value is bound to the
+component ID in a client-local draft for that surface instance. A validation button reports missing
+required text or exceeded length limits. Reset restores every field's initial value and clears
+validation feedback. The draft stays with its mounted surface across rebuilds. These actions have
+no PCP command or Pi tool request.
+
+Reject missing, repeated and unreachable references, cycles, unknown fields, unsupported versions and
+unsupported bindings.
 Allow up to 200 components, 20 levels including the root and 2 MiB of compact UTF-8 JSON per definition.
 Existing transport limits still apply. The schema bounds individual strings in Unicode code points.
 Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure

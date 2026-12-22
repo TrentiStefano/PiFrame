@@ -166,7 +166,7 @@ export class WorkerSupervisor {
     session.isStreaming = !!state?.isStreaming;
     session.isCompacting = !!state?.isCompacting;
     const response = await worker.send({ command: 'get_entries' });
-    session.entries = SessionIndex.projectTranscript(response.data?.entries || []);
+    session.restoreTranscript(SessionIndex.projectTranscript(response.data?.entries || []));
     session.leafId = response.data?.leafId || null;
   }
 

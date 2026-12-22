@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import { deleteSurfaceHistory } from './surfaceHistory.js';
 import { awaitSubagentStopped, resolveSubagentStatus, type SubagentRuntime } from './liveSubagents.js';
 import * as path from 'node:path';
 import { ulid } from 'ulid';
@@ -496,7 +497,7 @@ export class SessionRegistry {
     // Pi RPC has no terminal attach API. Protect session files owned by interactive Pi.
     await this.refreshTerminalOwnership(session);
     const text = await this.index.readSessionText(found.sessionFile);
-    session.entries = this.index.readTranscript(found.sessionFile, text);
+    session.restoreTranscript(this.index.readTranscript(found.sessionFile, text));
     if (found.sessionFile) {
       const meta = this.index.extractSessionMetadata(found.sessionFile, text);
       if (meta.usage) session.usage = meta.usage;
@@ -614,7 +615,7 @@ export class SessionRegistry {
       await this.refreshTerminalOwnership(session);
       if (session.readOnly || !session.worker) {
         const text = await this.index.readSessionText(session.sessionFile);
-        session.entries = this.index.readTranscript(session.sessionFile, text);
+        session.restoreTranscript(this.index.readTranscript(session.sessionFile, text));
         if (!session.usage || Object.keys(session.usage).length === 0) {
           const meta = this.index.extractSessionMetadata(session.sessionFile, text);
           if (meta.usage) session.usage = meta.usage;
@@ -765,6 +766,7 @@ export class SessionRegistry {
     }
 
     deleteContextPolicy(sessionId);
+    deleteSurfaceHistory(sessionId);
     const removedFile = this.index.removeSession(sessionId);
     if (!sessionFile && removedFile) {
       sessionFile = removedFile;
