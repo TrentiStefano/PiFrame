@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/runtime_mode.dart';
+import 'web_reduced_motion_store_stub.dart' if (dart.library.html) 'web_reduced_motion_store_html.dart';
+
+export 'web_reduced_motion_store_stub.dart' show ReducedMotionWebStorage;
 
 /// User preference for reduced motion. It is combined with the OS
 /// "remove animations" setting in `PiFrameApp` (see `main.dart`), so every
@@ -36,7 +39,10 @@ class ReducedMotionSettings {
 class ReducedMotionSettingsNotifier extends StateNotifier<ReducedMotionSettings> {
   final File? _customStorageFile;
 
-  ReducedMotionSettingsNotifier({File? storageFile})
+  final ReducedMotionWebStorage? _webStorage;
+
+  /// [webStorage] is the browser's storage, used instead of ~/.piframe on the web.
+  ReducedMotionSettingsNotifier({File? storageFile, this._webStorage = platformReducedMotionWebStorage})
     : _customStorageFile = storageFile,
       super(const ReducedMotionSettings()) {
     _load();
@@ -57,10 +63,10 @@ class ReducedMotionSettingsNotifier extends StateNotifier<ReducedMotionSettings>
   }
 
   void _load() {
-    final file = _storageFile();
-    if (file == null || !file.existsSync()) return;
     try {
-      final map = jsonDecode(file.readAsStringSync());
+      final file = _webStorage == null ? _storageFile() : null;
+      final stored = _webStorage?.read() ?? (file != null && file.existsSync() ? file.readAsStringSync() : null);
+      final map = jsonDecode(stored ?? '');
       if (map is Map<String, dynamic>) {
         state = ReducedMotionSettings.fromJson(map);
       }
@@ -68,6 +74,11 @@ class ReducedMotionSettingsNotifier extends StateNotifier<ReducedMotionSettings>
   }
 
   void _save() {
+    final web = _webStorage;
+    if (web != null) {
+      web.write(jsonEncode(state.toJson()));
+      return;
+    }
     final file = _storageFile();
     if (file == null) return;
     try {

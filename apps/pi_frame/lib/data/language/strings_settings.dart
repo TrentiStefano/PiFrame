@@ -1,4 +1,6 @@
 import '../errors/user_facing_error_mapping.dart';
+import '../surfaces/surface_device_settings.dart';
+import '../surfaces/surface_preferences.dart';
 import '../../domain/update/update_models.dart';
 import '../update/github_update_client.dart';
 import 'language_settings.dart';
@@ -13,6 +15,55 @@ extension SettingsStrings on AppStrings {
   String get themeEditorPreviewUserTurn => isItalian ? 'Rinomina la funzione' : 'Rename the function';
   String get themeEditorPreviewAssistantTurn =>
       isItalian ? 'Fatto: funzione rinominata in 2 file.' : 'Done: renamed the function in 2 files.';
+
+  // Settings: generated visuals
+  String get tabSurfaces => isItalian ? 'Viste generate' : 'Generated visuals';
+  String get surfaceSharedTitle => isItalian ? 'Generazione' : 'Generation';
+  String get surfaceSharedDescription => isItalian
+      ? 'Condivisa con tutti i tuoi dispositivi. Vale dal prossimo messaggio, anche nelle sessioni aperte.'
+      : 'Shared with all your devices. Applies from the next message, in open sessions too.';
+  String surfaceModeTitle(SurfaceGenerationMode mode) => switch (mode) {
+    SurfaceGenerationMode.automatic => isItalian ? 'Automatica' : 'Automatic',
+    SurfaceGenerationMode.onRequest => isItalian ? 'Su richiesta' : 'On request',
+    SurfaceGenerationMode.off => isItalian ? 'Disattivata' : 'Off',
+  };
+  String surfaceModeDescription(SurfaceGenerationMode mode) => switch (mode) {
+    SurfaceGenerationMode.automatic =>
+      isItalian ? 'Pi crea una vista quando aiuta. Predefinita.' : 'Pi draws a view when it helps. The default.',
+    SurfaceGenerationMode.onRequest =>
+      isItalian
+          ? 'Pi è istruito a crearle solo se le chiedi, a parole o con /visualize.'
+          : 'Pi is told to draw only when you ask, in words or with /visualize.',
+    SurfaceGenerationMode.off =>
+      isItalian
+          ? 'Pi non può crearne. Quelle esistenti restano visibili.'
+          : 'Pi cannot draw any. Existing views stay visible.',
+  };
+  String get surfaceRepairTitle => isItalian ? 'Riparazione automatica' : 'Automatic repair';
+  String get surfaceRepairUnavailable => isItalian
+      ? 'Non ancora disponibile: PiFrame non ripara le viste. La preferenza predefinita, attiva, varrà quando lo farà.'
+      : 'Not available yet: PiFrame does not repair views. The default, on, will apply once it does.';
+  String get surfaceDeviceTitle => isItalian ? 'Questo dispositivo' : 'This device';
+  String get surfaceDeviceDescription => isItalian
+      ? 'Resta su questo dispositivo. Riduci animazioni si trova in Aspetto.'
+      : 'Stays on this device. Reduce animations is under Appearance.';
+  String get surfaceHeightTitle => isItalian ? 'Altezza nella risposta' : 'Height in the answer';
+  String surfaceHeightLabel(SurfaceInlineHeight height) => switch (height) {
+    SurfaceInlineHeight.full => isItalian ? 'Intera' : 'Full',
+    SurfaceInlineHeight.compact => isItalian ? 'Bassa' : 'Short',
+    SurfaceInlineHeight.medium => isItalian ? 'Intermedia' : 'Medium',
+    SurfaceInlineHeight.tall => isItalian ? 'Alta' : 'Tall',
+  };
+  String get surfaceScriptsTitle => isItalian ? 'Codice personalizzato' : 'Custom scripts';
+  String get surfaceScriptsUnavailable => isItalian
+      ? 'Non ancora disponibile su nessun dispositivo: PiFrame non esegue il codice delle viste generate.'
+      : 'Not available yet on any device: PiFrame runs no scripts from generated views.';
+  String get surfaceRendererLimitTitle => isItalian ? 'Viste personalizzate attive' : 'Active custom views';
+  String surfaceRendererLimit(int limit) => isItalian
+      ? 'Al massimo $limit, quando le viste personalizzate esisteranno'
+      : 'Up to $limit, once custom views exist';
+  String surfaceSettingSaveFailed(Object error) =>
+      isItalian ? failureText(this, 'Impostazione non salvata', error) : failureText(this, 'Setting not saved', error);
 
   // Settings: startup animation (task 7.8)
   String get startupAnimationSectionTitle => isItalian ? 'Animazione di avvio' : 'Startup animation';

@@ -22,6 +22,7 @@ import {
   validateReservePercent,
   writeContextPolicy
 } from '../pi/contextPolicy.js';
+import { readSurfacePreferences, writeSurfacePreferences } from '../config/surfacePreferences.js';
 import { filterModelsByEnabledPatterns, readEnabledModelPatterns } from '../pi/modelScope.js';
 import { parsePiBuiltinCommand, PI_BUILTIN_SLASH_COMMANDS } from '../pi/builtinSlashCommands.js';
 import { withPromptTemplateBodies } from '../pi/promptTemplateBodies.js';
@@ -553,6 +554,7 @@ export class Dispatcher {
         'agent.getModels',
         'agent.getThinkingLevels',
         'agent.getCommands',
+        'surface.getPreferences',
         'agent.abort',
         'agent.interrupt',
         // Like abort: stopping a runaway background agent is a safety control.
@@ -587,6 +589,7 @@ export class Dispatcher {
         'ui.claim',
         'ui.respond',
         'session.create',
+        'surface.setPreferences',
         'session.rename',
         'session.fork',
         'session.clone',
@@ -1464,6 +1467,25 @@ export class Dispatcher {
           )
         ];
         return { ...res.data, commands };
+      }
+
+      // Shared by every client (PCP spec 4.8). Workers read the file, so a change needs no worker command.
+      case 'surface.getPreferences':
+        return readSurfacePreferences();
+
+      case 'surface.setPreferences': {
+        const preferences = writeSurfacePreferences(payload);
+        this.connectionManager.broadcast('@daemon', {
+          protocol: 1,
+          kind: 'event',
+          id: `evt_${ulid()}`,
+          ts: Date.now(),
+          sessionId: '@daemon',
+          seq: 0,
+          type: 'surface.preferencesChanged',
+          payload: { ...preferences }
+        });
+        return preferences;
       }
 
       case 'ui.claim': {

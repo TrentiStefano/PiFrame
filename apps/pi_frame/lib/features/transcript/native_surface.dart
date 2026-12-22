@@ -13,6 +13,7 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import 'native_surface_content.dart';
 import 'native_surface_drafts.dart';
+import 'native_surface_height.dart';
 import 'native_surface_submit.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
@@ -125,10 +126,12 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
               ),
             ),
           const SizedBox(height: FrameSpace.x2),
-          NativeSurfaceContent(
-            components: surface.components,
-            draft: draft,
-            onSubmit: submits && !readOnly ? (intent) => _submit(draft, intent) : null,
+          SurfaceHeightLimit(
+            child: NativeSurfaceContent(
+              components: surface.components,
+              draft: draft,
+              onSubmit: submits && !readOnly ? (intent) => _submit(draft, intent) : null,
+            ),
           ),
           if (readOnly)
             Padding(

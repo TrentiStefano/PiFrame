@@ -656,6 +656,18 @@ class SessionPinsChangedEvent extends PcpEvent {
   }) : super(type: 'session.pinsChanged');
 }
 
+/// The shared generated-surface preferences changed (PCP spec 4.8). Sent to every client, not journaled.
+class SurfacePreferencesChangedEvent extends PcpEvent {
+  const SurfacePreferencesChangedEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'surface.preferencesChanged');
+}
+
 class SessionIndexChangedEvent extends PcpEvent {
   List<dynamic> get added => (payload['added'] as List<dynamic>?) ?? const [];
   List<dynamic> get updated => (payload['updated'] as List<dynamic>?) ?? const [];

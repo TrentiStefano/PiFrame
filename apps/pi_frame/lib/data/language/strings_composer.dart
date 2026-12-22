@@ -130,10 +130,23 @@ extension ComposerStrings on AppStrings {
 
   String composerCommandSourceLabel(String source) => switch (source) {
     'builtin' => 'Pi',
+    'piframe' => 'PiFrame',
     'extension' => isItalian ? 'estensione' : 'extension',
     'skill' => 'skill',
     _ => 'prompt',
   };
+
+  // --- /visualize (generated surfaces) ---
+  String get visualizeSlashDescription =>
+      isItalian ? 'Chiedi a Pi una vista interattiva' : 'Ask Pi for an interactive visual';
+  String get visualizeSlashArgumentHint => isItalian ? '<cosa mostrare>' : '<what to show>';
+  String visualizeRequest(String subject) =>
+      isItalian ? 'Mostralo in una vista: $subject' : 'Show this as a visual: $subject';
+  String get visualizeNeedsSubject =>
+      isItalian ? 'Scrivi cosa mostrare dopo /visualize.' : 'Say what to show after /visualize.';
+  String get visualizeOffExplanation => isItalian
+      ? 'Le viste generate sono disattivate. Cambia la modalità in Impostazioni, Viste generate.'
+      : 'Generated visuals are off. Change the mode in Settings, Generated visuals.';
 
   String get composerRemoveCommandTooltip => isItalian ? 'Rimuovi comando (Backspace)' : 'Remove command (Backspace)';
 

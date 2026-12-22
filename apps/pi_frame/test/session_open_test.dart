@@ -44,7 +44,9 @@ class _OpenClient extends PcpClient {
 
   @override
   Future<Map<String, dynamic>> sendCommand(PcpCommand command) async {
-    sent.add((type: command.type, messagesDrawn: find.text('Hello from ${command.sessionId}').evaluate().isNotEmpty));
+    // A daemon-wide request names no session: it counts as early until the opening session's messages show.
+    final session = command.sessionId == '@daemon' ? _first : command.sessionId;
+    sent.add((type: command.type, messagesDrawn: find.text('Hello from $session').evaluate().isNotEmpty));
     return const {};
   }
 

@@ -258,6 +258,23 @@ With `waitForInitialIndex: true`, `session.list` waits for fast discovery when t
 
 The `session.list` result includes `sessions` and an optional `activeSessionIds` array of daemon-managed session IDs independent of the page and query. Clients use it to monitor live pinned sessions without opening saved histories. When multiple clients are connected, opening a previously inactive saved session emits `session.indexChanged` so peers refresh their activity information.
 
+### 4.8 Generated-surface preference commands
+
+The daemon keeps the preferences every client shares in `~/.piframe/surface-preferences.json`:
+`{"generation": "automatic" | "onRequest" | "off", "automaticRepair": boolean}`, by default `automatic` and `true`.
+How a client shows surfaces (script execution, reduced motion, inline height, rendering limits) stays on the device.
+
+- `surface.getPreferences` payload `{}` → the preferences. Permitted in remote view mode.
+- `surface.setPreferences` payload with `generation`, `automaticRepair` or both → the preferences. Any other field
+  or value is `COMMAND_REJECTED`. Control mode only for remote connections.
+
+After a change the daemon sends `surface.preferencesChanged` with the preferences to every connection, with
+`sessionId: "@daemon"` and `seq: 0`. It is not journaled: a client reads them again when it connects.
+
+Main workers read the stored mode before each run and each surface tool call. `off` registers or activates no
+surface tool and refuses a call. `onRequest` adds a system prompt section asking the model to generate only on an
+explicit request, which is guidance. `automaticRepair` has no effect yet.
+
 ## 5. Normalized Event Types
 
 See Section 4.7 of the implementation plan for complete event catalogue:
@@ -268,7 +285,7 @@ See Section 4.7 of the implementation plan for complete event catalogue:
 - `tool.started`, `tool.progress`, `tool.completed`
 - `queue.changed`, `compaction.started`, `compaction.ended`, `retry.started`, `retry.ended`
 - `ui.request`, `ui.claimed`, `ui.resolved`, `ui.notify`, `ui.status`, `ui.widget`, `ui.editorText`, `ui.title`
-- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `daemon.configChanged`, `remote.statusChanged`, `remote.modeChanged`, `system.metrics`, `side.opened`, `side.closed`
+- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `surface.preferencesChanged`, `daemon.configChanged`, `remote.statusChanged`, `remote.modeChanged`, `system.metrics`, `side.opened`, `side.closed`
 
 ### 5.1 System Metrics Event (`system.metrics`)
 

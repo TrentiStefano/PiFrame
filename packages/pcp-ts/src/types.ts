@@ -105,6 +105,8 @@ export type PcpCommandType =
   | 'session.getEntries'
   | 'session.getHistory'
   | 'session.getPins'
+  | 'surface.getPreferences'
+  | 'surface.setPreferences'
   | 'session.pin'
   | 'session.unpin'
   | 'session.getStats'
@@ -410,6 +412,7 @@ export type PcpEventType =
   | 'journal.gap'
   | 'session.indexChanged'
   | 'session.pinsChanged'
+  | 'surface.preferencesChanged'
   | 'daemon.configChanged'
   | 'remote.statusChanged'
   | 'remote.modeChanged'
@@ -440,6 +443,15 @@ export interface PinRailPayload {
   /** The number of user and assistant messages on the session's current branch. */
   messageCount: number;
   marks: PinRailMark[];
+}
+
+/** Who may start a visual: Pi on its own, Pi only when the user asks, or nobody (PCP spec 4.8). */
+export type SurfaceGenerationMode = 'automatic' | 'onRequest' | 'off';
+
+/** The preferences every client shares: the `surface.*Preferences` results and `surface.preferencesChanged`. */
+export interface SurfacePreferences {
+  generation: SurfaceGenerationMode;
+  automaticRepair: boolean;
 }
 
 export type PcpSystemMetricsEvent = PcpEvent<SystemMetricsPayload> & {
