@@ -12,11 +12,12 @@ const maxFileBytes = maxDefinitionBytes + 1024;
 function key(...parts: string[]) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
-function directory(sessionId: string) {
+/** Everything the daemon keeps about one session's surfaces; deleting the session removes it. */
+export function surfaceDirectory(sessionId: string) {
   return path.join(getPiFrameBaseDir(), 'surfaces', key(sessionId));
 }
 export function deleteSurfaceHistory(sessionId: string) {
-  fs.rmSync(directory(sessionId), { recursive: true, force: true });
+  fs.rmSync(surfaceDirectory(sessionId), { recursive: true, force: true });
 }
 
 type Revision = { revision?: number; definition: SavedSurface };
@@ -85,7 +86,7 @@ function* successfulCalls(entries: JsonRecord[]) {
 }
 
 function savedFile(sessionId: string, entryId: string, toolCallId: string) {
-  return path.join(directory(sessionId), key(entryId, toolCallId) + '.json');
+  return path.join(surfaceDirectory(sessionId), key(entryId, toolCallId) + '.json');
 }
 
 /**
@@ -97,7 +98,7 @@ export function inheritSurfaceHistory(parentId: string, forkId: string, entries:
     const source = savedFile(parentId, entryId, toolCallId);
     try {
       if (!fs.statSync(source, { throwIfNoEntry: false })?.isFile()) continue;
-      fs.mkdirSync(directory(forkId), { recursive: true });
+      fs.mkdirSync(surfaceDirectory(forkId), { recursive: true });
       fs.copyFileSync(source, savedFile(forkId, entryId, toolCallId));
     } catch {
       /* The fork still reads Pi's recorded calls. */

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
@@ -9,16 +11,43 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../domain/session/agent_status.dart';
 import '../../domain/session/generated_surface.dart';
+import '../../domain/session/surface_placement.dart';
 import '../../domain/session/surface_submission.dart';
 import '../../ui/frame_dialog.dart';
 import '../../ui/frame_snack_bar.dart';
 import 'native_surface_drafts.dart';
 import 'native_surface_view_state.dart';
 
-/// How the confirmed message reaches Pi; a null [streamingBehavior] sends an ordinary prompt.
-typedef _Choice = ({String? streamingBehavior});
-
 const _confirmationWidth = 640.0;
+
+/// What the confirmation was closed with: a choice between revisions, or the message to send.
+sealed class _Answer {}
+
+final class _Chose extends _Answer {
+  _Chose(this.useLatest, this.latestRevision);
+
+  final bool useLatest;
+
+  /// The newest revision when the user chose; a newer one asks again.
+  final int latestRevision;
+}
+
+final class _Send extends _Answer {
+  _Send(this.message, this.data, {required this.knownSubmissions, this.knownRevision, this.streamingBehavior});
+
+  final String message;
+  final Map<String, Object> data;
+
+  /// What the user was told, for the daemon to compare with what there is.
+  final int knownSubmissions;
+  final int? knownRevision;
+
+  /// How the confirmed message reaches Pi; null sends an ordinary prompt.
+  final String? streamingBehavior;
+}
+
+/// What the daemon said when it refused a send this client had not caught up with.
+typedef _Told = ({String? toolCallId, int submissions, int latestRevision, bool unconfirmed});
 
 /// Validates the form of [view] and, when it holds, asks to send it. Every view of a surface submits this way.
 Future<void> submitSurfaceForm(
@@ -37,7 +66,7 @@ Future<void> submitSurfaceForm(
   }
   view.submitting = true;
   try {
-    await submitNativeSurface(context, ref, sessionId: sessionId, surface: surface, draft: view.draft, intent: intent);
+    await submitNativeSurface(context, ref, sessionId: sessionId, surface: surface, view: view, intent: intent);
   } finally {
     view.submitting = false;
   }
@@ -50,68 +79,220 @@ Future<void> submitNativeSurface(
   WidgetRef ref, {
   required String sessionId,
   required GeneratedSurface surface,
-  required NativeSurfaceDraft draft,
+  required NativeSurfaceViewState view,
   required String intent,
 }) async {
-  final GeneratedSurface(:surfaceId, :revision, :toolCallId) = surface;
-  if (surfaceId == null || revision == null || toolCallId == null) return;
+  if (surface.surfaceId == null || surface.revision == null || surface.toolCallId == null) return;
   final strings = ref.read(appStringsProvider);
-  final submission = composeSurfaceSubmission(
-    title: surface.title,
-    surfaceId: surfaceId,
-    revision: revision,
-    toolCallId: toolCallId,
-    components: surface.components.values,
-    intent: intent,
-    valueOf: draft.value,
-    wording: strings.surfaceSubmissionWording,
-  );
   // The row may scroll away while the dialog is open, so hold what sending needs.
   final session = ref.read(sessionStateFamily(sessionId).notifier);
   final rootContext = Navigator.of(context, rootNavigator: true).context;
+  final states = ref.read(nativeSurfaceViewStatesProvider);
+  NativeSurfaceViewState viewOf(GeneratedSurface other) => other.toolCallId == surface.toolCallId
+      ? view
+      : states.of((sessionId, other.identity!), (other.revision!, other.toolCallId!), other.components);
 
-  final choice = await showFrameDialogBuilder<_Choice>(
-    context: context,
-    builder: (_) => _Confirmation(sessionId: sessionId, message: submission.message),
-  );
-  if (choice == null) return;
-  try {
-    await session.submitSurface(submission.message, {
-      'submissionId': PcpClient.newCommandId('sub'),
-      ...submission.data,
-    }, streamingBehavior: choice.streamingBehavior);
-  } catch (error) {
-    if (rootContext.mounted) {
-      FrameSnackBar.show(rootContext, message: strings.surfaceSubmissionFailed(error), isError: true);
+  _Chose? chosen;
+  _Told? told;
+  while (rootContext.mounted) {
+    final answer = await showFrameDialogBuilder<_Answer>(
+      context: rootContext,
+      builder: (_) => _Confirmation(
+        sessionId: sessionId,
+        surface: surface,
+        view: view,
+        viewOf: viewOf,
+        intent: intent,
+        chosen: chosen,
+        told: told,
+      ),
+    );
+    switch (answer) {
+      case null:
+        return;
+      case _Chose():
+        chosen = answer;
+      case _Send():
+        final unanswered = view.unanswered;
+        final submissionId =
+            unanswered != null &&
+                unanswered.message == answer.message &&
+                unanswered.knownSubmissions == answer.knownSubmissions
+            ? unanswered.submissionId
+            : PcpClient.newCommandId('sub');
+        try {
+          await session.submitSurface(answer.message, {
+            'submissionId': submissionId,
+            ...answer.data,
+            if (answer.knownSubmissions > 0) 'knownSubmissions': answer.knownSubmissions,
+            'knownRevision': ?answer.knownRevision,
+          }, streamingBehavior: answer.streamingBehavior);
+          view.unanswered = null;
+          return;
+        } catch (error) {
+          final conflict = error is PcpException ? error.detailsMap['surfaceConflict'] : null;
+          if (conflict case {'submissions': final num submissions, 'latestRevision': final num latest}) {
+            view.unanswered = null;
+            told = (
+              toolCallId: answer.data['toolCallId'] as String?,
+              submissions: submissions.toInt(),
+              latestRevision: latest.toInt(),
+              unconfirmed: conflict['unconfirmed'] == true,
+            );
+            continue;
+          }
+          view.unanswered = (
+            message: answer.message,
+            knownSubmissions: answer.knownSubmissions,
+            submissionId: submissionId,
+          );
+          if (rootContext.mounted) {
+            FrameSnackBar.show(rootContext, message: strings.surfaceSubmissionFailed(error), isError: true);
+          }
+          return;
+        }
     }
   }
 }
 
+/// The values of an older form in the fields of the latest one, without touching either view's edits.
+({NativeSurfaceDraft draft, List<String> dropped}) _carriedTo(
+  GeneratedSurface latest,
+  NativeSurfaceDraft latestDraft, {
+  required GeneratedSurface from,
+  required NativeSurfaceDraft draft,
+}) {
+  final carried = NativeSurfaceDraft.carry(latestDraft, latest.components);
+  final dropped = <String>[];
+  for (final (:component, :label, :value) in surfaceFieldValues(from.components.values, draft.value)) {
+    final target = latest.components[component.id];
+    if (target != null && target.runtimeType == component.runtimeType && NativeSurfaceDraft.fits(target, value)) {
+      carried.update(target, value);
+    } else {
+      dropped.add(label);
+    }
+  }
+  return (draft: carried, dropped: dropped);
+}
+
+/// The request the latest form makes: the same button's, or its first one. Null when it has no form to send.
+String? _latestIntent(GeneratedSurface latest, String intent) {
+  final intents = [for (final component in latest.components.values) ?submitIntent(component)];
+  return intents.contains(intent) ? intent : intents.firstOrNull;
+}
+
 /// PiFrame's own dialog, above the app: a generated surface cannot imitate its place or its buttons.
+/// It follows the session, so what arrives while it is open changes what it offers.
 class _Confirmation extends ConsumerWidget {
-  const _Confirmation({required this.sessionId, required this.message});
+  const _Confirmation({
+    required this.sessionId,
+    required this.surface,
+    required this.view,
+    required this.viewOf,
+    required this.intent,
+    required this.chosen,
+    required this.told,
+  });
 
   final String sessionId;
-  final String message;
+
+  /// The form whose button was pressed.
+  final GeneratedSurface surface;
+  final NativeSurfaceViewState view;
+  final NativeSurfaceViewState Function(GeneratedSurface) viewOf;
+  final String intent;
+  final _Chose? chosen;
+  final _Told? told;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
-    final (busy, waiting, readOnly) = ref.watch(
-      sessionStateFamily(sessionId)
-          .select((s) => (s.isRunActive, s.agentStatus == AgentStatus.awaitingUser, s.readOnly)),
-    );
+    final state = ref.watch(sessionStateFamily(sessionId));
     final tokens = context.tokens;
     final text = FrameText.of(context);
+    final found = latestPublishedSurface(state, surface.identity!);
+    final latest = found != null && found.revision! > surface.revision! ? found : surface;
+    final latestRevision = max(latest.revision!, told?.latestRevision ?? 0);
+    final outdated = latestRevision > surface.revision!;
+    final choice = chosen?.latestRevision == latestRevision ? chosen : null;
+
+    if (outdated && choice == null) {
+      final usable = latest.revision == latestRevision && _latestIntent(latest, intent) != null;
+      return FrameDialog<_Answer>(
+        title: strings.surfaceSubmissionNewerTitle,
+        maxWidth: _confirmationWidth,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: FrameSpace.x3,
+          children: [
+            Text(strings.surfaceSubmissionNewer(surface.revision!, latestRevision)),
+            if (!usable) Text(strings.surfaceSubmissionLatestUnavailable(latestRevision)),
+          ],
+        ),
+        actions: [
+          FrameDialogAction(label: strings.cancel, role: FrameDialogActionRole.cancel),
+          FrameDialogAction(
+            key: const ValueKey('surface-submission-older'),
+            label: strings.surfaceSubmissionSendOlder,
+            role: FrameDialogActionRole.cancel,
+            value: _Chose(false, latestRevision),
+          ),
+          if (usable)
+            FrameDialogAction(
+              key: const ValueKey('surface-submission-latest'),
+              label: strings.surfaceSubmissionUseLatest,
+              role: FrameDialogActionRole.primary,
+              value: _Chose(true, latestRevision),
+            ),
+        ],
+      );
+    }
+
+    final useLatest = outdated && choice!.useLatest;
+    final target = useLatest ? latest : surface;
+    var draft = view.draft;
+    var dropped = const <String>[];
+    if (useLatest) {
+      (:draft, :dropped) = _carriedTo(latest, viewOf(latest).draft, from: surface, draft: view.draft);
+    }
+    final incomplete = useLatest && target.components.values.whereType<SurfaceTextField>().any(draft.isInvalid);
+    final submission = composeSurfaceSubmission(
+      title: target.title,
+      surfaceId: target.surfaceId!,
+      revision: target.revision!,
+      toolCallId: target.toolCallId!,
+      components: target.components.values,
+      intent: useLatest ? _latestIntent(latest, intent)! : intent,
+      valueOf: draft.value,
+      wording: strings.surfaceSubmissionWording,
+      latestRevision: latestRevision,
+    );
+    final refused = told?.toolCallId == target.toolCallId ? told : null;
+    final sent = max(
+      surfaceSubmissionCount(state, surfaceId: target.surfaceId, toolCallId: target.toolCallId),
+      refused?.submissions ?? 0,
+    );
+
+    final busy = state.isRunActive;
+    final waiting = state.agentStatus == AgentStatus.awaitingUser;
+    final readOnly = state.readOnly;
     final note = switch (null) {
       _ when readOnly => strings.surfaceSubmissionReadOnly,
+      _ when incomplete => strings.surfaceSubmissionIncomplete(latestRevision),
       _ when waiting => strings.surfaceSubmissionAnswerFirst,
       _ when busy => strings.surfaceSubmissionBusy,
       _ => null,
     };
-    final enabled = !readOnly && !waiting;
+    final enabled = !readOnly && !waiting && !incomplete;
+    _Send send(String? streamingBehavior) => _Send(
+      submission.message,
+      submission.data,
+      knownSubmissions: sent,
+      knownRevision: latestRevision > target.revision! ? latestRevision : null,
+      streamingBehavior: streamingBehavior,
+    );
 
-    return FrameDialog<_Choice>(
+    return FrameDialog<_Answer>(
       title: strings.surfaceSubmissionTitle,
       maxWidth: _confirmationWidth,
       body: Column(
@@ -125,6 +306,23 @@ class _Confirmation extends ConsumerWidget {
               Expanded(child: Text(strings.surfaceSubmissionTrust)),
             ],
           ),
+          if (sent > 0)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                refused?.unconfirmed ?? false
+                    ? strings.surfaceSubmissionUnconfirmed
+                    : strings.surfaceSubmissionRepeated(sent),
+                key: const ValueKey('surface-submission-warning'),
+                style: text.bodyLarge.copyWith(color: tokens.warning),
+              ),
+            ),
+          if (dropped.isNotEmpty)
+            Text(
+              strings.surfaceSubmissionDropped(latestRevision, dropped.map((label) => '"$label"').join(', ')),
+              key: const ValueKey('surface-submission-dropped'),
+              style: text.bodyLarge.copyWith(color: tokens.warning),
+            ),
           Container(
             key: const ValueKey('surface-submission-message'),
             padding: const EdgeInsets.all(FrameSpace.x3),
@@ -133,7 +331,7 @@ class _Confirmation extends ConsumerWidget {
               borderRadius: BorderRadius.circular(tokens.radiusSm),
               border: Border.all(color: tokens.accent),
             ),
-            child: SelectableText(message, style: text.monoBody.copyWith(color: tokens.textPrimary)),
+            child: SelectableText(submission.message, style: text.monoBody.copyWith(color: tokens.textPrimary)),
           ),
           if (note != null) Text(note),
         ],
@@ -145,14 +343,18 @@ class _Confirmation extends ConsumerWidget {
             key: const ValueKey('surface-submission-steer'),
             label: strings.surfaceSubmissionSteer,
             role: FrameDialogActionRole.cancel,
-            value: (streamingBehavior: 'steer'),
+            value: send('steer'),
             enabled: enabled,
           ),
         FrameDialogAction(
           key: const ValueKey('surface-submission-send'),
-          label: busy ? strings.surfaceSubmissionFollowUp : strings.surfaceSubmissionSend,
+          label: busy
+              ? strings.surfaceSubmissionFollowUp
+              : sent > 0
+              ? strings.surfaceSubmissionAnyway
+              : strings.surfaceSubmissionSend,
           role: FrameDialogActionRole.primary,
-          value: (streamingBehavior: busy ? 'followUp' : null),
+          value: send(busy ? 'followUp' : null),
           enabled: enabled,
         ),
       ],

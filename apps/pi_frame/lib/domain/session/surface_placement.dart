@@ -169,6 +169,18 @@ GeneratedSurface? latestSurfaceRevision(SurfacePlacement placement, String ident
   return latest;
 }
 
+/// The newest published revision of a surface in the loaded chat of [state].
+GeneratedSurface? latestPublishedSurface(SessionState state, String identity) {
+  final live = TranscriptLiveState.fromSession(state);
+  return latestSurfaceRevision(
+    placeSurfaceAnswers(
+      TranscriptGrouper().group(entries: state.entries, mode: StepGroupingMode.full, live: live),
+      live,
+    ),
+    identity,
+  );
+}
+
 void _markSuperseded(Map<String, List<SurfaceAnswerPart>> answers) {
   final newer = <String>{};
   for (final parts in answers.values.toList().reversed) {

@@ -17,6 +17,23 @@
     ]
   },
   {
+    "name": "surface-conflicts",
+    "description": "A form, then a second revision of it on the next prompt, then short replies.",
+    "covers": [
+      "generated surfaces",
+      "conflicting submissions",
+      "revisions"
+    ]
+  },
+  {
+    "name": "surface-update",
+    "description": "For a session whose history already holds the surface-conflicts form: its second revision, then replies.",
+    "covers": [
+      "generated surfaces",
+      "conflicting submissions"
+    ]
+  },
+  {
     "name": "surface-placement",
     "description": "Progressive worker allocation, reordered references and a trailing retry surface.",
     "covers": [

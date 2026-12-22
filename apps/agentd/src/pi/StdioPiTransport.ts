@@ -202,7 +202,11 @@ export class StdioPiTransport implements PiTransport {
     this.pendingCommands.delete(id);
     this.fifoPendingCommands = this.fifoPendingCommands.filter((pending) => pending.id !== id);
     if (response.success) entry.resolve(response);
-    else entry.reject(new Error(response.error || `Pi command ${response.command ?? 'unknown'} failed`));
+    else {
+      // Pi answered: it did not take the command, unlike a lost worker, where it may have.
+      const error = new Error(response.error || `Pi command ${response.command ?? 'unknown'} failed`);
+      entry.reject(Object.assign(error, { refusedByPi: true }));
+    }
   }
 
   private enqueueEvent(event: PiEvent): void {

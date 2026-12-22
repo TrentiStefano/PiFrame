@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
+import 'session_state.dart';
+
 /// PiFrame's own words in a submission, in the app's language.
 typedef SubmissionWording = ({
   String Function(String title, String surfaceId, int revision) heading,
@@ -10,10 +12,64 @@ typedef SubmissionWording = ({
   String yes,
   String no,
   String none,
+  String Function(int revision, int latest) older,
 });
 
 /// The message a form sends to Pi and the structured values it carries.
 typedef SurfaceSubmission = ({String message, Map<String, Object> data});
+
+const _dataMarker = 'PiFrame data: ';
+
+/// How often the form of one revision was sent: the messages of the session and the queued ones, so that every
+/// client shows the same after a reconnect or a restart. A send that failed does not count.
+int surfaceSubmissionCount(SessionState state, {required String? surfaceId, required String? toolCallId}) {
+  bool sends(String text) {
+    final line = text.substring(text.lastIndexOf('\n') + 1);
+    // Most messages are not submissions: do not decode them.
+    if (!line.startsWith(_dataMarker)) return false;
+    final Object? data;
+    try {
+      data = jsonDecode(line.substring(_dataMarker.length));
+    } on FormatException {
+      return false;
+    }
+    return data is Map && data['surfaceId'] == surfaceId && data['toolCallId'] == toolCallId;
+  }
+
+  return [
+    for (final entry in state.entries)
+      if (entry.role == 'user' && entry.metadata?['sendError'] == null) entry.text,
+    ...state.steeringQueue,
+    ...state.followUpQueue,
+  ].where(sends).length;
+}
+
+/// A form field a user can edit, with the value it holds.
+typedef SurfaceFieldValue = ({SurfaceComponent component, String label, Object value});
+
+/// The enabled fields of [components] in order, each with the value [valueOf] gives it.
+Iterable<SurfaceFieldValue> surfaceFieldValues(
+  Iterable<SurfaceComponent> components,
+  Object Function(String id, Object initial) valueOf,
+) sync* {
+  for (final component in components) {
+    final (String, Object)? field = switch (component) {
+      SurfaceTextField(:final label, :final value, disabled: false) => (label, value),
+      SurfaceCheckbox(:final label, :final value, disabled: false) => (label, value),
+      SurfaceSwitch(:final label, :final value, disabled: false) => (label, value),
+      SurfaceSelect(:final label, :final value, disabled: false) => (label, value),
+      SurfaceMultiSelect(:final label, :final value, disabled: false) => (label, value),
+      SurfaceChecklist(:final label, :final value, disabled: false) => (label, value),
+      SurfaceSlider(:final label, :final value, disabled: false) => (label, value),
+      SurfaceDatePicker(:final label, :final value, disabled: false) => (label, value),
+      SurfaceTimePicker(:final label, :final value, disabled: false) => (label, value),
+      _ => null,
+    };
+    if (field case (final label, final initial)) {
+      yield (component: component, label: label, value: valueOf(component.id, initial));
+    }
+  }
+}
 
 /// Builds what the confirmation shows, which is exactly what is sent. Everything the model or the user wrote
 /// is quoted, so none of it reads as PiFrame's wording, and nothing in it is invisible or reorders the text.
@@ -27,50 +83,27 @@ SurfaceSubmission composeSurfaceSubmission({
   required String intent,
   required Object Function(String id, Object initial) valueOf,
   required SubmissionWording wording,
+
+  /// Set when a newer revision exists and the user sends these values on purpose.
+  int? latestRevision,
 }) {
   final values = <String, Object>{};
   final lines = <String>[];
-
-  void add(String id, String label, Object value, [String? shown]) {
-    values[id] = value;
-    lines.add('- ${_quote(label)}: ${shown ?? _quote(value)}');
-  }
 
   String chosen(List<SurfaceOption> options, Iterable<String> selected) => selected.isEmpty
       ? wording.none
       : [for (final value in selected) _quote(options.firstWhere((option) => option.value == value).label)].join(', ');
 
-  String yesNo(Object value) => value == true ? wording.yes : wording.no;
-
-  for (final component in components) {
-    switch (component) {
-      case SurfaceTextField(:final id, :final label, :final value, disabled: false):
-        add(id, label, valueOf(id, value));
-      case SurfaceCheckbox(:final id, :final label, :final value, disabled: false):
-        final checked = valueOf(id, value);
-        add(id, label, checked, yesNo(checked));
-      case SurfaceSwitch(:final id, :final label, :final value, disabled: false):
-        final on = valueOf(id, value);
-        add(id, label, on, yesNo(on));
-      case SurfaceSelect(:final id, :final label, :final value, :final options, disabled: false):
-        final selected = valueOf(id, value) as String;
-        add(id, label, selected, chosen(options, [selected]));
-      case SurfaceMultiSelect(:final id, :final label, :final value, :final options, disabled: false):
-        final selected = valueOf(id, value) as List<String>;
-        add(id, label, selected, chosen(options, selected));
-      case SurfaceChecklist(:final id, :final label, :final value, :final options, disabled: false):
-        final ticked = valueOf(id, value) as List<String>;
-        add(id, label, ticked, chosen(options, ticked));
-      case SurfaceSlider(:final id, :final label, :final value, disabled: false):
-        final number = valueOf(id, value);
-        add(id, label, number, '$number');
-      case SurfaceDatePicker(:final id, :final label, :final value, disabled: false):
-        add(id, label, valueOf(id, value));
-      case SurfaceTimePicker(:final id, :final label, :final value, disabled: false):
-        add(id, label, valueOf(id, value));
-      default:
-        break;
-    }
+  for (final (:component, :label, :value) in surfaceFieldValues(components, valueOf)) {
+    values[component.id] = value;
+    final shown = switch (component) {
+      SurfaceCheckbox() || SurfaceSwitch() => value == true ? wording.yes : wording.no,
+      SurfaceSelect(:final options) => chosen(options, [value as String]),
+      SurfaceMultiSelect(:final options) || SurfaceChecklist(:final options) => chosen(options, value as List<String>),
+      SurfaceSlider() => '$value',
+      _ => _quote(value),
+    };
+    lines.add('- ${_quote(label)}: $shown');
   }
 
   final data = <String, Object>{
@@ -81,12 +114,13 @@ SurfaceSubmission composeSurfaceSubmission({
   };
   final message = [
     wording.heading(_quote(title), surfaceId, revision),
+    if (latestRevision != null && latestRevision > revision) wording.older(revision, latestRevision),
     '',
     wording.intent,
     for (final line in const LineSplitter().convert(intent)) '> ${_plain(line)}',
     if (lines.isNotEmpty) ...['', wording.values, ...lines],
     '',
-    'PiFrame data: ${_guard(jsonEncode(data))}',
+    '$_dataMarker${_guard(jsonEncode(data))}',
   ].join('\n');
   return (message: message, data: data);
 }
