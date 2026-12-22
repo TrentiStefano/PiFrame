@@ -90,7 +90,7 @@ class NativeSurfaceFileTree extends ConsumerWidget {
     Widget row(int depth, Widget child) => Padding(
       padding: EdgeInsetsDirectional.only(start: FrameSpace.x4 * depth.clamp(0, _maxIndent)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: FrameSize.rowForm),
+        constraints: const BoxConstraints(minHeight: FrameSize.rowList),
         child: child,
       ),
     );
@@ -158,6 +158,7 @@ class NativeSurfaceFileTree extends ConsumerWidget {
                   key: ValueKey('surface-tree-${tree.id}-select-${file.path}'),
                   semanticLabel: strings.surfaceFileSelect(file.path),
                   activeColor: tokens.accent,
+                  visualDensity: VisualDensity.compact,
                   value: state.selected.contains(file.path),
                   onChanged: (checked) => view.change(() {
                     if (checked ?? false) {
