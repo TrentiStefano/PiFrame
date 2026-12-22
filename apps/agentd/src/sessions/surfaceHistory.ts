@@ -6,6 +6,8 @@ import { isRecord, type JsonRecord } from '../errors/errors.js';
 import { isProvisional } from './messageIdentity.js';
 
 const maxDefinitionBytes = 2 * 1024 * 1024;
+/** A saved copy also holds its revision number. */
+const maxFileBytes = maxDefinitionBytes + 1024;
 function key(...parts: string[]) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
@@ -47,7 +49,7 @@ function revisionOf(value: unknown): Revision | undefined {
 function recover(file: string, recorded: Revision | undefined) {
   try {
     const stat = fs.statSync(file, { throwIfNoEntry: false });
-    if (stat?.isFile() && stat.size <= maxDefinitionBytes) {
+    if (stat?.isFile() && stat.size <= maxFileBytes) {
       const original = revisionOf(JSON.parse(fs.readFileSync(file, 'utf8')));
       if (original) return { ...original, revision: original.revision ?? recorded?.revision };
     }

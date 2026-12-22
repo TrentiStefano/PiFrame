@@ -364,6 +364,7 @@ export function nativeSurfaceExtension(
     let current: Revision | undefined;
     for (const { id, result } of calls) {
       const record = result === undefined ? unrecorded.get(String(id)) : result;
+      if (result !== undefined) unrecorded.delete(String(id));
       // Sessions saved before revisions hold the bare definition.
       const definition = (field(record, 'definition') ?? record) as SurfaceDefinition | undefined;
       if (definition?.message?.createSurface?.surfaceId !== surfaceId) continue;
