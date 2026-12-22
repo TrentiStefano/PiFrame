@@ -10,6 +10,9 @@ class ToolExecutionState {
   final int? durationMs;
   final int? startedAt;
 
+  /// Which revision of its generated surface this successful call published.
+  final int? surfaceRevision;
+
   const ToolExecutionState({
     required this.toolCallId,
     required this.toolName,
@@ -19,6 +22,7 @@ class ToolExecutionState {
     this.isError = false,
     this.durationMs,
     this.startedAt,
+    this.surfaceRevision,
   });
 
   int? elapsedMsAt(int timestamp) {
@@ -27,16 +31,25 @@ class ToolExecutionState {
     return elapsed < 0 ? 0 : elapsed;
   }
 
-  ToolExecutionState copyWith({String? output, bool? isRunning, bool? isError, int? durationMs, int? startedAt}) {
+  ToolExecutionState copyWith({
+    Map<String, dynamic>? args,
+    String? output,
+    bool? isRunning,
+    bool? isError,
+    int? durationMs,
+    int? startedAt,
+    int? surfaceRevision,
+  }) {
     return ToolExecutionState(
       toolCallId: toolCallId,
       toolName: toolName,
-      args: args,
+      args: args ?? this.args,
       output: output ?? this.output,
       isRunning: isRunning ?? this.isRunning,
       isError: isError ?? this.isError,
       durationMs: durationMs ?? this.durationMs,
       startedAt: startedAt ?? this.startedAt,
+      surfaceRevision: surfaceRevision ?? this.surfaceRevision,
     );
   }
 }

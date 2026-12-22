@@ -1911,7 +1911,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         cleanEntries,
         sessionState.cwd,
         sessionState.activeToolCalls,
-        _surfacePlacement.answers.containsKey(key),
+        _surfacePlacement.marks(key),
         templates,
         tokens,
         _currentStrings,
@@ -2778,7 +2778,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                 : (content) =>
                       ref.read(transcriptSelectedTextProvider.notifier).state = singleLineSelection(content?.plainText),
           ),
-          PlacedSurface(:final id, :final surface, :final pending) => Column(
+          PlacedSurface(:final id, :final surface, :final pending, :final superseded) => Column(
             key: ValueKey(id),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -2786,6 +2786,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                 NativeSurface(
                   key: _surfaceKeys.putIfAbsent((widget.sessionId, id), GlobalKey.new),
                   surface: surface,
+                  superseded: superseded,
                   scope: ChatSearchScope(sessionId: widget.sessionId, entryId: id),
                 ),
               if (pending)

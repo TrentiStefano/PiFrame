@@ -3,6 +3,7 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import { Session } from '../Session.js';
 import { SessionRegistry } from '../SessionRegistry.js';
 import { ConnectionManager } from '../../server/wsServer.js';
@@ -96,4 +97,52 @@ test('a committed call survives loss of worker, journal and recorded arguments, 
   await registry.deleteSession(id);
   await registry.closeAll();
   assert.doesNotMatch(await reopen(id), /From local storage/);
+});
+
+const revised = { ...definition, title: 'Request, revised', alternative: 'A cache miss' };
+/** One answer: a surface call with its result, as Pi records them. */
+function answer(n: number, name: string, args: object, details?: object, isError = false) {
+  return [
+    { id: 'u' + n, role: 'user', content: 'Go on' },
+    { id: 'a' + n, role: 'assistant', content: [{ type: 'toolCall', name, id: 'call', arguments: args }] },
+    { id: 'r' + n, role: 'toolResult', toolName: name, toolCallId: 'call', content: [], details, isError }
+  ];
+}
+const patch = { surfaceId: 'cache', baseRevision: 1, data: [] };
+const conversation = () => [
+  ...answer(1, 'ui_render', definition, definition),
+  ...answer(2, 'ui_update', patch, undefined, true),
+  ...answer(3, 'ui_update', patch, { revision: 2, definition: revised })
+];
+function calls(serialized: string) {
+  const entries: { content?: { arguments?: object; surfaceRevision?: number }[]; details?: unknown; role: string }[] =
+    JSON.parse(serialized);
+  return entries.filter((e) => e.role === 'assistant').map((e) => e.content![0]!);
+}
+
+test('each successful call restores its own immutable revision, for repeated call IDs and failed updates', async () => {
+  const serialized = await reopen('s_revisions', conversation());
+  const [first, failed, second] = calls(serialized);
+  assert.deepEqual([first!.surfaceRevision, first!.arguments], [1, definition]);
+  assert.deepEqual([failed!.surfaceRevision, failed!.arguments], [undefined, patch]);
+  assert.deepEqual([second!.surfaceRevision, second!.arguments], [2, revised]);
+  assert.equal(serialized.split('A cache miss').length, 2, 'the definition travels once');
+
+  // The daemon's own copy serves a history whose results have lost their details.
+  const bare = conversation().map((e) => ({ ...e, details: undefined }));
+  const [, , recovered] = calls(await reopen('s_revisions', bare));
+  assert.deepEqual([recovered!.surfaceRevision, recovered!.arguments], [2, revised]);
+});
+
+test('a snapshot taken before Pi names the messages already carries the revision', async () => {
+  const live = new Session({ id: 's_live_update', cwd: root });
+  for (const { id: entryId, ...message } of conversation())
+    live.emitCustomEvent('message.completed', { message: { ...message, id: 'msg_' + entryId, provisional: true } });
+  const [first, , second] = calls(JSON.stringify(live.getSnapshot().transcript.entries));
+  await live.close();
+  assert.equal(first!.surfaceRevision, 1);
+  assert.deepEqual([second!.surfaceRevision, second!.arguments], [2, revised]);
+  assert.ok(
+    !fs.existsSync(path.join(root, 'surfaces', createHash('sha256').update('["s_live_update"]').digest('hex')))
+  );
 });

@@ -1,5 +1,13 @@
 [
   {
+    "name": "surface-revisions",
+    "description": "One surface per prompt: render, update in a later answer, then a rejected stale update.",
+    "covers": [
+      "generated surfaces",
+      "revisions"
+    ]
+  },
+  {
     "name": "surface-placement",
     "description": "Progressive worker allocation, reordered references and a trailing retry surface.",
     "covers": [

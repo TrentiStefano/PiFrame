@@ -436,3 +436,33 @@ Allow up to 200 components, 20 levels including the root and 2 MiB of compact UT
 Existing transport limits still apply. The schema bounds individual strings in Unicode code points.
 Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure
 and still understand four-field prototype calls saved in existing history.
+
+### Surface revisions
+
+A surface's identity is its `surfaceId` within a session, on the active branch. Each successful `ui_render`
+or `ui_update` publishes one immutable revision, numbered from 1. A `ui_render` that reuses an ID adds a
+revision. A successful result's `details` is `{ "revision": n, "definition": {...} }`, where `definition`
+matches the surface schema. History saved before revisions holds the bare definition; clients and the daemon
+number such calls in order.
+
+`ui_update` takes `surfaceId`, `baseRevision` and exactly one of these changes:
+
+| Field | Effect |
+| --- | --- |
+| `data` | `[{ "id", "fields" }]` overwrites fields of existing components. It cannot change `id`, `component` or the child lists (`children`, `child`, `tabs`, `items`). |
+| `components` | Whole components replace those with the same ID, or are added. Components the replacement leaves unused are removed. |
+| `definition` | Regenerates the complete definition with the same `surfaceId`. |
+
+`data` and `components` may also set `title` and `alternative`. The whole resulting definition passes the
+checks above before it is published. A stale `baseRevision`, an unknown surface or an invalid result is a
+tool error that names the correction, and the last revision stays current. The worker reads the base from
+Pi's recorded branch, so it survives a restart.
+
+In history and snapshots, the daemon sets a successful call's `arguments` to the definition it published and
+adds `surfaceRevision` to the tool call block. Live clients read both from the `tool.completed` result
+details. Restoring never runs a tool, and Pi's session file keeps the original arguments.
+
+Clients show one view per surface in each answer: an update in the same answer replaces it in place, and a
+later answer gets its own. Earlier views keep their revision and are marked when a later one exists. Unsent
+form edits are client-local. They carry to a later revision when the component with the same ID keeps its
+type and still accepts the value.

@@ -214,6 +214,9 @@ extension TranscriptStrings on AppStrings {
   String get transcriptNoFolderOpened => isItalian ? 'Nessuna cartella aperta' : 'No folder opened';
   String get transcriptContext => isItalian ? 'Contesto' : 'Context';
   String get transcriptCost => isItalian ? 'Costo' : 'Cost';
+  String get transcriptSurfaceSuperseded =>
+      isItalian ? 'Versione più recente più avanti in questa chat' : 'Newer version later in this chat';
+
   String get transcriptSurfacePreparing =>
       isItalian ? 'Preparazione della visualizzazione…' : 'Preparing visualization…';
 

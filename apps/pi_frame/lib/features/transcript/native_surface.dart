@@ -7,12 +7,16 @@ import '../../domain/session/session_state.dart';
 import '../../ui/text_highlights.dart';
 import 'chat_search_highlights.dart';
 import 'chat_search_provider.dart';
+import '../../data/language/language_settings.dart';
+import '../../data/language/strings_transcript.dart';
 import 'native_surface_content.dart';
+import 'native_surface_drafts.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
   final GeneratedSurface surface;
   final ChatSearchScope scope;
-  const NativeSurface({required super.key, required this.surface, required this.scope});
+  final bool superseded;
+  const NativeSurface({required super.key, required this.surface, required this.scope, this.superseded = false});
 
   static NativeSurface? fromTool(ToolExecutionState tool, String sessionId) {
     final surface = GeneratedSurface.fromTool(tool);
@@ -29,6 +33,22 @@ class NativeSurface extends ConsumerStatefulWidget {
 }
 
 class _NativeSurfaceState extends ConsumerState<NativeSurface> {
+  NativeSurfaceDraft? _draft;
+
+  NativeSurfaceDraft _draftFor(GeneratedSurface surface) {
+    final GeneratedSurface(:surfaceId, :revision, :toolCallId, :components) = surface;
+    // A preview, or a prototype without an identity, keeps its edits to this view.
+    if (surfaceId == null || revision == null || toolCallId == null) return _draft ??= NativeSurfaceDraft();
+    return _draft = ref
+        .read(nativeSurfaceDraftsProvider)
+        .of(
+          (widget.scope.sessionId, surfaceId),
+          (revision, toolCallId),
+          components,
+          inPlace: _draft?.isEmpty == false ? _draft : null,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<FrameTokens>() ?? FrameTokens.dark;
@@ -62,8 +82,19 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
               text.bodyLarge.copyWith(color: tokens.textSecondary),
             ),
           ),
+          if (widget.superseded)
+            Padding(
+              padding: const EdgeInsets.only(top: FrameSpace.x1),
+              child: Semantics(
+                container: true,
+                child: Text(
+                  ref.watch(appStringsProvider).transcriptSurfaceSuperseded,
+                  style: text.label.copyWith(color: tokens.textMuted),
+                ),
+              ),
+            ),
           const SizedBox(height: FrameSpace.x2),
-          NativeSurfaceContent(components: surface.components),
+          NativeSurfaceContent(components: surface.components, draft: _draftFor(surface)),
         ],
       ),
     );

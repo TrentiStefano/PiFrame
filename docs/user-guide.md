@@ -139,6 +139,13 @@ view sends nothing to Pi. Local choices such as a selected tab reset when you le
 definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
 its saved views.
 
+Ask Pi to refresh or refine a view and it can change the one you already have, using `ui_update`. The new
+answer shows the new version, and each earlier answer keeps the version it explained, marked **Newer version
+later in this chat**. An update Pi makes while it is still answering changes that answer's view in place.
+Unsent edits carry into the new version where the field still accepts them; other fields start from the new
+values. A view changes only when you ask or while Pi is working, never in the background. If an update is
+rejected, the tool step says why and the last version stays as it was.
+
 ### Pinned messages
 
 Pin a prompt or a final answer to find it again without scrolling.

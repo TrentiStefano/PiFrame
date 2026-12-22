@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { type SurfaceDefinition } from '@piframe/pcp-ts';
 import { ensureContextLimitExtension } from '../contextLimitExtension.js';
 
-type Tool = { name: string; execute(id: string, args: unknown): Promise<{ content: { text: string }[] }> };
+type Result = { content: { text: string }[]; details?: unknown };
+type Tool = { name: string; execute(id: string, args: unknown, ...rest: unknown[]): Promise<Result> };
 async function tools(t: TestContext, child = false) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-render-'));
   t.after(() => {
@@ -150,4 +151,138 @@ test('a child inheriting the extension cannot load render tools', async (t) => {
     if (before === undefined) delete process.env.PI_SUBAGENT_CHILD;
     else process.env.PI_SUBAGENT_CHILD = before;
   }
+});
+
+/** Pi's recorded branch, the only state that outlives a worker. */
+function conversation() {
+  const branch: object[] = [];
+  const ctx = { sessionManager: { getBranch: () => branch } };
+  async function call(registered: Map<string, Tool>, id: string, name: string, args: unknown) {
+    branch.push({ type: 'message', message: { role: 'assistant', content: [{ type: 'toolCall', id, name }] } });
+    const tool = registered.get(name);
+    assert.ok(tool);
+    let result: Result | undefined;
+    try {
+      result = await tool.execute(id, args, undefined, undefined, ctx);
+      return result;
+    } finally {
+      branch.push({
+        type: 'message',
+        message: { role: 'toolResult', toolCallId: id, toolName: name, isError: !result, details: result?.details }
+      });
+    }
+  }
+  return { branch, ctx, call };
+}
+const plan = {
+  ...fixtures.valid,
+  message: {
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'plan',
+      catalogId: 'piframe:1',
+      components: [
+        { id: 'root', component: 'Column', children: ['intro', 'limit'] },
+        { id: 'intro', component: 'Text', text: 'Eight requests wait.' },
+        { id: 'limit', component: 'Slider', label: 'Queue limit', min: 1, max: 20, value: 8, disabled: false }
+      ]
+    }
+  }
+};
+const update = (baseRevision: number, change: object) => ({ surfaceId: 'plan', baseRevision, ...change });
+
+test('ui_update changes data, replaces components and regenerates from recorded history', async (t) => {
+  const { call } = conversation();
+  const first = await tools(t);
+  const rendered = await call(first, 'a', 'ui_render', plan);
+  assert.deepEqual(rendered.details, { revision: 1, definition: plan });
+  assert.match(rendered.content[1]!.text, /plan, revision 1/);
+
+  const changed = await call(
+    first,
+    'b',
+    'ui_update',
+    update(1, {
+      alternative: 'Twelve requests wait.',
+      data: [{ id: 'intro', fields: { text: 'Twelve requests wait.' } }]
+    })
+  );
+  assert.match(changed.content[1]!.text, /plan, revision 2/);
+  assert.match(JSON.stringify(changed.details), /"revision":2.*Twelve requests wait/);
+
+  // A new worker has nothing in memory.
+  const restarted = await tools(t);
+  const replaced = await call(
+    restarted,
+    'c',
+    'ui_update',
+    update(2, {
+      components: [
+        { id: 'root', component: 'Column', children: ['limit', 'note'] },
+        { id: 'note', component: 'Text', text: 'Workers were added.' }
+      ]
+    })
+  );
+  const third = JSON.stringify(replaced.details);
+  assert.match(third, /"revision":3.*Workers were added/);
+  assert.doesNotMatch(third, /intro/);
+  assert.match(third, /Twelve requests wait/);
+
+  const next = structuredClone(plan);
+  next.title = 'New plan';
+  const regenerated = await call(restarted, 'd', 'ui_update', update(3, { definition: next }));
+  assert.deepEqual(regenerated.details, { revision: 4, definition: next });
+  // Reusing the identity in ui_render adds a revision too.
+  const again = await call(restarted, 'e', 'ui_render', plan);
+  assert.deepEqual(again.details, { revision: 5, definition: plan });
+});
+
+test('ui_update rejects stale bases and invalid results and keeps the last good revision', async (t) => {
+  const { call, branch } = conversation();
+  const registered = await tools(t);
+  await call(registered, 'a', 'ui_render', plan);
+  await call(registered, 'b', 'ui_update', update(1, { data: [{ id: 'limit', fields: { value: 10 } }] }));
+  const data = (id: string, fields: object) => ({ data: [{ id, fields }] });
+  const cases: [object, RegExp][] = [
+    [update(1, data('limit', { value: 9 })), /plan is at revision 2, not 1.*baseRevision 2/],
+    [{ ...update(2, data('limit', { value: 9 })), surfaceId: 'other' }, /No surface other.*ui_render/],
+    [update(2, {}), /exactly one of data, components or definition/],
+    [update(2, { ...data('limit', { value: 9 }), definition: plan }), /exactly one/],
+    [update(2, data('limit', { value: 99 })), /limit.*range.*Revision 2 is unchanged/s],
+    [update(2, data('missing', { text: 'x' })), /missing/],
+    [update(2, data('root', { children: ['intro'] })), /children.*components/],
+    [update(2, data('limit', { component: 'Text' })), /component/],
+    [update(2, data('limit', { colour: 'x' })), /extra fields/],
+    [update(2, { components: [{ id: 'orphan', component: 'Text', text: 'x' }] }), /unreachable/i],
+    [update(2, { components: [{ id: 'root', component: 'Column', children: ['gone'] }] }), /gone/],
+    [update(2, { definition: fixtures.valid }), /surfaceId plan/],
+    [{ ...update(2, data('limit', { value: 9 })), extra: true }, /extra/]
+  ];
+  for (const [index, [args, diagnostic]] of cases.entries())
+    await assert.rejects(call(registered, 'bad' + index, 'ui_update', args), diagnostic);
+  const good = await call(registered, 'c', 'ui_update', update(2, data('limit', { value: 11 })));
+  assert.match(JSON.stringify(good.details), /"revision":3.*"value":11/);
+
+  // An abandoned branch takes its revisions with it.
+  branch.length = 2;
+  const forked = await call(await tools(t), 'd', 'ui_update', update(1, data('limit', { value: 3 })));
+  assert.match(JSON.stringify(forked.details), /"revision":2.*"value":3/);
+});
+
+test('updates in one assistant message build on each other before Pi records their results', async (t) => {
+  const registered = await tools(t);
+  const branch = [
+    {
+      type: 'message',
+      message: {
+        role: 'assistant',
+        content: ['a', 'b', 'c'].map((id) => ({ type: 'toolCall', id, name: id === 'a' ? 'ui_render' : 'ui_update' }))
+      }
+    }
+  ];
+  const ctx = { sessionManager: { getBranch: () => branch } };
+  await registered.get('ui_render')!.execute('a', plan, undefined, undefined, ctx);
+  const change = update(1, { data: [{ id: 'limit', fields: { value: 4 } }] });
+  await registered.get('ui_update')!.execute('b', change, undefined, undefined, ctx);
+  await assert.rejects(registered.get('ui_update')!.execute('c', change, undefined, undefined, ctx), /revision 2/);
 });

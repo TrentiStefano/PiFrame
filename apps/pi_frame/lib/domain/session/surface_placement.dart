@@ -23,10 +23,13 @@ final class SurfaceProse extends SurfaceAnswerPart {
 }
 
 final class PlacedSurface extends SurfaceAnswerPart {
-  const PlacedSurface(super.id, this.surface, {this.pending = false});
+  const PlacedSurface(super.id, this.surface, {this.pending = false, this.superseded = false});
 
   final GeneratedSurface? surface;
   final bool pending;
+
+  /// A later part of the transcript shows a newer revision of this surface.
+  final bool superseded;
 }
 
 class SurfacePlacement {
@@ -35,8 +38,14 @@ class SurfacePlacement {
   final Map<String, List<SurfaceAnswerPart>> answers;
   final Map<String, String> rows;
 
+  /// Changes when a surface in [row] appears or is superseded, so a kept row is rebuilt.
+  String marks(String row) => [
+    for (final part in answers[row] ?? const <SurfaceAnswerPart>[])
+      if (part is PlacedSurface) '${part.id}:${part.superseded}',
+  ].join();
+
   static String stepRow(StepsGroupBlock block) => switch (block.steps.firstOrNull) {
-    ToolStep(toolName: 'ui_render') => block.groupId,
+    ToolStep(:final toolName) when GeneratedSurface.isSurfaceTool(toolName) => block.groupId,
     final step => 'steps_${step?.id ?? block.groupId}',
   };
 }
@@ -52,13 +61,14 @@ SurfacePlacement placeSurfaceAnswers(List<TranscriptBlock> blocks, TranscriptLiv
   String? text;
 
   void remember(ToolExecutionState tool) {
-    if (tool.toolName != 'ui_render' || tool.toolCallId.isEmpty) return;
+    if (!GeneratedSurface.isSurfaceTool(tool.toolName) || tool.toolCallId.isEmpty) return;
     final previous = calls[tool.toolCallId];
     if (previous == null || identical(tool, previous)) {
       calls[tool.toolCallId] = tool;
       return;
     }
-    final definition = tool.args.isEmpty ? previous : tool;
+    final stale = tool.args.isEmpty || (tool.surfaceRevision == null && previous.surfaceRevision != null);
+    final definition = stale ? previous : tool;
     calls[tool.toolCallId] = definition.copyWith(
       output: tool.output,
       isRunning: tool.isRunning,
@@ -79,6 +89,17 @@ SurfacePlacement placeSurfaceAnswers(List<TranscriptBlock> blocks, TranscriptLiv
         if (tool.isError || (tool.isRunning && !running)) continue;
         final pending = running && (tool.isRunning || tool.output.isEmpty);
         final surface = GeneratedSurface.fromTool(pending ? tool.copyWith(isRunning: true) : tool);
+        // An update within one answer changes the view in place.
+        if (tool.toolName == 'ui_update') {
+          final surfaceId = surface?.surfaceId ?? tool.args['surfaceId'];
+          final index = surfaces.lastIndexWhere(
+            (placed) => surfaceId != null && placed.surface?.surfaceId == surfaceId,
+          );
+          if (index >= 0) {
+            if (surface != null) surfaces[index] = PlacedSurface(surfaces[index].id, surface);
+            continue;
+          }
+        }
         if (surface != null || pending) {
           surfaces.add(PlacedSurface('surface:$turn:${tool.toolCallId}', surface, pending: pending));
         }
@@ -117,7 +138,7 @@ SurfacePlacement placeSurfaceAnswers(List<TranscriptBlock> blocks, TranscriptLiv
       case StepsGroupBlock(:final steps):
         for (final step in steps.whereType<ToolStep>()) {
           remember(step.tool);
-          if (step.toolName == 'ui_render') {
+          if (GeneratedSurface.isSurfaceTool(step.toolName)) {
             row = SurfacePlacement.stepRow(block);
             text = null;
           }
@@ -131,7 +152,22 @@ SurfacePlacement placeSurfaceAnswers(List<TranscriptBlock> blocks, TranscriptLiv
     }
   }
   finish(running: live.isRunning);
+  _markSuperseded(answers);
   return SurfacePlacement(answers, rows);
+}
+
+void _markSuperseded(Map<String, List<SurfaceAnswerPart>> answers) {
+  final newer = <String>{};
+  for (final parts in answers.values.toList().reversed) {
+    for (var index = parts.length - 1; index >= 0; index--) {
+      final part = parts[index];
+      if (part is! PlacedSurface || part.pending) continue;
+      final surfaceId = part.surface?.surfaceId;
+      if (surfaceId != null && !newer.add(surfaceId)) {
+        parts[index] = PlacedSurface(part.id, part.surface, superseded: true);
+      }
+    }
+  }
 }
 
 const surfaceLiveRow = 'livestream';

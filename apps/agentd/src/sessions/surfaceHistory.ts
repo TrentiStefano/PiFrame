@@ -30,12 +30,26 @@ function definition(value: unknown): JsonRecord | undefined {
   return Buffer.byteLength(JSON.stringify(value)) <= maxDefinitionBytes ? value : undefined;
 }
 
-function recover(file: string, recorded: JsonRecord | undefined) {
+type Revision = { revision?: number; definition: JsonRecord };
+
+/** A successful result's details: a numbered revision, or the bare definition saved before revisions. */
+function revisionOf(value: unknown): Revision | undefined {
+  if (isRecord(value) && isRecord(value.definition)) {
+    const found = definition(value.definition);
+    const revision = typeof value.revision === 'number' ? value.revision : undefined;
+    return found && { revision, definition: found };
+  }
+  const found = definition(value);
+  return found && { definition: found };
+}
+
+/** Keeps the first copy of each call's revision: it is never rewritten. */
+function recover(file: string, recorded: Revision | undefined) {
   try {
     const stat = fs.statSync(file, { throwIfNoEntry: false });
     if (stat?.isFile() && stat.size <= maxDefinitionBytes) {
-      const original = definition(JSON.parse(fs.readFileSync(file, 'utf8')));
-      if (original) return original;
+      const original = revisionOf(JSON.parse(fs.readFileSync(file, 'utf8')));
+      if (original) return { ...original, revision: original.revision ?? recorded?.revision };
     }
   } catch {
     /* A damaged copy can be recovered from Pi's recorded call. */
@@ -53,32 +67,48 @@ function recover(file: string, recorded: JsonRecord | undefined) {
   return recorded;
 }
 
-/** Only rehydrate calls on the active branch with a matching successful result.
+export function isSurfaceTool(name: unknown) {
+  return name === 'ui_render' || name === 'ui_update';
+}
+
+/** Only rehydrate calls on the active branch with a matching successful result. Each call's
+ * arguments become the complete definition it published, numbered by `surfaceRevision`.
+ * Calls Pi has not named yet are rehydrated in memory only.
  * The client validates the catalog and tree again before rendering. Never run a tool on replay.
  */
 export function restoreSurfaces(sessionId: string, entries: JsonRecord[], newResults?: Set<string>) {
-  const calls = new Map<string, { entryId: string; block: JsonRecord }>();
+  const calls = new Map<string, { entryId: string; provisional: boolean; block: JsonRecord }>();
+  const latest = new Map<unknown, number>();
   for (const entry of entries) {
     if (entry.role === 'user') calls.clear();
-    if (typeof entry.id !== 'string' || !entry.id || isProvisional(entry)) continue;
+    if (typeof entry.id !== 'string' || !entry.id) continue;
     if (entry.role === 'assistant' && Array.isArray(entry.content)) {
       for (const block of entry.content) {
-        if (
-          isRecord(block) &&
-          block.type === 'toolCall' &&
-          block.name === 'ui_render' &&
-          typeof block.id === 'string'
-        ) {
-          calls.set(block.id, { entryId: entry.id, block });
+        if (isRecord(block) && block.type === 'toolCall' && isSurfaceTool(block.name) && typeof block.id === 'string') {
+          calls.set(block.id, { entryId: entry.id, provisional: isProvisional(entry), block });
         }
       }
     }
     if (entry.role !== 'toolResult' || typeof entry.toolCallId !== 'string') continue;
     const call = calls.get(entry.toolCallId);
     calls.delete(entry.toolCallId);
-    if (!call || entry.isError || entry.toolName !== 'ui_render' || (newResults && !newResults.has(entry.id))) continue;
-    const file = path.join(directory(sessionId), key(call.entryId, entry.toolCallId) + '.json');
-    const saved = recover(file, definition(entry.details) ?? definition(call.block.arguments));
-    if (saved) call.block.arguments = saved;
+    if (!call || entry.isError || !isSurfaceTool(entry.toolName)) continue;
+    const { block } = call;
+    const restored = definition(block.arguments);
+    let saved =
+      revisionOf(entry.details) ??
+      (restored && { definition: restored, revision: block.surfaceRevision as number | undefined });
+    const committed = !call.provisional && !isProvisional(entry);
+    if (committed && (!newResults || newResults.has(entry.id))) {
+      const file = path.join(directory(sessionId), key(call.entryId, entry.toolCallId) + '.json');
+      saved = recover(file, saved);
+    }
+    if (!saved) continue;
+    const surface = saved.definition.message as { createSurface: JsonRecord };
+    const id = surface.createSurface.surfaceId;
+    const revision = saved.revision ?? (latest.get(id) ?? 0) + 1;
+    latest.set(id, revision);
+    block.arguments = saved.definition;
+    block.surfaceRevision = revision;
   }
 }
