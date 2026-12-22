@@ -1,0 +1,641 @@
+{
+  "name": "surface-submission",
+  "turns": [
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "rollout_form",
+                "name": "ui_render",
+                "arguments": {
+                  "schemaVersion": 1,
+                  "title": "Release rollout",
+                  "alternative": "Choose a region, initial traffic and checks, then send the plan to Pi.",
+                  "message": {
+                    "version": "1.0",
+                    "createSurface": {
+                      "surfaceId": "rollout",
+                      "catalogId": "piframe:1",
+                      "components": [
+                        {
+                          "id": "root",
+                          "component": "Column",
+                          "children": [
+                            "name",
+                            "region",
+                            "traffic",
+                            "checks",
+                            "actions"
+                          ]
+                        },
+                        {
+                          "id": "name",
+                          "component": "TextField",
+                          "label": "Plan name",
+                          "value": "Checkout API rollout",
+                          "required": true,
+                          "maxLength": 80,
+                          "disabled": false
+                        },
+                        {
+                          "id": "region",
+                          "component": "Select",
+                          "label": "First region",
+                          "value": "eu",
+                          "options": [
+                            {
+                              "label": "Europe",
+                              "value": "eu"
+                            },
+                            {
+                              "label": "North America",
+                              "value": "na"
+                            }
+                          ],
+                          "disabled": false
+                        },
+                        {
+                          "id": "traffic",
+                          "component": "Slider",
+                          "label": "Initial traffic (%)",
+                          "value": 10,
+                          "min": 0,
+                          "max": 50,
+                          "disabled": false
+                        },
+                        {
+                          "id": "checks",
+                          "component": "MultiSelect",
+                          "label": "Verification steps",
+                          "value": [
+                            "smoke"
+                          ],
+                          "options": [
+                            {
+                              "label": "Smoke tests",
+                              "value": "smoke"
+                            },
+                            {
+                              "label": "Latency check",
+                              "value": "latency"
+                            }
+                          ],
+                          "disabled": false
+                        },
+                        {
+                          "id": "actions",
+                          "component": "ButtonGroup",
+                          "children": [
+                            "send",
+                            "reset"
+                          ]
+                        },
+                        {
+                          "id": "send",
+                          "component": "Button",
+                          "label": "Send plan to Pi",
+                          "action": {
+                            "type": "submit",
+                            "intent": "Prepare the rollout with these settings."
+                          },
+                          "disabled": false
+                        },
+                        {
+                          "id": "reset",
+                          "component": "Button",
+                          "label": "Reset plan",
+                          "action": "reset",
+                          "disabled": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolName": "ui_render",
+          "toolCallId": "rollout_form",
+          "args": {
+            "schemaVersion": 1,
+            "title": "Release rollout",
+            "alternative": "Choose a region, initial traffic and checks, then send the plan to Pi.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "rollout",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "name",
+                      "region",
+                      "traffic",
+                      "checks",
+                      "actions"
+                    ]
+                  },
+                  {
+                    "id": "name",
+                    "component": "TextField",
+                    "label": "Plan name",
+                    "value": "Checkout API rollout",
+                    "required": true,
+                    "maxLength": 80,
+                    "disabled": false
+                  },
+                  {
+                    "id": "region",
+                    "component": "Select",
+                    "label": "First region",
+                    "value": "eu",
+                    "options": [
+                      {
+                        "label": "Europe",
+                        "value": "eu"
+                      },
+                      {
+                        "label": "North America",
+                        "value": "na"
+                      }
+                    ],
+                    "disabled": false
+                  },
+                  {
+                    "id": "traffic",
+                    "component": "Slider",
+                    "label": "Initial traffic (%)",
+                    "value": 10,
+                    "min": 0,
+                    "max": 50,
+                    "disabled": false
+                  },
+                  {
+                    "id": "checks",
+                    "component": "MultiSelect",
+                    "label": "Verification steps",
+                    "value": [
+                      "smoke"
+                    ],
+                    "options": [
+                      {
+                        "label": "Smoke tests",
+                        "value": "smoke"
+                      },
+                      {
+                        "label": "Latency check",
+                        "value": "latency"
+                      }
+                    ],
+                    "disabled": false
+                  },
+                  {
+                    "id": "actions",
+                    "component": "ButtonGroup",
+                    "children": [
+                      "send",
+                      "reset"
+                    ]
+                  },
+                  {
+                    "id": "send",
+                    "component": "Button",
+                    "label": "Send plan to Pi",
+                    "action": {
+                      "type": "submit",
+                      "intent": "Prepare the rollout with these settings."
+                    },
+                    "disabled": false
+                  },
+                  {
+                    "id": "reset",
+                    "component": "Button",
+                    "label": "Reset plan",
+                    "action": "reset",
+                    "disabled": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolName": "ui_render",
+          "toolCallId": "rollout_form",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Release rollout\nChoose a region, initial traffic and checks, then send the plan to Pi."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Release rollout",
+                "alternative": "Choose a region, initial traffic and checks, then send the plan to Pi.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "rollout",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "name",
+                          "region",
+                          "traffic",
+                          "checks",
+                          "actions"
+                        ]
+                      },
+                      {
+                        "id": "name",
+                        "component": "TextField",
+                        "label": "Plan name",
+                        "value": "Checkout API rollout",
+                        "required": true,
+                        "maxLength": 80,
+                        "disabled": false
+                      },
+                      {
+                        "id": "region",
+                        "component": "Select",
+                        "label": "First region",
+                        "value": "eu",
+                        "options": [
+                          {
+                            "label": "Europe",
+                            "value": "eu"
+                          },
+                          {
+                            "label": "North America",
+                            "value": "na"
+                          }
+                        ],
+                        "disabled": false
+                      },
+                      {
+                        "id": "traffic",
+                        "component": "Slider",
+                        "label": "Initial traffic (%)",
+                        "value": 10,
+                        "min": 0,
+                        "max": 50,
+                        "disabled": false
+                      },
+                      {
+                        "id": "checks",
+                        "component": "MultiSelect",
+                        "label": "Verification steps",
+                        "value": [
+                          "smoke"
+                        ],
+                        "options": [
+                          {
+                            "label": "Smoke tests",
+                            "value": "smoke"
+                          },
+                          {
+                            "label": "Latency check",
+                            "value": "latency"
+                          }
+                        ],
+                        "disabled": false
+                      },
+                      {
+                        "id": "actions",
+                        "component": "ButtonGroup",
+                        "children": [
+                          "send",
+                          "reset"
+                        ]
+                      },
+                      {
+                        "id": "send",
+                        "component": "Button",
+                        "label": "Send plan to Pi",
+                        "action": {
+                          "type": "submit",
+                          "intent": "Prepare the rollout with these settings."
+                        },
+                        "disabled": false
+                      },
+                      {
+                        "id": "reset",
+                        "component": "Button",
+                        "label": "Reset plan",
+                        "action": "reset",
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolName": "ui_render",
+            "toolCallId": "rollout_form",
+            "content": [
+              {
+                "type": "text",
+                "text": "Release rollout\nChoose a region, initial traffic and checks, then send the plan to Pi."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Release rollout",
+                "alternative": "Choose a region, initial traffic and checks, then send the plan to Pi.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "rollout",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "name",
+                          "region",
+                          "traffic",
+                          "checks",
+                          "actions"
+                        ]
+                      },
+                      {
+                        "id": "name",
+                        "component": "TextField",
+                        "label": "Plan name",
+                        "value": "Checkout API rollout",
+                        "required": true,
+                        "maxLength": 80,
+                        "disabled": false
+                      },
+                      {
+                        "id": "region",
+                        "component": "Select",
+                        "label": "First region",
+                        "value": "eu",
+                        "options": [
+                          {
+                            "label": "Europe",
+                            "value": "eu"
+                          },
+                          {
+                            "label": "North America",
+                            "value": "na"
+                          }
+                        ],
+                        "disabled": false
+                      },
+                      {
+                        "id": "traffic",
+                        "component": "Slider",
+                        "label": "Initial traffic (%)",
+                        "value": 10,
+                        "min": 0,
+                        "max": 50,
+                        "disabled": false
+                      },
+                      {
+                        "id": "checks",
+                        "component": "MultiSelect",
+                        "label": "Verification steps",
+                        "value": [
+                          "smoke"
+                        ],
+                        "options": [
+                          {
+                            "label": "Smoke tests",
+                            "value": "smoke"
+                          },
+                          {
+                            "label": "Latency check",
+                            "value": "latency"
+                          }
+                        ],
+                        "disabled": false
+                      },
+                      {
+                        "id": "actions",
+                        "component": "ButtonGroup",
+                        "children": [
+                          "send",
+                          "reset"
+                        ]
+                      },
+                      {
+                        "id": "send",
+                        "component": "Button",
+                        "label": "Send plan to Pi",
+                        "action": {
+                          "type": "submit",
+                          "intent": "Prepare the rollout with these settings."
+                        },
+                        "disabled": false
+                      },
+                      {
+                        "id": "reset",
+                        "component": "Button",
+                        "label": "Reset plan",
+                        "action": "reset",
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "isError": false
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Adjust the plan below, then send it.\n\n[[surface:rollout]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ],
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 120000,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "I have the plan."
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ]
+  ]
+}

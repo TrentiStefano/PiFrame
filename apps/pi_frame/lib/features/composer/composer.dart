@@ -1386,10 +1386,7 @@ class _ComposerState extends ConsumerState<Composer> {
         (s) => (
           s.readOnly,
           s.readOnlyReason,
-          // A stopped worker has no run left to stop or steer, even if the stream flag was not cleared.
-          s.agentStatus != AgentStatus.workerError &&
-              // Compaction runs inside the agent run: the daemon rejects a plain prompt then, so steer instead.
-              (s.isStreaming || s.agentStatus == AgentStatus.compacting),
+          s.isRunActive,
           s.agentStatus,
           s.steeringQueue,
           s.followUpQueue,

@@ -42,7 +42,7 @@ export function nativeSurfaceExtension(
           continue;
         }
       }
-      throw new Error(path + ' needs one of ' + rule.anyOf.map((option) => option.type).join(', '));
+      throw new Error(path + ' needs one of ' + rule.anyOf.map((option) => option.const ?? option.type).join(', '));
     } else if (rule.items) {
       const min = rule.minItems ?? 0;
       if (!Array.isArray(value) || value.length < min || value.length > (rule.maxItems ?? Infinity))
@@ -348,9 +348,16 @@ export function nativeSurfaceExtension(
               ],
               disabled: false
             },
-            { id: 'actions', component: 'ButtonGroup', children: ['validate', 'reset'] },
+            { id: 'actions', component: 'ButtonGroup', children: ['validate', 'reset', 'submit'] },
             { id: 'validate', component: 'Button', label: 'Check plan', action: 'validate', disabled: false },
-            { id: 'reset', component: 'Button', label: 'Reset plan', action: 'reset', disabled: false }
+            { id: 'reset', component: 'Button', label: 'Reset plan', action: 'reset', disabled: false },
+            {
+              id: 'submit',
+              component: 'Button',
+              label: 'Send plan',
+              action: { type: 'submit', intent: 'Prepare the rollout with these settings.' },
+              disabled: false
+            }
           ]
         }
       }
@@ -561,7 +568,7 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. For a draft plan, use native form controls and local validate or reset buttons. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
       'Give each view its own createSurface.surfaceId. Reusing an ID in this conversation publishes a new revision of that surface; to change one that exists, use ui_update.',
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',

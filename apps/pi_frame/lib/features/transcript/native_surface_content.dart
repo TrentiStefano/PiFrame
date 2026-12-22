@@ -16,10 +16,11 @@ import 'rich_content.dart';
 
 /// The validated native component tree and its local interaction state.
 class NativeSurfaceContent extends StatefulWidget {
-  const NativeSurfaceContent({super.key, required this.components, required this.draft});
+  const NativeSurfaceContent({super.key, required this.components, required this.draft, this.onSubmit});
 
   final Map<String, SurfaceComponent> components;
   final NativeSurfaceDraft draft;
+  final ValueChanged<String>? onSubmit;
 
   @override
   State<NativeSurfaceContent> createState() => _NativeSurfaceContentState();
@@ -127,6 +128,7 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
     component: node,
     draft: widget.draft,
     onChange: () => setState(() {}),
+    onSubmit: widget.onSubmit,
   );
 
   Widget _grid(List<String> children) => LayoutBuilder(

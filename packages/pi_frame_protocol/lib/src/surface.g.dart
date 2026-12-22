@@ -680,7 +680,7 @@ final class SurfaceButton implements SurfaceComponent {
   final String id;
   final String component;
   final String label;
-  final String action;
+  final Object? action;
   final bool disabled;
 
   const SurfaceButton._(this.id, this.component, this.label, this.action, this.disabled);
@@ -691,9 +691,25 @@ final class SurfaceButton implements SurfaceComponent {
       _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
       _literal(map['component'], 'Button'),
       _string(map['label'], 1, 120, r'\S'),
-      _choice(map['action'], [(value) => _literal(value, 'validate'), (value) => _literal(value, 'reset')]),
+      _choice(map['action'], [
+        (value) => _literal(value, 'validate'),
+        (value) => _literal(value, 'reset'),
+        (value) => SurfaceSubmit.parse(value),
+      ]),
       _boolean(map['disabled']),
     );
+  }
+}
+
+final class SurfaceSubmit {
+  final String type;
+  final String intent;
+
+  const SurfaceSubmit._(this.type, this.intent);
+
+  static SurfaceSubmit parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfaceSubmit._(_literal(map['type'], 'submit'), _string(map['intent'], 1, 500, r'\S'));
   }
 }
 

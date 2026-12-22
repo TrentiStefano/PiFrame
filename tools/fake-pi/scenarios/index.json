@@ -8,6 +8,15 @@
     ]
   },
   {
+    "name": "surface-submission",
+    "description": "A form with a submit button, then a long run so a second submission meets a busy session.",
+    "covers": [
+      "generated surfaces",
+      "trusted submission",
+      "follow-up and steer"
+    ]
+  },
+  {
     "name": "surface-placement",
     "description": "Progressive worker allocation, reordered references and a trailing retry surface.",
     "covers": [

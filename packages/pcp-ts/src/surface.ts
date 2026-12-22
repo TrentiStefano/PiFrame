@@ -278,8 +278,12 @@ export interface SurfaceButton {
   id: string;
   component: 'Button';
   label: string;
-  action: 'validate' | 'reset';
+  action: 'validate' | 'reset' | SurfaceSubmit;
   disabled: boolean;
+}
+export interface SurfaceSubmit {
+  type: 'submit';
+  intent: string;
 }
 export interface SurfaceButtonGroup {
   id: string;
@@ -830,7 +834,22 @@ export const surfaceSchema = {
                       id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
                       component: { const: 'Button' },
                       label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
-                      action: { anyOf: [{ const: 'validate' }, { const: 'reset' }] },
+                      action: {
+                        anyOf: [
+                          { const: 'validate' },
+                          { const: 'reset' },
+                          {
+                            title: 'SurfaceSubmit',
+                            type: 'object',
+                            properties: {
+                              type: { const: 'submit' },
+                              intent: { type: 'string', minLength: 1, maxLength: 500, pattern: '\\S' }
+                            },
+                            required: ['type', 'intent'],
+                            additionalProperties: false
+                          }
+                        ]
+                      },
                       disabled: { type: 'boolean' }
                     },
                     required: ['id', 'component', 'label', 'action', 'disabled'],

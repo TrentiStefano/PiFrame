@@ -142,6 +142,11 @@ Clear the plan name and choose **Check plan** to see a required-field error, the
 Check the transcript stays at the same completed response. Capture the form with `pnpm harness shot`
 and stop the run with `pnpm harness stop`.
 
+For form submission, start with `pnpm harness start --seed --scenario surface-submission`, open **Workspace
+implementation** and send any prompt. Change a field and tap `key:surface-field-send`: the confirmation shows the
+whole message. Tap `key:surface-submission-send`; the next turn stays running for two minutes, so a second
+`key:surface-field-send` offers **Queue follow-up**, **Steer now** and **Cancel**.
+
 For surface revisions, start with `pnpm harness start --seed --scenario surface-revisions` and open **Workspace
 implementation**. Each prompt plays the next turn. Send one and wait for **Completed**, edit
 `key:surface-field-owner`, then send a second: fake-pi updates the queue plan in the new answer, the edit carries
