@@ -803,6 +803,24 @@ class PcpClient {
     return Map<String, dynamic>.from(data);
   }
 
+  /// The generated-surface preferences every client shares (PCP spec 4.8).
+  Future<Map<String, dynamic>> getSurfacePreferences() => _surfacePreferences('surface.getPreferences', const {});
+
+  Future<Map<String, dynamic>> setSurfacePreferences({String? generation, bool? automaticRepair}) =>
+      _surfacePreferences('surface.setPreferences', {'generation': ?generation, 'automaticRepair': ?automaticRepair});
+
+  Future<Map<String, dynamic>> _surfacePreferences(String type, Map<String, dynamic> payload) => sendCommand(
+    PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: '@daemon',
+      commandId: newCommandId('surfpref'),
+      type: type,
+      payload: payload,
+    ),
+  );
+
   Future<Map<String, dynamic>> getDaemonConfig() {
     final cmd = PcpCommand(
       protocol: 1,

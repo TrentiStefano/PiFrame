@@ -21,6 +21,7 @@ import '../../ui/motion.dart';
 import 'diagnostics.dart';
 import 'sections/appearance_section.dart';
 import 'sections/daemon_section.dart';
+import 'sections/surfaces_section.dart';
 import 'sections/packages_section.dart';
 import 'sections/terminal_section.dart';
 import 'pi_cli_section.dart';
@@ -646,6 +647,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
         _SettingsSection.updates => const UpdatesSection(),
         _SettingsSection.terminal => TerminalSection(tokens: tokens, strings: strings),
         _SettingsSection.remote => const RemoteSection(),
+        _SettingsSection.surfaces => SurfacesSection(strings: strings),
         _SettingsSection.agents => AgentsSection(
           onOpenPackages: () => setState(() => _section = _SettingsSection.packages),
         ),
@@ -741,7 +743,12 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     (strings.settingsNavPi, const [_SettingsSection.piCli, _SettingsSection.packages, _SettingsSection.agents]),
     (
       strings.settingsNavGeneral,
-      const [_SettingsSection.appearance, _SettingsSection.terminal, _SettingsSection.updates],
+      const [
+        _SettingsSection.appearance,
+        _SettingsSection.terminal,
+        _SettingsSection.updates,
+        _SettingsSection.surfaces,
+      ],
     ),
     (strings.settingsNavSystem, const [_SettingsSection.daemon, _SettingsSection.diagnostics, _SettingsSection.remote]),
   ];
@@ -756,6 +763,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
     _SettingsSection.terminal => strings.tabTerminal,
     _SettingsSection.remote => strings.tabRemote,
     _SettingsSection.agents => strings.tabAgents,
+    _SettingsSection.surfaces => strings.tabSurfaces,
   };
 
   Widget _buildVerticalNav(AppStrings strings, FrameTokens tokens, FrameText text) {
@@ -910,7 +918,8 @@ enum _SettingsSection {
   updates,
   terminal,
   remote,
-  agents;
+  agents,
+  surfaces;
 
   static _SettingsSection fromIndex(int index) {
     final clamped = index.clamp(0, values.length - 1);

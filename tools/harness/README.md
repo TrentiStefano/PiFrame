@@ -170,3 +170,11 @@ implementation**. Each prompt plays the next turn. Send one and wait for **Compl
 `key:surface-field-owner`, then send a second: fake-pi updates the queue plan in the new answer, the edit carries
 over and the first answer says a newer version exists. A third prompt replays a stale update, which fails and
 leaves revision 2 in place. Capture with `pnpm harness shot` and stop the run with `pnpm harness stop`.
+
+### Choose when Pi draws views
+
+Start with `pnpm harness start --seed --scenario native-surface`. Choose a mode in Settings → **Generated visuals**
+(`tap "text:Generated visuals"`, then `tap "text:On request"` or `tap "text:Off"`). Open **Workspace
+implementation**, type `/visualize ` and a subject into `key:composer-input-area` and tap `key:composer-send-btn`.
+With the mode **Off** nothing is sent and a message says where to change it. Fake-pi ignores the mode, so the tools
+a real worker offers are covered by `apps/agentd/src/pi/test/SurfaceGenerationMode.test.ts`.

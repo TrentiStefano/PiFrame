@@ -15,6 +15,7 @@ import '../../data/platform/widget_test_binding.dart';
 import '../../data/platform/window_service.dart';
 
 import '../../data/daemon/daemon_providers.dart';
+import '../../data/surfaces/surface_preferences.dart';
 import '../../data/composer/composer_settings.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_composer.dart';
@@ -264,6 +265,8 @@ class _ComposerState extends ConsumerState<Composer> {
     _afterSessionDrawn(() {
       unawaited(_loadCommands());
       unawaited(_loadModels());
+      // Reading it starts the load, so /visualize knows the mode when it is sent.
+      ref.read(surfacePreferencesProvider);
     });
   }
 
@@ -286,6 +289,12 @@ class _ComposerState extends ConsumerState<Composer> {
     final localCommands = [
       {'name': 'side', 'description': strings.sideSlashDescription, 'argumentHint': '[question]', 'source': 'builtin'},
       {'name': 'btw', 'description': strings.sideSlashDescription, 'argumentHint': '[question]', 'source': 'builtin'},
+      {
+        'name': 'visualize',
+        'description': strings.visualizeSlashDescription,
+        'argumentHint': strings.visualizeSlashArgumentHint,
+        'source': 'piframe',
+      },
     ];
     final result = List<Map<String, dynamic>>.from(cmds);
     for (final local in localCommands) {
@@ -798,10 +807,17 @@ class _ComposerState extends ConsumerState<Composer> {
     final name = command['name'] as String? ?? '';
     final source = command['source'] as String? ?? 'prompt';
     final line = args.isEmpty ? '/$name' : '/$name $args';
+    final refusal = source == 'piframe' ? _visualizeRefusal(args) : null;
+    if (refusal != null) {
+      FrameSnackBar.show(context, message: refusal, isError: true);
+      return;
+    }
     sending.state = true;
     setState(() => _commandRunning = true);
     try {
       switch (source) {
+        case 'piframe':
+          await _visualize(args, attachments, streamingBehavior);
         case 'builtin':
         case 'extension':
           if (attachments.isNotEmpty) {
@@ -832,6 +848,27 @@ class _ComposerState extends ConsumerState<Composer> {
       if (sending.mounted) sending.state = false;
       if (mounted) setState(() => _commandRunning = false);
     }
+  }
+
+  /// Why `/visualize` cannot run now, or null.
+  String? _visualizeRefusal(String subject) {
+    final strings = ref.read(appStringsProvider);
+    if (ref.read(surfacePreferencesProvider).generation == SurfaceGenerationMode.off) {
+      return strings.visualizeOffExplanation;
+    }
+    return subject.trim().isEmpty ? strings.visualizeNeedsSubject : null;
+  }
+
+  /// `/visualize` asks for a visual in words, which On request counts as asking, so it goes out as a message.
+  Future<void> _visualize(String subject, List<ChatAttachment> attachments, String? streamingBehavior) async {
+    final request = ref.read(appStringsProvider).visualizeRequest(subject.trim());
+    await ref
+        .read(sessionStateFamily(widget.sessionId).notifier)
+        .sendPrompt(
+          attachments.isNotEmpty ? '${encodeAttachmentsTag(attachments)}\n$request' : request,
+          streamingBehavior: streamingBehavior,
+        );
+    ref.read(composerAttachmentsProvider(widget.sessionId).notifier).clear();
   }
 
   Future<void> _runPiBuiltin(String name, String args) async {

@@ -12,8 +12,14 @@ import type {
 
 /** Emitted with the main worker extension. Keep this function self-contained. */
 export function nativeSurfaceExtension(
-  pi: { registerTool?: (definition: object) => void },
-  schema: typeof surfaceSchema
+  pi: {
+    registerTool?: (definition: object) => void;
+    on?: (event: 'before_agent_start', handler: (event: object) => void) => void;
+    getActiveTools?: () => string[];
+    setActiveTools?: (names: string[]) => void;
+  },
+  schema: typeof surfaceSchema,
+  storedMode: () => unknown = () => undefined
 ): void {
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   type Rule = {
@@ -648,7 +654,8 @@ export function nativeSurfaceExtension(
       throw new Error(`${reason} Revision ${revision} is unchanged.`, { cause: error });
     }
   }
-  pi.registerTool?.({
+  const tools: { name: string; execute: (...args: never[]) => Promise<unknown>; [key: string]: unknown }[] = [];
+  tools.push({
     name: 'ui_examples',
     label: 'Show examples',
     description: 'Read complete ui_render examples for the PiFrame catalog when needed.',
@@ -657,7 +664,7 @@ export function nativeSurfaceExtension(
       return { content: [{ type: 'text', text: JSON.stringify(examples) }] };
     }
   });
-  pi.registerTool?.({
+  tools.push({
     name: 'ui_render',
     label: 'Show generated surface',
     description:
@@ -675,7 +682,7 @@ export function nativeSurfaceExtension(
     }
   });
   const components = schema.properties.message.properties.createSurface.properties.components;
-  pi.registerTool?.({
+  tools.push({
     name: 'ui_update',
     label: 'Update generated surface',
     description:
@@ -707,5 +714,41 @@ export function nativeSurfaceExtension(
     async execute(id: string, args: Change, _signal?: unknown, _update?: unknown, ctx?: Context) {
       return update(id, args, ctx);
     }
+  });
+
+  // The shared generation mode (PCP spec 4.8). It is read again before every run and every call, so a change in
+  // Settings reaches a running worker without a restart. Off is enforced here; On request is guidance.
+  let registered = false;
+  let hidden = false;
+  function register(): void {
+    registered = true;
+    for (const tool of tools) {
+      pi.registerTool?.({
+        ...tool,
+        async execute(...args: never[]) {
+          if (storedMode() === 'off')
+            throw new Error('Generated visuals are turned off in PiFrame settings. Answer in prose.');
+          return tool.execute(...args);
+        }
+      });
+    }
+  }
+  if (storedMode() !== 'off') register();
+  pi.on?.('before_agent_start', (event) => {
+    const mode = storedMode();
+    if (mode !== 'off' && !registered) register();
+    if (mode === 'off' ? !hidden : hidden) {
+      const names = tools.map((tool) => tool.name);
+      const others = (pi.getActiveTools?.() ?? []).filter((name) => !names.includes(name));
+      pi.setActiveTools?.(mode === 'off' ? others : [...others, ...names]);
+      hidden = mode === 'off';
+    }
+    const sections = field(field(event, 'systemPromptOptions'), 'sections') as Record<string, string> | undefined;
+    if (!sections) return;
+    if (mode === 'onRequest')
+      sections['piframe-visuals'] =
+        'PiFrame generates visuals on request. Call ui_render or ui_update only when the user explicitly asks ' +
+        'for a visual, diagram, chart, table or interactive view, in words or with /visualize. Otherwise answer in prose.';
+    else delete sections['piframe-visuals'];
   });
 }

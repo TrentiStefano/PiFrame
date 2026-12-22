@@ -1,0 +1,133 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
+
+import '../../../data/daemon/pcp_client.dart';
+import '../../../data/daemon/remote_mode_provider.dart';
+import '../../../data/language/language_settings.dart';
+import '../../../data/language/strings_settings.dart';
+import '../../../data/surfaces/surface_device_settings.dart';
+import '../../../data/surfaces/surface_preferences.dart';
+import '../../../ui/frame_section.dart';
+import '../../../ui/frame_snack_bar.dart';
+import 'settings_common.dart';
+
+/// Generated visuals: what every client shares (the mode, repair) and how this device shows them.
+class SurfacesSection extends ConsumerWidget {
+  const SurfacesSection({super.key, required this.strings});
+
+  final AppStrings strings;
+
+  Future<void> _setMode(BuildContext context, WidgetRef ref, SurfaceGenerationMode mode) async {
+    try {
+      await ref.read(surfacePreferencesProvider.notifier).set(generation: mode);
+    } catch (error) {
+      if (context.mounted) {
+        FrameSnackBar.show(context, message: strings.surfaceSettingSaveFailed(error), isError: true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.tokens;
+    final text = FrameText.of(context);
+    final shared = ref.watch(surfacePreferencesProvider);
+    final device = ref.watch(surfaceDeviceSettingsProvider);
+    // A paired device in view mode reads the shared preferences but cannot change them.
+    final canChange = ref.watch(remoteModeProvider) != RemoteAccessMode.view;
+    final titleStyle = text.body.copyWith(color: tokens.textPrimary);
+    final subtitleStyle = text.caption.copyWith(color: tokens.textMuted);
+
+    Widget unavailable(String key, String title, String subtitle, {required bool value}) => SwitchListTile(
+      key: ValueKey(key),
+      contentPadding: EdgeInsets.zero,
+      title: Text(title, style: titleStyle),
+      subtitle: Text(subtitle, style: subtitleStyle),
+      value: value,
+      onChanged: null,
+    );
+
+    return ListView(
+      padding: const EdgeInsets.all(FrameSpace.x6),
+      children: [
+        FrameSection(
+          title: strings.surfaceSharedTitle,
+          description: strings.surfaceSharedDescription,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                RadioGroup<SurfaceGenerationMode>(
+                  groupValue: shared.generation,
+                  onChanged: (mode) {
+                    if (mode != null && canChange) unawaited(_setMode(context, ref, mode));
+                  },
+                  child: Column(
+                    children: [
+                      for (final mode in SurfaceGenerationMode.values)
+                        RadioListTile<SurfaceGenerationMode>(
+                          value: mode,
+                          enabled: canChange,
+                          activeColor: tokens.accent,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(strings.surfaceModeTitle(mode), style: titleStyle),
+                          subtitle: Text(strings.surfaceModeDescription(mode), style: subtitleStyle),
+                        ),
+                    ],
+                  ),
+                ),
+                Divider(color: tokens.border, height: 1),
+                unavailable(
+                  'settings-surface-repair',
+                  strings.surfaceRepairTitle,
+                  strings.surfaceRepairUnavailable,
+                  value: shared.automaticRepair,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: FrameSpace.x8),
+        FrameSection(
+          title: strings.surfaceDeviceTitle,
+          description: strings.surfaceDeviceDescription,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(strings.surfaceHeightTitle, style: titleStyle),
+                const SizedBox(height: FrameSpace.x2),
+                SegmentedButton<SurfaceInlineHeight>(
+                  segments: [
+                    for (final height in SurfaceInlineHeight.values)
+                      ButtonSegment(value: height, label: Text(strings.surfaceHeightLabel(height))),
+                  ],
+                  selected: {device.inlineHeight},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) =>
+                      ref.read(surfaceDeviceSettingsProvider.notifier).setInlineHeight(selection.single),
+                ),
+                const SizedBox(height: FrameSpace.x3),
+                unavailable(
+                  'settings-surface-scripts',
+                  strings.surfaceScriptsTitle,
+                  strings.surfaceScriptsUnavailable,
+                  value: device.scriptExecutionAllowed,
+                ),
+                buildSettingsInfoRow(
+                  tokens,
+                  strings.surfaceRendererLimitTitle,
+                  strings.surfaceRendererLimit(device.maxActiveRenderers),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

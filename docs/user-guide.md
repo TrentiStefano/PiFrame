@@ -55,6 +55,7 @@ If you stop a run before the agent replies, any partial output and intermediate 
 Type `/` in the composer to see Pi's built-in commands as well as those provided by extensions, prompts and skills. `/login` and `/logout` show the provider picker and use the Pi authentication flow; key and token fields are masked. Credentials stay in Pi's store, and these prompts are available only in the local app, not from remote clients. Other Pi terminal commands that are not available over RPC show a notice and are not sent to the model.
 
 A command is never plain text:
+- `/visualize` asks Pi for a view; see [Choosing when Pi draws views](#choosing-when-pi-draws-views).
 - Pick a command from the `/` menu with a click, or with the `↑`/`↓` arrows and `Enter` or `Tab`. The command becomes a separate **command chip** at the start of the composer, with its name, its source (`Pi`, `extension`, `prompt`, `skill`) and an entry animation.
 - Only the arguments stay in the text field. The hint shows which arguments the command takes.
 - If you type `/name` followed by a space, the command becomes a chip at once. If you send a hand-typed `/name`, the first `Enter` turns it into a chip and the second runs it.
@@ -199,6 +200,36 @@ the scroll position, and so does closing the view and opening it again. Sending 
 confirmation. Close it with the close button, `Esc` or the back gesture (in the home-screen app, swipe from the
 left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
 opening Settings or Review changes closes the view.
+
+### Choosing when Pi draws views
+
+**Settings → General → Generated visuals → Generation** is shared by all your devices and kept by the daemon.
+
+- **Automatic** (default): Pi draws a view when it helps.
+- **On request**: Pi is told to draw or update a view only when you explicitly ask, in your own words or with
+  `/visualize`. This is guidance to the model: PiFrame cannot tell whether a message asked for a view, so the
+  tools stay available and a model can still ignore the instruction.
+- **Off**: enforced by PiFrame. Pi gets no tools to create or update views, and a call is refused. Views you
+  already have stay visible and usable, subject to this device's settings.
+
+A change applies from the next message, in sessions that are already open too. Switching to **Off** during an
+answer also refuses any view Pi tries to draw from then on; the other changes wait for the next message.
+
+Type `/visualize`, then say what to show, for example `/visualize how a request reaches the database`. The
+command becomes a chip, and `Enter` sends your request to Pi as a normal message. It works in **Automatic** and
+**On request**. In **Off** PiFrame sends nothing and tells you where to change the mode.
+
+**Automatic repair** is on by default and shared too, but PiFrame does not repair views yet, so the switch cannot
+be changed.
+
+Under **This device** each device keeps its own choices:
+
+- **Height in the answer**: **Full** (default), **Short**, **Medium** or **Tall**. A taller view scrolls inside
+  its card. The expanded view is never limited.
+- **Custom scripts**: off, and not available on any device yet. No preference turns it on.
+- **Active custom views**: up to 3, a limit that will apply once custom views exist.
+
+[Reduced motion](#reduced-motion) is a device setting too.
 
 ### Pinned messages
 
@@ -418,7 +449,7 @@ The integrated terminal runs PowerShell, bash, zsh or WSL. Its processes use pip
 
 ### Navigation
 
-In windows at least 900 px wide, **Settings** shows a navigation column on the left with three groups: **General** (Appearance, Terminal, Updates), **Pi** (Pi CLI, Packages, Agents) and **System** (Daemon, Diagnostics, Remote access; privacy is under Diagnostics). In narrower windows the navigation becomes a scrollable row of tabs. The ↑/↓ arrows move the selection between sections, Esc closes Settings, and the header shows the state of the active session (for example *Running*) even while you are in Settings.
+In windows at least 900 px wide, **Settings** shows a navigation column on the left with three groups: **General** (Appearance, Terminal, Updates, Generated visuals), **Pi** (Pi CLI, Packages, Agents) and **System** (Daemon, Diagnostics, Remote access; privacy is under Diagnostics). In narrower windows the navigation becomes a scrollable row of tabs. The ↑/↓ arrows move the selection between sections, Esc closes Settings, and the header shows the state of the active session (for example *Running*) even while you are in Settings.
 
 - **Appearance → Theme**: a single control with three choices, **System**, **Light** and **Dark**. With *System*, both the *Default dark theme* and *Default light theme* pickers appear; with *Light* or *Dark*, only the picker for that mode appears. PiFrame ships with **PiFrame Dark**, **PiFrame Light**, **Catppuccin Mocha**, **Catppuccin Latte**, **Nord Dark**, **Solar Light**, **Rosé Pine**, **Rosé Pine Moon**, **Rosé Pine Dawn**, and **VS Code Dark Modern** out of the box, and also loads any **User themes** from `~/.piframe/themes/*.json`.
 - **Diagnostics**: also holds the privacy text and the zero-telemetry note.
@@ -466,7 +497,7 @@ The language is decided once, on the first launch of this version, and saved, so
 **Settings → Appearance → Reduced motion → Reduce animations.**
 
 - With the switch on, PiFrame stops moving elements: panes and rows appear with a fade, decorative loops (the composer's active ring, the dot of running sessions, the subagent animation) become static, and expand animations are short fades.
-- The preference is saved in `~/.piframe/reduced_motion_settings.json` and applies to every session.
+- The preference is saved in `~/.piframe/reduced_motion_settings.json` (on the web and phone, in the browser) and applies to every session on that device.
 - The operating-system setting that asks to *reduce or remove animations* (macOS: Reduce motion; Windows: Animation effects off) is honored too. Either one turns reduced motion on.
 - Circular working indicators become a static sync icon of the same size, so nothing spins on screen. Indeterminate progress bars in **Settings → Packages** and **Updates** become a full, still bar; a bar with a known percentage keeps showing it.
 

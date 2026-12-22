@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Surface isolation self-test</title>
+  <link rel="manifest" href="/probe/manifest.json">
+  <style>
+    body { font: 16px system-ui, sans-serif; margin: 0; padding: env(safe-area-inset-top) 12px 24px; }
+    button { font: inherit; min-height: 48px; padding: 0 20px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    td, th { border: 1px solid #888; padding: 4px 6px; text-align: left; font-size: 14px; }
+    .PASS { background: #cdeccd; color: #10330f; }
+    .FAIL { background: #f6c6c6; color: #4a0b0b; font-weight: 700; }
+    .other { background: #f4e7b8; color: #3b2f00; }
+    /* The stage must stay on screen: WebKit slows the timers of a frame nobody can see to one a second. */
+    .stage { position: fixed; left: 0; bottom: 0; width: 100%; height: 48px; border: 1px solid #888; }
+    #visual { width: 100%; height: 230px; border: 1px solid #888; }
+  </style>
+  <script type="module" src="/probe/index.js"></script>
+</head>
+<body>
+  <h1>Surface isolation self-test</h1>
+  <p id="mode"></p>
+  <h2>1. Touch and pointer</h2>
+  <p>Drag or tap inside the box. It must follow your finger and count taps.</p>
+  <div id="visual-holder"></div>
+  <p id="touch-result" class="other">Not tried yet</p>
+  <p id="offscreen"></p>
+  <h2>2. Isolation and runaway work</h2>
+  <button id="run">Run self-test</button>
+  <p id="progress" aria-live="polite"></p>
+  <div id="stages"></div>
+  <p id="stage-note">A small box appears at the bottom while a test runs. Do not scroll it away or lock the phone.</p>
+  <table id="results"></table>
+</body>
+</html>

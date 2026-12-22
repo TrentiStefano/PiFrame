@@ -42,6 +42,8 @@
         "session.getForkPoints",
         "session.stopSubagent",
         "session.getSubagentEntries",
+        "surface.getPreferences",
+        "surface.setPreferences",
         "agent.prompt",
         "agent.steer",
         "agent.followUp",
