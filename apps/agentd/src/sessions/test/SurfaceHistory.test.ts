@@ -146,3 +146,11 @@ test('a snapshot taken before Pi names the messages already carries the revision
     !fs.existsSync(path.join(root, 'surfaces', createHash('sha256').update('["s_live_update"]').digest('hex')))
   );
 });
+
+test('a definition at the size limit is served from its saved copy', async () => {
+  const room = 2 * 1024 * 1024 - Buffer.byteLength(JSON.stringify(revised));
+  const largest = { ...revised, alternative: revised.alternative + 'x'.repeat(room) };
+  await reopen('s_largest', answer(1, 'ui_update', patch, { revision: 2, definition: largest }));
+  const [recovered] = calls(await reopen('s_largest', answer(1, 'ui_update', patch)));
+  assert.equal(recovered!.surfaceRevision, 2);
+});

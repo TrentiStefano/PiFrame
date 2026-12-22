@@ -18,6 +18,13 @@ fs.mkdirSync(workspaceDir);
 const agentDir = path.join(directory, 'agent');
 fs.mkdirSync(agentDir);
 const surface = JSON.parse(fs.readFileSync(path.join(repo, 'packages/pcp-spec/fixtures/surfaces.json'), 'utf8')).valid;
+const surfaceId = surface.message.createSurface.surfaceId;
+const update = JSON.stringify({
+  surfaceId,
+  baseRevision: 1,
+  title: 'Updated title',
+  data: [{ id: 'root', fields: {} }]
+});
 const offeredTools = [];
 const server = http.createServer((request, response) => {
   if (request.method !== 'POST' || !request.url.endsWith('/chat/completions')) {
@@ -34,6 +41,8 @@ const server = http.createServer((request, response) => {
     offeredTools.push(tools.map((tool) => tool.function?.name));
     // The first turn uses bare Pi. The fork uses PiFrame's managed worker.
     const render = offeredTools.length === 2 && offeredTools[1].includes('ui_render');
+    const revise = offeredTools.length === 3 && offeredTools[2].includes('ui_update');
+    const call = render || revise;
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
     const chunk = (delta, finish_reason = null) => ({
       id: 'smoke',
@@ -58,10 +67,21 @@ const server = http.createServer((request, response) => {
                 }
               ]
             }
-          : { content: 'Real Pi transport works.' }
+          : revise
+            ? {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: 'call_update',
+                    type: 'function',
+                    function: { name: 'ui_update', arguments: update }
+                  }
+                ]
+              }
+            : { content: 'Real Pi transport works.' }
       ),
       ...(render ? [chunk({ tool_calls: [{ index: 0, function: { arguments: definition.slice(split) } }] })] : []),
-      chunk({}, render ? 'tool_calls' : 'stop')
+      chunk({}, call ? 'tool_calls' : 'stop')
     ]) {
       response.write(`data: ${JSON.stringify(frame)}\n\n`);
     }
@@ -212,20 +232,27 @@ try {
   await forkSettled;
   assert.ok(offeredTools[1]?.includes('ui_render'), 'Managed Pi must advertise ui_render');
   assert.ok(offeredTools[1]?.includes('ui_examples'));
-  assert.equal(completedTools.length, 1);
+  assert.ok(offeredTools[1]?.includes('ui_update'));
+  assert.equal(completedTools.length, 2);
   assert.equal(surfaceCalls.size, 1);
   assert.deepEqual(JSON.parse(surfaceCalls.get(completedTools[0].toolCallId)), surface);
   assert.equal(completedTools[0].toolName, 'ui_render');
   assert.equal(completedTools[0].isError, false);
-  assert.deepEqual(completedTools[0].result.details, surface);
-  assert.equal(offeredTools.length, 3);
+  assert.deepEqual(completedTools[0].result.details, { revision: 1, definition: surface });
+  assert.equal(completedTools[1].toolName, 'ui_update');
+  assert.equal(completedTools[1].isError, false, JSON.stringify(completedTools[1].result));
+  assert.deepEqual(completedTools[1].result.details, {
+    revision: 2,
+    definition: { ...surface, title: 'Updated title' }
+  });
+  assert.equal(offeredTools.length, 4);
   const finalHeader = JSON.parse(fs.readFileSync(fork.sessionFile, 'utf8').split('\n')[0]);
   assert.equal(fork.id, finalHeader.id);
   const list = await registry.listSessions(undefined, 1000);
   assert.equal(list.filter((item) => item.sessionFile === fork.sessionFile).length, 1);
   assert.deepEqual(fs.readFileSync(saved), originalBytes);
   console.log(
-    `Pi ${installation.version}: prompt, stream, settlement, history, reopen, failure propagation, daemon clone/fork, ui_render PASS (loopback mock model).`
+    `Pi ${installation.version}: prompt, stream, settlement, history, reopen, failure propagation, daemon clone/fork, ui_render, ui_update PASS (loopback mock model).`
   );
 } finally {
   await registry?.closeAll();
