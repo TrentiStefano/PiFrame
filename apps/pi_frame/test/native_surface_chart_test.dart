@@ -175,6 +175,17 @@ void main() {
     expect(find.textContaining('Selected: '), findsNothing);
   });
 
+  testWidgets('touching and holding another point extends the selection to it', (tester) async {
+    await _show(tester, _single({..._chart('latency'), 'id': 'root'}));
+    final plot = tester.getRect(_plot('root'));
+    await tester.tapAt(plot.topLeft + const Offset(80, 60));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected: Monday'), findsOneWidget);
+    await tester.longPressAt(plot.topRight + const Offset(-40, 60));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected: Monday to Wednesday'), findsOneWidget);
+  });
+
   testWidgets('a scatter point and a slice are read and selected by name', (tester) async {
     await _show(tester, _single({..._chart('cost'), 'id': 'root'}));
     await tester.tap(_plot('root'));

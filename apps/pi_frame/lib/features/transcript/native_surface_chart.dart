@@ -35,6 +35,9 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
   /// Where a range selection started.
   ChartStop? _anchor;
 
+  /// Where the pointer last went down: a long press does not say.
+  Offset _pressed = Offset.zero;
+
   ChartViewState get _view => widget.view.component(widget.chart.id, ChartViewState.new);
 
   @override
@@ -332,16 +335,23 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
                   if (stop != _cursor) setState(() => _cursor = stop);
                 },
                 onExit: (_) => setState(() => _cursor = null),
-                child: GestureDetector(
-                  key: ValueKey('surface-chart-$_id-plot'),
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
-                  onTapUp: (details) => press(details.localPosition, extend: HardwareKeyboard.instance.isShiftPressed),
-                  // Touch has no Shift key, so holding a point extends the range to it.
-                  onLongPressStart: (details) => press(details.localPosition, extend: true),
-                  child: CustomPaint(
-                    size: size,
-                    painter: ChartPainter(plot, cursor: _cursor, selection: _view.selection),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: ValueKey('surface-chart-$_id-plot'),
+                    // The chart above it holds the focus, the semantics and the feedback.
+                    canRequestFocus: false,
+                    excludeFromSemantics: true,
+                    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                    onTapDown: (details) => _pressed = details.localPosition,
+                    onTapUp: (details) =>
+                        press(details.localPosition, extend: HardwareKeyboard.instance.isShiftPressed),
+                    // Touch has no Shift key, so holding a point extends the range to it.
+                    onLongPress: () => press(_pressed, extend: true),
+                    child: CustomPaint(
+                      size: size,
+                      painter: ChartPainter(plot, cursor: _cursor, selection: _view.selection),
+                    ),
                   ),
                 ),
               ),
