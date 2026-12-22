@@ -7,7 +7,6 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_placement.dart';
-import '../../domain/session/transcript_grouping.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_pane_header.dart';
 import 'expanded_surface.dart';

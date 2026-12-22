@@ -94,7 +94,8 @@ Future<void> submitNativeSurface(
 
   _Chose? chosen;
   _Told? told;
-  while (rootContext.mounted) {
+  while (true) {
+    if (!rootContext.mounted) return;
     final answer = await showFrameDialogBuilder<_Answer>(
       context: rootContext,
       builder: (_) => _Confirmation(

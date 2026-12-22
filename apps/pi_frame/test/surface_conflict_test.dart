@@ -292,7 +292,13 @@ void main() {
   });
 
   testWidgets('a latest revision without the form offers only the older values', (tester) async {
-    final summary = _definition([])..['message']['createSurface']['components'] = <Object>[];
+    final summary = {
+      ..._definition([]),
+      'message': {
+        'version': '1.0',
+        'createSurface': {'surfaceId': 'release', 'catalogId': 'piframe:1', 'components': <Object>[]},
+      },
+    };
     await show(tester, entries: [_answer(_tool(1, _first)), _answer(_tool(2, summary))]);
     await press(tester, sendPlan);
 
