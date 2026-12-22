@@ -33,6 +33,8 @@ const fixtures: {
   dashboard: SurfaceDefinition;
   charts: SurfaceDefinition;
   rejectedCharts: { reason: string; chart: object }[];
+  review: SurfaceDefinition;
+  rejectedReviews: { reason: string; component: object }[];
 } = JSON.parse(
   fs.readFileSync(new URL('../../../../../packages/pcp-spec/fixtures/surfaces.json', import.meta.url), 'utf8')
 );
@@ -326,5 +328,15 @@ test('ui_render accepts every chart type and rejects data a chart cannot show', 
     const surface = { ...fixtures.charts.message.createSurface, components: [chart] };
     const definition = { ...fixtures.charts, message: { ...fixtures.charts.message, createSurface: surface } };
     await assert.rejects(render.execute('bad', definition), new RegExp(reason, 'i'), reason);
+  }
+});
+test('ui_render accepts a change review and rejects unsafe paths, diffs and ticks', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  assert.match((await render.execute('ok', fixtures.review)).content[0]!.text, /Cache change/);
+  for (const { reason, component } of fixtures.rejectedReviews) {
+    const surface = structuredClone(fixtures.review);
+    Reflect.set(surface.message.createSurface, 'components', [component]);
+    await assert.rejects(render.execute('bad', surface), reason);
   }
 });

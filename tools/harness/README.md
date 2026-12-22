@@ -132,6 +132,15 @@ send "How did the checkout service do this week?" Wait for **Completed**. Read a
 series with `tap key:surface-chart-latency-legend-2`. Check the charts in both themes
 (`media --brightness light|dark`) and in a narrow pane (`resize 700x900`), then stop the run.
 
+### Review a proposed change
+
+Start with `pnpm harness start --seed --scenario native-surface-review`, open **Workspace implementation** and send any
+prompt. Select a file with `tap key:surface-tree-tree-select-README.md`, close a folder with
+`key:surface-tree-tree-folder-src`, select a hunk with `key:surface-diff-diff-hunk-0` and tick
+`key:surface-field-todo-docs`. `key:surface-file-open-readme` shows the seeded README in the Files pane;
+`key:surface-file-open-gone` names a missing file and reports it. `key:surface-field-send` shows the message with the
+ticks. Check `resize 390x844` too.
+
 ### Edit a native form
 
 Start with `pnpm harness start --seed --scenario native-surface-form`. Open **Workspace implementation**
@@ -146,6 +155,10 @@ For form submission, start with `pnpm harness start --seed --scenario surface-su
 implementation** and send any prompt. Change a field and tap `key:surface-field-send`: the confirmation shows the
 whole message. Tap `key:surface-submission-send`; the next turn stays running for two minutes, so a second
 `key:surface-field-send` offers **Queue follow-up**, **Steer now** and **Cancel**.
+
+To check the expanded view, start with `--scenario native-surface-dashboard`, send any prompt, then tap
+`key:surface-expand-<surfaceId>` (`tree --filter surface-expand` names it), `key:expanded-surface-fullscreen` and
+`key:expanded-surface-close`; `resize 390x844` shows the narrow fullscreen view.
 
 For surface revisions, start with `pnpm harness start --seed --scenario surface-revisions` and open **Workspace
 implementation**. Each prompt plays the next turn. Send one and wait for **Completed**, edit

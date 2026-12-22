@@ -14,6 +14,15 @@ void main() {
     final fixtures = jsonDecode(File('../pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
     expect(SurfaceDefinition.parse(fixtures['dashboard']).title, 'Release readiness');
   });
+  test('a change review decodes and unsafe paths do not', () {
+    final fixtures = jsonDecode(File('../pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
+    expect(SurfaceDefinition.parse(fixtures['review']).title, 'Cache change');
+    for (final rejected in (fixtures['rejectedReviews'] as List<Object?>).cast<Map<String, Object?>>()) {
+      final component = rejected['component'] as Map<String, dynamic>;
+      if (component['component'] != 'FileReference') continue;
+      expect(() => SurfaceComponent.parse(component), throwsFormatException, reason: rejected['reason'] as String);
+    }
+  });
   test('a submit action decodes to its intent', () {
     final button = SurfaceComponent.parse({
       'id': 'send',

@@ -11,6 +11,7 @@ import '../../data/language/strings_transcript.dart';
 import '../../domain/session/surface_chart.dart';
 import '../../ui/frame_focus.dart';
 import 'native_surface_chart_painter.dart';
+import 'native_surface_view_state.dart';
 
 /// Any of the chart components. Reading, selecting and hiding series stay in this client.
 class NativeSurfaceChart extends ConsumerStatefulWidget {
@@ -18,8 +19,8 @@ class NativeSurfaceChart extends ConsumerStatefulWidget {
 
   final SurfaceComponent chart;
 
-  /// Hidden series and the selection, kept with the surface's drafts.
-  final ChartViewState view;
+  /// Holds the hidden series and the selection, shared with other views of this revision.
+  final NativeSurfaceViewState view;
 
   @override
   ConsumerState<NativeSurfaceChart> createState() => _NativeSurfaceChartState();
@@ -33,12 +34,11 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
 
   /// Where a range selection started.
   ChartStop? _anchor;
-  bool _showValues = false;
 
   /// Where the pointer last went down: a long press does not say.
   Offset _pressed = Offset.zero;
 
-  ChartViewState get _view => widget.view;
+  ChartViewState get _view => widget.view.component(widget.chart.id, ChartViewState.new);
 
   @override
   void dispose() {
@@ -150,7 +150,7 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
 
   void _select(ChartStop stop, {bool extend = false}) {
     final anchor = extend ? _anchor : null;
-    setState(() {
+    widget.view.change(() {
       _cursor = stop;
       if (anchor != null && stop.series == null) {
         _view.selection = ChartSelection(math.min(anchor.index, stop.index), math.max(anchor.index, stop.index));
@@ -162,7 +162,7 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
     });
   }
 
-  void _clear() => setState(() {
+  void _clear() => widget.view.change(() {
     _view.selection = null;
     _anchor = null;
   });
@@ -204,7 +204,7 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
     return KeyEventResult.handled;
   }
 
-  void _toggle(int index) => setState(() {
+  void _toggle(int index) => widget.view.change(() {
     if (!_view.hidden.remove(index)) _view.hidden.add(index);
   });
 
@@ -288,13 +288,13 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
               FrameFocusRing(
                 child: TextButton(
                   key: ValueKey('surface-chart-$_id-values'),
-                  onPressed: () => setState(() => _showValues = !_showValues),
-                  child: Text(_showValues ? strings.surfaceChartHideValues : strings.surfaceChartShowValues),
+                  onPressed: () => widget.view.change(() => _view.showValues = !_view.showValues),
+                  child: Text(_view.showValues ? strings.surfaceChartHideValues : strings.surfaceChartShowValues),
                 ),
               ),
           ],
         ),
-        if (_showValues) Text(alternative, style: text.body.copyWith(color: tokens.textSecondary)),
+        if (_view.showValues) Text(alternative, style: text.body.copyWith(color: tokens.textSecondary)),
       ],
     );
   }

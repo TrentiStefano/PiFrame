@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
+import 'surface_component_state.dart';
+
 /// Whether a chart's data can be drawn and named. Other components pass.
 /// The worker applies the same rules before publishing.
 bool isValidSurfaceChart(SurfaceComponent node) {
@@ -134,8 +136,16 @@ List<ChartDatum> chartSelectionData(SurfaceComponent chart, ChartSelection selec
   };
 }
 
-/// What the user has hidden and selected on one chart.
-final class ChartViewState {
+/// What the user has hidden, selected and listed on one chart.
+final class ChartViewState extends SurfaceComponentState {
   final hidden = <int>{};
   ChartSelection? selection;
+  bool showValues = false;
+
+  @override
+  bool get isPristine => hidden.isEmpty && selection == null && !showValues;
+
+  /// Series and selections are positions in one revision's data, so a new revision starts afresh.
+  @override
+  ChartViewState copy() => ChartViewState();
 }

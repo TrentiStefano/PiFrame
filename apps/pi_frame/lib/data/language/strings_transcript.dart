@@ -8,6 +8,12 @@ import 'language_settings.dart';
 
 /// Extension on [AppStrings] providing localized strings for the transcript and tool timeline features.
 extension TranscriptStrings on AppStrings {
+  String surfaceExpand(String title) => isItalian ? 'Espandi $title' : 'Expand $title';
+  String get surfaceViewerName => isItalian ? 'Vista espansa' : 'Expanded view';
+  String get surfaceViewerFullscreen => isItalian ? 'Schermo intero' : 'Fullscreen';
+  String get surfaceViewerExitFullscreen => isItalian ? 'Esci da schermo intero' : 'Exit fullscreen';
+  String get surfaceViewerClose => isItalian ? 'Chiudi vista espansa' : 'Close expanded view';
+
   String get surfaceFormRequired => isItalian ? 'Inserisci un valore.' : 'Enter a value.';
   String surfaceFormLength(int max) => isItalian ? 'Usa al massimo $max caratteri.' : 'Use at most $max characters.';
   String get surfaceFormValid => isItalian ? 'Il modulo contiene valori validi.' : 'The form is valid.';
@@ -78,6 +84,30 @@ extension TranscriptStrings on AppStrings {
   String get surfaceChartClear => isItalian ? 'Annulla selezione' : 'Clear selection';
   String get surfaceChartShowValues => isItalian ? 'Mostra valori' : 'Show values';
   String get surfaceChartHideValues => isItalian ? 'Nascondi valori' : 'Hide values';
+
+  String get surfaceFileAdded => isItalian ? 'Aggiunto' : 'Added';
+  String get surfaceFileModified => isItalian ? 'Modificato' : 'Modified';
+  String get surfaceFileDeleted => isItalian ? 'Eliminato' : 'Deleted';
+  String get surfaceFileRenamed => isItalian ? 'Rinominato' : 'Renamed';
+  String get surfaceFileUnchanged => isItalian ? 'Invariato' : 'Unchanged';
+  String surfaceFilesSelected(int count, int total) =>
+      isItalian ? '$count di $total file selezionati' : '$count of $total files selected';
+  String surfaceFileSelect(String path) => isItalian ? 'Seleziona $path' : 'Select $path';
+  String surfaceFileOpen(String path) => isItalian ? 'Apri $path nel riquadro File' : 'Open $path in the Files pane';
+  String surfaceFileUnavailable(String path, String reason) => isItalian
+      ? failureText(this, '$path non è stato aperto', reason)
+      : failureText(this, '$path was not opened', reason);
+  String surfaceDiffHunk(int number) => isItalian ? 'Blocco $number' : 'Hunk $number';
+  String surfaceDiffSelectHunk(int number, String path) =>
+      isItalian ? 'Seleziona il blocco $number di $path' : 'Select hunk $number of $path';
+  String surfaceDiffHunksSelected(int count, int total) =>
+      isItalian ? '$count di $total blocchi selezionati' : '$count of $total hunks selected';
+  String surfaceDiffShown(int shown, int total) =>
+      isItalian ? '$shown di $total righe mostrate' : 'Showing $shown of $total lines';
+  String get surfaceDiffShowMore => isItalian ? 'Mostra altre righe' : 'Show more lines';
+  String get surfaceDiffPartial =>
+      isItalian ? 'Pi ha inviato solo una parte di questo diff.' : 'Pi sent only part of this diff.';
+  String surfaceChecklistDone(int done, int total) => isItalian ? '$done di $total fatti' : '$done of $total done';
 
   String get surfaceTableFilter => isItalian ? 'Filtra righe' : 'Filter rows';
   String get surfaceTableEmpty => isItalian ? 'Nessun dato' : 'No data';

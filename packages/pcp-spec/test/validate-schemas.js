@@ -61,7 +61,15 @@ const surfaces = JSON.parse(fs.readFileSync(path.resolve(fixturesDir, '../surfac
 const assert = require('node:assert/strict');
 assert.equal(validators.surface(surfaces.valid), true);
 assert.equal(validators.surface(surfaces.incompatible), false);
-passed += 2;
+assert.equal(validators.surface(surfaces.review), true);
+// Unsafe paths are refused by the schema itself, before either validator's tree checks.
+const unsafePath = surfaces.rejectedReviews.filter(({ component }) => component.component === 'FileReference');
+for (const { reason, component } of unsafePath) {
+  const surface = structuredClone(surfaces.review);
+  surface.message.createSurface.components = [component];
+  assert.equal(validators.surface(surface), false, reason);
+}
+passed += 3 + unsafePath.length;
 
 console.log(`\nValidation complete: ${passed} passed, ${failed} failed.`);
 if (failed > 0) {

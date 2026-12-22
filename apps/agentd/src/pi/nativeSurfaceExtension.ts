@@ -1,6 +1,8 @@
 import type {
   SurfaceChart,
   SurfaceDefinition,
+  SurfaceDiff,
+  SurfaceFileTree,
   SurfacePieChart,
   SurfaceScatterChart,
   SurfaceTable,
@@ -154,6 +156,28 @@ export function nativeSurfaceExtension(
         throw new Error('A stacked area chart cannot take negative values. Use a stacked bar chart.');
     }
   }
+  // A path is the identity of a file, so a tree names each once and never also as a folder.
+  function checkTree(tree: SurfaceFileTree): void {
+    const paths = new Set(tree.files.map((file) => file.path));
+    if (paths.size !== tree.files.length) throw new Error(tree.id + ' needs unique file paths.');
+    for (const path of paths) {
+      for (let end = path.lastIndexOf('/'); end > 0; end = path.lastIndexOf('/', end - 1)) {
+        if (paths.has(path.slice(0, end))) throw new Error(tree.id + ' lists a path as both a file and a folder.');
+      }
+    }
+  }
+  function checkDiff({ id, diff }: SurfaceDiff): void {
+    const header = /^@@ -\d+(,\d+)? \+\d+(,\d+)? @@/;
+    const lines = diff.replace(/\n$/, '').split('\n');
+    if (!header.test(lines[0]!)) throw new Error(id + '.diff must start with a unified diff hunk header, @@ -1 +1 @@.');
+    let hunks = 0;
+    for (const line of lines) {
+      if (header.test(line)) hunks += 1;
+      else if (line !== '' && !' +-\\'.includes(line[0]!))
+        throw new Error(id + '.diff lines must start with a space, +, - or \\. Leave out file headers.');
+    }
+    if (hunks > 50) throw new Error(id + '.diff needs 50 hunks or fewer.');
+  }
   function validate(args: SurfaceDefinition, label = 'ui_render') {
     check(schema, args, label);
     if (Buffer.byteLength(JSON.stringify(args)) > 2 * 1024 * 1024)
@@ -184,7 +208,8 @@ export function nativeSurfaceExtension(
           if (Array.from(node.value).length > node.maxLength) throw new Error(id + '.value exceeds maxLength.');
           break;
         case 'Select':
-        case 'MultiSelect': {
+        case 'MultiSelect':
+        case 'Checklist': {
           const options = new Set(node.options.map(({ value }) => value));
           const selected = node.component === 'Select' ? [node.value] : node.value;
           if (
@@ -220,6 +245,12 @@ export function nativeSurfaceExtension(
         case 'Table':
           checkTable(node);
           break;
+        case 'FileTree':
+          checkTree(node);
+          break;
+        case 'Diff':
+          checkDiff(node);
+          break;
         case 'Chart':
         case 'PieChart':
         case 'ScatterChart':
@@ -234,6 +265,7 @@ export function nativeSurfaceExtension(
         case 'Icon':
         case 'Divider':
         case 'Button':
+        case 'FileReference':
         case 'Checkbox':
         case 'Switch':
         case 'TimePicker':
@@ -424,6 +456,43 @@ export function nativeSurfaceExtension(
       }
     }
   ];
+  examples.push({
+    schemaVersion: 1,
+    title: 'Cache change',
+    alternative: 'Cache.ts now serves repeated reads from memory. Pick the follow-up work.',
+    message: {
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'cache-change',
+        catalogId: 'piframe:1',
+        components: [
+          { id: 'root', component: 'Column', children: ['files', 'change', 'store', 'todo'] },
+          {
+            id: 'files',
+            component: 'FileTree',
+            label: 'Changed files',
+            files: [{ path: 'src/Cache.ts', status: 'modified' }]
+          },
+          {
+            id: 'change',
+            component: 'Diff',
+            path: 'src/Cache.ts',
+            diff: '@@ -1,2 +1,2 @@\n get(key) {\n-  return this.store.read(key);\n+  return this.entries.get(key);',
+            truncated: false
+          },
+          { id: 'store', component: 'FileReference', label: 'The wrapped store', path: 'src/Store.ts' },
+          {
+            id: 'todo',
+            component: 'Checklist',
+            label: 'Follow-up work',
+            value: [],
+            options: [{ value: 'test', label: 'Add an eviction test' }],
+            disabled: false
+          }
+        ]
+      }
+    }
+  });
   type Revision = { revision: number; definition: SurfaceDefinition };
   type Context = { sessionManager?: { getBranch?: () => unknown[] } };
   type Node = SurfaceDefinition['message']['createSurface']['components'][number];
@@ -575,7 +644,7 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. To review a proposed change, use FileTree, Diff (hunks only, one file each), FileReference and Checklist with workspace-relative paths. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
       'Give each view its own createSurface.surfaceId. Reusing an ID in this conversation publishes a new revision of that surface; to change one that exists, use ui_update.',
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',

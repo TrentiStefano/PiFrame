@@ -128,6 +128,13 @@ Shift-click or Shift with the arrow keys, or touch and hold its other end. Press
 dash or fill pattern as well as colour. **Show values** lists every value as text, which screen readers
 also get. All of this stays in PiFrame and sends nothing to Pi.
 
+Ask Pi to propose a change and it can lay it out for review: a file tree, diffs, links to files and a checklist of
+follow-up work. Open and close folders and hunks, and select files or hunks while you read; these selections stay in
+PiFrame and change nothing. Long hunks show their first 200 lines with **Show more lines**, and PiFrame says when Pi
+sent only part of a diff. The open button beside a file reference shows that file in the **Files** pane, or tells you
+why it cannot, for example when it does not exist. Ticked checklist items are sent with a form button, like other
+form fields.
+
 Ask Pi for an editable rollout plan to try a generated form. Forms can include text fields, checkboxes,
 switches, choices, sliders, and date and time pickers. Use Tab to move between controls or edit them by
 touch. A form can offer buttons to check its fields or reset the draft to its starting values. PiFrame
@@ -152,7 +159,7 @@ in creation order. If you stop the run, unfinished views disappear and completed
 
 Reopening a session restores saved views alongside their original answers, including when you load older
 messages. The daemon keeps a copy of successful views and can recover them from Pi history. Reopening a
-view sends nothing to Pi. Local choices such as a selected tab reset when you leave the session. If a
+view sends nothing to Pi. Local choices such as a selected tab reset when you close or reload PiFrame. If a
 definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
 its saved views.
 
@@ -162,6 +169,21 @@ later in this chat**. An update Pi makes while it is still answering changes tha
 Unsent edits carry into the new version where the field still accepts them; other fields start from the new
 values. A view changes only when you ask or while Pi is working, never in the background. If an update is
 rejected, the tool step says why and the last version stays as it was.
+
+To study a view without losing your place, choose the expand control next to its title. It appears when you
+point at the view or reach it with Tab, and stays visible on a touch screen. In a window 900 px or wider the
+expanded view opens beside the chat: drag its divider, or focus it and use the arrow keys, to resize it. While it is
+open, a companion pane that would squeeze the chat stands as a narrow strip; your saved layout does not change. Use
+**Fullscreen** to give it the whole work area and again to return beside the chat. Below 900 px it opens straight
+to fullscreen.
+
+The expanded view shows the latest version of the surface, while each answer keeps the one it explained. The
+answer and the expanded view of the same version share your form edits, table filter, sort and selected rows,
+selected tab and open sections, so a change in one shows in the other. Switching between pane and fullscreen keeps
+the scroll position, and so does closing the view and opening it again. Sending a form from it asks for the same
+confirmation. Close it with the close button, `Esc` or the back gesture (in the home-screen app, swipe from the
+left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
+opening Settings or Review changes closes the view.
 
 ### Choosing when Pi draws views
 
@@ -187,7 +209,7 @@ be changed.
 Under **This device** each device keeps its own choices:
 
 - **Height in the answer**: **Full** (default), **Short**, **Medium** or **Tall**. A taller view scrolls inside
-  its card.
+  its card. The expanded view is never limited.
 - **Custom scripts**: off, and not available on any device yet. No preference turns it on.
 - **Active custom views**: up to 3, a limit that will apply once custom views exist.
 

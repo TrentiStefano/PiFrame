@@ -774,5 +774,279 @@
         ]
       }
     }
+  ],
+  "review": {
+    "schemaVersion": 1,
+    "title": "Cache change",
+    "alternative": "Three files change to serve repeated reads from memory. Review the diff and pick the follow-up work.",
+    "message": {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "cache-change",
+        "catalogId": "piframe:1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "tree",
+              "source",
+              "diff",
+              "todo"
+            ]
+          },
+          {
+            "id": "tree",
+            "component": "FileTree",
+            "label": "Changed files",
+            "files": [
+              {
+                "path": "src/cache/Cache.ts",
+                "status": "modified"
+              },
+              {
+                "path": "src/cache/test/Cache.test.ts",
+                "status": "added"
+              },
+              {
+                "path": "docs/cache.md",
+                "status": "deleted"
+              }
+            ]
+          },
+          {
+            "id": "source",
+            "component": "FileReference",
+            "label": "Store that the cache wraps",
+            "path": "src/store/Store.ts"
+          },
+          {
+            "id": "diff",
+            "component": "Diff",
+            "path": "src/cache/Cache.ts",
+            "diff": "@@ -12,5 +12,6 @@ export class Cache {\n async get(key: string) {\n-  return this.store.read(key);\n+  const hit = this.entries.get(key);\n+  return hit ?? this.store.read(key);\n }\n@@ -40,3 +41,4 @@ export class Cache {\n invalidate(key: string) {\n+  this.entries.delete(key);\n   - not a removal\n }",
+            "truncated": false
+          },
+          {
+            "id": "todo",
+            "component": "Checklist",
+            "label": "Follow-up work",
+            "value": [
+              "tests"
+            ],
+            "options": [
+              {
+                "value": "tests",
+                "label": "Cover eviction with a test"
+              },
+              {
+                "value": "docs",
+                "label": "Document the cache limit"
+              },
+              {
+                "value": "metrics",
+                "label": "Count cache hits"
+              }
+            ],
+            "disabled": false
+          }
+        ]
+      }
+    }
+  },
+  "rejectedReviews": [
+    {
+      "reason": "an absolute path",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "/etc/passwd"
+      }
+    },
+    {
+      "reason": "a drive letter",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "C:/Windows/win.ini"
+      }
+    },
+    {
+      "reason": "a UNC path",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "\\\\server\\share"
+      }
+    },
+    {
+      "reason": "a parent segment",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "src/../secret"
+      }
+    },
+    {
+      "reason": "a leading parent segment",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "../secret"
+      }
+    },
+    {
+      "reason": "a current segment",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "./src"
+      }
+    },
+    {
+      "reason": "an empty segment",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "src//a"
+      }
+    },
+    {
+      "reason": "a trailing slash",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "src/"
+      }
+    },
+    {
+      "reason": "a backslash",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "src\\a"
+      }
+    },
+    {
+      "reason": "a control character",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "src/a\tb"
+      }
+    },
+    {
+      "reason": "a direction override",
+      "component": {
+        "id": "root",
+        "component": "FileReference",
+        "label": "File",
+        "path": "src/\u202ecod.exe"
+      }
+    },
+    {
+      "reason": "a repeated tree path",
+      "component": {
+        "id": "root",
+        "component": "FileTree",
+        "label": "Files",
+        "files": [
+          {
+            "path": "a",
+            "status": "modified"
+          },
+          {
+            "path": "a",
+            "status": "modified"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "a path that is both file and folder",
+      "component": {
+        "id": "root",
+        "component": "FileTree",
+        "label": "Files",
+        "files": [
+          {
+            "path": "a",
+            "status": "modified"
+          },
+          {
+            "path": "a/b",
+            "status": "modified"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "a diff without a hunk",
+      "component": {
+        "id": "root",
+        "component": "Diff",
+        "path": "a",
+        "diff": "+added",
+        "truncated": false
+      }
+    },
+    {
+      "reason": "a diff line without a marker",
+      "component": {
+        "id": "root",
+        "component": "Diff",
+        "path": "a",
+        "diff": "@@ -1 +1 @@\nplain",
+        "truncated": false
+      }
+    },
+    {
+      "reason": "a direction override in a diff",
+      "component": {
+        "id": "root",
+        "component": "Diff",
+        "path": "a",
+        "diff": "@@ -1 +1 @@\n+\u202ex",
+        "truncated": false
+      }
+    },
+    {
+      "reason": "too many hunks",
+      "component": {
+        "id": "root",
+        "component": "Diff",
+        "path": "a",
+        "diff": "@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x\n@@ -1 +1 @@\n+x",
+        "truncated": false
+      }
+    },
+    {
+      "reason": "a ticked item that is not listed",
+      "component": {
+        "id": "root",
+        "component": "Checklist",
+        "label": "Todo",
+        "value": [
+          "gone"
+        ],
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "disabled": false
+      }
+    }
   ]
 }

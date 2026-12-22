@@ -67,6 +67,15 @@
     ]
   },
   {
+    "name": "native-surface-review",
+    "description": "A proposed change with a file tree, a diff, file references and a checklist to send.",
+    "covers": [
+      "generated surfaces",
+      "file review",
+      "trusted submission"
+    ]
+  },
+  {
     "name": "native-surface-dashboard",
     "description": "Release readiness dashboard with numeric checks, partial results and local exploration.",
     "covers": [
