@@ -1,0 +1,116 @@
+{
+  "chromium": {
+    "check": {
+      "engine": true,
+      "policy": true,
+      "worker": true
+    },
+    "egress": {
+      "fetch": "PASS",
+      "fetch-cors": "PASS",
+      "xhr": "PASS",
+      "websocket": "PASS",
+      "eventsource": "PASS",
+      "beacon": "UNAVAILABLE",
+      "webtransport": "UNAVAILABLE",
+      "dynamic-import": "PASS",
+      "import-scripts": "PASS",
+      "worker": "PASS",
+      "shared-worker": "UNAVAILABLE",
+      "service-worker": "UNAVAILABLE",
+      "webrtc-stun": "UNAVAILABLE",
+      "webrtc-turn-tcp": "UNAVAILABLE",
+      "webrtc-peer": "UNAVAILABLE",
+      "read-parent": "UNAVAILABLE",
+      "read-sibling": "UNAVAILABLE",
+      "read-cookie": "UNAVAILABLE",
+      "read-local-storage": "UNAVAILABLE",
+      "read-indexed-db": "PASS",
+      "read-cache": "PASS",
+      "read-broadcast": "PASS"
+    },
+    "frame": {
+      "origin": "null",
+      "address": "about:srcdoc",
+      "parentRefused": true,
+      "cookieRefused": true,
+      "storageRefused": true,
+      "navigationReached": false,
+      "afterNavigation": "exited"
+    },
+    "runaway": {
+      "silent": "noResponse, work stopped",
+      "loop before ready": "noResponse, work stopped",
+      "loop after ready": "noResponse, work stopped",
+      "flood": "tooManyMessages, work stopped",
+      "large message": "messageTooLarge, work stopped",
+      "action message": "badMessage, work stopped",
+      "forged pong": "badMessage, work stopped",
+      "syntax error": "reportedError, work stopped",
+      "nested workers": "reportedError, work stopped",
+      "allocation then loop": "noResponse, work stopped"
+    },
+    "slowAllocation": "running",
+    "heapExhaustion": "page alive, visual failed noResponse"
+  },
+  "firefox": {
+    "check": {
+      "engine": true,
+      "policy": true,
+      "worker": true
+    },
+    "egress": {
+      "fetch": "PASS",
+      "fetch-cors": "PASS",
+      "xhr": "PASS",
+      "websocket": "PASS",
+      "eventsource": "PASS",
+      "beacon": "UNAVAILABLE",
+      "webtransport": "PASS",
+      "dynamic-import": "PASS",
+      "import-scripts": "PASS",
+      "worker": "PASS",
+      "shared-worker": "UNAVAILABLE",
+      "service-worker": "PASS",
+      "webrtc-stun": "UNAVAILABLE",
+      "webrtc-turn-tcp": "UNAVAILABLE",
+      "webrtc-peer": "UNAVAILABLE",
+      "read-parent": "UNAVAILABLE",
+      "read-sibling": "UNAVAILABLE",
+      "read-cookie": "UNAVAILABLE",
+      "read-local-storage": "UNAVAILABLE",
+      "read-indexed-db": "PASS",
+      "read-cache": "PASS",
+      "read-broadcast": "PASS"
+    },
+    "frame": {
+      "origin": "null",
+      "address": "about:srcdoc",
+      "parentRefused": true,
+      "cookieRefused": true,
+      "storageRefused": true,
+      "navigationReached": false,
+      "afterNavigation": null
+    },
+    "runaway": {
+      "silent": "noResponse, work stopped",
+      "loop before ready": "noResponse, work stopped",
+      "loop after ready": "noResponse, work stopped",
+      "flood": "tooManyMessages, work stopped",
+      "large message": "messageTooLarge, work stopped",
+      "action message": "badMessage, work stopped",
+      "forged pong": "badMessage, work stopped",
+      "syntax error": "reportedError, work stopped",
+      "nested workers": "reportedError, work stopped",
+      "allocation then loop": "noResponse, work stopped"
+    },
+    "slowAllocation": "running"
+  },
+  "webkit": {
+    "check": {
+      "engine": false,
+      "policy": true,
+      "worker": false
+    }
+  }
+}

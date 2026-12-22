@@ -1,0 +1,240 @@
+// The product's web sandbox on a page of its own, for the browser checks (tools/generated-surface-web/product-check.mjs,
+// through `window.pfProbe`) and for the check on an iPhone, by hand. It bypasses the registry, which never runs a
+// visual on an iPhone: nothing here is part of PiFrame.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pi_frame/data/surfaces/visual_sandbox.dart';
+import 'package:pi_frame/data/surfaces/web_visual_sandbox_html.dart';
+import 'package:pi_frame/domain/session/surface_visual.dart';
+
+const _settle = Duration(seconds: 1);
+const _height = 240.0;
+const _width = 320.0;
+
+/// A dot circling in a worker: it shows that drawing from the worker works, and follows the theme.
+const _orbit = '''
+onmessage = ({ data: message }) => {
+  if (message.type === 'theme') return void (self.theme = message.theme);
+  if (message.type !== 'start') return;
+  const context = message.canvas.getContext('2d');
+  self.theme = message.theme;
+  let frames = 0;
+  const draw = (time) => {
+    const angle = time / 600;
+    context.clearRect(0, 0, message.width, message.height);
+    context.fillStyle = self.theme.accent;
+    context.beginPath();
+    context.arc(message.width / 2 + 70 * Math.cos(angle), message.height / 2 + 70 * Math.sin(angle), 14, 0, 7);
+    context.fill();
+    context.fillStyle = self.theme.text;
+    context.font = '16px system-ui';
+    context.fillText('frame ' + ++frames + ' drawn by the worker', 8, 20);
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  postMessage({ type: 'ready' });
+};
+''';
+
+/// Scripts that go wrong once they are running.
+const _runaways = {
+  'Endless loop': 'setTimeout(() => { for (;;) {} }, 500);',
+  'Message flood': 'setTimeout(() => { for (;;) postMessage({ type: "ready" }); }, 500);',
+  'Allocation loop': '''
+setTimeout(() => {
+  const held = [];
+  for (let used = 0; used < 300; used += 20) held.push(new Uint8Array(20 * 1048576).fill(1));
+  for (;;) {}
+}, 500);''',
+};
+
+const _theme = {
+  false: {'dark': false, 'background': '#ffffff', 'text': '#111111', 'accent': '#14597a'},
+  true: {'dark': true, 'background': '#111111', 'text': '#eeeeee', 'accent': '#8ed4f3'},
+};
+
+/// Keeps what the frame said, which the session does not.
+class _Recording implements VisualSandboxBackend, VisualSandboxChannel {
+  final said = <String>[];
+  late VisualSandboxChannel _channel;
+
+  @override
+  Future<VisualSandboxChannel> start(VisualStart start) async {
+    _channel = await const WebVisualSandbox().start(start);
+    return this;
+  }
+
+  @override
+  Stream<String> get messages => _channel.messages.map((message) {
+    if (said.length < 100) said.add(message);
+    return message;
+  });
+
+  @override
+  void send(String message) => _channel.send(message);
+
+  @override
+  Widget get view => _channel.view;
+
+  @override
+  Future<void> stop() => _channel.stop();
+}
+
+void main() => runApp(
+  const MaterialApp(debugShowCheckedModeBanner: false, home: Scaffold(body: SafeArea(child: _Probe()))),
+);
+
+class _Probe extends StatefulWidget {
+  const _Probe();
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
+  VisualSandboxSession? _session;
+  _Recording? _recording;
+  var _dark = false;
+  var _check = 'not checked';
+  final _clock = Stopwatch()..start();
+  var _startedAt = 0;
+  int? _failedAfter;
+  Duration? _lastFrame;
+  var _longestGap = 0;
+
+  Timer? _quiet;
+
+  /// While a visual runs, and a moment longer, frames are drawn all the time, so that a gap between two shows that
+  /// something held the page's thread. Then the page is idle, and whatever still uses the processor is left over.
+  late final Ticker _ticker = createTicker((elapsed) {
+    final last = _lastFrame;
+    _lastFrame = elapsed;
+    if (last == null) return;
+    final gap = (elapsed - last).inMilliseconds;
+    if (gap > _longestGap) setState(() => _longestGap = gap);
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    final probe = JSObject()
+      ..['run'] = ((JSString source, JSString data) => _run(source.toDart, data.toDart)).toJS
+      ..['stop'] = (() => _stop()).toJS
+      ..['status'] = (() => jsonEncode(_status()).toJS).toJS
+      ..['inspect'] = (() => _inspect().then((found) => found.toJS).toJS).toJS;
+    globalContext['pfProbe'] = probe;
+  }
+
+  @override
+  void dispose() {
+    _quiet?.cancel();
+    _ticker.dispose();
+    _session?.dispose();
+    super.dispose();
+  }
+
+  Map<String, Object?> _status() => {
+    'phase': _session?.phase.name,
+    'failure': _session?.failure?.name,
+    'failedAfterMs': _failedAfter,
+    'longestGapMs': _longestGap,
+    'said': _recording?.said ?? const <String>[],
+  };
+
+  Future<String> _inspect() async {
+    final found = await inspectWebVisualSandbox();
+    final result = {'engine': found.engine, 'policy': found.policy, 'worker': found.worker};
+    setState(() => _check = result.entries.map((e) => '${e.key}: ${e.value ? 'yes' : 'NO'}').join(', '));
+    return jsonEncode(result);
+  }
+
+  void _stop() {
+    _quiet?.cancel();
+    _ticker.stop();
+    _session?.dispose();
+    setState(() {
+      _session = null;
+      _recording = null;
+    });
+  }
+
+  void _run(String source, String data) {
+    _stop();
+    final recording = _Recording();
+    final session = VisualSandboxSession(
+      recording,
+      VisualStart(
+        kind: VisualKind.canvas,
+        source: source,
+        data: jsonDecode(data) as Map<String, dynamic>,
+        theme: _theme[_dark]!,
+        width: _width,
+        height: _height,
+      ),
+    );
+    session.addListener(() {
+      if (session.failure != null) {
+        _failedAfter ??= _clock.elapsedMilliseconds - _startedAt;
+        _quiet ??= Timer(_settle, () {
+          _ticker.stop();
+          setState(() {});
+        });
+      }
+      setState(() {});
+    });
+    _startedAt = _clock.elapsedMilliseconds;
+    _failedAfter = null;
+    _longestGap = 0;
+    _lastFrame = null;
+    _quiet = null;
+    unawaited(_ticker.start());
+    setState(() {
+      _recording = recording;
+      _session = session;
+    });
+    unawaited(session.open());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(String label, VoidCallback onPressed) => FilledButton(onPressed: onPressed, child: Text(label));
+    final session = _session;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text('PiFrame custom visual: sandbox check'),
+        Text('Browser check: $_check'),
+        Text(
+          'Visual: ${session?.phase.name ?? 'none'}'
+          '${session?.failure == null ? '' : ' (${session!.failure!.name} after $_failedAfter ms)'}',
+        ),
+        Text('Longest gap between page frames: $_longestGap ms'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            button('Check browser', () => unawaited(_inspect())),
+            button('Run orbit', () => _run(_orbit, '{}')),
+            button('Switch theme', () {
+              setState(() => _dark = !_dark);
+              _session?.updateTheme(_theme[_dark]!);
+            }),
+            for (final MapEntry(:key, :value) in _runaways.entries)
+              button(key, () => _run('$value\npostMessage({ type: "ready" });', '{}')),
+            button('Stop', _stop),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (session?.view case final view?)
+          SizedBox(height: _height, width: _width, child: view),
+        const SizedBox(height: 16),
+        if (_ticker.isActive) const LinearProgressIndicator(),
+      ],
+    );
+  }
+}

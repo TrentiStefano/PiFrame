@@ -44,10 +44,11 @@ Widget _app(
   bool allowed = true,
   FrameTokens tokens = FrameTokens.dark,
   ScrollController? scroll,
+  VisualPlatform platform = VisualPlatform.windows,
 }) => ProviderScope(
   overrides: [
-    visualPlatformProvider.overrideWithValue(VisualPlatform.windows),
-    if (backend != null) verifiedVisualBackendsProvider.overrideWithValue({VisualPlatform.windows: backend}),
+    visualPlatformProvider.overrideWithValue(platform),
+    if (backend != null) verifiedVisualBackendsProvider.overrideWithValue({platform: backend}),
     if (allowed) visualExecutionAllowedProvider.overrideWithValue(true),
   ],
   child: MaterialApp(
@@ -108,6 +109,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(channel.sent.last, contains('"dark":false'));
     expect(backend.channels, hasLength(1));
+  });
+
+  testWidgets('a renderer that only exists once painted is painted while it starts', (tester) async {
+    final backend = FakePaintedSandbox();
+    await tester.pumpWidget(_app(_surface(_call()), backend: backend));
+    await _settle(tester);
+    expect(find.text('fake renderer').hitTestable(), findsOneWidget);
+    expect(find.text('Starting the visual…'), findsOneWidget);
+  });
+
+  testWidgets('a visual running in a browser says that its memory is not limited', (tester) async {
+    final backend = FakeVisualSandbox();
+    await tester.pumpWidget(_app(_surface(_call()), backend: backend, platform: VisualPlatform.web));
+    await _settle(tester);
+    backend.channels.single.ready();
+    await tester.pump();
+    expect(find.text('The browser does not limit the memory a custom visual can use.'), findsOneWidget);
   });
 
   testWidgets('a card removed before its first frame ends leaves nothing behind', (tester) async {

@@ -357,6 +357,9 @@ extension TranscriptStrings on AppStrings {
   String get surfaceVisualExecutionOff => isItalian
       ? 'Non eseguita: il codice personalizzato è disattivato su questo dispositivo.'
       : 'Not running: custom scripts are off on this device.';
+  String get surfaceVisualNoMemoryLimit => isItalian
+      ? 'Il browser non limita la memoria che una visualizzazione personalizzata può usare.'
+      : 'The browser does not limit the memory a custom visual can use.';
   String surfaceVisualLimit(int count) => isItalian
       ? 'In attesa: questo dispositivo esegue già $count visualizzazioni.'
       : 'Waiting: this device already runs $count visuals.';
