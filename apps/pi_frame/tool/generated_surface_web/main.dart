@@ -25,6 +25,8 @@ class _PrototypeState extends State<_Prototype> {
   static const _maxMessageLength = 200;
   static const _startupDeadline = Duration(seconds: 3);
   static const _workloadDeadline = Duration(milliseconds: 200);
+  static const _messageWindow = Duration(seconds: 1);
+  static const _messagesPerWindow = 60;
 
   web.HTMLIFrameElement? _frame;
   int _nextInstance = 0;
@@ -35,6 +37,8 @@ class _PrototypeState extends State<_Prototype> {
   String? _notice;
   Timer? _deadline;
   JSFunction? _loadListener;
+  final Stopwatch _window = Stopwatch();
+  int _messagesInWindow = 0;
   late final JSFunction _listener = _receive.toJS;
 
   @override
@@ -50,11 +54,21 @@ class _PrototypeState extends State<_Prototype> {
     if (frame == null ||
         instance == null ||
         event.origin != 'null' ||
-        event.source?.strictEquals(frame.contentWindow).toDart != true ||
-        data == null ||
-        !data.isA<JSString>()) {
+        event.source?.strictEquals(frame.contentWindow).toDart != true) {
       return;
     }
+    // Every message of this surface counts, valid or not, so a flood costs the surface and not the page.
+    if (!_window.isRunning || _window.elapsed >= _messageWindow) {
+      _window
+        ..reset()
+        ..start();
+      _messagesInWindow = 0;
+    }
+    if (++_messagesInWindow > _messagesPerWindow) {
+      _terminate('The simulation sent too many messages.');
+      return;
+    }
+    if (data == null || !data.isA<JSString>()) return;
     final wire = (data as JSString).toDart;
     if (wire.length > _maxMessageLength) return;
     final Object? message;
@@ -114,6 +128,7 @@ class _PrototypeState extends State<_Prototype> {
     final listener = _loadListener;
     if (listener != null) _frame?.removeEventListener('load', listener);
     _loadListener = null;
+    _window.stop();
     _instance = null;
     _ready = false;
     _limit = null;
