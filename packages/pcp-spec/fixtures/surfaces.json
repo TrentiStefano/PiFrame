@@ -1048,5 +1048,592 @@
         "disabled": false
       }
     }
+  ],
+  "diagrams": {
+    "schemaVersion": 1,
+    "title": "How requests are served",
+    "alternative": "A cache sits in front of the database, rolled out in two steps.",
+    "message": {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "diagrams",
+        "catalogId": "piframe:1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "flow",
+              "history",
+              "source"
+            ]
+          },
+          {
+            "id": "flow",
+            "component": "Flowchart",
+            "label": "Request flow",
+            "summary": "Requests reach the cache first. A miss goes to the database.",
+            "direction": "TB",
+            "nodes": [
+              {
+                "id": "api",
+                "label": "API",
+                "detail": "Receives requests",
+                "shape": "rounded"
+              },
+              {
+                "id": "cache",
+                "label": "Cache hit?",
+                "detail": "",
+                "shape": "diamond"
+              },
+              {
+                "id": "db",
+                "label": "Database",
+                "detail": "",
+                "shape": "box"
+              }
+            ],
+            "edges": [
+              {
+                "from": "api",
+                "to": "cache",
+                "label": "",
+                "kind": "arrow"
+              },
+              {
+                "from": "cache",
+                "to": "db",
+                "label": "miss",
+                "kind": "dotted"
+              },
+              {
+                "from": "db",
+                "to": "cache",
+                "label": "fill",
+                "kind": "arrow"
+              },
+              {
+                "from": "db",
+                "to": "db",
+                "label": "retry",
+                "kind": "thick"
+              }
+            ],
+            "groups": [
+              {
+                "id": "store",
+                "label": "Storage",
+                "nodes": [
+                  "cache",
+                  "db"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "history",
+            "component": "Timeline",
+            "label": "Rollout",
+            "summary": "Canary done, full rollout next week.",
+            "entries": [
+              {
+                "time": "Mon 09:00",
+                "title": "Canary",
+                "detail": "5% of traffic",
+                "status": "done"
+              },
+              {
+                "time": "Next week",
+                "title": "Full rollout",
+                "detail": "",
+                "status": "none"
+              }
+            ]
+          },
+          {
+            "id": "source",
+            "component": "Mermaid",
+            "label": "Queue",
+            "summary": "Producers feed a queue that workers drain.",
+            "source": "flowchart LR\n  A[Producer] --> Q((Queue)) --> W[Worker]"
+          }
+        ]
+      }
+    }
+  },
+  "rejectedDiagrams": [
+    {
+      "reason": "an edge names a missing node",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          },
+          {
+            "id": "cache",
+            "label": "Cache hit?",
+            "detail": "",
+            "shape": "diamond"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "detail": "",
+            "shape": "box"
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "nowhere",
+            "label": "",
+            "kind": "arrow"
+          }
+        ],
+        "groups": [
+          {
+            "id": "store",
+            "label": "Storage",
+            "nodes": [
+              "cache",
+              "db"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "two nodes share an ID",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          },
+          {
+            "id": "cache",
+            "label": "Cache hit?",
+            "detail": "",
+            "shape": "diamond"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "detail": "",
+            "shape": "box"
+          },
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "cache",
+            "label": "",
+            "kind": "arrow"
+          },
+          {
+            "from": "cache",
+            "to": "db",
+            "label": "miss",
+            "kind": "dotted"
+          },
+          {
+            "from": "db",
+            "to": "cache",
+            "label": "fill",
+            "kind": "arrow"
+          },
+          {
+            "from": "db",
+            "to": "db",
+            "label": "retry",
+            "kind": "thick"
+          }
+        ],
+        "groups": [
+          {
+            "id": "store",
+            "label": "Storage",
+            "nodes": [
+              "cache",
+              "db"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "a group names a missing node",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          },
+          {
+            "id": "cache",
+            "label": "Cache hit?",
+            "detail": "",
+            "shape": "diamond"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "detail": "",
+            "shape": "box"
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "cache",
+            "label": "",
+            "kind": "arrow"
+          },
+          {
+            "from": "cache",
+            "to": "db",
+            "label": "miss",
+            "kind": "dotted"
+          },
+          {
+            "from": "db",
+            "to": "cache",
+            "label": "fill",
+            "kind": "arrow"
+          },
+          {
+            "from": "db",
+            "to": "db",
+            "label": "retry",
+            "kind": "thick"
+          }
+        ],
+        "groups": [
+          {
+            "id": "g",
+            "label": "G",
+            "nodes": [
+              "nowhere"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "a node sits in two groups",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          },
+          {
+            "id": "cache",
+            "label": "Cache hit?",
+            "detail": "",
+            "shape": "diamond"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "detail": "",
+            "shape": "box"
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "cache",
+            "label": "",
+            "kind": "arrow"
+          },
+          {
+            "from": "cache",
+            "to": "db",
+            "label": "miss",
+            "kind": "dotted"
+          },
+          {
+            "from": "db",
+            "to": "cache",
+            "label": "fill",
+            "kind": "arrow"
+          },
+          {
+            "from": "db",
+            "to": "db",
+            "label": "retry",
+            "kind": "thick"
+          }
+        ],
+        "groups": [
+          {
+            "id": "g",
+            "label": "G",
+            "nodes": [
+              "db"
+            ]
+          },
+          {
+            "id": "h",
+            "label": "H",
+            "nodes": [
+              "db"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "two groups share an ID",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          },
+          {
+            "id": "cache",
+            "label": "Cache hit?",
+            "detail": "",
+            "shape": "diamond"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "detail": "",
+            "shape": "box"
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "cache",
+            "label": "",
+            "kind": "arrow"
+          },
+          {
+            "from": "cache",
+            "to": "db",
+            "label": "miss",
+            "kind": "dotted"
+          },
+          {
+            "from": "db",
+            "to": "cache",
+            "label": "fill",
+            "kind": "arrow"
+          },
+          {
+            "from": "db",
+            "to": "db",
+            "label": "retry",
+            "kind": "thick"
+          }
+        ],
+        "groups": [
+          {
+            "id": "g",
+            "label": "G",
+            "nodes": [
+              "db"
+            ]
+          },
+          {
+            "id": "g",
+            "label": "H",
+            "nodes": [
+              "api"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "an empty node label",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "api",
+            "label": " ",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          }
+        ],
+        "edges": [],
+        "groups": []
+      }
+    },
+    {
+      "reason": "a label that reverses text direction",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "a\u202eb",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          }
+        ],
+        "edges": [],
+        "groups": []
+      }
+    },
+    {
+      "reason": "an unknown direction",
+      "component": {
+        "id": "root",
+        "component": "Flowchart",
+        "label": "Request flow",
+        "summary": "Requests reach the cache first. A miss goes to the database.",
+        "direction": "UP",
+        "nodes": [
+          {
+            "id": "api",
+            "label": "API",
+            "detail": "Receives requests",
+            "shape": "rounded"
+          },
+          {
+            "id": "cache",
+            "label": "Cache hit?",
+            "detail": "",
+            "shape": "diamond"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "detail": "",
+            "shape": "box"
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "cache",
+            "label": "",
+            "kind": "arrow"
+          },
+          {
+            "from": "cache",
+            "to": "db",
+            "label": "miss",
+            "kind": "dotted"
+          },
+          {
+            "from": "db",
+            "to": "cache",
+            "label": "fill",
+            "kind": "arrow"
+          },
+          {
+            "from": "db",
+            "to": "db",
+            "label": "retry",
+            "kind": "thick"
+          }
+        ],
+        "groups": [
+          {
+            "id": "store",
+            "label": "Storage",
+            "nodes": [
+              "cache",
+              "db"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "reason": "an unknown timeline status",
+      "component": {
+        "id": "root",
+        "component": "Timeline",
+        "label": "Rollout",
+        "summary": "Canary done, full rollout next week.",
+        "entries": [
+          {
+            "time": "Mon 09:00",
+            "title": "Canary",
+            "detail": "5% of traffic",
+            "status": "maybe"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "an empty timeline",
+      "component": {
+        "id": "root",
+        "component": "Timeline",
+        "label": "Rollout",
+        "summary": "Canary done, full rollout next week.",
+        "entries": []
+      }
+    },
+    {
+      "reason": "a diagram without a summary",
+      "component": {
+        "id": "root",
+        "component": "Mermaid",
+        "label": "Queue",
+        "summary": "",
+        "source": "flowchart LR\n  A[Producer] --> Q((Queue)) --> W[Worker]"
+      }
+    }
   ]
 }

@@ -3,6 +3,7 @@ import type {
   SurfaceDefinition,
   SurfaceDiff,
   SurfaceFileTree,
+  SurfaceFlowchart,
   SurfacePieChart,
   SurfaceScatterChart,
   SurfaceTable,
@@ -172,6 +173,24 @@ export function nativeSurfaceExtension(
     }
     if (hunks > 50) throw new Error(id + '.diff needs 50 hunks or fewer.');
   }
+  // Edges and groups refer to nodes by ID. Cycles, self-loops and repeated edges are ordinary diagrams.
+  function checkFlowchart({ id, nodes, edges, groups }: SurfaceFlowchart): void {
+    const known = new Set(nodes.map((node) => node.id));
+    if (known.size !== nodes.length) throw new Error(id + ' needs unique node IDs.');
+    for (const edge of edges) {
+      for (const end of [edge.from, edge.to]) {
+        if (!known.has(end)) throw new Error(id + ' has an edge to missing node ' + end + '.');
+      }
+    }
+    if (new Set(groups.map((group) => group.id)).size !== groups.length)
+      throw new Error(id + ' needs unique group IDs.');
+    const grouped = new Set<string>();
+    for (const node of groups.flatMap((group) => group.nodes)) {
+      if (!known.has(node)) throw new Error(id + ' has a group with missing node ' + node + '.');
+      if (grouped.has(node)) throw new Error(id + ' can put node ' + node + ' in only one group.');
+      grouped.add(node);
+    }
+  }
   function validate(args: SurfaceDefinition, label = 'ui_render') {
     check(schema, args, label);
     if (Buffer.byteLength(JSON.stringify(args)) > 2 * 1024 * 1024)
@@ -245,6 +264,9 @@ export function nativeSurfaceExtension(
         case 'Diff':
           checkDiff(node);
           break;
+        case 'Flowchart':
+          checkFlowchart(node);
+          break;
         case 'Chart':
         case 'PieChart':
         case 'ScatterChart':
@@ -260,6 +282,8 @@ export function nativeSurfaceExtension(
         case 'Divider':
         case 'Button':
         case 'FileReference':
+        case 'Timeline':
+        case 'Mermaid':
         case 'Checkbox':
         case 'Switch':
         case 'TimePicker':
@@ -637,7 +661,7 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. To review a proposed change, use FileTree, Diff (hunks only, one file each), FileReference and Checklist with workspace-relative paths. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. To review a proposed change, use FileTree, Diff (hunks only, one file each), FileReference and Checklist with workspace-relative paths. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. To explain a process or a history, use Flowchart (nodes, edges, direction, optional groups), Timeline or Mermaid, each with a text summary. Mermaid draws only flowchart/graph TD, TB, BT, LR or RL with nodes id[box], id(rounded), id((circle)) or id{diamond}, links -->, ---, -.->, ==> with an optional |label| or -- label -->, and flat subgraph ... end blocks; anything else, including sequence diagrams, click, style, classDef, init directives and HTML such as <br/>, shows its source instead. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
       'Give each view its own createSurface.surfaceId. Reusing an ID in this conversation publishes a new revision of that surface; to change one that exists, use ui_update.',
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',

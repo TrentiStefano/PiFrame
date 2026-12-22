@@ -85,6 +85,43 @@ extension TranscriptStrings on AppStrings {
   String get surfaceChartShowValues => isItalian ? 'Mostra valori' : 'Show values';
   String get surfaceChartHideValues => isItalian ? 'Nascondi valori' : 'Hide values';
 
+  String get surfaceDiagramZoomIn => isItalian ? 'Ingrandisci' : 'Zoom in';
+  String get surfaceDiagramZoomOut => isItalian ? 'Riduci' : 'Zoom out';
+  String get surfaceDiagramFit => isItalian ? 'Adatta' : 'Fit';
+  String get surfaceDiagramShowList => isItalian ? 'Mostra elenco' : 'Show list';
+  String get surfaceDiagramHideList => isItalian ? 'Nascondi elenco' : 'Hide list';
+  String get surfaceDiagramHint => isItalian
+      ? 'Seleziona un nodo per i dettagli. Ctrl e rotellina o pizzico per ingrandire'
+      : 'Select a node for details. Ctrl and wheel or pinch to zoom';
+  String get surfaceDiagramNodes => isItalian ? 'Nodi' : 'Nodes';
+  String get surfaceDiagramConnections => isItalian ? 'Collegamenti' : 'Connections';
+  String surfaceDiagramLink(String from, String to, String label) =>
+      '${isItalian ? 'da $from a $to' : '$from to $to'}${label.isEmpty ? '' : ': $label'}';
+  String surfaceDiagramTo(String node, String label) =>
+      '${isItalian ? 'Verso $node' : 'To $node'}${label.isEmpty ? '' : ': $label'}';
+  String surfaceDiagramFrom(String node, String label) =>
+      '${isItalian ? 'Da $node' : 'From $node'}${label.isEmpty ? '' : ': $label'}';
+  String surfaceDiagramSelf(String label) =>
+      '${isItalian ? 'Ritorna su se stesso' : 'Loops to itself'}${label.isEmpty ? '' : ': $label'}';
+  String surfaceDiagramGroup(String group) => isItalian ? 'Gruppo: $group' : 'Group: $group';
+  String get surfaceDiagramTooLarge =>
+      isItalian ? 'Questo diagramma è troppo grande per essere disegnato.' : 'This diagram is too large to draw.';
+  String surfaceDiagramBadType(String type) => isItalian
+      ? 'Diagramma non disegnato: $type non è un tipo di diagramma supportato.'
+      : 'This diagram is not drawn: $type is not a supported diagram type.';
+  String surfaceDiagramUnsupported(int line, String construct) => isItalian
+      ? 'Diagramma non disegnato: la riga $line usa $construct, non supportato.'
+      : 'This diagram is not drawn: line $line uses $construct, which is not supported.';
+  String surfaceDiagramMalformed(int line) => isItalian
+      ? 'Diagramma non disegnato: la riga $line non è leggibile.'
+      : 'This diagram is not drawn: line $line could not be read.';
+  String surfaceTimelineStatus(String status) => switch (status) {
+    'done' => isItalian ? 'Completato' : 'Done',
+    'current' => isItalian ? 'In corso' : 'Current',
+    'upcoming' => isItalian ? 'In programma' : 'Upcoming',
+    _ => isItalian ? 'Problema' : 'Problem',
+  };
+
   String get surfaceFileAdded => isItalian ? 'Aggiunto' : 'Added';
   String get surfaceFileModified => isItalian ? 'Modificato' : 'Modified';
   String get surfaceFileDeleted => isItalian ? 'Eliminato' : 'Deleted';

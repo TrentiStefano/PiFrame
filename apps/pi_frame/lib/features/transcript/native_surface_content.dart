@@ -8,11 +8,13 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../ui/code/code_block.dart';
 import '../../ui/frame_focus.dart';
 import 'native_surface_chart.dart';
+import 'native_surface_diagram.dart';
 import 'native_surface_drafts.dart';
 import 'native_surface_form.dart';
 import 'native_surface_metric.dart';
 import 'native_surface_review.dart';
 import 'native_surface_table.dart';
+import 'native_surface_timeline.dart';
 import 'native_surface_view_state.dart';
 import 'rich_content.dart';
 
@@ -24,8 +26,11 @@ class NativeSurfaceContent extends StatefulWidget {
     required this.view,
     required this.onOpenFile,
     this.onSubmit,
+    this.expanded = false,
   });
 
+  /// In the expanded view, which gives a diagram more height.
+  final bool expanded;
   final Map<String, SurfaceComponent> components;
   final NativeSurfaceViewState view;
   final ValueChanged<String>? onSubmit;
@@ -111,6 +116,13 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       SurfacePieChart() ||
       SurfaceScatterChart() => NativeSurfaceChart(key: ValueKey(id), chart: node, view: widget.view),
       SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table, view: widget.view),
+      SurfaceFlowchart() || SurfaceMermaid() => NativeSurfaceDiagram(
+        key: ValueKey(id),
+        component: node,
+        view: widget.view,
+        expanded: widget.expanded,
+      ),
+      SurfaceTimeline timeline => NativeSurfaceTimeline(key: ValueKey(id), timeline: timeline),
       SurfaceFileTree tree => NativeSurfaceFileTree(key: ValueKey(id), tree: tree, view: widget.view),
       SurfaceFileReference reference => NativeSurfaceFileReference(
         key: ValueKey(id),

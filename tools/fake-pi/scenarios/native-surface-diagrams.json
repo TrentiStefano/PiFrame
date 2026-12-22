@@ -1,0 +1,794 @@
+{
+  "name": "native-surface-diagrams",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "diagram_demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "How a read request is served",
+                "alternative": "Requests check the cache before the database. The rollout has three steps.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "diagrams",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "flow",
+                          "queue",
+                          "rollout",
+                          "calls"
+                        ]
+                      },
+                      {
+                        "id": "flow",
+                        "component": "Flowchart",
+                        "label": "Request flow",
+                        "summary": "A cache hit returns at once. A miss reads the database, fills the cache and replies.",
+                        "direction": "TB",
+                        "nodes": [
+                          {
+                            "id": "client",
+                            "label": "Client",
+                            "detail": "Sends a read request.",
+                            "shape": "rounded"
+                          },
+                          {
+                            "id": "api",
+                            "label": "API",
+                            "detail": "Validates the request and builds the cache key.",
+                            "shape": "box"
+                          },
+                          {
+                            "id": "cache",
+                            "label": "Cache hit?",
+                            "detail": "Looks the key up in memory.",
+                            "shape": "diamond"
+                          },
+                          {
+                            "id": "db",
+                            "label": "Database",
+                            "detail": "Holds the source of truth and retries on a timeout.",
+                            "shape": "box"
+                          },
+                          {
+                            "id": "reply",
+                            "label": "Reply",
+                            "detail": "",
+                            "shape": "circle"
+                          }
+                        ],
+                        "edges": [
+                          {
+                            "from": "client",
+                            "to": "api",
+                            "label": "",
+                            "kind": "arrow"
+                          },
+                          {
+                            "from": "api",
+                            "to": "cache",
+                            "label": "",
+                            "kind": "arrow"
+                          },
+                          {
+                            "from": "cache",
+                            "to": "reply",
+                            "label": "yes",
+                            "kind": "arrow"
+                          },
+                          {
+                            "from": "cache",
+                            "to": "db",
+                            "label": "no",
+                            "kind": "arrow"
+                          },
+                          {
+                            "from": "db",
+                            "to": "cache",
+                            "label": "fill",
+                            "kind": "dotted"
+                          },
+                          {
+                            "from": "db",
+                            "to": "db",
+                            "label": "retry",
+                            "kind": "arrow"
+                          },
+                          {
+                            "from": "db",
+                            "to": "reply",
+                            "label": "",
+                            "kind": "thick"
+                          }
+                        ],
+                        "groups": [
+                          {
+                            "id": "storage",
+                            "label": "Storage",
+                            "nodes": [
+                              "cache",
+                              "db"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "queue",
+                        "component": "Mermaid",
+                        "label": "Write path",
+                        "summary": "Writes are queued and applied by a worker.",
+                        "source": "flowchart LR\n  api[API] -->|enqueue| q((Queue))\n  subgraph background [Background]\n    q --> worker[Worker]\n    worker -.-> dead(Dead letters)\n  end\n  worker ==> db[Database]"
+                      },
+                      {
+                        "id": "rollout",
+                        "component": "Timeline",
+                        "label": "Rollout",
+                        "summary": "The canary is done, the region rollout is running and cleanup is planned.",
+                        "entries": [
+                          {
+                            "time": "Monday",
+                            "title": "Canary",
+                            "detail": "Five percent of reads use the cache.",
+                            "status": "done"
+                          },
+                          {
+                            "time": "Today",
+                            "title": "First region",
+                            "detail": "Watching the hit rate and error rate.",
+                            "status": "current"
+                          },
+                          {
+                            "time": "Next week",
+                            "title": "All regions",
+                            "detail": "",
+                            "status": "upcoming"
+                          },
+                          {
+                            "time": "Later",
+                            "title": "Remove the old path",
+                            "detail": "Blocked until dashboards agree.",
+                            "status": "problem"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "calls",
+                        "component": "Mermaid",
+                        "label": "Call sequence",
+                        "summary": "The client calls the API, which asks the cache.",
+                        "source": "sequenceDiagram\n  Client->>API: read\n  API->>Cache: get(key)\n  Cache-->>API: value"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_render",
+        "toolCallId": "diagram_demo",
+        "args": {
+          "schemaVersion": 1,
+          "title": "How a read request is served",
+          "alternative": "Requests check the cache before the database. The rollout has three steps.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "diagrams",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "flow",
+                    "queue",
+                    "rollout",
+                    "calls"
+                  ]
+                },
+                {
+                  "id": "flow",
+                  "component": "Flowchart",
+                  "label": "Request flow",
+                  "summary": "A cache hit returns at once. A miss reads the database, fills the cache and replies.",
+                  "direction": "TB",
+                  "nodes": [
+                    {
+                      "id": "client",
+                      "label": "Client",
+                      "detail": "Sends a read request.",
+                      "shape": "rounded"
+                    },
+                    {
+                      "id": "api",
+                      "label": "API",
+                      "detail": "Validates the request and builds the cache key.",
+                      "shape": "box"
+                    },
+                    {
+                      "id": "cache",
+                      "label": "Cache hit?",
+                      "detail": "Looks the key up in memory.",
+                      "shape": "diamond"
+                    },
+                    {
+                      "id": "db",
+                      "label": "Database",
+                      "detail": "Holds the source of truth and retries on a timeout.",
+                      "shape": "box"
+                    },
+                    {
+                      "id": "reply",
+                      "label": "Reply",
+                      "detail": "",
+                      "shape": "circle"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "client",
+                      "to": "api",
+                      "label": "",
+                      "kind": "arrow"
+                    },
+                    {
+                      "from": "api",
+                      "to": "cache",
+                      "label": "",
+                      "kind": "arrow"
+                    },
+                    {
+                      "from": "cache",
+                      "to": "reply",
+                      "label": "yes",
+                      "kind": "arrow"
+                    },
+                    {
+                      "from": "cache",
+                      "to": "db",
+                      "label": "no",
+                      "kind": "arrow"
+                    },
+                    {
+                      "from": "db",
+                      "to": "cache",
+                      "label": "fill",
+                      "kind": "dotted"
+                    },
+                    {
+                      "from": "db",
+                      "to": "db",
+                      "label": "retry",
+                      "kind": "arrow"
+                    },
+                    {
+                      "from": "db",
+                      "to": "reply",
+                      "label": "",
+                      "kind": "thick"
+                    }
+                  ],
+                  "groups": [
+                    {
+                      "id": "storage",
+                      "label": "Storage",
+                      "nodes": [
+                        "cache",
+                        "db"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "queue",
+                  "component": "Mermaid",
+                  "label": "Write path",
+                  "summary": "Writes are queued and applied by a worker.",
+                  "source": "flowchart LR\n  api[API] -->|enqueue| q((Queue))\n  subgraph background [Background]\n    q --> worker[Worker]\n    worker -.-> dead(Dead letters)\n  end\n  worker ==> db[Database]"
+                },
+                {
+                  "id": "rollout",
+                  "component": "Timeline",
+                  "label": "Rollout",
+                  "summary": "The canary is done, the region rollout is running and cleanup is planned.",
+                  "entries": [
+                    {
+                      "time": "Monday",
+                      "title": "Canary",
+                      "detail": "Five percent of reads use the cache.",
+                      "status": "done"
+                    },
+                    {
+                      "time": "Today",
+                      "title": "First region",
+                      "detail": "Watching the hit rate and error rate.",
+                      "status": "current"
+                    },
+                    {
+                      "time": "Next week",
+                      "title": "All regions",
+                      "detail": "",
+                      "status": "upcoming"
+                    },
+                    {
+                      "time": "Later",
+                      "title": "Remove the old path",
+                      "detail": "Blocked until dashboards agree.",
+                      "status": "problem"
+                    }
+                  ]
+                },
+                {
+                  "id": "calls",
+                  "component": "Mermaid",
+                  "label": "Call sequence",
+                  "summary": "The client calls the API, which asks the cache.",
+                  "source": "sequenceDiagram\n  Client->>API: read\n  API->>Cache: get(key)\n  Cache-->>API: value"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_render",
+        "toolCallId": "diagram_demo",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "How a read request is served\nRequests check the cache before the database. The rollout has three steps."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "How a read request is served",
+            "alternative": "Requests check the cache before the database. The rollout has three steps.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "diagrams",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "flow",
+                      "queue",
+                      "rollout",
+                      "calls"
+                    ]
+                  },
+                  {
+                    "id": "flow",
+                    "component": "Flowchart",
+                    "label": "Request flow",
+                    "summary": "A cache hit returns at once. A miss reads the database, fills the cache and replies.",
+                    "direction": "TB",
+                    "nodes": [
+                      {
+                        "id": "client",
+                        "label": "Client",
+                        "detail": "Sends a read request.",
+                        "shape": "rounded"
+                      },
+                      {
+                        "id": "api",
+                        "label": "API",
+                        "detail": "Validates the request and builds the cache key.",
+                        "shape": "box"
+                      },
+                      {
+                        "id": "cache",
+                        "label": "Cache hit?",
+                        "detail": "Looks the key up in memory.",
+                        "shape": "diamond"
+                      },
+                      {
+                        "id": "db",
+                        "label": "Database",
+                        "detail": "Holds the source of truth and retries on a timeout.",
+                        "shape": "box"
+                      },
+                      {
+                        "id": "reply",
+                        "label": "Reply",
+                        "detail": "",
+                        "shape": "circle"
+                      }
+                    ],
+                    "edges": [
+                      {
+                        "from": "client",
+                        "to": "api",
+                        "label": "",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "api",
+                        "to": "cache",
+                        "label": "",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "cache",
+                        "to": "reply",
+                        "label": "yes",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "cache",
+                        "to": "db",
+                        "label": "no",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "db",
+                        "to": "cache",
+                        "label": "fill",
+                        "kind": "dotted"
+                      },
+                      {
+                        "from": "db",
+                        "to": "db",
+                        "label": "retry",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "db",
+                        "to": "reply",
+                        "label": "",
+                        "kind": "thick"
+                      }
+                    ],
+                    "groups": [
+                      {
+                        "id": "storage",
+                        "label": "Storage",
+                        "nodes": [
+                          "cache",
+                          "db"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "queue",
+                    "component": "Mermaid",
+                    "label": "Write path",
+                    "summary": "Writes are queued and applied by a worker.",
+                    "source": "flowchart LR\n  api[API] -->|enqueue| q((Queue))\n  subgraph background [Background]\n    q --> worker[Worker]\n    worker -.-> dead(Dead letters)\n  end\n  worker ==> db[Database]"
+                  },
+                  {
+                    "id": "rollout",
+                    "component": "Timeline",
+                    "label": "Rollout",
+                    "summary": "The canary is done, the region rollout is running and cleanup is planned.",
+                    "entries": [
+                      {
+                        "time": "Monday",
+                        "title": "Canary",
+                        "detail": "Five percent of reads use the cache.",
+                        "status": "done"
+                      },
+                      {
+                        "time": "Today",
+                        "title": "First region",
+                        "detail": "Watching the hit rate and error rate.",
+                        "status": "current"
+                      },
+                      {
+                        "time": "Next week",
+                        "title": "All regions",
+                        "detail": "",
+                        "status": "upcoming"
+                      },
+                      {
+                        "time": "Later",
+                        "title": "Remove the old path",
+                        "detail": "Blocked until dashboards agree.",
+                        "status": "problem"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "calls",
+                    "component": "Mermaid",
+                    "label": "Call sequence",
+                    "summary": "The client calls the API, which asks the cache.",
+                    "source": "sequenceDiagram\n  Client->>API: read\n  API->>Cache: get(key)\n  Cache-->>API: value"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_render",
+          "toolCallId": "diagram_demo",
+          "content": [
+            {
+              "type": "text",
+              "text": "How a read request is served\nRequests check the cache before the database. The rollout has three steps."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "How a read request is served",
+            "alternative": "Requests check the cache before the database. The rollout has three steps.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "diagrams",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "flow",
+                      "queue",
+                      "rollout",
+                      "calls"
+                    ]
+                  },
+                  {
+                    "id": "flow",
+                    "component": "Flowchart",
+                    "label": "Request flow",
+                    "summary": "A cache hit returns at once. A miss reads the database, fills the cache and replies.",
+                    "direction": "TB",
+                    "nodes": [
+                      {
+                        "id": "client",
+                        "label": "Client",
+                        "detail": "Sends a read request.",
+                        "shape": "rounded"
+                      },
+                      {
+                        "id": "api",
+                        "label": "API",
+                        "detail": "Validates the request and builds the cache key.",
+                        "shape": "box"
+                      },
+                      {
+                        "id": "cache",
+                        "label": "Cache hit?",
+                        "detail": "Looks the key up in memory.",
+                        "shape": "diamond"
+                      },
+                      {
+                        "id": "db",
+                        "label": "Database",
+                        "detail": "Holds the source of truth and retries on a timeout.",
+                        "shape": "box"
+                      },
+                      {
+                        "id": "reply",
+                        "label": "Reply",
+                        "detail": "",
+                        "shape": "circle"
+                      }
+                    ],
+                    "edges": [
+                      {
+                        "from": "client",
+                        "to": "api",
+                        "label": "",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "api",
+                        "to": "cache",
+                        "label": "",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "cache",
+                        "to": "reply",
+                        "label": "yes",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "cache",
+                        "to": "db",
+                        "label": "no",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "db",
+                        "to": "cache",
+                        "label": "fill",
+                        "kind": "dotted"
+                      },
+                      {
+                        "from": "db",
+                        "to": "db",
+                        "label": "retry",
+                        "kind": "arrow"
+                      },
+                      {
+                        "from": "db",
+                        "to": "reply",
+                        "label": "",
+                        "kind": "thick"
+                      }
+                    ],
+                    "groups": [
+                      {
+                        "id": "storage",
+                        "label": "Storage",
+                        "nodes": [
+                          "cache",
+                          "db"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "queue",
+                    "component": "Mermaid",
+                    "label": "Write path",
+                    "summary": "Writes are queued and applied by a worker.",
+                    "source": "flowchart LR\n  api[API] -->|enqueue| q((Queue))\n  subgraph background [Background]\n    q --> worker[Worker]\n    worker -.-> dead(Dead letters)\n  end\n  worker ==> db[Database]"
+                  },
+                  {
+                    "id": "rollout",
+                    "component": "Timeline",
+                    "label": "Rollout",
+                    "summary": "The canary is done, the region rollout is running and cleanup is planned.",
+                    "entries": [
+                      {
+                        "time": "Monday",
+                        "title": "Canary",
+                        "detail": "Five percent of reads use the cache.",
+                        "status": "done"
+                      },
+                      {
+                        "time": "Today",
+                        "title": "First region",
+                        "detail": "Watching the hit rate and error rate.",
+                        "status": "current"
+                      },
+                      {
+                        "time": "Next week",
+                        "title": "All regions",
+                        "detail": "",
+                        "status": "upcoming"
+                      },
+                      {
+                        "time": "Later",
+                        "title": "Remove the old path",
+                        "detail": "Blocked until dashboards agree.",
+                        "status": "problem"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "calls",
+                    "component": "Mermaid",
+                    "label": "Call sequence",
+                    "summary": "The client calls the API, which asks the cache.",
+                    "source": "sequenceDiagram\n  Client->>API: read\n  API->>Cache: get(key)\n  Cache-->>API: value"
+                  }
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is how a read request is served.\n\n[[surface:diagrams]]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

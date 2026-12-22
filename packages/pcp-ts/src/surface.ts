@@ -34,7 +34,10 @@ export type SurfaceComponent =
   | SurfaceFileTree
   | SurfaceFileReference
   | SurfaceDiff
-  | SurfaceChecklist;
+  | SurfaceChecklist
+  | SurfaceFlowchart
+  | SurfaceTimeline
+  | SurfaceMermaid;
 
 export interface SurfaceDefinition {
   schemaVersion: 1;
@@ -410,6 +413,73 @@ export interface SurfaceChecklist {
 export interface SurfaceOption2 {
   value: string;
   label: string;
+}
+export interface SurfaceFlowchart {
+  id: string;
+  component: 'Flowchart';
+  label: string;
+  summary: string;
+  direction: string;
+  /**
+   * @minItems 1
+   * @maxItems 60
+   */
+  nodes: [SurfaceFlowNode, ...SurfaceFlowNode[]];
+  /**
+   * @minItems 0
+   * @maxItems 120
+   */
+  edges: SurfaceFlowEdge[];
+  /**
+   * @minItems 0
+   * @maxItems 8
+   */
+  groups: SurfaceFlowGroup[];
+}
+export interface SurfaceFlowNode {
+  id: string;
+  label: string;
+  detail: string;
+  shape: string;
+}
+export interface SurfaceFlowEdge {
+  from: string;
+  to: string;
+  label: string;
+  kind: string;
+}
+export interface SurfaceFlowGroup {
+  id: string;
+  label: string;
+  /**
+   * @minItems 1
+   * @maxItems 60
+   */
+  nodes: [string, ...string[]];
+}
+export interface SurfaceTimeline {
+  id: string;
+  component: 'Timeline';
+  label: string;
+  summary: string;
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  entries: [SurfaceTimelineEntry, ...SurfaceTimelineEntry[]];
+}
+export interface SurfaceTimelineEntry {
+  time: string;
+  title: string;
+  detail: string;
+  status: string;
+}
+export interface SurfaceMermaid {
+  id: string;
+  component: 'Mermaid';
+  label: string;
+  summary: string;
+  source: string;
 }
 
 export const surfaceSchema = {
@@ -1157,6 +1227,176 @@ export const surfaceSchema = {
                       disabled: { type: 'boolean' }
                     },
                     required: ['id', 'component', 'label', 'value', 'options', 'disabled'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceFlowchart',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Flowchart' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      summary: { type: 'string', minLength: 1, maxLength: 1000, pattern: '\\S' },
+                      direction: { type: 'string', minLength: 2, maxLength: 2, pattern: '^(TB|BT|LR|RL)$' },
+                      nodes: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceFlowNode',
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            label: {
+                              type: 'string',
+                              minLength: 1,
+                              maxLength: 120,
+                              pattern:
+                                '^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]+$'
+                            },
+                            detail: {
+                              type: 'string',
+                              minLength: 0,
+                              maxLength: 500,
+                              pattern: '^[^\\u0000\\u202a-\\u202e\\u2066-\\u2069]*$'
+                            },
+                            shape: {
+                              type: 'string',
+                              minLength: 3,
+                              maxLength: 7,
+                              pattern: '^(box|rounded|diamond|circle)$'
+                            }
+                          },
+                          required: ['id', 'label', 'detail', 'shape'],
+                          additionalProperties: false
+                        },
+                        minItems: 1,
+                        maxItems: 60
+                      },
+                      edges: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceFlowEdge',
+                          type: 'object',
+                          properties: {
+                            from: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            to: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            label: {
+                              type: 'string',
+                              minLength: 0,
+                              maxLength: 60,
+                              pattern:
+                                '^[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]*$'
+                            },
+                            kind: { type: 'string', minLength: 4, maxLength: 6, pattern: '^(arrow|line|dotted|thick)$' }
+                          },
+                          required: ['from', 'to', 'label', 'kind'],
+                          additionalProperties: false
+                        },
+                        minItems: 0,
+                        maxItems: 120
+                      },
+                      groups: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceFlowGroup',
+                          type: 'object',
+                          properties: {
+                            id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            label: {
+                              type: 'string',
+                              minLength: 1,
+                              maxLength: 120,
+                              pattern:
+                                '^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]+$'
+                            },
+                            nodes: {
+                              type: 'array',
+                              items: {
+                                type: 'string',
+                                minLength: 1,
+                                maxLength: 64,
+                                pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$'
+                              },
+                              minItems: 1,
+                              maxItems: 60
+                            }
+                          },
+                          required: ['id', 'label', 'nodes'],
+                          additionalProperties: false
+                        },
+                        minItems: 0,
+                        maxItems: 8
+                      }
+                    },
+                    required: ['id', 'component', 'label', 'summary', 'direction', 'nodes', 'edges', 'groups'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceTimeline',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Timeline' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      summary: { type: 'string', minLength: 1, maxLength: 1000, pattern: '\\S' },
+                      entries: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceTimelineEntry',
+                          type: 'object',
+                          properties: {
+                            time: {
+                              type: 'string',
+                              minLength: 1,
+                              maxLength: 60,
+                              pattern:
+                                '^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]+$'
+                            },
+                            title: {
+                              type: 'string',
+                              minLength: 1,
+                              maxLength: 120,
+                              pattern:
+                                '^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]+$'
+                            },
+                            detail: {
+                              type: 'string',
+                              minLength: 0,
+                              maxLength: 500,
+                              pattern: '^[^\\u0000\\u202a-\\u202e\\u2066-\\u2069]*$'
+                            },
+                            status: {
+                              type: 'string',
+                              minLength: 4,
+                              maxLength: 8,
+                              pattern: '^(none|done|current|upcoming|problem)$'
+                            }
+                          },
+                          required: ['time', 'title', 'detail', 'status'],
+                          additionalProperties: false
+                        },
+                        minItems: 1,
+                        maxItems: 50
+                      }
+                    },
+                    required: ['id', 'component', 'label', 'summary', 'entries'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceMermaid',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Mermaid' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      summary: { type: 'string', minLength: 1, maxLength: 1000, pattern: '\\S' },
+                      source: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 8000,
+                        pattern: '^[^\\u0000\\u202a-\\u202e\\u2066-\\u2069]*$'
+                      }
+                    },
+                    required: ['id', 'component', 'label', 'summary', 'source'],
                     additionalProperties: false
                   }
                 ]

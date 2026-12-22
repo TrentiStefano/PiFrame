@@ -144,6 +144,7 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
                         sessionId: sessionId,
                         surface: surface,
                         view: view,
+                        expanded: true,
                       ),
                     ],
                   ),

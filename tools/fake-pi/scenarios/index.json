@@ -67,6 +67,15 @@
     ]
   },
   {
+    "name": "native-surface-diagrams",
+    "description": "A flowchart, a Mermaid source, a timeline and a sequence diagram shown as source.",
+    "covers": [
+      "generated surfaces",
+      "diagrams",
+      "fallback"
+    ]
+  },
+  {
     "name": "native-surface-review",
     "description": "A proposed change with a file tree, a diff, file references and a checklist to send.",
     "covers": [

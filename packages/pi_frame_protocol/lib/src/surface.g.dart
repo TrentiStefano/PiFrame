@@ -87,6 +87,9 @@ sealed class SurfaceComponent {
     {'component': 'FileReference'} => SurfaceFileReference.parse(value),
     {'component': 'Diff'} => SurfaceDiff.parse(value),
     {'component': 'Checklist'} => SurfaceChecklist.parse(value),
+    {'component': 'Flowchart'} => SurfaceFlowchart.parse(value),
+    {'component': 'Timeline'} => SurfaceTimeline.parse(value),
+    {'component': 'Mermaid'} => SurfaceMermaid.parse(value),
     _ => throw const FormatException('Unknown component'),
   };
 }
@@ -998,6 +1001,186 @@ final class SurfaceChecklist implements SurfaceComponent {
       _list(map['value'], 0, 50, (item) => _string(item, 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$')),
       _list(map['options'], 1, 50, (item) => SurfaceOption.parse(item)),
       _boolean(map['disabled']),
+    );
+  }
+}
+
+final class SurfaceFlowchart implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String summary;
+  final String direction;
+  final List<SurfaceFlowNode> nodes;
+  final List<SurfaceFlowEdge> edges;
+  final List<SurfaceFlowGroup> groups;
+
+  const SurfaceFlowchart._(
+    this.id,
+    this.component,
+    this.label,
+    this.summary,
+    this.direction,
+    this.nodes,
+    this.edges,
+    this.groups,
+  );
+
+  static SurfaceFlowchart parse(Object? value) {
+    final map = _object(value, 8);
+    return SurfaceFlowchart._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Flowchart'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['summary'], 1, 1000, r'\S'),
+      _string(map['direction'], 2, 2, r'^(TB|BT|LR|RL)$'),
+      _list(map['nodes'], 1, 60, (item) => SurfaceFlowNode.parse(item)),
+      _list(map['edges'], 0, 120, (item) => SurfaceFlowEdge.parse(item)),
+      _list(map['groups'], 0, 8, (item) => SurfaceFlowGroup.parse(item)),
+    );
+  }
+}
+
+final class SurfaceFlowNode {
+  final String id;
+  final String label;
+  final String detail;
+  final String shape;
+
+  const SurfaceFlowNode._(this.id, this.label, this.detail, this.shape);
+
+  static SurfaceFlowNode parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceFlowNode._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _string(
+        map['label'],
+        1,
+        120,
+        r'^(?=.*\S)[^\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]+$',
+      ),
+      _string(map['detail'], 0, 500, r'^[^\u0000\u202a-\u202e\u2066-\u2069]*$'),
+      _string(map['shape'], 3, 7, r'^(box|rounded|diamond|circle)$'),
+    );
+  }
+}
+
+final class SurfaceFlowEdge {
+  final String from;
+  final String to;
+  final String label;
+  final String kind;
+
+  const SurfaceFlowEdge._(this.from, this.to, this.label, this.kind);
+
+  static SurfaceFlowEdge parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceFlowEdge._(
+      _string(map['from'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _string(map['to'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _string(
+        map['label'],
+        0,
+        60,
+        r'^[^\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]*$',
+      ),
+      _string(map['kind'], 4, 6, r'^(arrow|line|dotted|thick)$'),
+    );
+  }
+}
+
+final class SurfaceFlowGroup {
+  final String id;
+  final String label;
+  final List<String> nodes;
+
+  const SurfaceFlowGroup._(this.id, this.label, this.nodes);
+
+  static SurfaceFlowGroup parse(Object? value) {
+    final map = _object(value, 3);
+    return SurfaceFlowGroup._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _string(
+        map['label'],
+        1,
+        120,
+        r'^(?=.*\S)[^\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]+$',
+      ),
+      _list(map['nodes'], 1, 60, (item) => _string(item, 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$')),
+    );
+  }
+}
+
+final class SurfaceTimeline implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String summary;
+  final List<SurfaceTimelineEntry> entries;
+
+  const SurfaceTimeline._(this.id, this.component, this.label, this.summary, this.entries);
+
+  static SurfaceTimeline parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceTimeline._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Timeline'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['summary'], 1, 1000, r'\S'),
+      _list(map['entries'], 1, 50, (item) => SurfaceTimelineEntry.parse(item)),
+    );
+  }
+}
+
+final class SurfaceTimelineEntry {
+  final String time;
+  final String title;
+  final String detail;
+  final String status;
+
+  const SurfaceTimelineEntry._(this.time, this.title, this.detail, this.status);
+
+  static SurfaceTimelineEntry parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceTimelineEntry._(
+      _string(
+        map['time'],
+        1,
+        60,
+        r'^(?=.*\S)[^\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]+$',
+      ),
+      _string(
+        map['title'],
+        1,
+        120,
+        r'^(?=.*\S)[^\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]+$',
+      ),
+      _string(map['detail'], 0, 500, r'^[^\u0000\u202a-\u202e\u2066-\u2069]*$'),
+      _string(map['status'], 4, 8, r'^(none|done|current|upcoming|problem)$'),
+    );
+  }
+}
+
+final class SurfaceMermaid implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String summary;
+  final String source;
+
+  const SurfaceMermaid._(this.id, this.component, this.label, this.summary, this.source);
+
+  static SurfaceMermaid parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceMermaid._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Mermaid'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(map['summary'], 1, 1000, r'\S'),
+      _string(map['source'], 1, 8000, r'^[^\u0000\u202a-\u202e\u2066-\u2069]*$'),
     );
   }
 }

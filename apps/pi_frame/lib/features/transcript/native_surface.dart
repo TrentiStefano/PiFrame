@@ -162,7 +162,15 @@ NativeSurfaceViewState surfaceViewState(
 
 /// The components of a surface with their submission rules, the same inline and expanded.
 class NativeSurfaceBody extends ConsumerWidget {
-  const NativeSurfaceBody({super.key, required this.sessionId, required this.surface, required this.view});
+  const NativeSurfaceBody({
+    super.key,
+    required this.sessionId,
+    required this.surface,
+    required this.view,
+    this.expanded = false,
+  });
+
+  final bool expanded;
 
   final String sessionId;
   final GeneratedSurface surface;
@@ -179,6 +187,7 @@ class NativeSurfaceBody extends ConsumerWidget {
         NativeSurfaceContent(
           components: surface.components,
           view: view,
+          expanded: expanded,
           onOpenFile: (path) => openSurfaceFile(context, ref, sessionId, path),
           onSubmit: submits && !readOnly
               ? (intent) =>

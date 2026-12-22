@@ -160,6 +160,11 @@ To check the expanded view, start with `--scenario native-surface-dashboard`, se
 `key:surface-expand-<surfaceId>` (`tree --filter surface-expand` names it), `key:expanded-surface-fullscreen` and
 `key:expanded-surface-close`; `resize 390x844` shows the narrow fullscreen view.
 
+For diagrams, start with `--scenario native-surface-diagrams`, open **Workspace implementation** and send any prompt:
+a flowchart, a Mermaid source, a timeline and a sequence diagram that is shown as source. Select a node with
+`tap key:surface-diagram-flow-node-cache`, zoom with `tap key:surface-diagram-flow-zoom-in` and pan with a drag on
+`key:surface-diagram-flow-canvas`; `tap key:surface-expand-diagrams` expands the view.
+
 For surface revisions, start with `pnpm harness start --seed --scenario surface-revisions` and open **Workspace
 implementation**. Each prompt plays the next turn. Send one and wait for **Completed**, edit
 `key:surface-field-owner`, then send a second: fake-pi updates the queue plan in the new answer, the edit carries

@@ -134,6 +134,22 @@ sent only part of a diff. The open button beside a file reference shows that fil
 why it cannot, for example when it does not exist. Ticked checklist items are sent with a form button, like other
 form fields.
 
+Ask Pi to explain a process, a system or a history and it can draw a flowchart, a Mermaid diagram or a timeline,
+each with a written summary. A diagram first shows all of itself. Use **Zoom in**, **Zoom out** and **Fit**, hold
+`Ctrl` (`Cmd` on macOS) while turning the wheel, or pinch; once zoomed, drag to move around it. The plain wheel always
+scrolls the chat, and so does a drag while the diagram is shown whole. Click or tap a node to read its details, group and
+connections. With the diagram focused, the arrow keys move between nodes, Shift with the arrows pans, `+`, `-` and `0`
+zoom and fit, and `Esc` clears the selection. **Show list** writes out every node and connection, which screen readers
+also get. A circle is drawn as a pill and a diamond as a pointed box. Your zoom and selection are the same in the
+expanded view, and none of this is sent to Pi.
+
+PiFrame draws Mermaid itself and understands `flowchart` and `graph` diagrams only (`TD`, `TB`, `BT`, `LR` or `RL`):
+nodes written `id`, `id[box]`, `id(rounded)`, `id((circle))` or `id{diamond}`, the links `-->`, `---`, `-.->` and `==>`
+with an optional label (`|label|` or `-- label -->`), flat `subgraph` blocks and `%%` comments. Sequence and other
+diagram types, links and clicks, styling, `init` directives, HTML such as `<br/>` and other syntax are not drawn:
+you see why, the summary and the source, which you can select and copy. Diagrams are limited to 60 nodes, 120
+connections and 8 groups.
+
 Ask Pi for an editable rollout plan to try a generated form. Forms can include text fields, checkboxes,
 switches, choices, sliders, and date and time pickers. Use Tab to move between controls or edit them by
 touch. A form can offer buttons to check its fields or reset the draft to its starting values. PiFrame

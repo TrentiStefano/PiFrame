@@ -5,6 +5,7 @@ import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 import 'session_state.dart';
 import 'surface_chart.dart';
+import 'surface_diagram.dart';
 import 'surface_review.dart';
 
 /// Native surfaces are validated before they are presented.
@@ -91,6 +92,9 @@ final class GeneratedSurface {
         if (node is SurfaceTable && !_validTable(node)) {
           throw const FormatException('Invalid surface table');
         }
+        if (!isValidSurfaceDiagram(node)) {
+          throw const FormatException('Invalid surface diagram');
+        }
         if (!isValidSurfaceReview(node)) {
           throw const FormatException('Invalid surface review');
         }
@@ -159,6 +163,9 @@ final class GeneratedSurface {
     SurfacePieChart() ||
     SurfaceScatterChart() ||
     SurfaceFileTree() ||
+    SurfaceFlowchart() ||
+    SurfaceTimeline() ||
+    SurfaceMermaid() ||
     SurfaceFileReference() ||
     SurfaceDiff() ||
     SurfaceChecklist() => const [],
