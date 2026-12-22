@@ -10,7 +10,7 @@ import { ensureContextLimitExtension } from '../contextLimitExtension.js';
 type Result = { content: { type: string; text: string }[]; details?: unknown };
 type Tool = { name: string; execute(id: string, args: unknown, ...rest: unknown[]): Promise<Result> };
 type Message = Record<string, unknown>;
-type Hook = (event: { messages: Message[] }, ctx: object) => { messages: Message[] } | undefined;
+type Hook = (event: { messages: unknown[] }, ctx: object) => { messages: unknown[] } | undefined;
 
 /** The emitted extension, loaded the way Pi loads it. */
 async function worker(t: TestContext) {
@@ -37,7 +37,7 @@ async function worker(t: TestContext) {
     return result.content.map((part) => part.text).join('\n');
   };
   /** The messages of the next model request. Unchanged means the hook returned nothing. */
-  const request = (messages: Message[]) => hooks[0]!({ messages }, {})?.messages ?? messages;
+  const request = (messages: unknown[]) => hooks[0]!({ messages }, {})?.messages ?? messages;
   return { tools, inspect, request };
 }
 
@@ -198,6 +198,6 @@ test('the current turn and anything signed thinking depends on go out unchanged'
 
 test('a history the hook cannot read goes out whole', async (t) => {
   const { request } = await worker(t);
-  const broken = [null, user('x')] as unknown as Message[];
+  const broken = [null, user('x')];
   assert.equal(request(broken), broken);
 });
