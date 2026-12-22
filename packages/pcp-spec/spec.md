@@ -272,7 +272,7 @@ After a change the daemon sends `surface.preferencesChanged` with the preference
 `sessionId: "@daemon"` and `seq: 0`. It is not journaled: a client reads them again when it connects.
 
 Main workers read the stored mode before each run and each surface tool call. `off` registers or activates no
-surface tool and refuses a call. `onRequest` adds a system prompt section asking the model to generate only on an
+tool that draws and refuses such a call (`ui_inspect` only reads and stays). `onRequest` adds a system prompt section asking the model to generate only on an
 explicit request, which is guidance. `automaticRepair` has no effect yet.
 
 ## 5. Normalized Event Types
@@ -558,3 +558,21 @@ Clients show one view per surface in each answer: an update in the same answer r
 later answer gets its own. Earlier views keep their revision and are marked when a later one exists. Unsent
 form edits are client-local. They carry to a later revision when the component with the same ID keeps its
 type and still accepts the value.
+
+### Reading surfaces back
+
+`ui_inspect` is a main-worker tool that reads Pi's active branch and nothing else. Its arguments are all optional.
+Without `surfaceId` it lists each surface's ID, title, type (`native` or `custom`) and latest revision. With
+`surfaceId` it returns one revision (`revision`, by default the latest): the definition, or only the components
+named in `componentIds`, and any values the user submitted from that revision. It never returns unsent edits,
+another branch or session, or files of the daemon's store. One answer holds at most 24,000 characters of content;
+a cut answer names the `offset` that continues it. It changes nothing, so it stays available when generation is
+`off`.
+
+In model requests (Pi's `context_with_system` hook, Pi 0.87.0 and later) a definition that a later call replaced
+becomes a short summary that names `ui_inspect`. The same applies to a failed call that a later one made good, and
+to repeated or outdated `ui_inspect` and `ui_examples` results. The latest complete definition of each surface and
+the patches on it go out whole. Call and result IDs stay, and Pi's recorded history is not changed. Nothing is
+replaced in the running turn, or before a signed thinking block that the request sends back, because providers can
+reject such a change. Without the hook, or if it fails, the full context goes out. Measurements:
+[model context research](../../docs/research/generated-surface-model-context.md).
