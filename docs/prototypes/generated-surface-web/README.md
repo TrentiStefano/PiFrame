@@ -46,7 +46,10 @@ The embedder arms a 200 ms timer while generated script runs.
 | Two nested endless workers | terminated (see the limit below) | terminated |
 | Allocation up to 300 MB, then a loop | terminated | terminated |
 
-In every worker case the embedder's own timers stalled by about 50 ms at most.
+A worker case passes when the embedder saw the worker stopped within one second of mounting the surface. The
+embedder's own stall is reported but not judged, because it follows the load of the machine: with other builds
+running, a WebKit page with **no** surface stalled for 382 to 473 ms in five runs, and pages with a looping or nested
+worker for 13 to 477 ms. The worker was stopped 307 to 314 ms after mounting in all ten of those runs.
 
 - **Chromium.** The sandboxed frame behaved as if it ran in its own process. A page cannot detect or require that. Sandboxed frames of the page still share a thread with each other: while one looped for 1.5 s, a second answered after 1.4 s. The first prototype measured a 683 ms stall in Playwright's Chromium 158, which is not installed on the machine used now and was not repeated, so do not assume every Chromium build isolates the frame.
 - **Stopping a worker in Chrome takes time.** `terminate()` on a looping worker left one core busy for up to about two seconds. In one of five runs the nested workers still held 0.87 of a core three seconds after termination; the other four showed none. The check now waits five seconds.
