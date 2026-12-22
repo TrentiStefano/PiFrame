@@ -35,7 +35,7 @@ export function nativeSurfaceExtension(
           continue;
         }
       }
-      throw new Error(path + ' needs one of ' + rule.anyOf.map((option) => option.type).join(', '));
+      throw new Error(path + ' needs one of ' + rule.anyOf.map((option) => option.const ?? option.type).join(', '));
     } else if (rule.items) {
       const min = rule.minItems ?? 0;
       if (!Array.isArray(value) || value.length < min || value.length > (rule.maxItems ?? Infinity))
@@ -123,8 +123,8 @@ export function nativeSurfaceExtension(
       }
     }
   }
-  function validate(args: SurfaceDefinition) {
-    check(schema, args, 'ui_render');
+  function validate(args: SurfaceDefinition, label = 'ui_render') {
+    check(schema, args, label);
     if (Buffer.byteLength(JSON.stringify(args)) > 2 * 1024 * 1024)
       throw new Error('Reduce the definition to 2 MiB or less.');
     const nodes = args.message.createSurface.components;
@@ -318,14 +318,158 @@ export function nativeSurfaceExtension(
               ],
               disabled: false
             },
-            { id: 'actions', component: 'ButtonGroup', children: ['validate', 'reset'] },
+            { id: 'actions', component: 'ButtonGroup', children: ['validate', 'reset', 'submit'] },
             { id: 'validate', component: 'Button', label: 'Check plan', action: 'validate', disabled: false },
-            { id: 'reset', component: 'Button', label: 'Reset plan', action: 'reset', disabled: false }
+            { id: 'reset', component: 'Button', label: 'Reset plan', action: 'reset', disabled: false },
+            {
+              id: 'submit',
+              component: 'Button',
+              label: 'Send plan',
+              action: { type: 'submit', intent: 'Prepare the rollout with these settings.' },
+              disabled: false
+            }
           ]
         }
       }
     }
   ];
+  type Revision = { revision: number; definition: SurfaceDefinition };
+  type Context = { sessionManager?: { getBranch?: () => unknown[] } };
+  type Node = SurfaceDefinition['message']['createSurface']['components'][number];
+  type Change = {
+    surfaceId: string;
+    baseRevision: number;
+    title?: string;
+    alternative?: string;
+    data?: { id: string; fields: object }[];
+    components?: Node[];
+    definition?: SurfaceDefinition;
+  };
+  // Results Pi has not written yet, for calls that share one assistant message.
+  // Nothing else is remembered: a restarted worker reads the recorded branch.
+  const unrecorded = new Map<string, Revision>();
+  function field(value: unknown, key: string): unknown {
+    return value && typeof value === 'object' ? Reflect.get(value, key) : undefined;
+  }
+  function latest(ctx: Context | undefined, surfaceId: string): Revision | undefined {
+    const calls: { id: unknown; result?: unknown }[] = [];
+    for (const entry of ctx?.sessionManager?.getBranch?.() ?? []) {
+      const message = field(entry, 'message');
+      const content = field(message, 'content');
+      if (field(message, 'role') === 'assistant' && Array.isArray(content)) {
+        for (const block of content) {
+          const name = field(block, 'name');
+          if (field(block, 'type') === 'toolCall' && (name === 'ui_render' || name === 'ui_update'))
+            calls.push({ id: field(block, 'id') });
+        }
+      } else if (field(message, 'role') === 'toolResult') {
+        const id = field(message, 'toolCallId');
+        const call = [...calls].reverse().find((c) => c.id === id && c.result === undefined);
+        if (call) call.result = field(message, 'isError') ? null : (field(message, 'details') ?? null);
+      }
+    }
+    let current: Revision | undefined;
+    for (const { id, result } of calls) {
+      const record = result === undefined ? unrecorded.get(String(id)) : result;
+      if (result !== undefined) unrecorded.delete(String(id));
+      // Sessions saved before revisions hold the bare definition.
+      const definition = (field(record, 'definition') ?? record) as SurfaceDefinition | undefined;
+      if (definition?.message?.createSurface?.surfaceId !== surfaceId) continue;
+      const revision = field(record, 'revision');
+      current = { definition, revision: typeof revision === 'number' ? revision : (current?.revision ?? 0) + 1 };
+    }
+    return current;
+  }
+  function publish(callId: string, definition: SurfaceDefinition, revision: number) {
+    const record: Revision = { revision, definition };
+    unrecorded.set(callId, record);
+    return {
+      content: [
+        { type: 'text', text: [definition.title, definition.alternative].join('\n') },
+        { type: 'text', text: `Surface ${definition.message.createSurface.surfaceId}, revision ${revision}.` }
+      ],
+      details: record
+    };
+  }
+  function childrenOf(node: Node): unknown[] {
+    const listed = field(node, 'tabs') ?? field(node, 'items');
+    if (Array.isArray(listed)) return listed.map((item) => field(item, 'child'));
+    const children = field(node, 'children') ?? [field(node, 'child')];
+    return Array.isArray(children) ? children : [];
+  }
+  function reachable(nodes: Node[]) {
+    const index = new Map(nodes.map((node) => [node.id, node]));
+    const found = new Set<unknown>(['root']);
+    for (const id of found) {
+      const node = index.get(String(id));
+      if (node) for (const child of childrenOf(node)) found.add(child);
+    }
+    return found;
+  }
+  function replaceComponents(nodes: Node[], components: Node[]): Node[] {
+    const replaced = new Map(components.map((node) => [node.id, node]));
+    if (replaced.size !== components.length) throw new Error('Duplicate component ID. Use unique IDs.');
+    const known = new Set(nodes.map((node) => node.id));
+    const next = [
+      ...nodes.map((node) => replaced.get(node.id) ?? node),
+      ...components.filter((node) => !known.has(node.id))
+    ];
+    const before = reachable(nodes);
+    const after = reachable(next);
+    // What a replacement leaves behind goes with it. New orphans are still a mistake.
+    return next.filter((node) => after.has(node.id) || !before.has(node.id) || replaced.has(node.id));
+  }
+  function apply(base: SurfaceDefinition, change: Change): SurfaceDefinition {
+    if (change.definition) {
+      if (change.definition.message?.createSurface?.surfaceId !== change.surfaceId)
+        throw new Error('definition.message.createSurface must keep surfaceId ' + change.surfaceId + '.');
+      return change.definition;
+    }
+    const next = structuredClone(base);
+    next.title = change.title ?? next.title;
+    next.alternative = change.alternative ?? next.alternative;
+    const surface = next.message.createSurface;
+    for (const { id, fields } of change.data ?? []) {
+      const node = surface.components.find((n) => n.id === id);
+      if (!node) throw new Error('data names missing component ' + id + '.');
+      for (const key of Object.keys(fields)) {
+        if (['id', 'component', 'children', 'child', 'tabs', 'items'].includes(key))
+          throw new Error('data cannot change ' + id + '.' + key + '. Replace it with components instead.');
+      }
+      Object.assign(node, fields);
+    }
+    // validate() rejects an empty list, which this cast would otherwise hide.
+    if (change.components)
+      surface.components = replaceComponents(surface.components, change.components) as typeof surface.components;
+    return next;
+  }
+  function update(callId: string, change: Change, ctx: Context | undefined) {
+    const allowed = ['surfaceId', 'baseRevision', 'title', 'alternative', 'data', 'components', 'definition'];
+    const extra = Object.keys(change).find((key) => !allowed.includes(key));
+    if (extra) throw new Error('ui_update has no field ' + extra + '.');
+    const kinds = [change.data, change.components, change.definition].filter((kind) => kind !== undefined);
+    if (kinds.length !== 1) throw new Error('Send exactly one of data, components or definition.');
+    if (change.definition && (change.title !== undefined || change.alternative !== undefined))
+      throw new Error('Put title and alternative inside definition.');
+    const current = latest(ctx, change.surfaceId);
+    if (!current)
+      throw new Error('No surface ' + change.surfaceId + ' in this conversation. Create it with ui_render.');
+    const { revision } = current;
+    if (change.baseRevision !== revision) {
+      throw new Error(
+        `Surface ${change.surfaceId} is at revision ${revision}, not ${change.baseRevision}. ` +
+          `Apply your change to revision ${revision} and send baseRevision ${revision}.`
+      );
+    }
+    try {
+      const next = apply(current.definition, change);
+      validate(next, 'ui_update');
+      return publish(callId, next, revision + 1);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`${reason} Revision ${revision} is unchanged.`, { cause: error });
+    }
+  }
   pi.registerTool?.({
     name: 'ui_examples',
     label: 'Show examples',
@@ -339,18 +483,51 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards. For a draft plan, use native form controls and local validate or reset buttons. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
+      'Give each view its own createSurface.surfaceId. Reusing an ID in this conversation publishes a new revision of that surface; to change one that exists, use ui_update.',
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',
       'For progressive display, order the arguments as schemaVersion, title, alternative and message, with components last in createSurface. List root first, followed by its children in reading order.'
     ],
     parameters: schema,
-    async execute(_id: string, args: SurfaceDefinition) {
+    async execute(id: string, args: SurfaceDefinition, _signal?: unknown, _update?: unknown, ctx?: Context) {
       validate(args);
-      return {
-        content: [{ type: 'text', text: [args.title, args.alternative].join('\n') }],
-        details: args
-      };
+      const previous = latest(ctx, args.message.createSurface.surfaceId);
+      return publish(id, args, (previous?.revision ?? 0) + 1);
+    }
+  });
+  const components = schema.properties.message.properties.createSurface.properties.components;
+  pi.registerTool?.({
+    name: 'ui_update',
+    label: 'Update generated surface',
+    description:
+      'Refresh or refine a surface already shown in this conversation. Name its surfaceId and the baseRevision you read, then send exactly one of: data (change fields of existing components), components (replace or add whole components by ID; what they leave unused is removed) or definition (regenerate it). Earlier answers keep their revision. Call it when asked or while working, never to poll.',
+    parameters: {
+      type: 'object',
+      properties: {
+        surfaceId: schema.properties.message.properties.createSurface.properties.surfaceId,
+        baseRevision: { type: 'integer', minimum: 1 },
+        title: schema.properties.title,
+        alternative: schema.properties.alternative,
+        data: {
+          type: 'array',
+          minItems: 1,
+          maxItems: components.maxItems,
+          items: {
+            type: 'object',
+            properties: { id: { type: 'string' }, fields: { type: 'object' } },
+            required: ['id', 'fields'],
+            additionalProperties: false
+          }
+        },
+        components,
+        definition: schema
+      },
+      required: ['surfaceId', 'baseRevision'],
+      additionalProperties: false
+    },
+    async execute(id: string, args: Change, _signal?: unknown, _update?: unknown, ctx?: Context) {
+      return update(id, args, ctx);
     }
   });
 }

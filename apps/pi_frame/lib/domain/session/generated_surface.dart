@@ -12,15 +12,41 @@ final class GeneratedSurface {
   final String title;
   final String alternative;
   final Map<String, SurfaceComponent> components;
-  const GeneratedSurface._(this.surfaceId, this.title, this.alternative, this.components);
+
+  /// The immutable revision and the call that published it, to name them in a request.
+  /// Both are null while the call is still being written.
+  final int? revision;
+  final String? toolCallId;
+
+  const GeneratedSurface._(
+    this.surfaceId,
+    this.title,
+    this.alternative,
+    this.components, {
+    this.revision,
+    this.toolCallId,
+  });
+
+  /// The tools whose successful results publish a surface revision.
+  static bool isSurfaceTool(String name) => name == 'ui_render' || name == 'ui_update';
 
   static final _history = Expando<(GeneratedSurface?,)>();
 
   static GeneratedSurface? fromTool(ToolExecutionState tool) {
-    if (tool.toolName != 'ui_render' || tool.isError || (!tool.isRunning && tool.output.isEmpty)) return null;
+    if (!isSurfaceTool(tool.toolName) || tool.isError || (!tool.isRunning && tool.output.isEmpty)) return null;
     if (tool.isRunning) return _decode(tool.args);
-    return (_history[tool] ??= (_decode(tool.args),)).$1;
+    return (_history[tool] ??= (_decode(tool.args)?._published(tool),)).$1;
   }
+
+  GeneratedSurface _published(ToolExecutionState tool) => GeneratedSurface._(
+    surfaceId,
+    title,
+    alternative,
+    components,
+    // Calls saved before revisions were numbered are first revisions.
+    revision: tool.surfaceRevision ?? 1,
+    toolCallId: tool.toolCallId,
+  );
 
   /// Display complete components from the tool arguments while Pi is writing the rest.
   static GeneratedSurface? preview(String raw) {

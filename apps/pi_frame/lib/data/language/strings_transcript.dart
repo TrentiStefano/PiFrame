@@ -3,6 +3,7 @@ import '../errors/user_facing_error_mapping.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/session/surface_submission.dart';
 import 'language_settings.dart';
 
 /// Extension on [AppStrings] providing localized strings for the transcript and tool timeline features.
@@ -11,6 +12,34 @@ extension TranscriptStrings on AppStrings {
   String surfaceFormLength(int max) => isItalian ? 'Usa al massimo $max caratteri.' : 'Use at most $max characters.';
   String get surfaceFormValid => isItalian ? 'Il modulo contiene valori validi.' : 'The form is valid.';
   String get surfaceFormInvalid => isItalian ? 'Controlla i campi evidenziati.' : 'Check the highlighted fields.';
+
+  String get surfaceSubmissionTitle => isItalian ? 'Inviare questo messaggio a Pi?' : 'Send this message to Pi?';
+  String get surfaceSubmissionTrust => isItalian
+      ? 'Conferma di PiFrame. Non viene inviato nulla finché non scegli qui.'
+      : 'PiFrame confirmation. Nothing is sent until you choose here.';
+  String get surfaceSubmissionBusy => isItalian
+      ? 'Pi sta lavorando. Mettilo in coda come follow-up oppure indirizza l\'esecuzione in corso.'
+      : 'Pi is working. Queue it as a follow-up, or steer the current run.';
+  String get surfaceSubmissionSend => isItalian ? 'Invia' : 'Send';
+  String get surfaceSubmissionFollowUp => isItalian ? 'Accoda follow-up' : 'Queue follow-up';
+  String get surfaceSubmissionSteer => isItalian ? 'Indirizza ora' : 'Steer now';
+  String get surfaceSubmissionReadOnly => isItalian
+      ? 'Sessione in sola lettura: il modulo non può essere inviato.'
+      : 'Read-only session: this form cannot be sent.';
+  String get surfaceSubmissionAnswerFirst =>
+      isItalian ? 'Rispondi prima alla domanda di Pi.' : 'Answer Pi\'s question first.';
+  String surfaceSubmissionFailed(Object err) =>
+      isItalian ? failureText(this, 'Modulo non inviato', err) : failureText(this, 'The form was not sent', err);
+  SubmissionWording get surfaceSubmissionWording => (
+    heading: (title, surfaceId, revision) => isItalian
+        ? 'Invio del modulo dalla vista $title ($surfaceId, revisione $revision).'
+        : 'Form submission from the view $title ($surfaceId, revision $revision).',
+    intent: isItalian ? 'Richiesta scritta dalla vista:' : 'Request written by the view:',
+    values: isItalian ? 'Valori selezionati:' : 'Selected values:',
+    yes: isItalian ? 'sì' : 'yes',
+    no: 'no',
+    none: isItalian ? 'nessuno' : 'none',
+  );
 
   // Tool card
   String get toolCardExecutedCommand => isItalian ? 'Comando lanciato' : 'Executed command';
@@ -214,6 +243,9 @@ extension TranscriptStrings on AppStrings {
   String get transcriptNoFolderOpened => isItalian ? 'Nessuna cartella aperta' : 'No folder opened';
   String get transcriptContext => isItalian ? 'Contesto' : 'Context';
   String get transcriptCost => isItalian ? 'Costo' : 'Cost';
+  String get transcriptSurfaceSuperseded =>
+      isItalian ? 'Versione più recente più avanti in questa chat' : 'Newer version later in this chat';
+
   String get transcriptSurfacePreparing =>
       isItalian ? 'Preparazione della visualizzazione…' : 'Preparing visualization…';
 

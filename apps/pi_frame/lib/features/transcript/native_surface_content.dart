@@ -7,6 +7,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../ui/code/code_block.dart';
 import '../../ui/frame_focus.dart';
+import 'native_surface_drafts.dart';
 import 'native_surface_form.dart';
 import 'native_surface_metric.dart';
 import 'native_surface_table.dart';
@@ -14,16 +15,17 @@ import 'rich_content.dart';
 
 /// The validated native component tree and its local interaction state.
 class NativeSurfaceContent extends StatefulWidget {
-  const NativeSurfaceContent({super.key, required this.components});
+  const NativeSurfaceContent({super.key, required this.components, required this.draft, this.onSubmit});
 
   final Map<String, SurfaceComponent> components;
+  final NativeSurfaceDraft draft;
+  final ValueChanged<String>? onSubmit;
 
   @override
   State<NativeSurfaceContent> createState() => _NativeSurfaceContentState();
 }
 
 class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
-  final _draft = NativeSurfaceDraft();
   final _expanded = <String>{};
   final _selected = <String, String>{};
 
@@ -38,8 +40,10 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _render('root'),
-        if (_draft.showValidation)
-          NativeSurfaceFormStatus(valid: !widget.components.values.whereType<SurfaceTextField>().any(_draft.isInvalid)),
+        if (widget.draft.showValidation)
+          NativeSurfaceFormStatus(
+            valid: !widget.components.values.whereType<SurfaceTextField>().any(widget.draft.isInvalid),
+          ),
       ],
     );
   }
@@ -115,8 +119,13 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
     };
   }
 
-  Widget _formControl(SurfaceComponent node) =>
-      NativeSurfaceFormControl(key: ValueKey(node.id), component: node, draft: _draft, onChange: () => setState(() {}));
+  Widget _formControl(SurfaceComponent node) => NativeSurfaceFormControl(
+    key: ValueKey(node.id),
+    component: node,
+    draft: widget.draft,
+    onChange: () => setState(() {}),
+    onSubmit: widget.onSubmit,
+  );
 
   Widget _grid(List<String> children) => LayoutBuilder(
     builder: (context, constraints) {

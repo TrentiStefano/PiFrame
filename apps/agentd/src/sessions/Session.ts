@@ -5,7 +5,7 @@ import { EventJournal } from '../journal/EventJournal.js';
 import { SnapshotBuilder, type SnapshotContext } from '../journal/SnapshotBuilder.js';
 import { adaptPiEvent, PROVISIONAL_KEY, type SessionContext } from '../pi/PiEventAdapter.js';
 import { identifyMessages, lastStoredId } from './messageIdentity.js';
-import { restoreSurfaces } from './surfaceHistory.js';
+import { isSurfaceTool, restoreSurfaces } from './surfaceHistory.js';
 import type { StdioPiTransport } from '../pi/StdioPiTransport.js';
 import type { PcpEvent, PcpEventType, PcpSnapshotPayload, SessionMeta } from '@piframe/pcp-ts';
 import { isKnownPiEvent, type PiEvent, type PiModelInfo } from '../pi/piCommands.js';
@@ -251,7 +251,7 @@ export class Session {
     const results = new Set<string>();
     for (const entry of stored) {
       const id = readProperty(entry, 'id');
-      if (typeof id === 'string' && readProperty(readProperty(entry, 'message'), 'toolName') === 'ui_render')
+      if (typeof id === 'string' && isSurfaceTool(readProperty(readProperty(entry, 'message'), 'toolName')))
         results.add(id);
     }
     if (results.size) restoreSurfaces(this.id, this.entries, results);
@@ -437,6 +437,9 @@ export class Session {
           if (message.id) {
             this.leafId = String(message.id);
           }
+          // A client may attach before Pi names the messages.
+          if (message.role === 'toolResult' && isSurfaceTool(message.toolName) && !this.isSubsession)
+            restoreSurfaces(this.id, this.entries);
         }
         break;
       }
