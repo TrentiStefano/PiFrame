@@ -1,5 +1,5 @@
 import * as fs from 'node:fs';
-import { deleteSurfaceHistory } from './surfaceHistory.js';
+import { deleteSurfaceHistory, inheritSurfaceHistory } from './surfaceHistory.js';
 import { awaitSubagentStopped, resolveSubagentStatus, type SubagentRuntime } from './liveSubagents.js';
 import * as path from 'node:path';
 import { ulid } from 'ulid';
@@ -583,18 +583,21 @@ export class SessionRegistry {
           final.compactionReservePercent = clone.compactionReservePercent;
           writeContextPolicy(finalId, final);
           deleteContextPolicy(clone.id);
+          deleteSurfaceHistory(clone.id);
           this.supervisor.rekeySession(clone, final);
           await clone.close();
           clone = final;
           this.sessions.set(finalId, final);
         }
       }
+      inheritSurfaceHistory(source.id, clone.id, clone.entries);
       this.announceSession(clone);
       return clone;
     } catch (error) {
       await this.closeWorker(clone.id);
       this.sessions.delete(clone.id);
       deleteContextPolicy(clone.id);
+      deleteSurfaceHistory(clone.id);
       await clone.close();
       throw error;
     }

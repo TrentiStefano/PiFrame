@@ -124,9 +124,24 @@ function readSessionEntries(file: string | undefined): Array<{ id: string }> {
   }
 }
 
+/** A session file of [entries] beside [parent], as Pi writes one when it forks. */
+function writeFork(parent: string, id: string, entries: unknown[]): string {
+  const file = path.join(path.dirname(parent), `${id}.jsonl`);
+  const header = { type: 'session', version: 3, id, cwd: process.cwd(), parentSession: parent };
+  fs.writeFileSync(file, [header, ...entries].map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+  return file;
+}
+
 async function main() {
   const args = process.argv.slice(2);
-  const resumedSession = flagValue(args, '--session');
+  let resumedSession = flagValue(args, '--session');
+  // `--fork` copies every entry, under its own id, into a session with the given id.
+  let forkedId: string | undefined;
+  const forkSource = flagValue(args, '--fork');
+  if (forkSource && fs.existsSync(forkSource)) {
+    forkedId = flagValue(args, '--session-id') ?? randomBytes(8).toString('hex');
+    resumedSession = writeFork(forkSource, forkedId, readSessionEntries(forkSource));
+  }
 
   // If env configured log file, record argv
   if (process.env.FAKE_PI_LOG_FILE) {
@@ -494,7 +509,8 @@ async function main() {
           isCompacting: false,
           steeringMode: 'one-at-a-time',
           followUpMode: 'one-at-a-time',
-          sessionId: 'fake-session-001',
+          sessionId: forkedId ?? 'fake-session-001',
+          ...(forkedId ? { sessionFile: resumedSession } : {}),
           autoCompactionEnabled: true,
           messageCount: 0,
           pendingMessageCount: 0,
@@ -680,6 +696,21 @@ async function main() {
           contextUsage: { tokens: 150, contextWindow: 128000, percent: 0.12 }
         }
       });
+      return;
+    }
+
+    if (type === 'fork' && forkedId && resumedSession) {
+      // Pi keeps the path before the chosen message.
+      const byId = new Map<unknown, unknown>(readSessionEntries(resumedSession).map((entry) => [entry.id, entry]));
+      const branch: unknown[] = [];
+      let entry = byId.get(readProperty(byId.get(cmd.entryId), 'parentId'));
+      while (entry) {
+        branch.unshift(entry);
+        entry = byId.get(readProperty(entry, 'parentId'));
+      }
+      forkedId = randomBytes(8).toString('hex');
+      resumedSession = writeFork(resumedSession, forkedId, branch);
+      send({ id, type: 'response', command: type, success: true, data: { cancelled: false } });
       return;
     }
 
