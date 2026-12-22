@@ -119,6 +119,14 @@ Selections stay with their original rows as you sort or filter. Table totals, wh
 matching rows across all pages. Statistics and progress show the overall values Pi supplied. Scroll across
 wide tables to reach more columns. Missing values appear as a dash. These controls work locally in PiFrame.
 
+Ask Pi to plot data to get line, bar, area, pie, donut and scatter charts, with bars and areas side by side
+or stacked. Point at a chart, tap it or focus it and use the arrow keys (Home and End jump to the ends) to
+read its values. Click, tap or press Enter to select a category, slice or point. To select a range,
+Shift-click or Shift with the arrow keys, or touch and hold its other end. Press Escape or
+**Clear selection** to drop it. Choose a legend entry to hide or show that series. Series differ by marker,
+dash or fill pattern as well as colour. **Show values** lists every value as text, which screen readers
+also get. All of this stays in PiFrame and sends nothing to Pi.
+
 Ask Pi for an editable rollout plan to try a generated form. Forms can include text fields, checkboxes,
 switches, choices, sliders, and date and time pickers. Use Tab to move between controls or edit them by
 touch. A form can offer buttons to check its fields or reset the draft to its starting values. PiFrame

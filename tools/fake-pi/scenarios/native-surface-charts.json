@@ -1,0 +1,1118 @@
+{
+  "name": "native-surface-charts",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "chart_demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Checkout service week",
+                "alternative": "Latency, queue changes, traffic, request time per stage and payload cost over five days.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "week",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "latency",
+                          "queue",
+                          "traffic",
+                          "stages",
+                          "payload"
+                        ]
+                      },
+                      {
+                        "id": "latency",
+                        "component": "Chart",
+                        "kind": "line",
+                        "stacked": false,
+                        "label": "Response time",
+                        "xLabel": "Day",
+                        "yLabel": "Milliseconds",
+                        "categories": [
+                          "Monday",
+                          "Tuesday",
+                          "Wednesday",
+                          "Thursday",
+                          "Friday"
+                        ],
+                        "series": [
+                          {
+                            "label": "Median",
+                            "values": [
+                              120,
+                              95,
+                              101,
+                              88,
+                              92
+                            ]
+                          },
+                          {
+                            "label": "95th percentile",
+                            "values": [
+                              310,
+                              260,
+                              null,
+                              240,
+                              255
+                            ]
+                          },
+                          {
+                            "label": "Slowest dependency in the request path",
+                            "values": [
+                              190,
+                              170,
+                              160,
+                              150,
+                              158
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "queue",
+                        "component": "Chart",
+                        "kind": "bar",
+                        "stacked": true,
+                        "label": "Queue change",
+                        "xLabel": "Day",
+                        "yLabel": "Tasks",
+                        "categories": [
+                          "Monday",
+                          "Tuesday",
+                          "Wednesday",
+                          "Thursday",
+                          "Friday"
+                        ],
+                        "series": [
+                          {
+                            "label": "Added",
+                            "values": [
+                              8,
+                              5,
+                              7,
+                              4,
+                              6
+                            ]
+                          },
+                          {
+                            "label": "Completed",
+                            "values": [
+                              -3,
+                              -6,
+                              -5,
+                              -7,
+                              -4
+                            ]
+                          },
+                          {
+                            "label": "Retried",
+                            "values": [
+                              2,
+                              -1,
+                              1,
+                              0,
+                              2
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "traffic",
+                        "component": "Chart",
+                        "kind": "area",
+                        "stacked": true,
+                        "label": "Requests by client",
+                        "xLabel": "Day",
+                        "yLabel": "Thousands",
+                        "categories": [
+                          "Monday",
+                          "Tuesday",
+                          "Wednesday",
+                          "Thursday",
+                          "Friday"
+                        ],
+                        "series": [
+                          {
+                            "label": "Web",
+                            "values": [
+                              40,
+                              55,
+                              60,
+                              52,
+                              48
+                            ]
+                          },
+                          {
+                            "label": "Desktop",
+                            "values": [
+                              20,
+                              25,
+                              22,
+                              28,
+                              26
+                            ]
+                          },
+                          {
+                            "label": "Mobile",
+                            "values": [
+                              12,
+                              14,
+                              19,
+                              21,
+                              24
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "stages",
+                        "component": "PieChart",
+                        "kind": "donut",
+                        "label": "Time per request stage",
+                        "slices": [
+                          {
+                            "label": "Authorization",
+                            "value": 18
+                          },
+                          {
+                            "label": "Inventory",
+                            "value": 34
+                          },
+                          {
+                            "label": "Payment",
+                            "value": 41
+                          },
+                          {
+                            "label": "Receipt",
+                            "value": 7
+                          }
+                        ]
+                      },
+                      {
+                        "id": "payload",
+                        "component": "ScatterChart",
+                        "label": "Payload size and latency",
+                        "xLabel": "Kilobytes",
+                        "yLabel": "Milliseconds",
+                        "series": [
+                          {
+                            "label": "Cached",
+                            "points": [
+                              {
+                                "x": 4,
+                                "y": 12
+                              },
+                              {
+                                "x": 16,
+                                "y": 15
+                              },
+                              {
+                                "x": 48,
+                                "y": 19
+                              },
+                              {
+                                "x": 96,
+                                "y": 31
+                              }
+                            ]
+                          },
+                          {
+                            "label": "Uncached",
+                            "points": [
+                              {
+                                "x": 4,
+                                "y": 80
+                              },
+                              {
+                                "x": 24,
+                                "y": 96
+                              },
+                              {
+                                "x": 64,
+                                "y": 140
+                              },
+                              {
+                                "x": 112,
+                                "y": 205
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_render",
+        "toolCallId": "chart_demo",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Checkout service week",
+          "alternative": "Latency, queue changes, traffic, request time per stage and payload cost over five days.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "week",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "latency",
+                    "queue",
+                    "traffic",
+                    "stages",
+                    "payload"
+                  ]
+                },
+                {
+                  "id": "latency",
+                  "component": "Chart",
+                  "kind": "line",
+                  "stacked": false,
+                  "label": "Response time",
+                  "xLabel": "Day",
+                  "yLabel": "Milliseconds",
+                  "categories": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday"
+                  ],
+                  "series": [
+                    {
+                      "label": "Median",
+                      "values": [
+                        120,
+                        95,
+                        101,
+                        88,
+                        92
+                      ]
+                    },
+                    {
+                      "label": "95th percentile",
+                      "values": [
+                        310,
+                        260,
+                        null,
+                        240,
+                        255
+                      ]
+                    },
+                    {
+                      "label": "Slowest dependency in the request path",
+                      "values": [
+                        190,
+                        170,
+                        160,
+                        150,
+                        158
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "queue",
+                  "component": "Chart",
+                  "kind": "bar",
+                  "stacked": true,
+                  "label": "Queue change",
+                  "xLabel": "Day",
+                  "yLabel": "Tasks",
+                  "categories": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday"
+                  ],
+                  "series": [
+                    {
+                      "label": "Added",
+                      "values": [
+                        8,
+                        5,
+                        7,
+                        4,
+                        6
+                      ]
+                    },
+                    {
+                      "label": "Completed",
+                      "values": [
+                        -3,
+                        -6,
+                        -5,
+                        -7,
+                        -4
+                      ]
+                    },
+                    {
+                      "label": "Retried",
+                      "values": [
+                        2,
+                        -1,
+                        1,
+                        0,
+                        2
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "traffic",
+                  "component": "Chart",
+                  "kind": "area",
+                  "stacked": true,
+                  "label": "Requests by client",
+                  "xLabel": "Day",
+                  "yLabel": "Thousands",
+                  "categories": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday"
+                  ],
+                  "series": [
+                    {
+                      "label": "Web",
+                      "values": [
+                        40,
+                        55,
+                        60,
+                        52,
+                        48
+                      ]
+                    },
+                    {
+                      "label": "Desktop",
+                      "values": [
+                        20,
+                        25,
+                        22,
+                        28,
+                        26
+                      ]
+                    },
+                    {
+                      "label": "Mobile",
+                      "values": [
+                        12,
+                        14,
+                        19,
+                        21,
+                        24
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "stages",
+                  "component": "PieChart",
+                  "kind": "donut",
+                  "label": "Time per request stage",
+                  "slices": [
+                    {
+                      "label": "Authorization",
+                      "value": 18
+                    },
+                    {
+                      "label": "Inventory",
+                      "value": 34
+                    },
+                    {
+                      "label": "Payment",
+                      "value": 41
+                    },
+                    {
+                      "label": "Receipt",
+                      "value": 7
+                    }
+                  ]
+                },
+                {
+                  "id": "payload",
+                  "component": "ScatterChart",
+                  "label": "Payload size and latency",
+                  "xLabel": "Kilobytes",
+                  "yLabel": "Milliseconds",
+                  "series": [
+                    {
+                      "label": "Cached",
+                      "points": [
+                        {
+                          "x": 4,
+                          "y": 12
+                        },
+                        {
+                          "x": 16,
+                          "y": 15
+                        },
+                        {
+                          "x": 48,
+                          "y": 19
+                        },
+                        {
+                          "x": 96,
+                          "y": 31
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Uncached",
+                      "points": [
+                        {
+                          "x": 4,
+                          "y": 80
+                        },
+                        {
+                          "x": 24,
+                          "y": 96
+                        },
+                        {
+                          "x": 64,
+                          "y": 140
+                        },
+                        {
+                          "x": 112,
+                          "y": 205
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_render",
+        "toolCallId": "chart_demo",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Checkout service week\nLatency, queue changes, traffic, request time per stage and payload cost over five days."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Checkout service week",
+            "alternative": "Latency, queue changes, traffic, request time per stage and payload cost over five days.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "week",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "latency",
+                      "queue",
+                      "traffic",
+                      "stages",
+                      "payload"
+                    ]
+                  },
+                  {
+                    "id": "latency",
+                    "component": "Chart",
+                    "kind": "line",
+                    "stacked": false,
+                    "label": "Response time",
+                    "xLabel": "Day",
+                    "yLabel": "Milliseconds",
+                    "categories": [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday"
+                    ],
+                    "series": [
+                      {
+                        "label": "Median",
+                        "values": [
+                          120,
+                          95,
+                          101,
+                          88,
+                          92
+                        ]
+                      },
+                      {
+                        "label": "95th percentile",
+                        "values": [
+                          310,
+                          260,
+                          null,
+                          240,
+                          255
+                        ]
+                      },
+                      {
+                        "label": "Slowest dependency in the request path",
+                        "values": [
+                          190,
+                          170,
+                          160,
+                          150,
+                          158
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "queue",
+                    "component": "Chart",
+                    "kind": "bar",
+                    "stacked": true,
+                    "label": "Queue change",
+                    "xLabel": "Day",
+                    "yLabel": "Tasks",
+                    "categories": [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday"
+                    ],
+                    "series": [
+                      {
+                        "label": "Added",
+                        "values": [
+                          8,
+                          5,
+                          7,
+                          4,
+                          6
+                        ]
+                      },
+                      {
+                        "label": "Completed",
+                        "values": [
+                          -3,
+                          -6,
+                          -5,
+                          -7,
+                          -4
+                        ]
+                      },
+                      {
+                        "label": "Retried",
+                        "values": [
+                          2,
+                          -1,
+                          1,
+                          0,
+                          2
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "traffic",
+                    "component": "Chart",
+                    "kind": "area",
+                    "stacked": true,
+                    "label": "Requests by client",
+                    "xLabel": "Day",
+                    "yLabel": "Thousands",
+                    "categories": [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday"
+                    ],
+                    "series": [
+                      {
+                        "label": "Web",
+                        "values": [
+                          40,
+                          55,
+                          60,
+                          52,
+                          48
+                        ]
+                      },
+                      {
+                        "label": "Desktop",
+                        "values": [
+                          20,
+                          25,
+                          22,
+                          28,
+                          26
+                        ]
+                      },
+                      {
+                        "label": "Mobile",
+                        "values": [
+                          12,
+                          14,
+                          19,
+                          21,
+                          24
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "stages",
+                    "component": "PieChart",
+                    "kind": "donut",
+                    "label": "Time per request stage",
+                    "slices": [
+                      {
+                        "label": "Authorization",
+                        "value": 18
+                      },
+                      {
+                        "label": "Inventory",
+                        "value": 34
+                      },
+                      {
+                        "label": "Payment",
+                        "value": 41
+                      },
+                      {
+                        "label": "Receipt",
+                        "value": 7
+                      }
+                    ]
+                  },
+                  {
+                    "id": "payload",
+                    "component": "ScatterChart",
+                    "label": "Payload size and latency",
+                    "xLabel": "Kilobytes",
+                    "yLabel": "Milliseconds",
+                    "series": [
+                      {
+                        "label": "Cached",
+                        "points": [
+                          {
+                            "x": 4,
+                            "y": 12
+                          },
+                          {
+                            "x": 16,
+                            "y": 15
+                          },
+                          {
+                            "x": 48,
+                            "y": 19
+                          },
+                          {
+                            "x": 96,
+                            "y": 31
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Uncached",
+                        "points": [
+                          {
+                            "x": 4,
+                            "y": 80
+                          },
+                          {
+                            "x": 24,
+                            "y": 96
+                          },
+                          {
+                            "x": 64,
+                            "y": 140
+                          },
+                          {
+                            "x": 112,
+                            "y": 205
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_render",
+          "toolCallId": "layout_demo",
+          "content": [
+            {
+              "type": "text",
+              "text": "Checkout service week\nLatency, queue changes, traffic, request time per stage and payload cost over five days."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Checkout service week",
+            "alternative": "Latency, queue changes, traffic, request time per stage and payload cost over five days.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "week",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "latency",
+                      "queue",
+                      "traffic",
+                      "stages",
+                      "payload"
+                    ]
+                  },
+                  {
+                    "id": "latency",
+                    "component": "Chart",
+                    "kind": "line",
+                    "stacked": false,
+                    "label": "Response time",
+                    "xLabel": "Day",
+                    "yLabel": "Milliseconds",
+                    "categories": [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday"
+                    ],
+                    "series": [
+                      {
+                        "label": "Median",
+                        "values": [
+                          120,
+                          95,
+                          101,
+                          88,
+                          92
+                        ]
+                      },
+                      {
+                        "label": "95th percentile",
+                        "values": [
+                          310,
+                          260,
+                          null,
+                          240,
+                          255
+                        ]
+                      },
+                      {
+                        "label": "Slowest dependency in the request path",
+                        "values": [
+                          190,
+                          170,
+                          160,
+                          150,
+                          158
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "queue",
+                    "component": "Chart",
+                    "kind": "bar",
+                    "stacked": true,
+                    "label": "Queue change",
+                    "xLabel": "Day",
+                    "yLabel": "Tasks",
+                    "categories": [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday"
+                    ],
+                    "series": [
+                      {
+                        "label": "Added",
+                        "values": [
+                          8,
+                          5,
+                          7,
+                          4,
+                          6
+                        ]
+                      },
+                      {
+                        "label": "Completed",
+                        "values": [
+                          -3,
+                          -6,
+                          -5,
+                          -7,
+                          -4
+                        ]
+                      },
+                      {
+                        "label": "Retried",
+                        "values": [
+                          2,
+                          -1,
+                          1,
+                          0,
+                          2
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "traffic",
+                    "component": "Chart",
+                    "kind": "area",
+                    "stacked": true,
+                    "label": "Requests by client",
+                    "xLabel": "Day",
+                    "yLabel": "Thousands",
+                    "categories": [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday"
+                    ],
+                    "series": [
+                      {
+                        "label": "Web",
+                        "values": [
+                          40,
+                          55,
+                          60,
+                          52,
+                          48
+                        ]
+                      },
+                      {
+                        "label": "Desktop",
+                        "values": [
+                          20,
+                          25,
+                          22,
+                          28,
+                          26
+                        ]
+                      },
+                      {
+                        "label": "Mobile",
+                        "values": [
+                          12,
+                          14,
+                          19,
+                          21,
+                          24
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "stages",
+                    "component": "PieChart",
+                    "kind": "donut",
+                    "label": "Time per request stage",
+                    "slices": [
+                      {
+                        "label": "Authorization",
+                        "value": 18
+                      },
+                      {
+                        "label": "Inventory",
+                        "value": 34
+                      },
+                      {
+                        "label": "Payment",
+                        "value": 41
+                      },
+                      {
+                        "label": "Receipt",
+                        "value": 7
+                      }
+                    ]
+                  },
+                  {
+                    "id": "payload",
+                    "component": "ScatterChart",
+                    "label": "Payload size and latency",
+                    "xLabel": "Kilobytes",
+                    "yLabel": "Milliseconds",
+                    "series": [
+                      {
+                        "label": "Cached",
+                        "points": [
+                          {
+                            "x": 4,
+                            "y": 12
+                          },
+                          {
+                            "x": 16,
+                            "y": 15
+                          },
+                          {
+                            "x": 48,
+                            "y": 19
+                          },
+                          {
+                            "x": 96,
+                            "y": 31
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Uncached",
+                        "points": [
+                          {
+                            "x": 4,
+                            "y": 80
+                          },
+                          {
+                            "x": 24,
+                            "y": 96
+                          },
+                          {
+                            "x": 64,
+                            "y": 140
+                          },
+                          {
+                            "x": 112,
+                            "y": 205
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is how the checkout service behaved this week.\n\n[[surface:week]]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

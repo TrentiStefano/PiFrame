@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
+import '../../domain/session/surface_chart.dart';
+
 /// Unsent form edits, bound to component IDs inside one surface revision.
 class NativeSurfaceDraft {
   NativeSurfaceDraft();
@@ -19,6 +21,11 @@ class NativeSurfaceDraft {
   var showValidation = false;
 
   bool get isEmpty => _edits.isEmpty;
+
+  /// Chart series and selections belong to this revision, so an edit reset keeps them.
+  final _charts = <String, ChartViewState>{};
+
+  ChartViewState chart(String id) => _charts.putIfAbsent(id, ChartViewState.new);
 
   T value<T extends Object>(String id, T initialValue) {
     final draft = _edits[id]?.value;
