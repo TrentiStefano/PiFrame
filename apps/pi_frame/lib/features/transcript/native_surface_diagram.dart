@@ -9,6 +9,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
+import '../../data/surfaces/surface_device_settings.dart';
 import '../../domain/session/surface_component_state.dart';
 import '../../domain/session/surface_diagram.dart';
 import '../../domain/session/surface_flow_layout.dart';
@@ -21,6 +22,9 @@ import 'native_surface_view_state.dart';
 const _nodeWidth = 168.0;
 const _inlineHeight = FrameSpace.x12 * 10;
 const _minHeight = FrameSpace.x12 * 2;
+
+/// How much of a capped inline surface a diagram may take, so that there is room around it to scroll by.
+const _cappedShare = 0.6;
 
 /// How much of the window an expanded diagram may take.
 const _expandedShare = 0.6;
@@ -415,15 +419,19 @@ class _NativeSurfaceDiagramState extends ConsumerState<NativeSurfaceDiagram> {
     AppStrings strings,
   ) {
     final tokens = context.tokens;
-    final limit = widget.expanded
+    final cap = ref.watch(surfaceDeviceSettingsProvider.select((settings) => settings.inlineHeight)).pixels;
+    final double limit = widget.expanded
         ? math.max(_inlineHeight, MediaQuery.sizeOf(context).height * _expandedShare)
-        : _inlineHeight;
+        : cap == null
+        ? _inlineHeight
+        : math.min(_inlineHeight, cap * _cappedShare);
     final zoomed = _state.scale != null;
     String named(String? id) => id == null ? '' : _nodeName(id);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final height = (layout.height * math.min(1, width / layout.width)).clamp(_minHeight, limit).toDouble();
+        final double natural = layout.height * math.min(1, width / layout.width);
+        final double height = natural.clamp(math.min(_minHeight, limit), limit);
         final size = Size(width, height);
         final fit = [1.0, width / layout.width, height / layout.height].reduce(math.min);
         final scale = _state.scale ?? fit;

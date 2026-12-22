@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pi_frame/data/surfaces/surface_device_settings.dart';
 import 'package:pi_frame/domain/session/generated_surface.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/features/transcript/native_surface.dart';
@@ -39,10 +40,24 @@ void main() {
   late ProviderContainer container;
   late ScrollController chat;
 
-  Future<void> show(WidgetTester tester, Map<String, Object?> args, {double width = 780, FrameTokens? tokens}) async {
+  Future<void> show(
+    WidgetTester tester,
+    Map<String, Object?> args, {
+    double width = 780,
+    FrameTokens? tokens,
+    SurfaceInlineHeight cap = SurfaceInlineHeight.full,
+  }) async {
     final surface = NativeSurface.fromTool(_tool(args), 'session');
     expect(surface, isNotNull);
-    container = ProviderContainer();
+    final storage = File('${Directory.systemTemp.createTempSync('diagram').path}/device.json');
+    addTearDown(() => storage.parent.deleteSync(recursive: true));
+    container = ProviderContainer(
+      overrides: [
+        surfaceDeviceSettingsProvider.overrideWith(
+          (ref) => SurfaceDeviceSettingsNotifier(storageFile: storage)..setInlineHeight(cap),
+        ),
+      ],
+    );
     addTearDown(container.dispose);
     chat = ScrollController();
     addTearDown(chat.dispose);
@@ -199,6 +214,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(chat.offset, offset);
     expect(stateOf('flow').centre!.y, greaterThan(before.y));
+  });
+
+  testWidgets('under an inline height cap the diagram leaves room to scroll and passes the wheel on', (tester) async {
+    await show(tester, _diagrams(), cap: SurfaceInlineHeight.compact);
+    final canvas = find.byKey(const ValueKey('surface-diagram-flow-canvas'));
+    // Part of the capped card stays free of the diagram, however far it is zoomed.
+    expect(tester.getSize(canvas).height, lessThanOrEqualTo(320 * 0.6));
+    final card = find.ancestor(of: canvas, matching: find.byType(SingleChildScrollView)).first;
+    final inner = tester.widget<SingleChildScrollView>(card);
+    final position = tester.state<ScrollableState>(find.descendant(of: card, matching: find.byType(Scrollable)).first);
+    expect(inner.primary, isFalse);
+
+    // A drag at fit scrolls the card.
+    await tester.drag(canvas, const Offset(0, -60));
+    await tester.pumpAndSettle();
+    expect(position.position.pixels, greaterThan(0));
+    expect(stateOf('flow').scale, isNull);
+
+    // The wheel moves the card, and the chat once the card is at its end.
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    Future<void> wheel() async {
+      await tester.sendEventToBinding(pointer.hover(tester.getCenter(card)));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 2000)));
+      await tester.pumpAndSettle();
+    }
+
+    await wheel();
+    expect(position.position.pixels, position.position.maxScrollExtent);
+    await wheel();
+    expect(chat.offset, greaterThan(0));
+    expect(stateOf('flow').scale, isNull);
   });
 
   testWidgets('the keyboard selects nodes, zooms and fits', (tester) async {
