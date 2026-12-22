@@ -1132,6 +1132,258 @@
                       "children"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "title": "SurfaceChart",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+                      },
+                      "component": {
+                        "const": "Chart"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 4,
+                        "pattern": "^(line|bar|area)$"
+                      },
+                      "stacked": {
+                        "type": "boolean"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "pattern": "\\S"
+                      },
+                      "xLabel": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 80
+                      },
+                      "yLabel": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 80
+                      },
+                      "categories": {
+                        "type": "array",
+                        "minItems": 0,
+                        "maxItems": 100,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "pattern": "\\S"
+                        }
+                      },
+                      "series": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "items": {
+                          "title": "SurfaceChartSeries",
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "pattern": "\\S"
+                            },
+                            "values": {
+                              "type": "array",
+                              "minItems": 0,
+                              "maxItems": 100,
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -1000000000000000,
+                                    "maximum": 1000000000000000
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "values"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "component",
+                      "kind",
+                      "stacked",
+                      "label",
+                      "xLabel",
+                      "yLabel",
+                      "categories",
+                      "series"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "title": "SurfacePieChart",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+                      },
+                      "component": {
+                        "const": "PieChart"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 5,
+                        "pattern": "^(pie|donut)$"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "pattern": "\\S"
+                      },
+                      "slices": {
+                        "type": "array",
+                        "minItems": 0,
+                        "maxItems": 8,
+                        "items": {
+                          "title": "SurfaceChartSlice",
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "pattern": "\\S"
+                            },
+                            "value": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1000000000000000
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "component",
+                      "kind",
+                      "label",
+                      "slices"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "title": "SurfaceScatterChart",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+                      },
+                      "component": {
+                        "const": "ScatterChart"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "pattern": "\\S"
+                      },
+                      "xLabel": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 80
+                      },
+                      "yLabel": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 80
+                      },
+                      "series": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "items": {
+                          "title": "SurfaceScatterSeries",
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "pattern": "\\S"
+                            },
+                            "points": {
+                              "type": "array",
+                              "minItems": 0,
+                              "maxItems": 200,
+                              "items": {
+                                "title": "SurfacePoint",
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -1000000000000000,
+                                    "maximum": 1000000000000000
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": -1000000000000000,
+                                    "maximum": 1000000000000000
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "points"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "component",
+                      "label",
+                      "xLabel",
+                      "yLabel",
+                      "series"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               }

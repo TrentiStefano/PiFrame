@@ -27,7 +27,13 @@ async function tools(t: TestContext, child = false) {
   });
   return registered;
 }
-const fixtures: { valid: SurfaceDefinition; incompatible: unknown; dashboard: SurfaceDefinition } = JSON.parse(
+const fixtures: {
+  valid: SurfaceDefinition;
+  incompatible: unknown;
+  dashboard: SurfaceDefinition;
+  charts: SurfaceDefinition;
+  rejectedCharts: { reason: string; chart: object }[];
+} = JSON.parse(
   fs.readFileSync(new URL('../../../../../packages/pcp-spec/fixtures/surfaces.json', import.meta.url), 'utf8')
 );
 
@@ -285,4 +291,15 @@ test('updates in one assistant message build on each other before Pi records the
   const change = update(1, { data: [{ id: 'limit', fields: { value: 4 } }] });
   await registered.get('ui_update')!.execute('b', change, undefined, undefined, ctx);
   await assert.rejects(registered.get('ui_update')!.execute('c', change, undefined, undefined, ctx), /revision 2/);
+});
+
+test('ui_render accepts every chart type and rejects data a chart cannot show', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  await render.execute('charts', fixtures.charts);
+  for (const { reason, chart } of fixtures.rejectedCharts) {
+    const surface = { ...fixtures.charts.message.createSurface, components: [chart] };
+    const definition = { ...fixtures.charts, message: { ...fixtures.charts.message, createSurface: surface } };
+    await assert.rejects(render.execute('bad', definition), new RegExp(reason, 'i'), reason);
+  }
 });

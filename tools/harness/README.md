@@ -124,6 +124,14 @@ additional request. A cyclic root produced a tool diagnostic and the model could
 The view reads successful tool arguments, including calls in Pi history. See the [surface contract](../../packages/pcp-spec/spec.md#generated-surfaces).
 Unsupported calls keep the standard tool display. Checkbox state lasts only while the widget is mounted.
 
+### Read native charts
+
+Start with `pnpm harness start --seed --scenario native-surface-charts`. Open **Workspace implementation** and
+send "How did the checkout service do this week?" Wait for **Completed**. Read a value with
+`pnpm harness hover key:surface-chart-latency-plot`, select it with `tap` on the same selector, and hide a
+series with `tap key:surface-chart-latency-legend-2`. Check the charts in both themes
+(`media --brightness light|dark`) and in a narrow pane (`resize 700x900`), then stop the run.
+
 ### Edit a native form
 
 Start with `pnpm harness start --seed --scenario native-surface-form`. Open **Workspace implementation**

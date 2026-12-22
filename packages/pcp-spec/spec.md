@@ -420,6 +420,18 @@ Components must form one tree rooted at `root` with unique IDs.
 | `Button` | `label` and a local `action` of `validate` or `reset`. |
 | `ButtonGroup` | `children` holds 1 to 8 Button IDs in reading order. |
 | `Image` | `png` contains canonical base64 for a static PNG, at most 65,536 characters and 512 by 512 pixels. Supply `alt` as the screen-reader description and the text shown if image decoding fails. |
+| `Chart` | `kind` (`line`, `bar`, `area`), boolean `stacked`, `label`, `xLabel`, `yLabel`, up to 100 `categories` and 1 to 6 `series`, each a `label` and one `values` entry per category. An entry is a number or `null` for a missing value. |
+| `PieChart` | `kind` (`pie`, `donut`), `label` and up to 8 `slices` with a `label` and a `value` of zero or more. |
+| `ScatterChart` | `label`, `xLabel`, `yLabel` and 1 to 6 `series`, each a `label` and up to 200 `points` with numeric `x` and `y`. |
+
+Chart numbers lie within plus or minus 1e15, and series or slice labels are unique within a chart.
+Only bar and area charts can be `stacked`. A stacked bar piles positive values up and negative values
+down from zero. A stacked area takes no negative values and counts `null` as zero. Pie and donut
+charts reject negative values. An unstacked line or area leaves a gap at `null`. Axis titles can be empty.
+
+Reading a value, selecting and hiding a series are local to the client. A selection is a range of
+categories or slices, or one scatter point, and names its series, position and value. It has no PCP
+command and Pi does not receive it. Clients give every chart a text alternative listing its values.
 
 Images accept embedded PNG bytes with palette, transparency and basic color or size metadata. The
 worker and replaying client reject URLs, file paths, animated PNG and compressed metadata.
