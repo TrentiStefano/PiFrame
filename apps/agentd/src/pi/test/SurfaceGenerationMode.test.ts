@@ -51,7 +51,7 @@ async function worker(t: TestContext, mode?: string) {
   };
   return { tools, run, setMode };
 }
-const UI_TOOLS = ['ui_examples', 'ui_inspect', 'ui_render', 'ui_update'];
+const UI_TOOLS = ['ui_examples', 'ui_inspect', 'ui_render', 'ui_update', 'ui_visualize'];
 /** Reading creates and changes nothing, so Off keeps it (#323). */
 const READ_TOOLS = ['ui_inspect'];
 

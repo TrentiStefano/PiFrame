@@ -4,6 +4,7 @@
  * Nothing here looks at what a surface draws.
  */
 import { isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
+import { visualDefinition } from './visualDefinition.js';
 
 export const surfaceSchemaVersion = 1;
 
@@ -29,8 +30,16 @@ export function isSavedSurface(value: unknown): value is SavedSurface {
 }
 
 export function surfaceIdOf(definition: unknown): string | undefined {
-  const id = readProperty(readProperty(readProperty(definition, 'message'), 'createSurface'), 'surfaceId');
+  const id =
+    readProperty(readProperty(readProperty(definition, 'message'), 'createSurface'), 'surfaceId') ??
+    readProperty(readProperty(definition, 'visual'), 'surfaceId');
   return typeof id === 'string' ? id : undefined;
+}
+
+/** A custom visual has budgets of its own for its source and data; every other view has one for the whole. */
+export function withinLimit(definition: JsonRecord, maxBytes: number) {
+  if (definition.visual !== undefined) return visualDefinition(definition) !== undefined;
+  return Buffer.byteLength(JSON.stringify(definition)) <= maxBytes;
 }
 
 function migrate(saved: SavedSurface, migrations: SurfaceMigrations) {
@@ -49,7 +58,7 @@ function migrate(saved: SavedSurface, migrations: SurfaceMigrations) {
 export function readSurface(saved: SavedSurface, migrations = surfaceMigrations, maxBytes = Infinity): JsonRecord {
   try {
     const current = migrate(saved, migrations);
-    if (current && Buffer.byteLength(JSON.stringify(current)) <= maxBytes) return current;
+    if (current && withinLimit(current, maxBytes)) return current;
   } catch {
     /* A definition a migration cannot read is as good as an unknown one. */
   }

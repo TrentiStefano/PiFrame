@@ -2683,7 +2683,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     bool showLoadingIndicator = true,
   }) {
     final hasLiveThinking = liveThinking.trim().isNotEmpty;
-    final timeline = liveTools.where((tool) => GeneratedSurface.fromTool(tool) == null).toList();
+    final timeline = liveTools.where((tool) => !GeneratedSurface.hidesToolRow(tool)).toList();
     final answer = _placedAnswer(chatSearchLiveKey, liveText, sessionState.cwd, streaming: true);
     final hasLiveText = answer.isNotEmpty;
     final hasLoadingIndicator =
@@ -3087,7 +3087,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
         entry.text.trim().isEmpty &&
         (entry.toolCalls.isNotEmpty || (entry.thinking != null && entry.thinking!.trim().isNotEmpty));
     final hasText = entry.text.isNotEmpty;
-    final timeline = entry.toolCalls.where((tool) => GeneratedSurface.fromTool(tool) == null).toList();
+    final timeline = entry.toolCalls.where((tool) => !GeneratedSurface.hidesToolRow(tool)).toList();
     final turnBody = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

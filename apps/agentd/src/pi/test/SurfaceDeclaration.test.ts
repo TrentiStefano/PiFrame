@@ -59,7 +59,7 @@ const withComponents = (base: SurfaceDefinition, components: object[]) => ({
 test('the ui_* declarations stay within their budget and are the same in every worker', async (t) => {
   const first = await tools(t);
   const second = await tools(t);
-  const names = ['ui_examples', 'ui_render', 'ui_update', 'ui_inspect'];
+  const names = ['ui_examples', 'ui_render', 'ui_update', 'ui_inspect', 'ui_visualize'];
   const size = names.reduce((total, name) => total + declared(first(name)).length, 0);
   assert.ok(size <= DECLARATION_BUDGET, `ui_* declarations are ${size} characters`);
   for (const name of names) assert.equal(declared(first(name)), declared(second(name)));

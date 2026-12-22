@@ -375,10 +375,11 @@ export class Connection {
           typeof value === 'object' &&
           value !== null &&
           'schemaVersion' in value &&
-          'message' in value &&
-          typeof value.message === 'object' &&
-          value.message !== null &&
-          'createSurface' in value.message
+          ('visual' in value ||
+            ('message' in value &&
+              typeof value.message === 'object' &&
+              value.message !== null &&
+              'createSurface' in value.message))
         )
           return {};
         return value;

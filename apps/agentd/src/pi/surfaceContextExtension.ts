@@ -2,7 +2,7 @@
  *
  * `ui_inspect` reads surfaces back from the session's active branch, and `context_with_system` leaves definitions
  * that later ones replaced out of model requests. Pi's recorded history is only read. A definition is handled as
- * data with a title, so custom visuals need nothing more than the native catalog does.
+ * data with a title; a custom visual only names its surface under `visual`.
  */
 export function surfaceContextExtension(pi: {
   registerTool?: (definition: object) => void;
@@ -33,7 +33,7 @@ export function surfaceContextExtension(pi: {
   function surfaceIdOf(definition: unknown): string | undefined {
     const found = record(definition);
     const surface = record(record(found?.message)?.createSurface);
-    const id = surface?.surfaceId ?? found?.surfaceId;
+    const id = surface?.surfaceId ?? record(found?.visual)?.surfaceId ?? found?.surfaceId;
     return typeof id === 'string' ? id : undefined;
   }
   /** Every publishing call of [messages] in order, with the revision its successful result recorded. */

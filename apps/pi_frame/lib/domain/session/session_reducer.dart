@@ -81,7 +81,11 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
 
   switch (event) {
     case ToolCallStartedEvent(:final toolName, :final toolCallId):
-      if (toolName != 'ui_render' || toolCallId.isEmpty || pending.containsKey(toolCallId)) return current;
+      if ((toolName != 'ui_render' && toolName != 'ui_visualize') ||
+          toolCallId.isEmpty ||
+          pending.containsKey(toolCallId)) {
+        return current;
+      }
       return current.copyWith(pendingSurfaces: {...pending, toolCallId: ''}, lastAppliedSeq: nextSeq);
     case ToolCallArgsDeltaEvent(:final delta):
       final id = event.payload['toolCallId'];
