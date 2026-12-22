@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 import 'session_state.dart';
+import 'surface_chart.dart';
 
 /// Native surfaces are validated before they are presented.
 /// Validate replayed history independently of the worker that wrote it.
@@ -86,6 +87,9 @@ final class GeneratedSurface {
         if (node is SurfaceTable && !_validTable(node)) {
           throw const FormatException('Invalid surface table');
         }
+        if (!isValidSurfaceChart(node)) {
+          throw const FormatException('Invalid surface chart');
+        }
         final children = _children(node).toList();
         final available = [
           for (final child in children)
@@ -143,7 +147,10 @@ final class GeneratedSurface {
     SurfaceImage() ||
     SurfaceTable() ||
     SurfaceStatistic() ||
-    SurfaceProgress() => const [],
+    SurfaceProgress() ||
+    SurfaceChart() ||
+    SurfacePieChart() ||
+    SurfaceScatterChart() => const [],
   };
 
   static void _validateFormComponent(SurfaceComponent node, Map<String, SurfaceComponent> index) {

@@ -1,4 +1,11 @@
-import type { SurfaceDefinition, SurfaceTable, surfaceSchema } from '@piframe/pcp-ts';
+import type {
+  SurfaceChart,
+  SurfaceDefinition,
+  SurfacePieChart,
+  SurfaceScatterChart,
+  SurfaceTable,
+  surfaceSchema
+} from '@piframe/pcp-ts';
 
 /** Emitted with the main worker extension. Keep this function self-contained. */
 export function nativeSurfaceExtension(
@@ -123,6 +130,24 @@ export function nativeSurfaceExtension(
       }
     }
   }
+  // Charts name their series and slices in legends and text, so the names must differ.
+  function checkChart(chart: SurfaceChart | SurfacePieChart | SurfaceScatterChart): void {
+    const named = chart.component === 'PieChart' ? chart.slices : chart.series;
+    if (new Set(named.map((item) => item.label)).size !== named.length)
+      throw new Error(chart.id + ' needs unique series or slice labels.');
+    if (chart.component !== 'Chart') return;
+    if (chart.stacked && chart.kind === 'line') throw new Error('Set stacked on only bar and area charts.');
+    for (const series of chart.series) {
+      if (series.values.length !== chart.categories.length)
+        throw new Error(chart.id + ' needs one value per category in every series, or null.');
+      if (
+        chart.stacked &&
+        chart.kind === 'area' &&
+        series.values.some((value) => typeof value === 'number' && value < 0)
+      )
+        throw new Error('A stacked area chart cannot take negative values. Use a stacked bar chart.');
+    }
+  }
   function validate(args: SurfaceDefinition, label = 'ui_render') {
     check(schema, args, label);
     if (Buffer.byteLength(JSON.stringify(args)) > 2 * 1024 * 1024)
@@ -188,6 +213,11 @@ export function nativeSurfaceExtension(
           break;
         case 'Table':
           checkTable(node);
+          break;
+        case 'Chart':
+        case 'PieChart':
+        case 'ScatterChart':
+          checkChart(node);
           break;
         case 'Statistic':
         case 'Progress':
@@ -327,6 +357,61 @@ export function nativeSurfaceExtension(
               label: 'Send plan',
               action: { type: 'submit', intent: 'Prepare the rollout with these settings.' },
               disabled: false
+            }
+          ]
+        }
+      }
+    },
+    {
+      schemaVersion: 1,
+      title: 'Build measurements',
+      alternative: 'Build time fell over three runs. Compilation takes most of it.',
+      message: {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'build',
+          catalogId: 'piframe:1',
+          components: [
+            { id: 'root', component: 'Column', children: ['trend', 'stages', 'sizes'] },
+            {
+              id: 'trend',
+              component: 'Chart',
+              kind: 'bar',
+              stacked: true,
+              label: 'Build time',
+              xLabel: 'Run',
+              yLabel: 'Seconds',
+              categories: ['1', '2', '3'],
+              series: [
+                { label: 'Compile', values: [80, 72, 64] },
+                { label: 'Test', values: [40, 38, null] }
+              ]
+            },
+            {
+              id: 'stages',
+              component: 'PieChart',
+              kind: 'donut',
+              label: 'Last full run',
+              slices: [
+                { label: 'Compile', value: 72 },
+                { label: 'Test', value: 38 }
+              ]
+            },
+            {
+              id: 'sizes',
+              component: 'ScatterChart',
+              label: 'Module size and build time',
+              xLabel: 'Files',
+              yLabel: 'Seconds',
+              series: [
+                {
+                  label: 'Modules',
+                  points: [
+                    { x: 12, y: 8 },
+                    { x: 90, y: 41 }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -483,7 +568,7 @@ export function nativeSurfaceExtension(
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
       'Give each view its own createSurface.surfaceId. Reusing an ID in this conversation publishes a new revision of that surface; to change one that exists, use ui_update.',
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',

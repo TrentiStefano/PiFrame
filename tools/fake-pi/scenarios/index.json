@@ -76,6 +76,15 @@
     ]
   },
   {
+    "name": "native-surface-charts",
+    "description": "Line, stacked bar and area, donut and scatter charts with local value reading and selection.",
+    "covers": [
+      "generated surfaces",
+      "charts",
+      "local interaction"
+    ]
+  },
+  {
     "name": "tool-call",
     "description": "Single tool call with progress and result.",
     "covers": [
