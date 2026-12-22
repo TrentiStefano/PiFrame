@@ -48,7 +48,14 @@ import type {
   PcpEvent
 } from '@piframe/pcp-ts';
 import { isPcpErrorCode } from '@piframe/pcp-ts';
-import { createCodedError, errorCode, errorMessage, isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
+import {
+  createCodedError,
+  errorCode,
+  errorMessage,
+  isRecord,
+  readProperty,
+  type JsonRecord
+} from '../errors/errors.js';
 
 /** The display name: Pi's name, else its id. Empty when neither is set (never the string "undefined"). */
 export function modelName(model: PiModelInfo): string {
