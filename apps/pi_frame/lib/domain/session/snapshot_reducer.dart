@@ -186,6 +186,7 @@ List<SessionEntry> parseSessionEntries(Iterable<Map<String, dynamic>> rawList) {
               isError: hasError,
               startedAt: (b['startedAt'] as num?)?.toInt(),
               durationMs: (b['durationMs'] as num?)?.toInt(),
+              surfaceRevision: (b['surfaceRevision'] as num?)?.toInt(),
             ),
           );
         }

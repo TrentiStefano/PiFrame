@@ -417,9 +417,21 @@ Components must form one tree rooted at `root` with unique IDs.
 | `Select`, `MultiSelect` | `label` and up to 16 `options` with a unique ID-like `value` and a visible `label`. `value` selects one option ID for `Select`, or 0 to 16 distinct option IDs for `MultiSelect`. |
 | `Slider` | `label`, integer `min` and `max` within -1,000 to 1,000, and an initial integer `value` within those bounds. `min` must be less than `max`. |
 | `DatePicker`, `TimePicker` | `label` and an initial local `value` in `YYYY-MM-DD` (1900 through 2100) or 24-hour `HH:mm` format. |
-| `Button` | `label` and a local `action` of `validate` or `reset`. |
+| `Button` | `label` and an `action`: the local `validate` or `reset`, or `{ "type": "submit", "intent": "..." }` with an intent of 1 to 500 code points (see [Form submission](#form-submission)). |
 | `ButtonGroup` | `children` holds 1 to 8 Button IDs in reading order. |
 | `Image` | `png` contains canonical base64 for a static PNG, at most 65,536 characters and 512 by 512 pixels. Supply `alt` as the screen-reader description and the text shown if image decoding fails. |
+| `Chart` | `kind` (`line`, `bar`, `area`), boolean `stacked`, `label`, `xLabel`, `yLabel`, up to 100 `categories` and 1 to 6 `series`, each a `label` and one `values` entry per category. An entry is a number or `null` for a missing value. |
+| `PieChart` | `kind` (`pie`, `donut`), `label` and up to 8 `slices` with a `label` and a `value` of zero or more. |
+| `ScatterChart` | `label`, `xLabel`, `yLabel` and 1 to 6 `series`, each a `label` and up to 200 `points` with numeric `x` and `y`. |
+
+Chart numbers lie within plus or minus 1e15, and series or slice labels are unique within a chart.
+Only bar and area charts can be `stacked`. A stacked bar piles positive values up and negative values
+down from zero. A stacked area takes no negative values and counts `null` as zero. Pie and donut
+charts reject negative values. An unstacked line or area leaves a gap at `null`. Axis titles can be empty.
+
+Reading a value, selecting and hiding a series are local to the client. A selection is a range of
+categories or slices, or one scatter point, and names its series, position and value. It has no PCP
+command and Pi does not receive it. Clients give every chart a text alternative listing its values.
 
 Images accept embedded PNG bytes with palette, transparency and basic color or size metadata. The
 worker and replaying client reject URLs, file paths, animated PNG and compressed metadata.
@@ -427,7 +439,7 @@ worker and replaying client reject URLs, file paths, animated PNG and compressed
 Individual form controls and buttons take a boolean `disabled`. Each editable value is bound to the
 component ID in a client-local draft for that surface instance. A validation button reports missing
 required text or exceeded length limits. Reset restores every field's initial value and clears
-validation feedback. The draft stays with its mounted surface across rebuilds. These actions have
+validation feedback. The draft stays with its mounted surface across rebuilds. These local actions have
 no PCP command or Pi tool request.
 
 Reject missing, repeated and unreachable references, cycles, unknown fields, unsupported versions and
@@ -436,3 +448,50 @@ Allow up to 200 components, 20 levels including the root and 2 MiB of compact UT
 Existing transport limits still apply. The schema bounds individual strings in Unicode code points.
 Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure
 and still understand four-field prototype calls saved in existing history.
+
+### Form submission
+
+A submit button never sends by itself. The client validates the form, composes a message from the view's
+title, the intent and the enabled fields' labels and values, shows that whole message in its own
+confirmation and sends it only on the user's activation there. Model and user text is quoted, and control and
+direction-changing characters are escaped or replaced. The last line is `PiFrame data: ` followed by
+`{ "surfaceId", "revision", "toolCallId", "values" }`, with `values` keyed by component ID: a string for
+`TextField`, `Select` (the option ID), `DatePicker` and `TimePicker`, a boolean for `Checkbox` and `Switch`,
+an integer for `Slider` and a list of option IDs for `MultiSelect`. Disabled fields are left out.
+
+It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
+adds `surface`: those four fields and `submissionId`, a client-generated ID of up to 64 letters, digits,
+`_` or `-`, reserved for suppressing retries. Only `text` reaches Pi. The daemon rejects the command when the
+session is read-only, the call, surface and revision are not in its history, the values are not exactly the
+enabled fields of that revision or do not fit them, images are attached, `text` starts with `/`, its last line
+disagrees with `surface`, or `text` exceeds 128 KiB or `values` 64 KiB.
+
+### Surface revisions
+
+A surface's identity is its `surfaceId` within a session, on the active branch. Each successful `ui_render`
+or `ui_update` publishes one immutable revision, numbered from 1. A `ui_render` that reuses an ID adds a
+revision. A successful result's `details` is `{ "revision": n, "definition": {...} }`, where `definition`
+matches the surface schema. History saved before revisions holds the bare definition; clients and the daemon
+number such calls in order.
+
+`ui_update` takes `surfaceId`, `baseRevision` and exactly one of these changes:
+
+| Field | Effect |
+| --- | --- |
+| `data` | `[{ "id", "fields" }]` overwrites fields of existing components. It cannot change `id`, `component` or the child lists (`children`, `child`, `tabs`, `items`). |
+| `components` | Whole components replace those with the same ID, or are added. Components the replacement leaves unused are removed. |
+| `definition` | Regenerates the complete definition with the same `surfaceId`. |
+
+`data` and `components` may also set `title` and `alternative`. The whole resulting definition passes the
+checks above before it is published. A stale `baseRevision`, an unknown surface or an invalid result is a
+tool error that names the correction, and the last revision stays current. The worker reads the base from
+Pi's recorded branch, so it survives a restart.
+
+In history and snapshots, the daemon sets a successful call's `arguments` to the definition it published and
+adds `surfaceRevision` to the tool call block. Live clients read both from the `tool.completed` result
+details. Restoring never runs a tool, and Pi's session file keeps the original arguments.
+
+Clients show one view per surface in each answer: an update in the same answer replaces it in place, and a
+later answer gets its own. Earlier views keep their revision and are marked when a later one exists. Unsent
+form edits are client-local. They carry to a later revision when the component with the same ID keeps its
+type and still accepts the value.

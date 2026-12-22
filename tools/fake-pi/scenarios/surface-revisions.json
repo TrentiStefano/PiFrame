@@ -1,0 +1,1131 @@
+{
+  "name": "surface-revisions",
+  "turns": [
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "queue-render",
+                "name": "ui_render",
+                "arguments": {
+                  "schemaVersion": 1,
+                  "title": "Queue plan",
+                  "alternative": "Two workers share a queue of eight requests.",
+                  "message": {
+                    "version": "1.0",
+                    "createSurface": {
+                      "surfaceId": "queue",
+                      "catalogId": "piframe:1",
+                      "components": [
+                        {
+                          "id": "root",
+                          "component": "Column",
+                          "children": [
+                            "summary",
+                            "owner",
+                            "limit"
+                          ]
+                        },
+                        {
+                          "id": "summary",
+                          "component": "Text",
+                          "text": "Two workers share the queue."
+                        },
+                        {
+                          "id": "owner",
+                          "component": "TextField",
+                          "label": "Owner",
+                          "value": "Unassigned",
+                          "required": true,
+                          "maxLength": 40,
+                          "disabled": false
+                        },
+                        {
+                          "id": "limit",
+                          "component": "Slider",
+                          "label": "Queue limit",
+                          "min": 1,
+                          "max": 20,
+                          "value": 8,
+                          "disabled": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "queue-render",
+          "toolName": "ui_render",
+          "args": {
+            "schemaVersion": 1,
+            "title": "Queue plan",
+            "alternative": "Two workers share a queue of eight requests.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "queue",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "summary",
+                      "owner",
+                      "limit"
+                    ]
+                  },
+                  {
+                    "id": "summary",
+                    "component": "Text",
+                    "text": "Two workers share the queue."
+                  },
+                  {
+                    "id": "owner",
+                    "component": "TextField",
+                    "label": "Owner",
+                    "value": "Unassigned",
+                    "required": true,
+                    "maxLength": 40,
+                    "disabled": false
+                  },
+                  {
+                    "id": "limit",
+                    "component": "Slider",
+                    "label": "Queue limit",
+                    "min": 1,
+                    "max": 20,
+                    "value": 8,
+                    "disabled": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "queue-render",
+          "toolName": "ui_render",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Two workers share a queue of eight requests."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Two workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Two workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 8,
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-render",
+            "toolName": "ui_render",
+            "content": [
+              {
+                "type": "text",
+                "text": "Two workers share a queue of eight requests."
+              }
+            ],
+            "isError": false,
+            "timestamp": "{{now}}",
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Two workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Two workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 8,
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-render",
+            "toolName": "ui_render",
+            "content": [
+              {
+                "type": "text",
+                "text": "Two workers share a queue of eight requests."
+              }
+            ],
+            "isError": false,
+            "timestamp": "{{now}}",
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Two workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Two workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 8,
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_update",
+          "assistantMessageEvent": {
+            "type": "text_delta",
+            "contentIndex": 0,
+            "delta": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ],
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "queue-update",
+                "name": "ui_update",
+                "arguments": {
+                  "surfaceId": "queue",
+                  "baseRevision": 1,
+                  "alternative": "Three workers share a queue of twelve requests.",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "limit",
+                        "note"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "Three workers share the queue."
+                    },
+                    {
+                      "id": "limit",
+                      "component": "Slider",
+                      "label": "Queue limit",
+                      "min": 1,
+                      "max": 20,
+                      "value": 12,
+                      "disabled": false
+                    },
+                    {
+                      "id": "note",
+                      "component": "Badge",
+                      "text": "One worker added",
+                      "tone": "success"
+                    }
+                  ]
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "queue-update",
+          "toolName": "ui_update",
+          "args": {
+            "surfaceId": "queue",
+            "baseRevision": 1,
+            "alternative": "Three workers share a queue of twelve requests.",
+            "components": [
+              {
+                "id": "root",
+                "component": "Column",
+                "children": [
+                  "summary",
+                  "owner",
+                  "limit",
+                  "note"
+                ]
+              },
+              {
+                "id": "summary",
+                "component": "Text",
+                "text": "Three workers share the queue."
+              },
+              {
+                "id": "limit",
+                "component": "Slider",
+                "label": "Queue limit",
+                "min": 1,
+                "max": 20,
+                "value": 12,
+                "disabled": false
+              },
+              {
+                "id": "note",
+                "component": "Badge",
+                "text": "One worker added",
+                "tone": "success"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "queue-update",
+          "toolName": "ui_update",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Three workers share a queue of twelve requests."
+              }
+            ],
+            "details": {
+              "revision": 2,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Three workers share a queue of twelve requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit",
+                          "note"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Three workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 12,
+                        "disabled": false
+                      },
+                      {
+                        "id": "note",
+                        "component": "Badge",
+                        "text": "One worker added",
+                        "tone": "success"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-update",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Three workers share a queue of twelve requests."
+              }
+            ],
+            "isError": false,
+            "timestamp": "{{now}}",
+            "details": {
+              "revision": 2,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Three workers share a queue of twelve requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit",
+                          "note"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Three workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 12,
+                        "disabled": false
+                      },
+                      {
+                        "id": "note",
+                        "component": "Badge",
+                        "text": "One worker added",
+                        "tone": "success"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-update",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Three workers share a queue of twelve requests."
+              }
+            ],
+            "isError": false,
+            "timestamp": "{{now}}",
+            "details": {
+              "revision": 2,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Three workers share a queue of twelve requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit",
+                          "note"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Three workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 12,
+                        "disabled": false
+                      },
+                      {
+                        "id": "note",
+                        "component": "Badge",
+                        "text": "One worker added",
+                        "tone": "success"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_update",
+          "assistantMessageEvent": {
+            "type": "text_delta",
+            "contentIndex": 0,
+            "delta": "I added a worker and raised the limit.\n\n[[surface:queue]]"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "I added a worker and raised the limit.\n\n[[surface:queue]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "I added a worker and raised the limit.\n\n[[surface:queue]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "I added a worker and raised the limit.\n\n[[surface:queue]]"
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ],
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "queue-stale",
+                "name": "ui_update",
+                "arguments": {
+                  "surfaceId": "queue",
+                  "baseRevision": 1,
+                  "data": [
+                    {
+                      "id": "limit",
+                      "fields": {
+                        "value": 40
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "queue-stale",
+          "toolName": "ui_update",
+          "args": {
+            "surfaceId": "queue",
+            "baseRevision": 1,
+            "data": [
+              {
+                "id": "limit",
+                "fields": {
+                  "value": 40
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "queue-stale",
+          "toolName": "ui_update",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Surface queue is at revision 2, not 1. Apply your change to revision 2 and send baseRevision 2."
+              }
+            ]
+          },
+          "isError": true
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-stale",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Surface queue is at revision 2, not 1. Apply your change to revision 2 and send baseRevision 2."
+              }
+            ],
+            "isError": true,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-stale",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Surface queue is at revision 2, not 1. Apply your change to revision 2 and send baseRevision 2."
+              }
+            ],
+            "isError": true,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_update",
+          "assistantMessageEvent": {
+            "type": "text_delta",
+            "contentIndex": 0,
+            "delta": "That change did not apply, so revision 2 still stands."
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "That change did not apply, so revision 2 still stands."
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "That change did not apply, so revision 2 still stands."
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "That change did not apply, so revision 2 still stands."
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ]
+  ]
+}

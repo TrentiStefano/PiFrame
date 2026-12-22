@@ -2,6 +2,7 @@ import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 import 'agent_status.dart';
 import 'attachment_model.dart';
+import 'generated_surface.dart';
 import 'session_state.dart';
 
 // Providers can reuse a call ID in a later answer. A result belongs to the
@@ -33,6 +34,8 @@ List<SessionEntry> _mergeRecordedTools(
         final active = tool.toolCallId.isEmpty ? null : activeTools[tool.toolCallId];
         if (active == null) return tool;
         return tool.copyWith(
+          args: active.surfaceRevision == null ? null : active.args,
+          surfaceRevision: active.surfaceRevision,
           output: active.output.isEmpty ? tool.output : active.output,
           isRunning: settledAt == null && active.isRunning,
           isError: active.isError || tool.isError,
@@ -467,6 +470,7 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
                 args: args,
                 output: current.toolOutputs[callId] ?? '',
                 isRunning: false,
+                surfaceRevision: (b['surfaceRevision'] as num?)?.toInt(),
               );
             }
           }
@@ -617,8 +621,19 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
       final nextActive = Map<String, ToolExecutionState>.from(current.activeToolCalls);
       final existing = nextActive[toolCallId];
       final resolvedDuration = durationMs ?? existing?.elapsedMsAt(event.ts);
+      // A surface result carries the complete definition it published, which an update's
+      // arguments do not.
+      final published = !isError && GeneratedSurface.isSurfaceTool(toolName) && result is Map
+          ? result['details']
+          : null;
+      final (definition, revision) = switch (published) {
+        {'definition': Map<String, dynamic> definition, 'revision': int revision} => (definition, revision),
+        _ => (null, null),
+      };
       if (existing != null) {
         nextActive[toolCallId] = existing.copyWith(
+          args: definition,
+          surfaceRevision: revision,
           output: outputStr.isNotEmpty ? outputStr : existing.output,
           isRunning: false,
           isError: isError,
@@ -628,10 +643,12 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         nextActive[toolCallId] = ToolExecutionState(
           toolCallId: toolCallId,
           toolName: toolName,
+          args: definition ?? const {},
           output: outputStr,
           isRunning: false,
           isError: isError,
           durationMs: durationMs,
+          surfaceRevision: revision,
         );
       }
 
@@ -640,6 +657,8 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
           final updatedToolCalls = entry.toolCalls.map((t) {
             if (t.toolCallId == toolCallId) {
               return t.copyWith(
+                args: definition,
+                surfaceRevision: revision,
                 output: outputStr.isNotEmpty ? outputStr : t.output,
                 isRunning: false,
                 isError: isError || t.isError,

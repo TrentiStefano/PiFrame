@@ -1,5 +1,22 @@
 [
   {
+    "name": "surface-revisions",
+    "description": "One surface per prompt: render, update in a later answer, then a rejected stale update.",
+    "covers": [
+      "generated surfaces",
+      "revisions"
+    ]
+  },
+  {
+    "name": "surface-submission",
+    "description": "A form with a submit button, then a long run so a second submission meets a busy session.",
+    "covers": [
+      "generated surfaces",
+      "trusted submission",
+      "follow-up and steer"
+    ]
+  },
+  {
     "name": "surface-placement",
     "description": "Progressive worker allocation, reordered references and a trailing retry surface.",
     "covers": [
@@ -56,6 +73,15 @@
       "generated surfaces",
       "typed table sorting",
       "local filters and row selection"
+    ]
+  },
+  {
+    "name": "native-surface-charts",
+    "description": "Line, stacked bar and area, donut and scatter charts with local value reading and selection.",
+    "covers": [
+      "generated surfaces",
+      "charts",
+      "local interaction"
     ]
   },
   {

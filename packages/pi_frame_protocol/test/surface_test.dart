@@ -14,4 +14,14 @@ void main() {
     final fixtures = jsonDecode(File('../pcp-spec/fixtures/surfaces.json').readAsStringSync()) as Map<String, dynamic>;
     expect(SurfaceDefinition.parse(fixtures['dashboard']).title, 'Release readiness');
   });
+  test('a submit action decodes to its intent', () {
+    final button = SurfaceComponent.parse({
+      'id': 'send',
+      'component': 'Button',
+      'label': 'Send',
+      'action': {'type': 'submit', 'intent': 'Apply these settings.'},
+      'disabled': false,
+    });
+    expect(((button as SurfaceButton).action as SurfaceSubmit).intent, 'Apply these settings.');
+  });
 }

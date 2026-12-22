@@ -38,6 +38,8 @@ interface ScenarioStep {
 /** A scenario file (scenarios/*.json). Each section is optional and falls back to a built-in default. */
 interface Scenario {
   events?: ScenarioStep[];
+  /** One event list per prompt, in order; the last one repeats. Takes precedence over `events`. */
+  turns?: ScenarioStep[][];
   messages?: unknown;
   models?: unknown;
   commands?: unknown;
@@ -423,6 +425,7 @@ async function main() {
   if (runCli()) return;
 
   let isStreaming = false;
+  let promptCount = 0;
   let abortRequested = false;
   // Like Pi, every message of a prompt is written as a session entry with its own id; get_entries reads them back.
   const liveEntries: Array<Record<string, unknown>> = [];
@@ -763,61 +766,63 @@ async function main() {
       abortRequested = false;
 
       const scenarioConfig = readScenario();
-      const events: ScenarioStep[] = scenarioConfig.events || [
-        { delayMs: 10, event: { type: 'agent_start' } },
-        { delayMs: 10, event: { type: 'turn_start' } },
-        { event: { type: 'message_start', message: { role: 'user', content: cmd.message, timestamp: Date.now() } } },
-        { event: { type: 'message_end', message: { role: 'user', content: cmd.message, timestamp: Date.now() } } },
-        { delayMs: 10, event: { type: 'message_start', message: { role: 'assistant', content: [] } } },
-        {
-          delayMs: 10,
-          event: {
-            type: 'message_update',
-            usage: { input: 100, output: 5, total: 105 },
-            assistantMessageEvent: { type: 'text_start', contentIndex: 0 }
-          }
-        },
-        {
-          delayMs: 10,
-          event: {
-            type: 'message_update',
-            usage: { input: 100, output: 15, total: 115 },
-            assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: 'Hello from fake-pi!' }
-          }
-        },
-        {
-          delayMs: 10,
-          event: {
-            type: 'message_update',
-            usage: { input: 100, output: 20, total: 120 },
-            assistantMessageEvent: { type: 'text_end', contentIndex: 0, content: 'Hello from fake-pi!' }
-          }
-        },
-        {
-          delayMs: 10,
-          event: {
-            type: 'message_end',
-            message: { role: 'assistant', content: [{ type: 'text', text: 'Hello from fake-pi!' }] }
-          }
-        },
-        {
-          delayMs: 10,
-          event: {
-            type: 'turn_end',
-            message: { role: 'assistant', content: [{ type: 'text', text: 'Hello from fake-pi!' }] },
-            toolResults: []
-          }
-        },
-        {
-          delayMs: 10,
-          event: {
-            type: 'agent_end',
-            messages: [{ role: 'assistant', content: [{ type: 'text', text: 'Hello from fake-pi!' }] }],
-            willRetry: false
-          }
-        },
-        { delayMs: 10, event: { type: 'agent_settled' } }
-      ];
+      const turn = scenarioConfig.turns?.[Math.min(promptCount++, scenarioConfig.turns.length - 1)];
+      const events: ScenarioStep[] = turn ??
+        scenarioConfig.events ?? [
+          { delayMs: 10, event: { type: 'agent_start' } },
+          { delayMs: 10, event: { type: 'turn_start' } },
+          { event: { type: 'message_start', message: { role: 'user', content: cmd.message, timestamp: Date.now() } } },
+          { event: { type: 'message_end', message: { role: 'user', content: cmd.message, timestamp: Date.now() } } },
+          { delayMs: 10, event: { type: 'message_start', message: { role: 'assistant', content: [] } } },
+          {
+            delayMs: 10,
+            event: {
+              type: 'message_update',
+              usage: { input: 100, output: 5, total: 105 },
+              assistantMessageEvent: { type: 'text_start', contentIndex: 0 }
+            }
+          },
+          {
+            delayMs: 10,
+            event: {
+              type: 'message_update',
+              usage: { input: 100, output: 15, total: 115 },
+              assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: 'Hello from fake-pi!' }
+            }
+          },
+          {
+            delayMs: 10,
+            event: {
+              type: 'message_update',
+              usage: { input: 100, output: 20, total: 120 },
+              assistantMessageEvent: { type: 'text_end', contentIndex: 0, content: 'Hello from fake-pi!' }
+            }
+          },
+          {
+            delayMs: 10,
+            event: {
+              type: 'message_end',
+              message: { role: 'assistant', content: [{ type: 'text', text: 'Hello from fake-pi!' }] }
+            }
+          },
+          {
+            delayMs: 10,
+            event: {
+              type: 'turn_end',
+              message: { role: 'assistant', content: [{ type: 'text', text: 'Hello from fake-pi!' }] },
+              toolResults: []
+            }
+          },
+          {
+            delayMs: 10,
+            event: {
+              type: 'agent_end',
+              messages: [{ role: 'assistant', content: [{ type: 'text', text: 'Hello from fake-pi!' }] }],
+              willRetry: false
+            }
+          },
+          { delayMs: 10, event: { type: 'agent_settled' } }
+        ];
 
       // Pi writes the user's prompt even when a scenario does not echo it; an echoed prompt is recorded when sent.
       const baseLeaf = readId(

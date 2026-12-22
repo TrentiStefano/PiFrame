@@ -124,6 +124,14 @@ additional request. A cyclic root produced a tool diagnostic and the model could
 The view reads successful tool arguments, including calls in Pi history. See the [surface contract](../../packages/pcp-spec/spec.md#generated-surfaces).
 Unsupported calls keep the standard tool display. Checkbox state lasts only while the widget is mounted.
 
+### Read native charts
+
+Start with `pnpm harness start --seed --scenario native-surface-charts`. Open **Workspace implementation** and
+send "How did the checkout service do this week?" Wait for **Completed**. Read a value with
+`pnpm harness hover key:surface-chart-latency-plot`, select it with `tap` on the same selector, and hide a
+series with `tap key:surface-chart-latency-legend-2`. Check the charts in both themes
+(`media --brightness light|dark`) and in a narrow pane (`resize 700x900`), then stop the run.
+
 ### Edit a native form
 
 Start with `pnpm harness start --seed --scenario native-surface-form`. Open **Workspace implementation**
@@ -133,3 +141,14 @@ date picker. Tap the disabled switch and check that its setting stays fixed.
 Clear the plan name and choose **Check plan** to see a required-field error, then choose **Reset plan**.
 Check the transcript stays at the same completed response. Capture the form with `pnpm harness shot`
 and stop the run with `pnpm harness stop`.
+
+For form submission, start with `pnpm harness start --seed --scenario surface-submission`, open **Workspace
+implementation** and send any prompt. Change a field and tap `key:surface-field-send`: the confirmation shows the
+whole message. Tap `key:surface-submission-send`; the next turn stays running for two minutes, so a second
+`key:surface-field-send` offers **Queue follow-up**, **Steer now** and **Cancel**.
+
+For surface revisions, start with `pnpm harness start --seed --scenario surface-revisions` and open **Workspace
+implementation**. Each prompt plays the next turn. Send one and wait for **Completed**, edit
+`key:surface-field-owner`, then send a second: fake-pi updates the queue plan in the new answer, the edit carries
+over and the first answer says a newer version exists. A third prompt replays a stale update, which fails and
+leaves revision 2 in place. Capture with `pnpm harness shot` and stop the run with `pnpm harness stop`.

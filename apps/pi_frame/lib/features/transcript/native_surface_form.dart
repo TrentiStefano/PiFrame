@@ -6,36 +6,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../ui/frame_focus.dart';
-
-/// Draft values are bound to component IDs inside one surface instance.
-class NativeSurfaceDraft {
-  final _values = <String, Object>{};
-  var resetCount = 0;
-  var showValidation = false;
-
-  T value<T extends Object>(String id, T initialValue) {
-    final draft = _values[id];
-    return draft is T ? draft : initialValue;
-  }
-
-  void update(String id, Object value) => _values[id] = value;
-
-  bool isMissing(SurfaceTextField field) =>
-      !field.disabled && field.required && value(field.id, field.value).trim().isEmpty;
-
-  bool isTooLong(SurfaceTextField field) =>
-      !field.disabled && value(field.id, field.value).runes.length > field.maxLength;
-
-  bool isInvalid(SurfaceTextField field) => isMissing(field) || isTooLong(field);
-
-  bool showsErrors(SurfaceTextField field) => showValidation || _values.containsKey(field.id);
-
-  void reset() {
-    _values.clear();
-    showValidation = false;
-    resetCount++;
-  }
-}
+import 'native_surface_drafts.dart';
 
 class NativeSurfaceFormStatus extends ConsumerWidget {
   const NativeSurfaceFormStatus({super.key, required this.valid});
@@ -56,14 +27,23 @@ class NativeSurfaceFormStatus extends ConsumerWidget {
 }
 
 class NativeSurfaceFormControl extends ConsumerWidget {
-  const NativeSurfaceFormControl({super.key, required this.component, required this.draft, required this.onChange});
+  const NativeSurfaceFormControl({
+    super.key,
+    required this.component,
+    required this.draft,
+    required this.onChange,
+    this.onSubmit,
+  });
 
   final SurfaceComponent component;
   final NativeSurfaceDraft draft;
   final VoidCallback onChange;
 
+  /// Asks to send the form with a submit button's intent; null where nothing can be sent.
+  final ValueChanged<String>? onSubmit;
+
   void _update(Object value) {
-    draft.update(component.id, value);
+    draft.update(component, value);
     onChange();
   }
 
@@ -73,7 +53,8 @@ class NativeSurfaceFormControl extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final control = switch (component) {
       final SurfaceTextField field => KeyedSubtree(
-        key: ValueKey(draft.resetCount),
+        // A new draft or initial value needs a new text controller.
+        key: ValueKey((identityHashCode(draft), draft.resetCount, field.value)),
         child: TextFormField(
           key: controlKey,
           initialValue: draft.value(field.id, field.value),
@@ -181,6 +162,14 @@ class NativeSurfaceFormControl extends ConsumerWidget {
       ),
       final SurfaceDatePicker field => _date(context, controlKey, field),
       final SurfaceTimePicker field => _time(context, controlKey, field),
+      SurfaceButton(:final label, action: SurfaceSubmit(:final intent), :final disabled) => FrameFocusRing(
+        child: OutlinedButton.icon(
+          key: controlKey,
+          icon: Icon(FrameIcons.send.regular, size: FrameSize.iconSm),
+          onPressed: disabled || onSubmit == null ? null : () => onSubmit!(intent),
+          label: Text(label),
+        ),
+      ),
       SurfaceButton(:final label, :final action, :final disabled) => FrameFocusRing(
         child: OutlinedButton(
           key: controlKey,
