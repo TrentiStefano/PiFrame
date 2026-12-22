@@ -14,6 +14,8 @@ final class GeneratedSurface {
   final String? surfaceId;
   final String title;
   final String alternative;
+
+  /// Empty for a saved revision this version cannot draw: only its title and summary are shown.
   final Map<String, SurfaceComponent> components;
 
   /// The immutable revision and the call that published it, to name them in a request.
@@ -41,7 +43,22 @@ final class GeneratedSurface {
   static GeneratedSurface? fromTool(ToolExecutionState tool) {
     if (!isSurfaceTool(tool.toolName) || tool.isError || (!tool.isRunning && tool.output.isEmpty)) return null;
     if (tool.isRunning) return _decode(tool.args);
-    return (_history[tool] ??= (_decode(tool.args)?._published(tool),)).$1;
+    return (_history[tool] ??= (_saved(tool),)).$1;
+  }
+
+  /// A published revision is never dropped from its answer: what cannot be drawn keeps its saved summary.
+  static GeneratedSurface? _saved(ToolExecutionState tool) =>
+      (_decode(tool.args) ?? (tool.surfaceRevision == null ? null : _summary(tool.args)))?._published(tool);
+
+  static GeneratedSurface? _summary(Map<String, dynamic> args) {
+    if (args case {'schemaVersion': int _, 'title': String title, 'alternative': String alternative}) {
+      final surfaceId = switch (args) {
+        {'message': {'createSurface': {'surfaceId': String id}}} => id,
+        _ => null,
+      };
+      return GeneratedSurface._(surfaceId, title, alternative, const {});
+    }
+    return null;
   }
 
   GeneratedSurface _published(ToolExecutionState tool) => GeneratedSurface._(

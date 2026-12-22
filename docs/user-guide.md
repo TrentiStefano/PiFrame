@@ -175,9 +175,14 @@ in creation order. If you stop the run, unfinished views disappear and completed
 
 Reopening a session restores saved views alongside their original answers, including when you load older
 messages. The daemon keeps a copy of successful views and can recover them from Pi history. Reopening a
-view sends nothing to Pi. Local choices such as a selected tab reset when you close or reload PiFrame. If a
-definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
-its saved views.
+view sends nothing to Pi. Local choices such as a selected tab reset when you close or reload PiFrame. A saved view
+that this version of PiFrame cannot draw, for example one made by a newer version, shows its title and saved summary
+in its place. If a definition is missing altogether, expand the tool step to read its text alternative. Deleting the
+session removes its saved views.
+
+A forked or duplicated session keeps the views of the conversation up to the point you forked it, each at the version
+it had there. Updating a view in either session changes only that session, and deleting the original leaves the fork's
+views in place.
 
 Ask Pi to refresh or refine a view and it can change the one you already have, using `ui_update`. The new
 answer shows the new version, and each earlier answer keeps the version it explained, marked **Newer version

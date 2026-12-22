@@ -181,6 +181,12 @@ class NativeSurfaceBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (surface.components.isEmpty) {
+      return Text(
+        ref.watch(appStringsProvider).transcriptSurfaceUnsupported,
+        style: FrameText.of(context).label.copyWith(color: context.tokens.textMuted),
+      );
+    }
     // A surface still being written has no revision to name, so it cannot submit.
     final submits = surface.revision != null && surface.components.values.any((c) => submitIntent(c) != null);
     final readOnly = submits && ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly));

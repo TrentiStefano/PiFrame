@@ -1,0 +1,63 @@
+/**
+ * PiFrame versions its surface schema on its own (ADR 0032). A saved definition is never rewritten: it is
+ * converted each time it is read, and one that cannot be converted is read as its title and summary.
+ * Nothing here looks at what a surface draws.
+ */
+import { isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
+
+export const surfaceSchemaVersion = 1;
+
+/** Version N's entry turns a copy of its definition into version N+1. */
+export type SurfaceMigrations = ReadonlyMap<unknown, (older: JsonRecord) => JsonRecord>;
+
+/** Empty while version 1 is the only one. */
+export const surfaceMigrations: SurfaceMigrations = new Map();
+
+/** A summary is a sentence or two; this only bounds what a damaged record can put in a transcript. */
+const maxSummaryCharacters = 4000;
+
+/** What every version keeps, so a reader that knows nothing else can still name and describe the view. */
+export type SavedSurface = JsonRecord & { schemaVersion: number; title: string; alternative: string };
+
+export function isSavedSurface(value: unknown): value is SavedSurface {
+  return (
+    isRecord(value) &&
+    typeof value.schemaVersion === 'number' &&
+    typeof value.title === 'string' &&
+    typeof value.alternative === 'string'
+  );
+}
+
+export function surfaceIdOf(definition: unknown): string | undefined {
+  const id = readProperty(readProperty(readProperty(definition, 'message'), 'createSurface'), 'surfaceId');
+  return typeof id === 'string' ? id : undefined;
+}
+
+function migrate(saved: SavedSurface, migrations: SurfaceMigrations) {
+  let definition: JsonRecord = saved;
+  let version = saved.schemaVersion;
+  while (version < surfaceSchemaVersion) {
+    const step = migrations.get(version);
+    if (!step) return;
+    definition = step(structuredClone(definition));
+    version += 1;
+  }
+  return version === surfaceSchemaVersion && surfaceIdOf(definition) !== undefined ? definition : undefined;
+}
+
+/** The definition a client gets for [saved], or a summary with nothing to draw. */
+export function readSurface(saved: SavedSurface, migrations = surfaceMigrations, maxBytes = Infinity): JsonRecord {
+  try {
+    const current = migrate(saved, migrations);
+    if (current && Buffer.byteLength(JSON.stringify(current)) <= maxBytes) return current;
+  } catch {
+    /* A definition a migration cannot read is as good as an unknown one. */
+  }
+  const surfaceId = surfaceIdOf(saved);
+  return {
+    schemaVersion: saved.schemaVersion,
+    title: saved.title.slice(0, maxSummaryCharacters),
+    alternative: saved.alternative.slice(0, maxSummaryCharacters),
+    message: { createSurface: { ...(surfaceId === undefined ? {} : { surfaceId }), components: [] } }
+  };
+}

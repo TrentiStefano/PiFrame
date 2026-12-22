@@ -519,6 +519,21 @@ Existing transport limits still apply. The schema bounds individual strings in U
 Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure
 and still understand four-field prototype calls saved in existing history.
 
+### Saved revisions, forks and versions
+
+The daemon keeps one copy of each successful call's definition, keyed by session, Pi entry and tool call, and never
+rewrites it or Pi's session files. A transcript restores only the calls of the branch it shows. Forking or cloning
+copies the saved revisions on the new session's branch, so later updates to the parent, its other branches and its
+deletion do not reach the fork, and two forks can each publish the same revision number. Deleting a session removes
+only its own copies.
+
+A definition is converted to the current `schemaVersion` each time the daemon reads it, one version at a time. Only
+version 1 exists, so there are no conversions yet; the first one also has to serve `ui_update` in the worker. A
+definition that cannot be converted (unknown or newer version, no `message.createSurface.surfaceId`, or over the size
+limit) is sent as `{ "schemaVersion", "title", "alternative", "message": { "createSurface": { "surfaceId",
+"components": [] } } }`, with its original version number and, when it has none, no `surfaceId`. A client shows the
+title and summary of any numbered revision it cannot draw, and accepts no submission from one.
+
 ### Form submission
 
 A submit button never sends by itself. The client validates the form, composes a message from the view's

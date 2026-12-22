@@ -59,6 +59,9 @@ pnpm harness rightClick text:notes.md
 
 Scenario user messages echo the prompt you send (`{{prompt}}`) with the current time (`{{now}}`).
 
+fake-pi forks as Pi does: **Restart from here** on a later message of a session file opens a copy holding the
+conversation before it.
+
 In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` before `pnpm harness type "/"`; otherwise the shell rewrites `/` to `C:/Program Files/Git/`.
 
 Media overrides exist only in harness mode. A harness `reduce-motion on` or `off` wins over the OS setting and the app's "Reduce animations" preference. Runs start with `off` (animations on), and `--reset` returns to it. `reduce-motion system` follows the OS and app settings again, which is what you need to test the Settings toggle. `start` resets the app settings an earlier run saved in the run home: the language is set to English, and the saved theme and `reduced_motion_settings.json` are deleted, so every run starts in English with the default theme and animations on. `state` reports the effective media values and current harness overrides.
