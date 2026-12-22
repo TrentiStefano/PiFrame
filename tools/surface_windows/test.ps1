@@ -165,6 +165,9 @@ function Start-HeldSurface {
         if ($read.Result -eq 'status=ready') { return @{ Process = $held; Profile = $directory } }
     }
 }
+# A helper can also die between claiming a profile and creating it, which leaves only the claim.
+$orphan = Join-Path ([System.IO.Path]::GetTempPath()) "piframe-surface-$([guid]::NewGuid().ToString('N')).lock"
+$null = New-Item -ItemType File $orphan
 $live = Start-HeldSurface
 $interrupted = Start-HeldSurface
 try {
@@ -176,6 +179,7 @@ try {
     do { $null = & $probe --verify-control } while ((Test-Path -LiteralPath $interrupted.Profile) -and [datetime]::UtcNow -lt $deadline)
     if (Test-Path -LiteralPath $interrupted.Profile) { throw 'The leftover profile was not removed.' }
     if (-not (Test-Path -LiteralPath $live.Profile)) { throw 'A running surface lost its profile.' }
+    if (Test-Path -LiteralPath $orphan) { throw 'An orphaned profile claim was not removed.' }
     'profile=recovered'
 }
 finally {

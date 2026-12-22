@@ -455,6 +455,11 @@ internal sealed partial class SurfaceProbe : UnseenForm
         {
             RemoveProfile(directory);
         }
+        // A helper that died before creating its profile left only the claim.
+        foreach (var claim in Directory.GetFiles(Path.GetTempPath(), ProfilePrefix + "*.lock"))
+        {
+            RemoveProfile(claim.Substring(0, claim.Length - ".lock".Length));
+        }
     }
 
     // Removes a profile nobody owns. Anything still held open waits for the next helper.
