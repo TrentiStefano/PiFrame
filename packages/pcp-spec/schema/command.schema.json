@@ -131,6 +131,8 @@
                 "required": ["submissionId", "surfaceId", "revision", "toolCallId", "values"],
                 "properties": {
                   "submissionId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+                  "knownSubmissions": { "type": "integer", "minimum": 0 },
+                  "knownRevision": { "type": "integer", "minimum": 1 },
                   "surfaceId": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$" },
                   "revision": { "type": "integer", "minimum": 1 },
                   "toolCallId": { "type": "string", "minLength": 1, "maxLength": 256 },

@@ -588,11 +588,38 @@ direction-changing characters are escaped or replaced. The last line is `PiFrame
 an integer for `Slider` and a list of option IDs for `MultiSelect` and `Checklist`. Disabled fields are left out.
 
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
-adds `surface`: those four fields and `submissionId`, a client-generated ID of up to 64 letters, digits,
-`_` or `-`, reserved for suppressing retries. Only `text` reaches Pi. The daemon rejects the command when the
-session is read-only, the call, surface and revision are not in its history, the values are not exactly the
+adds `surface`: those four fields, `submissionId`, a client-generated ID of up to 64 letters, digits, `_` or `-`,
+and optionally `knownSubmissions` and `knownRevision`. Only `text` reaches Pi. The daemon rejects a new submission
+when the session is read-only, the call, surface and revision are not in its history, the values are not exactly the
 enabled fields of that revision or do not fit them, images are attached, `text` starts with `/`, its last line
 disagrees with `surface`, or `text` exceeds 128 KiB or `values` 64 KiB.
+
+**Once.** A `submissionId` is accepted once per session. A repeat with the same `text` and values sends nothing and
+returns the first successful result, even when a new submission would now be refused (a busy or read-only
+session). A repeat that arrives while the first is still running shares its outcome, and the same ID with other
+content is refused. A client resends an ID only to retry a send whose answer it never got. A new, deliberate send
+takes a new ID. View-only remote devices are refused either way.
+
+The daemon records the submission under its data directory immediately before it writes the prompt to Pi, and marks
+it confirmed when Pi accepts. Nothing is recorded when the submission is refused before that or by Pi. If the daemon
+or the worker stops in between, the record stays unconfirmed: a repeat succeeds when the transcript holds the
+message, and is otherwise refused, never sent again. So the remaining window fails towards not sending. A message Pi
+accepted into its queue and lost with its worker is still answered as sent. Removing queued messages
+(`agent.clearQueue`, `agent.interrupt`) forgets their records. A session keeps its newest 100 records, deletes them
+with itself, and a fork does not copy them: a retry names the session it was first sent to, and what a fork has
+already sent is in its own history.
+
+**Conflicts.** `knownSubmissions` (default 0) is how many submissions of this form revision (same `surfaceId`,
+`revision` and `toolCallId`) the user had been told about. The daemon counts the recorded ones and those in the
+session's messages and queue. `knownRevision` (default `revision`) is the newest revision of the surface the user had
+been told about. A new submission is rejected with `COMMAND_REJECTED` when there are more submissions or a newer
+revision than that. The error's `details` are `{ "surfaceConflict": { "submissions": n, "latestRevision": m } }`;
+an unconfirmed repeat carries the same details and `"unconfirmed": true`. A client shows these in its own confirmation and, only if the user
+goes ahead, sends a new `submissionId` with the numbers it showed. To send older values on purpose it keeps the older
+`revision` and `toolCallId`, sends the newer `knownRevision` and says in `text` that the values are older.
+
+Every client derives what was sent from the `PiFrame data` lines of the session's user messages and queue, so
+it shows the same after a reconnect, a restart or in a fork.
 
 ### Surface revisions
 
