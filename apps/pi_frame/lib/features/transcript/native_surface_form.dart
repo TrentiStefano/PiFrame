@@ -52,22 +52,20 @@ class NativeSurfaceFormControl extends ConsumerWidget {
     final controlKey = ValueKey('surface-field-${component.id}');
     final strings = ref.watch(appStringsProvider);
     final control = switch (component) {
-      final SurfaceTextField field => KeyedSubtree(
-        // A new draft or initial value needs a new text controller.
-        key: ValueKey((identityHashCode(draft), draft.resetCount, field.value)),
-        child: TextFormField(
-          key: controlKey,
-          initialValue: draft.value(field.id, field.value),
-          enabled: !field.disabled,
-          decoration: InputDecoration(labelText: field.label),
-          forceErrorText: switch (field) {
-            _ when !draft.showsErrors(field) => null,
-            _ when draft.isMissing(field) => strings.surfaceFormRequired,
-            _ when draft.isTooLong(field) => strings.surfaceFormLength(field.maxLength),
-            _ => null,
-          },
-          onChanged: _update,
-        ),
+      final SurfaceTextField field => _SurfaceTextInput(
+        // A new draft needs a new text controller; a reset or an edit in another view updates this one.
+        key: ValueKey((identityHashCode(draft), field.value)),
+        inputKey: controlKey,
+        text: draft.value(field.id, field.value),
+        enabled: !field.disabled,
+        label: field.label,
+        error: switch (field) {
+          _ when !draft.showsErrors(field) => null,
+          _ when draft.isMissing(field) => strings.surfaceFormRequired,
+          _ when draft.isTooLong(field) => strings.surfaceFormLength(field.maxLength),
+          _ => null,
+        },
+        onChanged: _update,
       ),
       SurfaceCheckbox(:final id, :final label, :final value, :final disabled) => CheckboxListTile(
         key: controlKey,
@@ -256,4 +254,53 @@ class NativeSurfaceFormControl extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A text field that follows the draft when another view of the same revision edits it.
+class _SurfaceTextInput extends StatefulWidget {
+  const _SurfaceTextInput({
+    super.key,
+    required this.inputKey,
+    required this.text,
+    required this.enabled,
+    required this.label,
+    required this.error,
+    required this.onChanged,
+  });
+
+  final Key inputKey;
+  final String text;
+  final bool enabled;
+  final String label;
+  final String? error;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_SurfaceTextInput> createState() => _SurfaceTextInputState();
+}
+
+class _SurfaceTextInputState extends State<_SurfaceTextInput> {
+  late final _controller = TextEditingController(text: widget.text);
+
+  @override
+  void didUpdateWidget(_SurfaceTextInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_controller.text != widget.text) _controller.text = widget.text;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    key: widget.inputKey,
+    controller: _controller,
+    enabled: widget.enabled,
+    decoration: InputDecoration(labelText: widget.label),
+    forceErrorText: widget.error,
+    onChanged: widget.onChanged,
+  );
 }

@@ -258,6 +258,23 @@ With `waitForInitialIndex: true`, `session.list` waits for fast discovery when t
 
 The `session.list` result includes `sessions` and an optional `activeSessionIds` array of daemon-managed session IDs independent of the page and query. Clients use it to monitor live pinned sessions without opening saved histories. When multiple clients are connected, opening a previously inactive saved session emits `session.indexChanged` so peers refresh their activity information.
 
+### 4.8 Generated-surface preference commands
+
+The daemon keeps the preferences every client shares in `~/.piframe/surface-preferences.json`:
+`{"generation": "automatic" | "onRequest" | "off", "automaticRepair": boolean}`, by default `automatic` and `true`.
+How a client shows surfaces (script execution, reduced motion, inline height, rendering limits) stays on the device.
+
+- `surface.getPreferences` payload `{}` → the preferences. Permitted in remote view mode.
+- `surface.setPreferences` payload with `generation`, `automaticRepair` or both → the preferences. Any other field
+  or value is `COMMAND_REJECTED`. Control mode only for remote connections.
+
+After a change the daemon sends `surface.preferencesChanged` with the preferences to every connection, with
+`sessionId: "@daemon"` and `seq: 0`. It is not journaled: a client reads them again when it connects.
+
+Main workers read the stored mode before each run and each surface tool call. `off` registers or activates no
+surface tool and refuses a call. `onRequest` adds a system prompt section asking the model to generate only on an
+explicit request, which is guidance. `automaticRepair` has no effect yet.
+
 ## 5. Normalized Event Types
 
 See Section 4.7 of the implementation plan for complete event catalogue:
@@ -268,7 +285,7 @@ See Section 4.7 of the implementation plan for complete event catalogue:
 - `tool.started`, `tool.progress`, `tool.completed`
 - `queue.changed`, `compaction.started`, `compaction.ended`, `retry.started`, `retry.ended`
 - `ui.request`, `ui.claimed`, `ui.resolved`, `ui.notify`, `ui.status`, `ui.widget`, `ui.editorText`, `ui.title`
-- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `daemon.configChanged`, `remote.statusChanged`, `remote.modeChanged`, `system.metrics`, `side.opened`, `side.closed`
+- `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `surface.preferencesChanged`, `daemon.configChanged`, `remote.statusChanged`, `remote.modeChanged`, `system.metrics`, `side.opened`, `side.closed`
 
 ### 5.1 System Metrics Event (`system.metrics`)
 
@@ -423,6 +440,13 @@ Components must form one tree rooted at `root` with unique IDs.
 | `Chart` | `kind` (`line`, `bar`, `area`), boolean `stacked`, `label`, `xLabel`, `yLabel`, up to 100 `categories` and 1 to 6 `series`, each a `label` and one `values` entry per category. An entry is a number or `null` for a missing value. |
 | `PieChart` | `kind` (`pie`, `donut`), `label` and up to 8 `slices` with a `label` and a `value` of zero or more. |
 | `ScatterChart` | `label`, `xLabel`, `yLabel` and 1 to 6 `series`, each a `label` and up to 200 `points` with numeric `x` and `y`. |
+| `FileTree` | `label` and 1 to 200 `files`, each a `path` and a `status` of `added`, `modified`, `deleted`, `renamed` or `unchanged`. |
+| `FileReference` | `label` and the `path` of one workspace file. |
+| `Diff` | `path`, `diff` (the unified diff hunks of that file, at most 65,536 characters and 50 hunks) and boolean `truncated` when Pi left part of the change out. |
+| `Checklist` | `label`, 1 to 50 `options` with a unique ID-like `value` and a `label`, the initially ticked option IDs in `value`, and boolean `disabled`. |
+| `Flowchart` | `label`, `summary`, `direction` (`TB`, `BT`, `LR`, `RL`), 1 to 60 `nodes` (`id`, `label`, `detail`, `shape`: `box`, `rounded`, `diamond`, `circle`), up to 120 `edges` (`from`, `to`, `label`, `kind`: `arrow`, `line`, `dotted`, `thick`) and up to 8 `groups` (`id`, `label`, `nodes`). |
+| `Timeline` | `label`, `summary` and 1 to 50 `entries` in order, each a `time`, `title`, `detail` and `status` (`none`, `done`, `current`, `upcoming`, `problem`). |
+| `Mermaid` | `label`, `summary` and Mermaid `source` of at most 8,000 characters. See [Diagrams](#diagrams). |
 
 Chart numbers lie within plus or minus 1e15, and series or slice labels are unique within a chart.
 Only bar and area charts can be `stacked`. A stacked bar piles positive values up and negative values
@@ -435,6 +459,45 @@ command and Pi does not receive it. Clients give every chart a text alternative 
 
 Images accept embedded PNG bytes with palette, transparency and basic color or size metadata. The
 worker and replaying client reject URLs, file paths, animated PNG and compressed metadata.
+
+### Diagrams
+
+Every diagram component carries a `summary`, its text alternative. Labels are literal text: node and group labels
+have 1 to 120 code points, edge labels up to 60, and none holds a control or direction-changing character. Node IDs
+are unique, as are group IDs; every edge end and group member is a node, and a node sits in at most one group.
+Cycles, self-loops, repeated edges and unconnected nodes are valid. An empty `detail` or edge `label` means none.
+
+Clients draw Mermaid source themselves and run no Mermaid JavaScript. The supported subset is one `flowchart` or
+`graph` header with `TD`, `TB`, `BT`, `LR` or `RL`, then statements separated by newlines or `;`:
+
+- nodes `id`, `id[box]`, `id(rounded)`, `id((circle))` and `id{diamond}`, with optional `"quoted"` labels. IDs are
+  letters, digits and `_`;
+- links `-->`, `---`, `-.->` and `==>`, chained, with an optional `|label|`, and `-- label -->` or `-- label ---`;
+- flat `subgraph id [Title]` or `subgraph Title` blocks closed by `end`;
+- `%%` comment lines.
+
+The bounds of `Flowchart` apply. Everything else fails the whole source: other diagram types (including sequence
+diagrams), other shapes and links, `&`, nested subgraphs, links to a subgraph, `direction`, front matter, `click`,
+`href`, `style`, `classDef`, `class`, `linkStyle`, `:::`, `%%{init}%%` directives, HTML such as `<br/>`, entity codes
+and Markdown labels. A worker does not reject such source: a client shows why it is not drawn, with the summary and the
+source as selectable text, and never a partial diagram. Nothing in the source opens a link, runs or changes styling.
+
+A client may refuse to draw a diagram whose layout would exceed its own bound, and then shows the summary and a list
+of nodes and connections. Zoom, pan, selection and the list are local and have no PCP command.
+
+### Review components
+
+A `path` identifies a file, relative to the workspace folder with `/` separators, at most 512 code points. It cannot
+start with `/`, contain a `\` or a `:` (so no drive letter, UNC path or URL), an empty, `.` or `..` segment, or a
+control, zero-width or direction-changing character. A tree lists each path once, and no path as both a file and a
+folder. `diff` starts with a hunk header (`@@ -1,2 +1,3 @@`), its other lines start with a space, `+`, `-` or `\`
+(or are empty), and file header lines are left out. Direction-changing characters are rejected in it.
+
+Trees, diffs and references draw only the supplied data. Showing, expanding or selecting an entry reads nothing and
+changes nothing. File and hunk selections stay in the client, like table row selections: Pi receives the choices a
+`Checklist` holds. Only the reader's explicit open action on a `FileReference` reads a file, through
+`workspace.readFile` and its access checks, and reports a missing one. A client may draw a large diff in parts and
+says when it does.
 
 Individual form controls and buttons take a boolean `disabled`. Each editable value is bound to the
 component ID in a client-local draft for that surface instance. A validation button reports missing
@@ -457,7 +520,7 @@ confirmation and sends it only on the user's activation there. Model and user te
 direction-changing characters are escaped or replaced. The last line is `PiFrame data: ` followed by
 `{ "surfaceId", "revision", "toolCallId", "values" }`, with `values` keyed by component ID: a string for
 `TextField`, `Select` (the option ID), `DatePicker` and `TimePicker`, a boolean for `Checkbox` and `Switch`,
-an integer for `Slider` and a list of option IDs for `MultiSelect`. Disabled fields are left out.
+an integer for `Slider` and a list of option IDs for `MultiSelect` and `Checklist`. Disabled fields are left out.
 
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
 adds `surface`: those four fields and `submissionId`, a client-generated ID of up to 64 letters, digits,

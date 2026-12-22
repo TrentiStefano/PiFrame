@@ -58,6 +58,9 @@ SurfaceSubmission composeSurfaceSubmission({
       case SurfaceMultiSelect(:final id, :final label, :final value, :final options, disabled: false):
         final selected = valueOf(id, value) as List<String>;
         add(id, label, selected, chosen(options, selected));
+      case SurfaceChecklist(:final id, :final label, :final value, :final options, disabled: false):
+        final ticked = valueOf(id, value) as List<String>;
+        add(id, label, ticked, chosen(options, ticked));
       case SurfaceSlider(:final id, :final label, :final value, disabled: false):
         final number = valueOf(id, value);
         add(id, label, number, '$number');

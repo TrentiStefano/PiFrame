@@ -1,7 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
-
-import '../../domain/session/surface_chart.dart';
 
 /// Unsent form edits, bound to component IDs inside one surface revision.
 class NativeSurfaceDraft {
@@ -17,15 +14,9 @@ class NativeSurfaceDraft {
   }
 
   final _edits = <String, _Edit>{};
-  var resetCount = 0;
   var showValidation = false;
 
   bool get isEmpty => _edits.isEmpty;
-
-  /// Chart series and selections belong to this revision, so an edit reset keeps them.
-  final _charts = <String, ChartViewState>{};
-
-  ChartViewState chart(String id) => _charts.putIfAbsent(id, ChartViewState.new);
 
   T value<T extends Object>(String id, T initialValue) {
     final draft = _edits[id]?.value;
@@ -48,13 +39,12 @@ class NativeSurfaceDraft {
   void reset() {
     _edits.clear();
     showValidation = false;
-    resetCount++;
   }
 
   static bool _fits(SurfaceComponent component, Object value) => switch (component) {
     SurfaceTextField(:final maxLength, disabled: false) => value is String && value.runes.length <= maxLength,
     SurfaceSelect(:final options, disabled: false) => options.any((option) => option.value == value),
-    SurfaceMultiSelect(:final options, disabled: false) =>
+    SurfaceMultiSelect(:final options, disabled: false) || SurfaceChecklist(:final options, disabled: false) =>
       value is List<String> && value.every((selected) => options.any((option) => option.value == selected)),
     SurfaceSlider(:final min, :final max, disabled: false) => value is int && value >= min && value <= max,
     SurfaceCheckbox(disabled: false) ||
@@ -66,29 +56,3 @@ class NativeSurfaceDraft {
 }
 
 typedef _Edit = ({Type kind, Object value});
-
-/// Drafts outlive the rows that show them, so a new revision can take over earlier edits.
-/// They stay in this client and are never saved.
-class NativeSurfaceDrafts {
-  final _surfaces = <(String, String), Map<(int, String), NativeSurfaceDraft>>{};
-
-  /// The draft of one revision of a surface, identified by session and surface ID.
-  /// A new one starts from the view it replaces [inPlace], or the nearest earlier revision.
-  NativeSurfaceDraft of(
-    (String, String) surface,
-    (int, String) revision,
-    Map<String, SurfaceComponent> components, {
-    NativeSurfaceDraft? inPlace,
-  }) {
-    final revisions = _surfaces.putIfAbsent(surface, () => {});
-    return revisions.putIfAbsent(revision, () {
-      (int, String)? earlier;
-      for (final key in revisions.keys) {
-        if (key.$1 < revision.$1 && key.$1 >= (earlier?.$1 ?? 0)) earlier = key;
-      }
-      return NativeSurfaceDraft.carry(inPlace ?? revisions[earlier], components);
-    });
-  }
-}
-
-final nativeSurfaceDraftsProvider = Provider((ref) => NativeSurfaceDrafts());

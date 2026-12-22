@@ -77,6 +77,9 @@ void main() {
     final firstDryRun = inPlan('first', find.byType(CheckboxListTile));
     final secondDryRun = inPlan('second', find.byType(CheckboxListTile));
     await show(FrameTokens.dark, false);
+    // Both surfaces' expand controls come first in reading order.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     final editable = find.descendant(of: firstName, matching: find.byType(EditableText));
     expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);

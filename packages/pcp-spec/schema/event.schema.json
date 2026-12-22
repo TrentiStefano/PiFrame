@@ -58,6 +58,7 @@
         "journal.gap",
         "session.indexChanged",
         "session.pinsChanged",
+        "surface.preferencesChanged",
         "daemon.configChanged",
         "remote.statusChanged",
         "remote.modeChanged",
@@ -182,6 +183,24 @@
                   "additionalProperties": false
                 }
               }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "surface.preferencesChanged" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "sessionId": { "const": "@daemon" },
+          "seq": { "const": 0 },
+          "payload": {
+            "type": "object",
+            "required": ["generation", "automaticRepair"],
+            "properties": {
+              "generation": { "type": "string", "enum": ["automatic", "onRequest", "off"] },
+              "automaticRepair": { "type": "boolean" }
             },
             "additionalProperties": false
           }

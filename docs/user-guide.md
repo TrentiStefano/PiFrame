@@ -55,6 +55,7 @@ If you stop a run before the agent replies, any partial output and intermediate 
 Type `/` in the composer to see Pi's built-in commands as well as those provided by extensions, prompts and skills. `/login` and `/logout` show the provider picker and use the Pi authentication flow; key and token fields are masked. Credentials stay in Pi's store, and these prompts are available only in the local app, not from remote clients. Other Pi terminal commands that are not available over RPC show a notice and are not sent to the model.
 
 A command is never plain text:
+- `/visualize` asks Pi for a view; see [Choosing when Pi draws views](#choosing-when-pi-draws-views).
 - Pick a command from the `/` menu with a click, or with the `↑`/`↓` arrows and `Enter` or `Tab`. The command becomes a separate **command chip** at the start of the composer, with its name, its source (`Pi`, `extension`, `prompt`, `skill`) and an entry animation.
 - Only the arguments stay in the text field. The hint shows which arguments the command takes.
 - If you type `/name` followed by a space, the command becomes a chip at once. If you send a hand-typed `/name`, the first `Enter` turns it into a chip and the second runs it.
@@ -127,6 +128,29 @@ Shift-click or Shift with the arrow keys, or touch and hold its other end. Press
 dash or fill pattern as well as colour. **Show values** lists every value as text, which screen readers
 also get. All of this stays in PiFrame and sends nothing to Pi.
 
+Ask Pi to propose a change and it can lay it out for review: a file tree, diffs, links to files and a checklist of
+follow-up work. Open and close folders and hunks, and select files or hunks while you read; these selections stay in
+PiFrame and change nothing. Long hunks show their first 200 lines with **Show more lines**, and PiFrame says when Pi
+sent only part of a diff. The open button beside a file reference shows that file in the **Files** pane, or tells you
+why it cannot, for example when it does not exist. Ticked checklist items are sent with a form button, like other
+form fields.
+
+Ask Pi to explain a process, a system or a history and it can draw a flowchart, a Mermaid diagram or a timeline,
+each with a written summary. A diagram first shows all of itself. Use **Zoom in**, **Zoom out** and **Fit**, hold
+`Ctrl` (`Cmd` on macOS) while turning the wheel, or pinch; once zoomed, drag to move around it. The plain wheel always
+scrolls the chat, and so does a drag while the diagram is shown whole. Click or tap a node to read its details, group and
+connections. With the diagram focused, the arrow keys move between nodes, Shift with the arrows pans, `+`, `-` and `0`
+zoom and fit, and `Esc` clears the selection. **Show list** writes out every node and connection, which screen readers
+also get. A circle is drawn as a pill and a diamond as a pointed box. Your zoom and selection are the same in the
+expanded view, and none of this is sent to Pi.
+
+PiFrame draws Mermaid itself and understands `flowchart` and `graph` diagrams only (`TD`, `TB`, `BT`, `LR` or `RL`):
+nodes written `id`, `id[box]`, `id(rounded)`, `id((circle))` or `id{diamond}`, the links `-->`, `---`, `-.->` and `==>`
+with an optional label (`|label|` or `-- label -->`), flat `subgraph` blocks and `%%` comments. Sequence and other
+diagram types, links and clicks, styling, `init` directives, HTML such as `<br/>` and other syntax are not drawn:
+you see why, the summary and the source, which you can select and copy. Diagrams are limited to 60 nodes, 120
+connections and 8 groups.
+
 Ask Pi for an editable rollout plan to try a generated form. Forms can include text fields, checkboxes,
 switches, choices, sliders, and date and time pickers. Use Tab to move between controls or edit them by
 touch. A form can offer buttons to check its fields or reset the draft to its starting values. PiFrame
@@ -151,7 +175,7 @@ in creation order. If you stop the run, unfinished views disappear and completed
 
 Reopening a session restores saved views alongside their original answers, including when you load older
 messages. The daemon keeps a copy of successful views and can recover them from Pi history. Reopening a
-view sends nothing to Pi. Local choices such as a selected tab reset when you leave the session. If a
+view sends nothing to Pi. Local choices such as a selected tab reset when you close or reload PiFrame. If a
 definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
 its saved views.
 
@@ -161,6 +185,51 @@ later in this chat**. An update Pi makes while it is still answering changes tha
 Unsent edits carry into the new version where the field still accepts them; other fields start from the new
 values. A view changes only when you ask or while Pi is working, never in the background. If an update is
 rejected, the tool step says why and the last version stays as it was.
+
+To study a view without losing your place, choose the expand control next to its title. It appears when you
+point at the view or reach it with Tab, and stays visible on a touch screen. In a window 900 px or wider the
+expanded view opens beside the chat: drag its divider, or focus it and use the arrow keys, to resize it. While it is
+open, a companion pane that would squeeze the chat stands as a narrow strip; your saved layout does not change. Use
+**Fullscreen** to give it the whole work area and again to return beside the chat. Below 900 px it opens straight
+to fullscreen.
+
+The expanded view shows the latest version of the surface, while each answer keeps the one it explained. The
+answer and the expanded view of the same version share your form edits, table filter, sort and selected rows,
+selected tab and open sections, so a change in one shows in the other. Switching between pane and fullscreen keeps
+the scroll position, and so does closing the view and opening it again. Sending a form from it asks for the same
+confirmation. Close it with the close button, `Esc` or the back gesture (in the home-screen app, swipe from the
+left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
+opening Settings or Review changes closes the view.
+
+### Choosing when Pi draws views
+
+**Settings → General → Generated visuals → Generation** is shared by all your devices and kept by the daemon.
+
+- **Automatic** (default): Pi draws a view when it helps.
+- **On request**: Pi is told to draw or update a view only when you explicitly ask, in your own words or with
+  `/visualize`. This is guidance to the model: PiFrame cannot tell whether a message asked for a view, so the
+  tools stay available and a model can still ignore the instruction.
+- **Off**: enforced by PiFrame. Pi gets no tools to create or update views, and a call is refused. Views you
+  already have stay visible and usable, subject to this device's settings.
+
+A change applies from the next message, in sessions that are already open too. Switching to **Off** during an
+answer also refuses any view Pi tries to draw from then on; the other changes wait for the next message.
+
+Type `/visualize`, then say what to show, for example `/visualize how a request reaches the database`. The
+command becomes a chip, and `Enter` sends your request to Pi as a normal message. It works in **Automatic** and
+**On request**. In **Off** PiFrame sends nothing and tells you where to change the mode.
+
+**Automatic repair** is on by default and shared too, but PiFrame does not repair views yet, so the switch cannot
+be changed.
+
+Under **This device** each device keeps its own choices:
+
+- **Height in the answer**: **Full** (default), **Short**, **Medium** or **Tall**. A taller view scrolls inside
+  its card. The expanded view is never limited.
+- **Custom scripts**: off, and not available on any device yet. No preference turns it on.
+- **Active custom views**: up to 3, a limit that will apply once custom views exist.
+
+[Reduced motion](#reduced-motion) is a device setting too.
 
 ### Pinned messages
 
@@ -380,7 +449,7 @@ The integrated terminal runs PowerShell, bash, zsh or WSL. Its processes use pip
 
 ### Navigation
 
-In windows at least 900 px wide, **Settings** shows a navigation column on the left with three groups: **General** (Appearance, Terminal, Updates), **Pi** (Pi CLI, Packages, Agents) and **System** (Daemon, Diagnostics, Remote access; privacy is under Diagnostics). In narrower windows the navigation becomes a scrollable row of tabs. The ↑/↓ arrows move the selection between sections, Esc closes Settings, and the header shows the state of the active session (for example *Running*) even while you are in Settings.
+In windows at least 900 px wide, **Settings** shows a navigation column on the left with three groups: **General** (Appearance, Terminal, Updates, Generated visuals), **Pi** (Pi CLI, Packages, Agents) and **System** (Daemon, Diagnostics, Remote access; privacy is under Diagnostics). In narrower windows the navigation becomes a scrollable row of tabs. The ↑/↓ arrows move the selection between sections, Esc closes Settings, and the header shows the state of the active session (for example *Running*) even while you are in Settings.
 
 - **Appearance → Theme**: a single control with three choices, **System**, **Light** and **Dark**. With *System*, both the *Default dark theme* and *Default light theme* pickers appear; with *Light* or *Dark*, only the picker for that mode appears. PiFrame ships with **PiFrame Dark**, **PiFrame Light**, **Catppuccin Mocha**, **Catppuccin Latte**, **Nord Dark**, **Solar Light**, **Rosé Pine**, **Rosé Pine Moon**, **Rosé Pine Dawn**, and **VS Code Dark Modern** out of the box, and also loads any **User themes** from `~/.piframe/themes/*.json`.
 - **Diagnostics**: also holds the privacy text and the zero-telemetry note.
@@ -428,7 +497,7 @@ The language is decided once, on the first launch of this version, and saved, so
 **Settings → Appearance → Reduced motion → Reduce animations.**
 
 - With the switch on, PiFrame stops moving elements: panes and rows appear with a fade, decorative loops (the composer's active ring, the dot of running sessions, the subagent animation) become static, and expand animations are short fades.
-- The preference is saved in `~/.piframe/reduced_motion_settings.json` and applies to every session.
+- The preference is saved in `~/.piframe/reduced_motion_settings.json` (on the web and phone, in the browser) and applies to every session on that device.
 - The operating-system setting that asks to *reduce or remove animations* (macOS: Reduce motion; Windows: Animation effects off) is honored too. Either one turns reduced motion on.
 - Circular working indicators become a static sync icon of the same size, so nothing spins on screen. Indeterminate progress bars in **Settings → Packages** and **Updates** become a full, still bar; a bar with a known percentage keeps showing it.
 

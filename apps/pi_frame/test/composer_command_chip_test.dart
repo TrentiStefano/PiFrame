@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/composer/composer_settings.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
+import 'package:pi_frame/data/surfaces/surface_preferences.dart';
 import 'package:pi_frame/domain/session/agent_status.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/features/composer/composer.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
+
+import 'support/fake_surface_client.dart';
 
 class _FakeSession extends SessionStateNotifier {
   final sentPrompts = <String>[];
@@ -31,7 +34,7 @@ class _FakeSession extends SessionStateNotifier {
   Future<void> sendPrompt(String text, {String? streamingBehavior}) async => sentPrompts.add(text);
 }
 
-Future<_FakeSession> _pump(WidgetTester tester) async {
+Future<_FakeSession> _pump(WidgetTester tester, {String generation = 'automatic'}) async {
   final session = _FakeSession();
   final settings = ComposerSettingsNotifier()..setSendWithEnter(true);
   await tester.pumpWidget(
@@ -41,6 +44,9 @@ Future<_FakeSession> _pump(WidgetTester tester) async {
         activeSessionIdProvider.overrideWith((ref) => 's1'),
         sessionStateFamily('s1').overrideWith((ref) => session),
         composerSettingsProvider.overrideWith((ref) => settings),
+        surfacePreferencesProvider.overrideWith(
+          (ref) => loadedSurfacePreferences(FakeSurfaceClient({'generation': generation})),
+        ),
       ],
       child: MaterialApp(
         theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
@@ -137,5 +143,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(session.sentPrompts, ['/review']);
     expect(session.commands, isEmpty);
+  });
+
+  for (final generation in ['automatic', 'onRequest']) {
+    testWidgets('/visualize is a chip that asks Pi in words for a visual ($generation)', (tester) async {
+      final session = await _pump(tester, generation: generation);
+      await tester.enterText(find.byType(TextField), '/visualize ');
+      await tester.pumpAndSettle();
+      expect(find.text('/visualize'), findsOneWidget);
+      expect(_chip, findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'how a request flows');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(session.sentPrompts, ['Show this as a visual: how a request flows']);
+      expect(session.commands, isEmpty);
+      expect(_chip, findsNothing);
+    });
+  }
+
+  testWidgets('/visualize explains itself instead of sending while generation is Off', (tester) async {
+    final session = await _pump(tester, generation: 'off');
+    await tester.enterText(find.byType(TextField), '/visualize ');
+    await tester.enterText(find.byType(TextField), 'the queue');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Generated visuals are off'), findsOneWidget);
+    expect(session.sentPrompts, isEmpty);
+    expect(_chip, findsOneWidget);
+  });
+
+  testWidgets('/visualize without an argument asks what to show', (tester) async {
+    final session = await _pump(tester);
+    await tester.enterText(find.byType(TextField), '/visualize ');
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Say what to show'), findsOneWidget);
+    expect(session.sentPrompts, isEmpty);
   });
 }

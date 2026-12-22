@@ -33,6 +33,10 @@ const fixtures: {
   dashboard: SurfaceDefinition;
   charts: SurfaceDefinition;
   rejectedCharts: { reason: string; chart: object }[];
+  review: SurfaceDefinition;
+  rejectedReviews: { reason: string; component: object }[];
+  diagrams: SurfaceDefinition;
+  rejectedDiagrams: { reason: string; component: object }[];
 } = JSON.parse(
   fs.readFileSync(new URL('../../../../../packages/pcp-spec/fixtures/surfaces.json', import.meta.url), 'utf8')
 );
@@ -327,4 +331,31 @@ test('ui_render accepts every chart type and rejects data a chart cannot show', 
     const definition = { ...fixtures.charts, message: { ...fixtures.charts.message, createSurface: surface } };
     await assert.rejects(render.execute('bad', definition), new RegExp(reason, 'i'), reason);
   }
+});
+test('ui_render accepts a change review and rejects unsafe paths, diffs and ticks', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  assert.match((await render.execute('ok', fixtures.review)).content[0]!.text, /Cache change/);
+  for (const { reason, component } of fixtures.rejectedReviews) {
+    const surface = structuredClone(fixtures.review);
+    Reflect.set(surface.message.createSurface, 'components', [component]);
+    await assert.rejects(render.execute('bad', surface), reason);
+  }
+});
+
+test('ui_render accepts flowcharts, timelines and Mermaid source and rejects broken diagrams', async (t) => {
+  const render = (await tools(t)).get('ui_render');
+  assert.ok(render);
+  assert.match((await render.execute('ok', fixtures.diagrams)).content[0]!.text, /How requests are served/);
+  for (const { reason, component } of fixtures.rejectedDiagrams) {
+    const definition = structuredClone(fixtures.diagrams);
+    definition.message.createSurface.components = [component as never];
+    await assert.rejects(render.execute('bad', definition), Error, reason);
+  }
+  // Mermaid outside the documented subset still publishes: the reader gets its summary and source.
+  const sequence = structuredClone(fixtures.diagrams);
+  sequence.message.createSurface.components = [
+    { id: 'root', component: 'Mermaid', label: 'Calls', summary: 'A calls B.', source: 'sequenceDiagram\n  A->>B: hi' }
+  ];
+  await render.execute('sequence', sequence);
 });

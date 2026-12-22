@@ -132,6 +132,15 @@ send "How did the checkout service do this week?" Wait for **Completed**. Read a
 series with `tap key:surface-chart-latency-legend-2`. Check the charts in both themes
 (`media --brightness light|dark`) and in a narrow pane (`resize 700x900`), then stop the run.
 
+### Review a proposed change
+
+Start with `pnpm harness start --seed --scenario native-surface-review`, open **Workspace implementation** and send any
+prompt. Select a file with `tap key:surface-tree-tree-select-README.md`, close a folder with
+`key:surface-tree-tree-folder-src`, select a hunk with `key:surface-diff-diff-hunk-0` and tick
+`key:surface-field-todo-docs`. `key:surface-file-open-readme` shows the seeded README in the Files pane;
+`key:surface-file-open-gone` names a missing file and reports it. `key:surface-field-send` shows the message with the
+ticks. Check `resize 390x844` too.
+
 ### Edit a native form
 
 Start with `pnpm harness start --seed --scenario native-surface-form`. Open **Workspace implementation**
@@ -147,8 +156,25 @@ implementation** and send any prompt. Change a field and tap `key:surface-field-
 whole message. Tap `key:surface-submission-send`; the next turn stays running for two minutes, so a second
 `key:surface-field-send` offers **Queue follow-up**, **Steer now** and **Cancel**.
 
+To check the expanded view, start with `--scenario native-surface-dashboard`, send any prompt, then tap
+`key:surface-expand-<surfaceId>` (`tree --filter surface-expand` names it), `key:expanded-surface-fullscreen` and
+`key:expanded-surface-close`; `resize 390x844` shows the narrow fullscreen view.
+
+For diagrams, start with `--scenario native-surface-diagrams`, open **Workspace implementation** and send any prompt:
+a flowchart, a Mermaid source, a timeline and a sequence diagram that is shown as source. Select a node with
+`tap key:surface-diagram-flow-node-cache`, zoom with `tap key:surface-diagram-flow-zoom-in` and pan with a drag on
+`key:surface-diagram-flow-canvas`; `tap key:surface-expand-diagrams` expands the view.
+
 For surface revisions, start with `pnpm harness start --seed --scenario surface-revisions` and open **Workspace
 implementation**. Each prompt plays the next turn. Send one and wait for **Completed**, edit
 `key:surface-field-owner`, then send a second: fake-pi updates the queue plan in the new answer, the edit carries
 over and the first answer says a newer version exists. A third prompt replays a stale update, which fails and
 leaves revision 2 in place. Capture with `pnpm harness shot` and stop the run with `pnpm harness stop`.
+
+### Choose when Pi draws views
+
+Start with `pnpm harness start --seed --scenario native-surface`. Choose a mode in Settings → **Generated visuals**
+(`tap "text:Generated visuals"`, then `tap "text:On request"` or `tap "text:Off"`). Open **Workspace
+implementation**, type `/visualize ` and a subject into `key:composer-input-area` and tap `key:composer-send-btn`.
+With the mode **Off** nothing is sent and a message says where to change it. Fake-pi ignores the mode, so the tools
+a real worker offers are covered by `apps/agentd/src/pi/test/SurfaceGenerationMode.test.ts`.

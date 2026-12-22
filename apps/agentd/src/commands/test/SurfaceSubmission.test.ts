@@ -28,7 +28,11 @@ const definition = {
       surfaceId: 'release',
       catalogId: 'piframe:1',
       components: [
-        { id: 'root', component: 'Column', children: ['name', 'dry', 'region', 'zones', 'size', 'day', 'locked'] },
+        {
+          id: 'root',
+          component: 'Column',
+          children: ['name', 'dry', 'region', 'zones', 'size', 'day', 'locked', 'todo']
+        },
         {
           id: 'name',
           component: 'TextField',
@@ -60,13 +64,24 @@ const definition = {
         },
         { id: 'size', component: 'Slider', label: 'Size', min: 1, max: 5, value: 2, disabled: false },
         { id: 'day', component: 'DatePicker', label: 'Day', value: '2026-01-31', disabled: false },
-        { id: 'locked', component: 'Switch', label: 'Locked', value: false, disabled: true }
+        { id: 'locked', component: 'Switch', label: 'Locked', value: false, disabled: true },
+        {
+          id: 'todo',
+          component: 'Checklist',
+          label: 'Follow-up work',
+          value: [],
+          options: [
+            { label: 'Add a test', value: 'test' },
+            { label: 'Document it', value: 'docs' }
+          ],
+          disabled: false
+        }
       ]
     }
   }
 };
 
-const values = { name: 'Canary', dry: true, region: 'eu', zones: ['b'], size: 3, day: '2026-02-01' };
+const values = { name: 'Canary', dry: true, region: 'eu', zones: ['b'], size: 3, day: '2026-02-01', todo: ['docs'] };
 const surface = { submissionId: 'sub_1', surfaceId: 'release', revision: 1, toolCallId: 'call', values };
 
 function message(fields: Record<string, unknown> = {}, heading = 'Form submission from the view "Release plan".') {
@@ -153,6 +168,9 @@ test('the daemon refuses values its recorded surface cannot hold', async () => {
     { values: { ...values, dry: 'yes' } },
     { values: { ...values, region: 'mars' } },
     { values: { ...values, zones: ['a', 'a'] } },
+    { values: { ...values, todo: ['gone'] } },
+    { values: { ...values, todo: ['docs', 'docs'] } },
+    { values: { ...values, todo: 'docs' } },
     { values: { ...values, size: 9 } },
     { values: { ...values, day: '2026-02-31' } },
     { values: { ...values, locked: true } },

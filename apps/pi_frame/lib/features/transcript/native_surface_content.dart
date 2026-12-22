@@ -8,44 +8,63 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../ui/code/code_block.dart';
 import '../../ui/frame_focus.dart';
 import 'native_surface_chart.dart';
+import 'native_surface_diagram.dart';
 import 'native_surface_drafts.dart';
 import 'native_surface_form.dart';
 import 'native_surface_metric.dart';
+import 'native_surface_review.dart';
 import 'native_surface_table.dart';
+import 'native_surface_timeline.dart';
+import 'native_surface_view_state.dart';
 import 'rich_content.dart';
 
-/// The validated native component tree and its local interaction state.
+/// The validated native component tree, drawn from the view state it shares with other views of its revision.
 class NativeSurfaceContent extends StatefulWidget {
-  const NativeSurfaceContent({super.key, required this.components, required this.draft, this.onSubmit});
+  const NativeSurfaceContent({
+    super.key,
+    required this.components,
+    required this.view,
+    required this.onOpenFile,
+    this.onSubmit,
+    this.expanded = false,
+  });
 
+  /// In the expanded view, which gives a diagram more height.
+  final bool expanded;
   final Map<String, SurfaceComponent> components;
-  final NativeSurfaceDraft draft;
+  final NativeSurfaceViewState view;
   final ValueChanged<String>? onSubmit;
+
+  /// Asks to see a workspace file. Only a reader's own action calls it.
+  final ValueChanged<String> onOpenFile;
 
   @override
   State<NativeSurfaceContent> createState() => _NativeSurfaceContentState();
 }
 
 class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
-  final _expanded = <String>{};
-  final _selected = <String, String>{};
+  NativeSurfaceDraft get _draft => widget.view.draft;
 
-  void _toggle(String id) => setState(() {
-    if (!_expanded.add(id)) _expanded.remove(id);
+  void _toggle(String id) => widget.view.change(() {
+    final open = widget.view.openSections;
+    if (!open.add(id)) open.remove(id);
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      spacing: FrameSpace.x2,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _render('root'),
-        if (widget.draft.showValidation)
-          NativeSurfaceFormStatus(
-            valid: !widget.components.values.whereType<SurfaceTextField>().any(widget.draft.isInvalid),
-          ),
-      ],
+    return ListenableBuilder(
+      listenable: widget.view,
+      builder: (context, _) => Column(
+        spacing: FrameSpace.x2,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _render('root'),
+          if (_draft.showValidation)
+            NativeSurfaceFormStatus(
+              valid: !widget.components.values.whereType<SurfaceTextField>().any(_draft.isInvalid),
+            ),
+        ],
+      ),
     );
   }
 
@@ -95,8 +114,23 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       SurfaceButton() => _formControl(node),
       SurfaceChart() ||
       SurfacePieChart() ||
-      SurfaceScatterChart() => NativeSurfaceChart(key: ValueKey(id), chart: node, view: widget.draft.chart(id)),
-      SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table),
+      SurfaceScatterChart() => NativeSurfaceChart(key: ValueKey(id), chart: node, view: widget.view),
+      SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table, view: widget.view),
+      SurfaceFlowchart() || SurfaceMermaid() => NativeSurfaceDiagram(
+        key: ValueKey(id),
+        component: node,
+        view: widget.view,
+        expanded: widget.expanded,
+      ),
+      SurfaceTimeline timeline => NativeSurfaceTimeline(key: ValueKey(id), timeline: timeline),
+      SurfaceFileTree tree => NativeSurfaceFileTree(key: ValueKey(id), tree: tree, view: widget.view),
+      SurfaceFileReference reference => NativeSurfaceFileReference(
+        key: ValueKey(id),
+        reference: reference,
+        onOpen: widget.onOpenFile,
+      ),
+      SurfaceDiff diff => NativeSurfaceDiff(key: ValueKey(id), diff: diff, view: widget.view),
+      SurfaceChecklist checklist => NativeSurfaceChecklist(key: ValueKey(id), checklist: checklist, view: widget.view),
       SurfaceStatistic(:final label, :final value) => NativeSurfaceMetric(label: label, value: value),
       SurfaceProgress(:final label, :final value) => NativeSurfaceMetric(
         label: label,
@@ -113,11 +147,11 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(label, style: text.bodyLarge.copyWith(color: tokens.textPrimary)),
-              value: _expanded.contains(id),
+              value: widget.view.openSections.contains(id),
               onChanged: (_) => _toggle(id),
             ),
           ),
-          if (_expanded.contains(id)) _render(child),
+          if (widget.view.openSections.contains(id)) _render(child),
         ],
       ),
     };
@@ -126,8 +160,8 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
   Widget _formControl(SurfaceComponent node) => NativeSurfaceFormControl(
     key: ValueKey(node.id),
     component: node,
-    draft: widget.draft,
-    onChange: () => setState(() {}),
+    draft: _draft,
+    onChange: widget.view.change,
     onSubmit: widget.onSubmit,
   );
 
@@ -153,7 +187,7 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
 
   Widget _tabs(String id, List<SurfaceSection> tabs) {
     final tokens = context.tokens;
-    final selected = tabs.firstWhere((tab) => tab.child == _selected[id], orElse: () => tabs.first);
+    final selected = tabs.firstWhere((tab) => tab.child == widget.view.selectedTabs[id], orElse: () => tabs.first);
     return Column(
       spacing: FrameSpace.x2,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,7 +209,7 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
                     side: BorderSide(color: tab == selected ? tokens.accent : tokens.border),
                     selected: tab == selected,
                     showCheckmark: false,
-                    onSelected: (_) => setState(() => _selected[id] = tab.child),
+                    onSelected: (_) => widget.view.change(() => widget.view.selectedTabs[id] = tab.child),
                   ),
                 ),
             ],
@@ -196,7 +230,7 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
           if (index > 0) Divider(height: 1, color: tokens.border),
           Semantics(
             button: true,
-            expanded: _expanded.contains(item.child),
+            expanded: widget.view.openSections.contains(item.child),
             child: FrameFocusRing(
               child: Material(
                 type: MaterialType.transparency,
@@ -212,7 +246,10 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
                         spacing: FrameSpace.x2,
                         children: [
                           Icon(
-                            (_expanded.contains(item.child) ? FrameIcons.chevronDown : FrameIcons.chevronRight).regular,
+                            (widget.view.openSections.contains(item.child)
+                                    ? FrameIcons.chevronDown
+                                    : FrameIcons.chevronRight)
+                                .regular,
                             size: FrameSize.iconSm,
                             color: tokens.textSecondary,
                           ),
@@ -230,7 +267,7 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
               ),
             ),
           ),
-          if (_expanded.contains(item.child))
+          if (widget.view.openSections.contains(item.child))
             Padding(
               padding: const EdgeInsets.fromLTRB(FrameSpace.x2, 0, FrameSpace.x2, FrameSpace.x2),
               child: _render(item.child),

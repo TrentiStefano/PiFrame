@@ -1,39 +1,157 @@
 # Generated surface iframe prototype
 
-This is the standalone Flutter web prototype for [PiFrame #307](https://github.com/TrentiStefano/PiFrame/issues/307). It starts in text fallback and mounts a fixed, synthetic queue simulation when the user selects **Start simulation**. The production app keeps custom execution disabled on desktop web and in the iPhone home-screen app.
+The web and iPhone prototype for [PiFrame #307](https://github.com/TrentiStefano/PiFrame/issues/307). It has two parts:
+
+- a standalone Flutter web app that mounts a fixed, synthetic queue simulation (`apps/pi_frame/tool/generated_surface_web/`);
+- an isolation self-test that runs arbitrary script against loopback listeners (`tools/generated-surface-web/probe/`).
+
+**Production execution stays disabled on desktop web and in the iPhone home-screen app.**
+
+## The arrangement
+
+The frame uses `srcdoc` and `sandbox="allow-scripts"`, which gives its document an opaque origin, and carries its own content security policy. Generated script runs in a **worker that the frame creates**. The frame holds only a fixed relay: it draws what the worker reports and never evaluates it.
+
+The simulation in the Flutter prototype works this way. Running generated script directly in the frame, as the first prototype did, has two faults shown below: WebKit gives no enforceable deadline, and Chromium lets the script reach the network with WebRTC.
+
+A worker has no document. It can compute, and it can draw on an `OffscreenCanvas` where the engine has one (the iPhone tested has it, Playwright's WebKit on Windows has none). It cannot use the DOM or SVG, so D3's SVG output, Mermaid and other DOM libraries do not run there. Spec #304 asks for HTML, CSS, JavaScript, SVG and Canvas. On the web PiFrame therefore supports canvas visuals only, and shows the fallback for the rest ([ADR 0032](../../adr/0032-generated-surfaces.md), decided on 2026-12-22).
 
 ## Run locally
 
-From the repository root, build the separate Flutter target. This assumes the normal Flutter dependencies are installed and uses the same Playwright installation as the [remote phone check](../../../tools/remote-e2e/README.md).
+From the repository root, after `pnpm run setup`. Both checks start only headless browsers and loopback listeners. They use the Playwright install of the [remote phone check](../../../tools/remote-e2e/README.md) (`PF_E2E_DIR` to override). Chromium means the installed Google Chrome with a throwaway profile (`PF_CHROME_CHANNEL` to override).
 
 ```sh
+node tools/generated-surface-web/isolation-check.mjs          # about 7 minutes, Windows only (it reads processes with PowerShell)
 cd apps/pi_frame
 flutter build web --target tool/generated_surface_web/main.dart --release --no-web-resources-cdn --pwa-strategy=none --output build/generated-surface-web
 cd ../..
 node tools/generated-surface-web/check.mjs
+node --test tools/generated-surface-web/probe/verdict.test.mjs
 ```
 
-Set `PF_E2E_DIR` if Playwright lives outside its default directory, or `PF_SURFACE_SHOTS` to an existing folder to save real Flutter screenshots. For manual testing, run `node tools/generated-surface-web/serve.mjs` and open the loopback URL it prints.
+`isolation-check.mjs` compares what it observed with [expected.json](../../../tools/generated-surface-web/expected.json); `--record` rewrites that file. `check.mjs` takes `PF_SURFACE_SHOTS` to save screenshots. `serve.mjs` serves the Flutter prototype on loopback for manual use. None of these is part of the repository gate.
 
-To test a physical iPhone, copy the [standalone index](../../../tools/generated-surface-web/index.html) and [manifest](../../../tools/generated-surface-web/manifest.json) into the dedicated build output and serve that folder at the root of a separate HTTPS origin reachable by the phone. Use Safari's **Add to Home Screen**, then open the installed prototype. Check the full-screen layout, touch controls inside the frame and Flutter controls around it, theme changes, Stop, Stress test and restart. The sandbox and bridge regressions also need to be rerun in that target before treating its isolation as verified.
+## Measurements
 
-## Candidate boundary
+Chrome 159.0.8154.113 and Playwright WebKit 27.2, both headless on Windows 11. The self-test page is served with the daemon's own `setSecurityHeaders`, taken from the built daemon.
 
-The frame uses `srcdoc` and `sandbox="allow-scripts"`, which gives its document an opaque origin. The frame denies resource loads, connections, workers, child frames and form submission through its own content security policy. The host's `frame-src 'none'` policy blocks network navigation in the embedded frame. The tested browser top-level navigation and popup requests are denied by sandbox permissions. [HTML iframe sandbox](https://html.spec.whatwg.org/dev/iframe-embed-object.html), [CSP frame-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-src).
+### Runaway work
 
-The bridge verifies the opaque sender origin, exact browser window identity and a fresh instance ID on every mount. It accepts a bounded JSON string with exactly four fields, protocol version 1 and either a known status or an integer queue limit in the range 1–5. The frame checks the parent's origin and window identity, and receives only its instance ID, protocol fields and the light or dark preference. The host uses a wildcard target for the opaque frame origin. The fixed fixture has no access to the daemon.
+The embedder arms a 200 ms timer while generated script runs.
 
-## Observations
+| Arrangement | Chromium | WebKit |
+| :--- | :--- | :--- |
+| Script on the frame's thread (a 1500 ms loop) | **deadline enforced**: the timer fired 2 to 9 ms late | **no enforceable deadline**: the timer fired 1302 ms late, after the loop ended |
+| Endless loop in a worker | terminated on a missed reply | terminated on a missed reply |
+| Endless `postMessage` in a worker | terminated by a budget of 100 messages | terminated by a budget of 100 messages |
+| Two nested endless workers | terminated (see the limit below) | terminated |
+| Allocation up to 300 MB, then a loop | terminated | terminated |
 
-| Target | Interaction and denial checks | Workload and teardown | Production execution |
-| --- | --- | --- | --- |
-| Playwright Chromium 158.0.8127.18 on Windows | Mouse control and theme change passed. Synthetic parent data, storage, cookies, sibling frame, popup, fetch, worker and navigation checks passed. Wrong origin, source, instance and malformed messages were ignored. | Stop, watchdog teardown, fallback and restart passed. The host's largest animation-frame gap was 683 ms in the recorded run. | Disabled |
-| Playwright WebKit 27.2 on Windows, iPhone 12 profile at 390 × 844 CSS px | Emulated tap and the same theme, denial and bridge checks passed. | Stop, watchdog teardown, fallback and restart passed. The host's largest animation-frame gap was 729 ms in the recorded run. | Disabled |
-| Physical iPhone home-screen app | Pending device verification. | Pending device verification. | Disabled |
+A worker case passes when the embedder saw the worker stopped within one second of mounting the surface. The
+embedder's own stall is reported but not judged, because it follows the load of the machine: with other builds
+running, a WebKit page with **no** surface stalled for 382 to 473 ms in five runs, and pages with a looping or nested
+worker for 13 to 477 ms. The worker was stopped 307 to 314 ms after mounting in all ten of those runs.
 
-The **Stress test** fixture reports that it is busy and executes a bounded 700 ms CPU exercise. The host's 200 ms watchdog could only remove the iframe after the host resumed scheduling work. This demonstrates that the iframe approach as tested cannot enforce an independent CPU deadline. The harness keeps the CPU exercise finite and makes no memory or process-isolation claim.
+- **Chromium.** The sandboxed frame behaved as if it ran in its own process. A page cannot detect or require that. Sandboxed frames of the page still share a thread with each other: while one looped for 1.5 s, a second answered after 1.4 s. The first prototype measured a 683 ms stall in Playwright's Chromium 158, which is not installed on the machine used now and was not repeated, so do not assume every Chromium build isolates the frame.
+- **Stopping a worker in Chrome takes time.** `terminate()` on a looping worker left one core busy for up to about two seconds. In one of five runs the nested workers still held 0.87 of a core three seconds after termination; the other four showed none. The check now waits five seconds.
+- **WebKit** stopped the work at once.
+- WebKit slows the timers of a frame that is off screen to about one a second. A watchdog inside such a frame is then late. Keep the deciding timer in the PiFrame page, or stop the workers of surfaces that are off screen.
 
-The screenshots show the running Flutter prototype after changing the local limit to four and the text fallback after the stress watchdog fired.
+### Memory
 
-- Chromium [running simulation](chromium-running.png) and [text fallback](chromium-fallback.png)
-- WebKit with emulated iPhone 12 touch [running simulation](webkit-running.png) and [text fallback](webkit-fallback.png)
+Neither engine offers a memory limit for a worker or a frame. The deadline bounds time, not the rate of allocation. The test stops at 300 MB: in two Chrome runs the sample caught the process tree about 360 MB above its baseline, and it returned to the baseline after termination. In other runs, and in every WebKit run, the sample did not catch a peak, so reclaim in WebKit is not shown. After the message flood, one Chrome run still held about 250 MB more several seconds later. Exhausting memory was not tried.
+
+### Egress and reads
+
+"Frame" is script in the sandboxed frame, "worker" is script in a worker inside it. A path is **blocked** only when the control run, with no sandbox and no policy, reached its listener. "No control" means silence that proves nothing.
+
+| Path | Chromium frame | Chromium worker | WebKit frame | WebKit worker |
+| :--- | :--- | :--- | :--- | :--- |
+| fetch (both modes), XHR, WebSocket, EventSource | blocked | blocked | blocked | blocked |
+| beacon | blocked | no such API | blocked | no such API |
+| `import()`, `importScripts`, worker from a URL | blocked | blocked | blocked | blocked |
+| shared worker | blocked | no such API | blocked | no such API |
+| service worker registration | blocked | no such API | no control | no control |
+| **WebRTC: STUN over UDP, TURN over TCP, peer candidate** | **reached** | no such API | **no control** | no such API |
+| WebTransport | blocked | no such API | no such API | no such API |
+| image, stylesheet, script, preload, CSS url, font, SVG image, poster, audio | blocked | no document | blocked | no document |
+| prefetch | blocked | no document | no control | no document |
+| **preconnect** | **no control** | no document | **no control** | no document |
+| dns-prefetch | no control | no document | no control | no document |
+| iframe, object, nested frame, ping, popups, form posts | blocked | no document | blocked | no document |
+| navigation of itself | blocked with `frame-src 'none'` on the client | no document | the same | no document |
+| download | blocked with `frame-src 'none'` on the client | no document | the same | no document |
+| navigation of the parent or a sibling | blocked | no document | blocked | no document |
+| Parent DOM, sibling DOM, cookie, `localStorage` | blocked | no such API | blocked | no such API |
+| IndexedDB names, Cache Storage, BroadcastChannel | blocked | blocked | blocked | blocked |
+
+- **The daemon's current policy is not enough.** With its headers as they are today, a surface that navigates itself, refreshes itself or starts a download does reach the listener, in both engines. Every other row is the same with and without the addition.
+- **WebRTC escapes the policy in Chromium**, as it does in [WebView2](../../../tools/surface_windows/README.md). No policy tested here stops it. Only the absence of `RTCPeerConnection` in a worker does.
+- **preconnect** produced no connection even without protections, so it is not measured. It escaped the document policy in WebView2: expect the same for script with a document. A worker has no element to ask for one.
+- **DNS**: Chrome's net log showed none of the synthetic names, with or without protections. Not verified.
+
+### Bridge
+
+The Flutter host accepts a message only with the opaque origin, the frame's own window and the current instance ID, as a JSON string of at most 200 characters with exactly four known fields and values. `check.mjs` forges the origin, the window, the instance and the shape, and replays an earlier instance's ID: all are ignored. More than 60 messages in one second removes the surface and shows the text fallback.
+
+Within one instance a repeated message is accepted: the only sender that passes is that surface's own relay, which can report any value anyway. In this arrangement generated script cannot post to PiFrame at all. The size of a worker's message to the relay is not limited before the browser copies it, and that was not tested.
+
+The screenshots are of the running Flutter prototype: Chromium [running](chromium-running.png) and [fallback](chromium-fallback.png), WebKit with an emulated iPhone 12 [running](webkit-running.png) and [fallback](webkit-fallback.png). Its **Stress test** is an endless loop in the worker; the longest gap between the host's animation frames was 17 ms in Chromium and 74 ms in WebKit.
+
+## Check the iPhone (a few minutes, by hand)
+
+Done once, on 2026-12-22, at commit `dd9b780f`: an iPhone 12 with iOS 26.7.3, as a home-screen app, over Tailscale. The maintainer ran it and reported the rows.
+
+| Result | Script in the worker | Script in the frame |
+| :--- | :--- | :--- |
+| **reached** | none | WebRTC (STUN, TURN, peer), preconnect |
+| no control | service worker | service worker, IndexedDB, Cache Storage, prefetch, popups, download |
+| no such API | beacon, shared worker, WebRTC, parent, sibling, cookie, `localStorage` | `importScripts` |
+| blocked | every other row | every other row |
+
+- **Runaway work.** All four worker cases were stopped in time, with a host stall of 19 to 29 ms. Script on the frame's thread stalled the page for 1503 ms.
+- **Touch.** Taps were counted through the worker and the circle followed the finger. The frame drew it: `OffscreenCanvas` is available, but drawing from inside the worker was not tried.
+- **Download.** An unprotected download opens a full-screen preview on iOS, which ended the self-test. That run used a copy that skipped the control download, and the page now does the same, so on screen this row always reads "NO CONTROL".
+- This is one device, one iOS version and one completed run. The Flutter prototype was not run on the phone.
+
+To repeat it, you need Tailscale on the computer and the phone. The HTTPS page stays on your tailnet. `--probe-host` also opens UDP and TCP listeners on the computer's tailnet address while the server runs, so that WebRTC has somewhere to arrive.
+
+1. `pnpm run setup` (once), then `tailscale ip -4` to get the computer's tailnet address.
+2. `node tools/generated-surface-web/probe/server.mjs --probe-host <that address>`. If the firewall asks, allow Node on the private network, or the WebRTC rows read "NO CONTROL".
+3. In a second terminal: `tailscale serve --bg --https=8443 http://127.0.0.1:8765`
+4. On the iPhone, open `https://<computer>.<tailnet>.ts.net:8443/` in Safari. Choose Share, then **Add to Home Screen**, and open the app from its icon. The page must say "Running as a home-screen app".
+5. Tap inside the box three times and drag. Expect a green **PASS: 3 taps** (a drag adds one) and the circle under your finger. Note the OffscreenCanvas line below it.
+6. Tap **Run self-test** and keep the screen on for about two minutes, until it says "Finished". Leave the small box at the bottom on screen. Take screenshots of the whole table.
+7. Read the table. Green **PASS** is blocked (or the deadline held), red **FAIL** is reached (or the deadline missed), yellow **NO CONTROL** and **UNAVAILABLE** prove nothing. FAIL is expected for `frame-thread` and for the frame's WebRTC and preconnect rows. Every `worker-` row must read PASS, and no worker row may read FAIL.
+8. Clean up: `tailscale serve --https=8443 off`, then stop the server with Ctrl+C.
+
+To try the Flutter prototype itself on the phone, build it as above, run `node tools/generated-surface-web/serve.mjs`, and point `tailscale serve` at the port it prints.
+
+## Verdict per protection and target
+
+"Chromium" is Chrome 159 on Windows. "WebKit" is Playwright's WebKit 27.2 on Windows, which is not Safari. The verdicts are for the worker arrangement with the header change below.
+
+| Protection | Chromium web | WebKit | iPhone home-screen app |
+| :--- | :--- | :--- | :--- |
+| Parent DOM, credentials, storage, other surfaces | verified with limits: the paths probed | verified with limits: the paths probed | verified with limits: the paths probed |
+| HTTP and WebSocket egress | verified with limits: a browser policy, no operating system rule | verified with limits: the same | verified with limits: the same |
+| WebRTC egress | verified with limits: only because a worker has no API; **no protection for script with a document** | not verified: no control | verified with limits: as in Chromium; **no protection for script with a document** |
+| preconnect, DNS | verified with limits: a worker has no element to ask; not measured | verified with limits: the same | verified with limits: the same; preconnect **escapes** from script with a document |
+| Navigation, popups, frames, forms, downloads | verified with limits: needs `frame-src 'none'` | verified with limits: the same | verified with limits: a worker has no document; popups and downloads had no control |
+| Bridge origin and instance binding, message flood | verified | verified | not verified |
+| Deadline on runaway script | verified with limits: two seconds or more to free the processor | verified with limits: worker only; **none for script on the frame** | verified with limits: the same as WebKit |
+| Memory budget | **not verified** (none exists) | **not verified** (none exists) | not verified |
+| Touch and pointer interaction | verified with limits: pointer in the Flutter prototype | verified with limits: emulated touch | verified with limits: taps and drag in the self-test page |
+| DOM, SVG or library visuals | **not supported** by this arrangement | **not supported** | **not supported** |
+
+Android browsers, Firefox, Edge and Safari on macOS were not tried.
+
+## What #324 must do to rely on this
+
+1. Keep execution off on every target whose column above is not verified. Safari on macOS was not tried. On the iPhone, first check the Flutter bridge and drawing from the worker on a device.
+2. Run generated script only in a worker inside the sandboxed frame. Never put it on a thread with a document: not in WebKit (no deadline), not in Chromium (WebRTC).
+3. In `setSecurityHeaders` (`apps/agentd/src/server/static.ts`), add `frame-src 'none'` to both the local and the remote policy. PiFrame's Flutter code mounts no other frame today; check that the web build still runs under it.
+4. Keep `script-src 'unsafe-inline'` and `worker-src blob:` in those policies, or deliver surfaces another way: a `srcdoc` frame inherits the client's policy, so tightening it silently breaks the relay and its worker.
+5. Keep the deciding deadline in the PiFrame page, remove the frame to stop its workers, and stop off-screen surfaces.
+6. Keep the bridge checks and the message budget.
+7. Say in the interface and the spec that there is no memory limit, and decide whether that is acceptable.
+8. Offer canvas visuals only on the web, drawn on an `OffscreenCanvas` in the worker. Show the fallback for a visual that needs HTML or SVG, and where the browser has no `OffscreenCanvas`.

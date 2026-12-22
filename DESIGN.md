@@ -720,6 +720,11 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   `sm` corners and a translucent `text-primary` tint on hover and press, so the tint shows on any surface and
   neighbouring buttons match. A pane collapses with a caret pointing to the pane's edge; its collapsed rail expands it
   with the opposite caret, in the same style and at the same height.
+- **Generated surface** — a `surface` card with a `md` border in the answer: title, text alternative, then the
+  themed components. Its expand control (`FrameIconAction`, fullscreen glyph) sits beside the title, shown on hover
+  and keyboard focus and always on touch platforms. The **expanded view** shows the latest revision under a pane
+  header (title, fullscreen toggle, close): a resizable pane right of the chat from 900 px, fullscreen below or on
+  request. `NativeSurface`, `ExpandedSurfaceView`.
 - **Anchored menus** — see [ADR 0023](docs/adr/0023-own-themes-and-surface-grammar.md#decision). An elevated
   `surfaceElevated` card with a 1 px `borderStrong` outline at 40% opacity, a scoped 24 px corner radius, elevation
   12 and a 30% black shadow. Its anti-aliased shape clips row ink. The backdrop is 12% black. The card is 248 px

@@ -58,7 +58,9 @@ function createGitRepo(): { root: string; cleanup: () => void } {
   fs.writeFileSync(path.join(root, 'file.txt'), 'original\n');
   git(['add', 'file.txt']);
   git(['commit', '-qm', 'initial']);
-  return { root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+  // Windows refuses to remove a folder while a git or worker process that just stopped still holds it as its cwd.
+  const cleanup = () => fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  return { root, cleanup };
 }
 
 async function sendCommand(

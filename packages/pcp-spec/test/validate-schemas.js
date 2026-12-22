@@ -61,7 +61,33 @@ const surfaces = JSON.parse(fs.readFileSync(path.resolve(fixturesDir, '../surfac
 const assert = require('node:assert/strict');
 assert.equal(validators.surface(surfaces.valid), true);
 assert.equal(validators.surface(surfaces.incompatible), false);
-passed += 2;
+assert.equal(validators.surface(surfaces.review), true);
+// Unsafe paths are refused by the schema itself, before either validator's tree checks.
+const unsafePath = surfaces.rejectedReviews.filter(({ component }) => component.component === 'FileReference');
+for (const { reason, component } of unsafePath) {
+  const surface = structuredClone(surfaces.review);
+  surface.message.createSurface.components = [component];
+  assert.equal(validators.surface(surface), false, reason);
+}
+passed += 3 + unsafePath.length;
+assert.equal(validators.surface(surfaces.diagrams), true);
+const diagramWith = (component) => {
+  const surface = structuredClone(surfaces.diagrams);
+  surface.message.createSurface.components = [component];
+  return surface;
+};
+// Bounds the schema holds by itself. References between nodes and groups are each validator's tree check.
+const flow = surfaces.diagrams.message.createSurface.components[1];
+const source = surfaces.diagrams.message.createSurface.components[3];
+const oversized = {
+  nodes: { ...flow, nodes: Array.from({ length: 61 }, (_, i) => ({ ...flow.nodes[0], id: 'n' + i })) },
+  edges: { ...flow, edges: Array.from({ length: 121 }, () => flow.edges[0]) },
+  source: { ...source, source: 'flowchart LR\n' + 'A-->B\n'.repeat(1400) }
+};
+for (const [name, component] of Object.entries(oversized)) {
+  assert.equal(validators.surface(diagramWith({ ...component, id: 'root' })), false, name);
+}
+passed += 1 + Object.keys(oversized).length;
 
 console.log(`\nValidation complete: ${passed} passed, ${failed} failed.`);
 if (failed > 0) {

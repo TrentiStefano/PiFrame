@@ -481,6 +481,7 @@ export class Session {
       case 'ui.widget':
       case 'worker.diagnostic':
       case 'session.pinsChanged':
+      case 'surface.preferencesChanged':
       case 'remote.modeChanged':
       case 'workspace.changed':
         break;

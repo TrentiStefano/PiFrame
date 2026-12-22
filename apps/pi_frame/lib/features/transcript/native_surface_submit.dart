@@ -13,11 +13,35 @@ import '../../domain/session/surface_submission.dart';
 import '../../ui/frame_dialog.dart';
 import '../../ui/frame_snack_bar.dart';
 import 'native_surface_drafts.dart';
+import 'native_surface_view_state.dart';
 
 /// How the confirmed message reaches Pi; a null [streamingBehavior] sends an ordinary prompt.
 typedef _Choice = ({String? streamingBehavior});
 
 const _confirmationWidth = 640.0;
+
+/// Validates the form of [view] and, when it holds, asks to send it. Every view of a surface submits this way.
+Future<void> submitSurfaceForm(
+  BuildContext context,
+  WidgetRef ref, {
+  required String sessionId,
+  required GeneratedSurface surface,
+  required NativeSurfaceViewState view,
+  required String intent,
+}) async {
+  if (view.submitting) return;
+  final fields = surface.components.values.whereType<SurfaceTextField>();
+  if (fields.any(view.draft.isInvalid)) {
+    view.change(() => view.draft.showValidation = true);
+    return;
+  }
+  view.submitting = true;
+  try {
+    await submitNativeSurface(context, ref, sessionId: sessionId, surface: surface, draft: view.draft, intent: intent);
+  } finally {
+    view.submitting = false;
+  }
+}
 
 /// Shows the message a generated form asks to send and sends it only when the user says so there.
 /// The surface only supplies [intent]: it cannot draw over this dialog or activate it.

@@ -3,6 +3,7 @@ import { nativeSurfaceExtension } from './nativeSurfaceExtension.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getPiFrameBaseDir } from '../config/config.js';
+import { SURFACE_PREFERENCES_FILE } from '../config/surfacePreferences.js';
 import type { PiModelInfo } from './piCommands.js';
 import type { StdioPiTransport } from './StdioPiTransport.js';
 import type { ContextPolicy } from './contextPolicy.js';
@@ -261,13 +262,22 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
   const file = path.join(directory, isSubsession ? 'child-context-limit.mjs' : 'context-limit.mjs');
   // Main workers also receive surface tools. All workers keep the context limit and the bridge that
   // reports pi-subagents' live state and stops agents (subagentBridgeExtension).
+  const preferences = JSON.stringify(path.join(baseDir, SURFACE_PREFERENCES_FILE));
   const source = [
+    ...(isSubsession ? [] : [`import { readFileSync } from 'node:fs';`]),
     `const piframeContextLimit = ${contextLimitExtension.toString()};`,
     `const piframeSubagentBridge = ${subagentBridgeExtension.toString()};`,
     ...(isSubsession ? [] : [`const piframeNativeSurface = ${nativeSurfaceExtension.toString()};`]),
+    ...(isSubsession
+      ? []
+      : [
+          'const piframeGenerationMode = () => {',
+          `  try { return JSON.parse(readFileSync(${preferences}, 'utf8')).generation; } catch { return undefined; }`,
+          '};'
+        ]),
     'export default function piframeExtensions(pi) {',
     '  piframeContextLimit(pi);',
-    ...(isSubsession ? [] : [`  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)});`]),
+    ...(isSubsession ? [] : [`  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)}, piframeGenerationMode);`]),
     '  // The bridge must never take the context limit down with it.',
     '  try { piframeSubagentBridge(pi); } catch (error) { console.error(`PiFrame subagent bridge: ${error?.message ?? error}`); }',
     '}',

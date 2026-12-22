@@ -51,6 +51,7 @@ function fits(component: Field, value: unknown): boolean {
     case 'Select':
       return component.options.some((option) => option.value === value);
     case 'MultiSelect':
+    case 'Checklist':
       return (
         Array.isArray(value) &&
         new Set(value).size === value.length &&

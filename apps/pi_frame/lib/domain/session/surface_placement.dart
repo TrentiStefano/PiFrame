@@ -156,6 +156,19 @@ SurfacePlacement placeSurfaceAnswers(List<TranscriptBlock> blocks, TranscriptLiv
   return SurfacePlacement(answers, rows);
 }
 
+/// The newest published revision of one surface in [placement]; the expanded view follows it.
+GeneratedSurface? latestSurfaceRevision(SurfacePlacement placement, String identity) {
+  GeneratedSurface? latest;
+  for (final parts in placement.answers.values) {
+    for (final part in parts.whereType<PlacedSurface>()) {
+      final surface = part.surface;
+      if (part.pending || surface == null || surface.identity != identity) continue;
+      if ((surface.revision ?? 0) >= (latest?.revision ?? 0)) latest = surface;
+    }
+  }
+  return latest;
+}
+
 void _markSuperseded(Map<String, List<SurfaceAnswerPart>> answers) {
   final newer = <String>{};
   for (final parts in answers.values.toList().reversed) {

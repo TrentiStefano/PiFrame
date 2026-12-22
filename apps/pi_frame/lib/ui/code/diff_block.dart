@@ -19,7 +19,16 @@ class DiffBlock extends StatefulWidget {
   /// The ranges of [diffText] that chat search highlights.
   final TextHighlights highlights;
 
-  const DiffBlock({super.key, required this.diffText, this.filename, this.highlights = TextHighlights.none});
+  /// False where the caller draws its own title row over the lines.
+  final bool header;
+
+  const DiffBlock({
+    super.key,
+    required this.diffText,
+    this.filename,
+    this.highlights = TextHighlights.none,
+    this.header = true,
+  });
 
   @override
   State<DiffBlock> createState() => _DiffBlockState();
@@ -35,14 +44,20 @@ class _DiffBlockState extends State<DiffBlock> {
   int _cachedAdditions = 0;
   int _cachedDeletions = 0;
 
+  /// A diff with hunk headers marks every line in its first column, so an indented `-` or `+` there is context.
+  bool _unified = false;
+
+  String _markerText(String line) => _unified ? line : line.trimLeft();
+
   void _parseDiffIfNeeded(String diffText) {
     if (_cachedDiffText == diffText) return;
     _cachedDiffText = diffText;
     final lines = diffText.split('\n');
     int additions = 0;
     int deletions = 0;
+    _unified = lines.any((line) => line.startsWith('@@'));
     for (final line in lines) {
-      final trimmed = line.trimLeft();
+      final trimmed = _markerText(line);
       if ((line.startsWith('+') && !line.startsWith('+++')) ||
           (trimmed.startsWith('+') && !trimmed.startsWith('+++'))) {
         additions++;
@@ -107,94 +122,95 @@ class _DiffBlockState extends State<DiffBlock> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header: File/diff title, +/- stats, and Copy button
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: tokens.surfaceElevated,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(tokens.radiusSm),
-                  topRight: Radius.circular(tokens.radiusSm),
-                ),
-                border: Border(bottom: BorderSide(color: tokens.border, width: 1)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(FrameIcons.diff.regular, size: 14, color: tokens.textSecondary),
-                        const SizedBox(width: 6),
-                        // A long file name is cut, so the copy button stays on
-                        // screen in a narrow pane.
-                        Flexible(
-                          child: Text(
-                            widget.filename ?? 'DIFF',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: tokens.textPrimary,
-                              fontSize: 12,
-                              fontFamily: tokens.monoFontFamily,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        if (additions > 0)
-                          Text(
-                            '+$additions',
-                            style: TextStyle(
-                              color: tokens.diffAddedFg,
-                              fontSize: 11,
-                              fontFamily: tokens.monoFontFamily,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        if (additions > 0 && deletions > 0) const SizedBox(width: 6),
-                        if (deletions > 0)
-                          Text(
-                            '-$deletions',
-                            style: TextStyle(
-                              color: tokens.diffRemovedFg,
-                              fontSize: 11,
-                              fontFamily: tokens.monoFontFamily,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                      ],
-                    ),
+            if (widget.header)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: tokens.surfaceElevated,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(tokens.radiusSm),
+                    topRight: Radius.circular(tokens.radiusSm),
                   ),
-                  InkWell(
-                    onTap: _copyToClipboard,
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  border: Border(bottom: BorderSide(color: tokens.border, width: 1)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            _copied ? FrameIcons.check.regular : FrameIcons.copy.regular,
-                            size: 12,
-                            color: _copied ? tokens.success : tokens.textSecondary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _copied ? strings.copiedAction : strings.copyAction,
-                            style: TextStyle(
-                              color: _copied ? tokens.textPrimary : tokens.textSecondary,
-                              fontSize: 11,
-                              fontFamily: tokens.monoFontFamily,
+                          Icon(FrameIcons.diff.regular, size: 14, color: tokens.textSecondary),
+                          const SizedBox(width: 6),
+                          // A long file name is cut, so the copy button stays on
+                          // screen in a narrow pane.
+                          Flexible(
+                            child: Text(
+                              widget.filename ?? 'DIFF',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: tokens.textPrimary,
+                                fontSize: 12,
+                                fontFamily: tokens.monoFontFamily,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 12),
+                          if (additions > 0)
+                            Text(
+                              '+$additions',
+                              style: TextStyle(
+                                color: tokens.diffAddedFg,
+                                fontSize: 11,
+                                fontFamily: tokens.monoFontFamily,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          if (additions > 0 && deletions > 0) const SizedBox(width: 6),
+                          if (deletions > 0)
+                            Text(
+                              '-$deletions',
+                              style: TextStyle(
+                                color: tokens.diffRemovedFg,
+                                fontSize: 11,
+                                fontFamily: tokens.monoFontFamily,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                  ),
-                ],
+                    InkWell(
+                      onTap: _copyToClipboard,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _copied ? FrameIcons.check.regular : FrameIcons.copy.regular,
+                              size: 12,
+                              color: _copied ? tokens.success : tokens.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _copied ? strings.copiedAction : strings.copyAction,
+                              style: TextStyle(
+                                color: _copied ? tokens.textPrimary : tokens.textSecondary,
+                                fontSize: 11,
+                                fontFamily: tokens.monoFontFamily,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
 
             // Diff lines
             LayoutBuilder(
@@ -280,7 +296,7 @@ class _DiffBlockState extends State<DiffBlock> {
       );
     }
 
-    final trimmed = line.trimLeft();
+    final trimmed = _markerText(line);
     final isAddition =
         (line.startsWith('+') && !line.startsWith('+++')) || (trimmed.startsWith('+') && !trimmed.startsWith('+++'));
     final isDeletion =
