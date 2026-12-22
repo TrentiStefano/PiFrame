@@ -48,7 +48,7 @@ import type {
   PcpEvent
 } from '@piframe/pcp-ts';
 import { isPcpErrorCode } from '@piframe/pcp-ts';
-import { createCodedError, errorCode, errorMessage, isRecord, readProperty } from '../errors/errors.js';
+import { createCodedError, errorCode, errorMessage, isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
 
 /** The display name: Pi's name, else its id. Empty when neither is set (never the string "undefined"). */
 export function modelName(model: PiModelInfo): string {
@@ -522,7 +522,7 @@ export class Dispatcher {
   }
 
   /** Hands a prompt to the session's worker. [commit] runs immediately before the write. */
-  private async deliverPrompt(session: Session, payload: any, commit?: () => void): Promise<any> {
+  private async deliverPrompt(session: Session, payload: JsonRecord, commit?: () => void): Promise<unknown> {
     // §2.8 Rule: If streaming is active, require explicit streamingBehavior
     if (session.isStreaming && !payload.streamingBehavior) {
       const err = createCodedError(
