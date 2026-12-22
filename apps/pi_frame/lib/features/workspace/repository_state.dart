@@ -183,6 +183,18 @@ class RepositoryController extends StateNotifier<RepositoryState> {
     }
   }
 
+  /// Selects [path] as [selectFile] does, or leaves the pane as it was and returns why it cannot be read.
+  /// The daemon applies its workspace access checks to the read.
+  Future<String?> openFile(String path) async {
+    if (_readClient() == null) return _readStrings?.call().daemonNotConnectedCapital ?? 'Daemon not connected';
+    final before = state;
+    await selectFile(path);
+    final error = state.error;
+    if (state.buffers.containsKey(path) || error == null) return null;
+    state = before;
+    return error;
+  }
+
   void showFileList() {
     state = RepositoryState(
       rootPath: state.rootPath,

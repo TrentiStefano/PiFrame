@@ -1,0 +1,546 @@
+{
+  "name": "native-surface-review",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "review_demo",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Proposed change: cache repeated reads",
+                "alternative": "Three files change so repeated reads come from memory. Review the diff and choose the follow-up work.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "cache-change",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "tree",
+                          "diff",
+                          "readme",
+                          "gone",
+                          "todo",
+                          "send"
+                        ]
+                      },
+                      {
+                        "id": "tree",
+                        "component": "FileTree",
+                        "label": "Changed files",
+                        "files": [
+                          {
+                            "path": "src/cache/ReadCache.ts",
+                            "status": "added"
+                          },
+                          {
+                            "path": "src/cache/test/ReadCache.test.ts",
+                            "status": "added"
+                          },
+                          {
+                            "path": "README.md",
+                            "status": "modified"
+                          },
+                          {
+                            "path": "docs/design/proposals/storage/long-running-read-path-without-a-cache-layer.md",
+                            "status": "deleted"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "diff",
+                        "component": "Diff",
+                        "path": "src/cache/ReadCache.ts",
+                        "diff": "@@ -1,6 +1,9 @@\n export class ReadCache {\n+  private readonly entries = new Map<string, string>();\n+\n   async get(key: string) {\n-    return this.store.read(key);\n+    const hit = this.entries.get(key);\n+    return hit ?? this.store.read(key);\n   }\n }\n@@ -20,3 +23,4 @@ export class ReadCache {\n   invalidate(key: string) {\n+    this.entries.delete(key);\n   }\n }",
+                        "truncated": false
+                      },
+                      {
+                        "id": "readme",
+                        "component": "FileReference",
+                        "label": "Where the cache is documented",
+                        "path": "README.md"
+                      },
+                      {
+                        "id": "gone",
+                        "component": "FileReference",
+                        "label": "Store this change wraps",
+                        "path": "src/store/Store.ts"
+                      },
+                      {
+                        "id": "todo",
+                        "component": "Checklist",
+                        "label": "Follow-up work",
+                        "value": [
+                          "test"
+                        ],
+                        "options": [
+                          {
+                            "value": "test",
+                            "label": "Cover eviction with a test"
+                          },
+                          {
+                            "value": "docs",
+                            "label": "Document the cache limit"
+                          },
+                          {
+                            "value": "metrics",
+                            "label": "Count cache hits"
+                          }
+                        ],
+                        "disabled": false
+                      },
+                      {
+                        "id": "send",
+                        "component": "Button",
+                        "label": "Implement ticked work",
+                        "action": {
+                          "type": "submit",
+                          "intent": "Implement the ticked follow-up work."
+                        },
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_render",
+        "toolCallId": "review_demo",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Proposed change: cache repeated reads",
+          "alternative": "Three files change so repeated reads come from memory. Review the diff and choose the follow-up work.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "cache-change",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "tree",
+                    "diff",
+                    "readme",
+                    "gone",
+                    "todo",
+                    "send"
+                  ]
+                },
+                {
+                  "id": "tree",
+                  "component": "FileTree",
+                  "label": "Changed files",
+                  "files": [
+                    {
+                      "path": "src/cache/ReadCache.ts",
+                      "status": "added"
+                    },
+                    {
+                      "path": "src/cache/test/ReadCache.test.ts",
+                      "status": "added"
+                    },
+                    {
+                      "path": "README.md",
+                      "status": "modified"
+                    },
+                    {
+                      "path": "docs/design/proposals/storage/long-running-read-path-without-a-cache-layer.md",
+                      "status": "deleted"
+                    }
+                  ]
+                },
+                {
+                  "id": "diff",
+                  "component": "Diff",
+                  "path": "src/cache/ReadCache.ts",
+                  "diff": "@@ -1,6 +1,9 @@\n export class ReadCache {\n+  private readonly entries = new Map<string, string>();\n+\n   async get(key: string) {\n-    return this.store.read(key);\n+    const hit = this.entries.get(key);\n+    return hit ?? this.store.read(key);\n   }\n }\n@@ -20,3 +23,4 @@ export class ReadCache {\n   invalidate(key: string) {\n+    this.entries.delete(key);\n   }\n }",
+                  "truncated": false
+                },
+                {
+                  "id": "readme",
+                  "component": "FileReference",
+                  "label": "Where the cache is documented",
+                  "path": "README.md"
+                },
+                {
+                  "id": "gone",
+                  "component": "FileReference",
+                  "label": "Store this change wraps",
+                  "path": "src/store/Store.ts"
+                },
+                {
+                  "id": "todo",
+                  "component": "Checklist",
+                  "label": "Follow-up work",
+                  "value": [
+                    "test"
+                  ],
+                  "options": [
+                    {
+                      "value": "test",
+                      "label": "Cover eviction with a test"
+                    },
+                    {
+                      "value": "docs",
+                      "label": "Document the cache limit"
+                    },
+                    {
+                      "value": "metrics",
+                      "label": "Count cache hits"
+                    }
+                  ],
+                  "disabled": false
+                },
+                {
+                  "id": "send",
+                  "component": "Button",
+                  "label": "Implement ticked work",
+                  "action": {
+                    "type": "submit",
+                    "intent": "Implement the ticked follow-up work."
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_render",
+        "toolCallId": "review_demo",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Proposed change: cache repeated reads\nThree files change so repeated reads come from memory. Review the diff and choose the follow-up work."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Proposed change: cache repeated reads",
+            "alternative": "Three files change so repeated reads come from memory. Review the diff and choose the follow-up work.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "cache-change",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "tree",
+                      "diff",
+                      "readme",
+                      "gone",
+                      "todo",
+                      "send"
+                    ]
+                  },
+                  {
+                    "id": "tree",
+                    "component": "FileTree",
+                    "label": "Changed files",
+                    "files": [
+                      {
+                        "path": "src/cache/ReadCache.ts",
+                        "status": "added"
+                      },
+                      {
+                        "path": "src/cache/test/ReadCache.test.ts",
+                        "status": "added"
+                      },
+                      {
+                        "path": "README.md",
+                        "status": "modified"
+                      },
+                      {
+                        "path": "docs/design/proposals/storage/long-running-read-path-without-a-cache-layer.md",
+                        "status": "deleted"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "diff",
+                    "component": "Diff",
+                    "path": "src/cache/ReadCache.ts",
+                    "diff": "@@ -1,6 +1,9 @@\n export class ReadCache {\n+  private readonly entries = new Map<string, string>();\n+\n   async get(key: string) {\n-    return this.store.read(key);\n+    const hit = this.entries.get(key);\n+    return hit ?? this.store.read(key);\n   }\n }\n@@ -20,3 +23,4 @@ export class ReadCache {\n   invalidate(key: string) {\n+    this.entries.delete(key);\n   }\n }",
+                    "truncated": false
+                  },
+                  {
+                    "id": "readme",
+                    "component": "FileReference",
+                    "label": "Where the cache is documented",
+                    "path": "README.md"
+                  },
+                  {
+                    "id": "gone",
+                    "component": "FileReference",
+                    "label": "Store this change wraps",
+                    "path": "src/store/Store.ts"
+                  },
+                  {
+                    "id": "todo",
+                    "component": "Checklist",
+                    "label": "Follow-up work",
+                    "value": [
+                      "test"
+                    ],
+                    "options": [
+                      {
+                        "value": "test",
+                        "label": "Cover eviction with a test"
+                      },
+                      {
+                        "value": "docs",
+                        "label": "Document the cache limit"
+                      },
+                      {
+                        "value": "metrics",
+                        "label": "Count cache hits"
+                      }
+                    ],
+                    "disabled": false
+                  },
+                  {
+                    "id": "send",
+                    "component": "Button",
+                    "label": "Implement ticked work",
+                    "action": {
+                      "type": "submit",
+                      "intent": "Implement the ticked follow-up work."
+                    },
+                    "disabled": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_render",
+          "toolCallId": "review_demo",
+          "content": [
+            {
+              "type": "text",
+              "text": "Proposed change: cache repeated reads\nThree files change so repeated reads come from memory. Review the diff and choose the follow-up work."
+            }
+          ],
+          "details": {
+            "schemaVersion": 1,
+            "title": "Proposed change: cache repeated reads",
+            "alternative": "Three files change so repeated reads come from memory. Review the diff and choose the follow-up work.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "cache-change",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "tree",
+                      "diff",
+                      "readme",
+                      "gone",
+                      "todo",
+                      "send"
+                    ]
+                  },
+                  {
+                    "id": "tree",
+                    "component": "FileTree",
+                    "label": "Changed files",
+                    "files": [
+                      {
+                        "path": "src/cache/ReadCache.ts",
+                        "status": "added"
+                      },
+                      {
+                        "path": "src/cache/test/ReadCache.test.ts",
+                        "status": "added"
+                      },
+                      {
+                        "path": "README.md",
+                        "status": "modified"
+                      },
+                      {
+                        "path": "docs/design/proposals/storage/long-running-read-path-without-a-cache-layer.md",
+                        "status": "deleted"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "diff",
+                    "component": "Diff",
+                    "path": "src/cache/ReadCache.ts",
+                    "diff": "@@ -1,6 +1,9 @@\n export class ReadCache {\n+  private readonly entries = new Map<string, string>();\n+\n   async get(key: string) {\n-    return this.store.read(key);\n+    const hit = this.entries.get(key);\n+    return hit ?? this.store.read(key);\n   }\n }\n@@ -20,3 +23,4 @@ export class ReadCache {\n   invalidate(key: string) {\n+    this.entries.delete(key);\n   }\n }",
+                    "truncated": false
+                  },
+                  {
+                    "id": "readme",
+                    "component": "FileReference",
+                    "label": "Where the cache is documented",
+                    "path": "README.md"
+                  },
+                  {
+                    "id": "gone",
+                    "component": "FileReference",
+                    "label": "Store this change wraps",
+                    "path": "src/store/Store.ts"
+                  },
+                  {
+                    "id": "todo",
+                    "component": "Checklist",
+                    "label": "Follow-up work",
+                    "value": [
+                      "test"
+                    ],
+                    "options": [
+                      {
+                        "value": "test",
+                        "label": "Cover eviction with a test"
+                      },
+                      {
+                        "value": "docs",
+                        "label": "Document the cache limit"
+                      },
+                      {
+                        "value": "metrics",
+                        "label": "Count cache hits"
+                      }
+                    ],
+                    "disabled": false
+                  },
+                  {
+                    "id": "send",
+                    "component": "Button",
+                    "label": "Implement ticked work",
+                    "action": {
+                      "type": "submit",
+                      "intent": "Implement the ticked follow-up work."
+                    },
+                    "disabled": false
+                  }
+                ]
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is the proposed change.\n\n[[surface:cache-change]]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

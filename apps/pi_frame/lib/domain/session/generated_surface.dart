@@ -5,6 +5,7 @@ import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 import 'session_state.dart';
 import 'surface_chart.dart';
+import 'surface_review.dart';
 
 /// Native surfaces are validated before they are presented.
 /// Validate replayed history independently of the worker that wrote it.
@@ -90,6 +91,9 @@ final class GeneratedSurface {
         if (node is SurfaceTable && !_validTable(node)) {
           throw const FormatException('Invalid surface table');
         }
+        if (!isValidSurfaceReview(node)) {
+          throw const FormatException('Invalid surface review');
+        }
         if (!isValidSurfaceChart(node)) {
           throw const FormatException('Invalid surface chart');
         }
@@ -153,7 +157,11 @@ final class GeneratedSurface {
     SurfaceProgress() ||
     SurfaceChart() ||
     SurfacePieChart() ||
-    SurfaceScatterChart() => const [],
+    SurfaceScatterChart() ||
+    SurfaceFileTree() ||
+    SurfaceFileReference() ||
+    SurfaceDiff() ||
+    SurfaceChecklist() => const [],
   };
 
   static void _validateFormComponent(SurfaceComponent node, Map<String, SurfaceComponent> index) {
@@ -166,7 +174,7 @@ final class GeneratedSurface {
         throw const FormatException('TextField exceeds maxLength');
       case SurfaceSelect(:final options, :final value):
         _validateOptions(options, [value]);
-      case SurfaceMultiSelect(:final options, :final value):
+      case SurfaceMultiSelect(:final options, :final value) || SurfaceChecklist(:final options, :final value):
         _validateOptions(options, value);
       case SurfaceSlider(:final min, :final max, :final value) when min >= max || value < min || value > max:
         throw const FormatException('Invalid slider range');

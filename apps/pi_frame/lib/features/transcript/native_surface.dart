@@ -14,6 +14,7 @@ import 'chat_search_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import 'native_surface_content.dart';
+import 'native_surface_review.dart';
 import 'expanded_surface.dart';
 import 'native_surface_view_state.dart';
 import 'native_surface_submit.dart';
@@ -178,6 +179,7 @@ class NativeSurfaceBody extends ConsumerWidget {
         NativeSurfaceContent(
           components: surface.components,
           view: view,
+          onOpenFile: (path) => openSurfaceFile(context, ref, sessionId, path),
           onSubmit: submits && !readOnly
               ? (intent) =>
                     submitSurfaceForm(context, ref, sessionId: sessionId, surface: surface, view: view, intent: intent)

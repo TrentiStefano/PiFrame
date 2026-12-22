@@ -83,6 +83,10 @@ sealed class SurfaceComponent {
     {'component': 'Chart'} => SurfaceChart.parse(value),
     {'component': 'PieChart'} => SurfacePieChart.parse(value),
     {'component': 'ScatterChart'} => SurfaceScatterChart.parse(value),
+    {'component': 'FileTree'} => SurfaceFileTree.parse(value),
+    {'component': 'FileReference'} => SurfaceFileReference.parse(value),
+    {'component': 'Diff'} => SurfaceDiff.parse(value),
+    {'component': 'Checklist'} => SurfaceChecklist.parse(value),
     _ => throw const FormatException('Unknown component'),
   };
 }
@@ -878,6 +882,122 @@ final class SurfacePoint {
     return SurfacePoint._(
       _number(map['x'], -1000000000000000, 1000000000000000),
       _number(map['y'], -1000000000000000, 1000000000000000),
+    );
+  }
+}
+
+final class SurfaceFileTree implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final List<SurfaceTreeFile> files;
+
+  const SurfaceFileTree._(this.id, this.component, this.label, this.files);
+
+  static SurfaceFileTree parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceFileTree._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'FileTree'),
+      _string(map['label'], 1, 120, r'\S'),
+      _list(map['files'], 1, 200, (item) => SurfaceTreeFile.parse(item)),
+    );
+  }
+}
+
+final class SurfaceTreeFile {
+  final String path;
+  final String status;
+
+  const SurfaceTreeFile._(this.path, this.status);
+
+  static SurfaceTreeFile parse(Object? value) {
+    final map = _object(value, 2);
+    return SurfaceTreeFile._(
+      _string(
+        map['path'],
+        1,
+        512,
+        r'^(?!/)(?!.*(^|/)\.{1,2}(/|$))(?!.*//)(?!.*/$)[^\\:\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+$',
+      ),
+      _string(map['status'], 5, 9, r'^(added|modified|deleted|renamed|unchanged)$'),
+    );
+  }
+}
+
+final class SurfaceFileReference implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final String path;
+
+  const SurfaceFileReference._(this.id, this.component, this.label, this.path);
+
+  static SurfaceFileReference parse(Object? value) {
+    final map = _object(value, 4);
+    return SurfaceFileReference._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'FileReference'),
+      _string(map['label'], 1, 120, r'\S'),
+      _string(
+        map['path'],
+        1,
+        512,
+        r'^(?!/)(?!.*(^|/)\.{1,2}(/|$))(?!.*//)(?!.*/$)[^\\:\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+$',
+      ),
+    );
+  }
+}
+
+final class SurfaceDiff implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String path;
+  final String diff;
+  final bool truncated;
+
+  const SurfaceDiff._(this.id, this.component, this.path, this.diff, this.truncated);
+
+  static SurfaceDiff parse(Object? value) {
+    final map = _object(value, 5);
+    return SurfaceDiff._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Diff'),
+      _string(
+        map['path'],
+        1,
+        512,
+        r'^(?!/)(?!.*(^|/)\.{1,2}(/|$))(?!.*//)(?!.*/$)[^\\:\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+$',
+      ),
+      _string(map['diff'], 1, 65536, r'^[^\u0000\u202a-\u202e\u2066-\u2069]*$'),
+      _boolean(map['truncated']),
+    );
+  }
+}
+
+final class SurfaceChecklist implements SurfaceComponent {
+  @override
+  final String id;
+  final String component;
+  final String label;
+  final List<String> value;
+  final List<SurfaceOption> options;
+  final bool disabled;
+
+  const SurfaceChecklist._(this.id, this.component, this.label, this.value, this.options, this.disabled);
+
+  static SurfaceChecklist parse(Object? value) {
+    final map = _object(value, 6);
+    return SurfaceChecklist._(
+      _string(map['id'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
+      _literal(map['component'], 'Checklist'),
+      _string(map['label'], 1, 120, r'\S'),
+      _list(map['value'], 0, 50, (item) => _string(item, 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$')),
+      _list(map['options'], 1, 50, (item) => SurfaceOption.parse(item)),
+      _boolean(map['disabled']),
     );
   }
 }

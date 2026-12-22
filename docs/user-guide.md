@@ -127,6 +127,13 @@ Shift-click or Shift with the arrow keys, or touch and hold its other end. Press
 dash or fill pattern as well as colour. **Show values** lists every value as text, which screen readers
 also get. All of this stays in PiFrame and sends nothing to Pi.
 
+Ask Pi to propose a change and it can lay it out for review: a file tree, diffs, links to files and a checklist of
+follow-up work. Open and close folders and hunks, and select files or hunks while you read; these selections stay in
+PiFrame and change nothing. Long hunks show their first 200 lines with **Show more lines**, and PiFrame says when Pi
+sent only part of a diff. The open button beside a file reference shows that file in the **Files** pane, or tells you
+why it cannot, for example when it does not exist. Ticked checklist items are sent with a form button, like other
+form fields.
+
 Ask Pi for an editable rollout plan to try a generated form. Forms can include text fields, checkboxes,
 switches, choices, sliders, and date and time pickers. Use Tab to move between controls or edit them by
 touch. A form can offer buttons to check its fields or reset the draft to its starting values. PiFrame

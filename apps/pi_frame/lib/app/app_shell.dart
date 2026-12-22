@@ -961,6 +961,10 @@ class _AppShellState extends ConsumerState<AppShell>
       });
     });
 
+    ref.listen(revealPaneProvider, (_, next) {
+      if (next != null) _revealPane(next.pane);
+    });
+
     ref.listen(sessionListProvider, (prev, next) {
       final id = ref.read(expandedSurfaceProvider)?.sessionId;
       bool lists(List<Map<String, dynamic>>? sessions) => sessions?.any((session) => session['id'] == id) ?? false;
@@ -1630,6 +1634,16 @@ class _AppShellState extends ConsumerState<AppShell>
       }
     });
     _persistLayout();
+  }
+
+  /// Puts [pane] on screen in whichever layout is showing.
+  void _revealPane(WorkspacePane pane) {
+    // It would cover the pane, or take its room.
+    closeExpandedSurface(ref, restoreFocus: false);
+    if (_paneVisibility[pane] != true) _togglePane(pane);
+    if (_collapsedPanes.contains(pane)) _expandPane(pane);
+    _selectCompanionPane(pane);
+    _selectCompactPane(pane);
   }
 
   /// Marks [child] as [region] for Tab order and F6 (see [FocusRegionMarker]).

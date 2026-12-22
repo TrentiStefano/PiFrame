@@ -132,6 +132,15 @@ send "How did the checkout service do this week?" Wait for **Completed**. Read a
 series with `tap key:surface-chart-latency-legend-2`. Check the charts in both themes
 (`media --brightness light|dark`) and in a narrow pane (`resize 700x900`), then stop the run.
 
+### Review a proposed change
+
+Start with `pnpm harness start --seed --scenario native-surface-review`, open **Workspace implementation** and send any
+prompt. Select a file with `tap key:surface-tree-tree-select-README.md`, close a folder with
+`key:surface-tree-tree-folder-src`, select a hunk with `key:surface-diff-diff-hunk-0` and tick
+`key:surface-field-todo-docs`. `key:surface-file-open-readme` shows the seeded README in the Files pane;
+`key:surface-file-open-gone` names a missing file and reports it. `key:surface-field-send` shows the message with the
+ticks. Check `resize 390x844` too.
+
 ### Edit a native form
 
 Start with `pnpm harness start --seed --scenario native-surface-form`. Open **Workspace implementation**

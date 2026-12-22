@@ -423,6 +423,10 @@ Components must form one tree rooted at `root` with unique IDs.
 | `Chart` | `kind` (`line`, `bar`, `area`), boolean `stacked`, `label`, `xLabel`, `yLabel`, up to 100 `categories` and 1 to 6 `series`, each a `label` and one `values` entry per category. An entry is a number or `null` for a missing value. |
 | `PieChart` | `kind` (`pie`, `donut`), `label` and up to 8 `slices` with a `label` and a `value` of zero or more. |
 | `ScatterChart` | `label`, `xLabel`, `yLabel` and 1 to 6 `series`, each a `label` and up to 200 `points` with numeric `x` and `y`. |
+| `FileTree` | `label` and 1 to 200 `files`, each a `path` and a `status` of `added`, `modified`, `deleted`, `renamed` or `unchanged`. |
+| `FileReference` | `label` and the `path` of one workspace file. |
+| `Diff` | `path`, `diff` (the unified diff hunks of that file, at most 65,536 characters and 50 hunks) and boolean `truncated` when Pi left part of the change out. |
+| `Checklist` | `label`, 1 to 50 `options` with a unique ID-like `value` and a `label`, the initially ticked option IDs in `value`, and boolean `disabled`. |
 
 Chart numbers lie within plus or minus 1e15, and series or slice labels are unique within a chart.
 Only bar and area charts can be `stacked`. A stacked bar piles positive values up and negative values
@@ -435,6 +439,20 @@ command and Pi does not receive it. Clients give every chart a text alternative 
 
 Images accept embedded PNG bytes with palette, transparency and basic color or size metadata. The
 worker and replaying client reject URLs, file paths, animated PNG and compressed metadata.
+
+### Review components
+
+A `path` identifies a file, relative to the workspace folder with `/` separators, at most 512 code points. It cannot
+start with `/`, contain a `\` or a `:` (so no drive letter, UNC path or URL), an empty, `.` or `..` segment, or a
+control, zero-width or direction-changing character. A tree lists each path once, and no path as both a file and a
+folder. `diff` starts with a hunk header (`@@ -1,2 +1,3 @@`), its other lines start with a space, `+`, `-` or `\`
+(or are empty), and file header lines are left out. Direction-changing characters are rejected in it.
+
+Trees, diffs and references draw only the supplied data. Showing, expanding or selecting an entry reads nothing and
+changes nothing. File and hunk selections stay in the client, like table row selections: Pi receives the choices a
+`Checklist` holds. Only the reader's explicit open action on a `FileReference` reads a file, through
+`workspace.readFile` and its access checks, and reports a missing one. A client may draw a large diff in parts and
+says when it does.
 
 Individual form controls and buttons take a boolean `disabled`. Each editable value is bound to the
 component ID in a client-local draft for that surface instance. A validation button reports missing
@@ -457,7 +475,7 @@ confirmation and sends it only on the user's activation there. Model and user te
 direction-changing characters are escaped or replaced. The last line is `PiFrame data: ` followed by
 `{ "surfaceId", "revision", "toolCallId", "values" }`, with `values` keyed by component ID: a string for
 `TextField`, `Select` (the option ID), `DatePicker` and `TimePicker`, a boolean for `Checkbox` and `Switch`,
-an integer for `Slider` and a list of option IDs for `MultiSelect`. Disabled fields are left out.
+an integer for `Slider` and a list of option IDs for `MultiSelect` and `Checklist`. Disabled fields are left out.
 
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
 adds `surface`: those four fields and `submissionId`, a client-generated ID of up to 64 letters, digits,

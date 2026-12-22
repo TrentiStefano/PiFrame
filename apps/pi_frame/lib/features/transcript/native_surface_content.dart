@@ -11,17 +11,27 @@ import 'native_surface_chart.dart';
 import 'native_surface_drafts.dart';
 import 'native_surface_form.dart';
 import 'native_surface_metric.dart';
+import 'native_surface_review.dart';
 import 'native_surface_table.dart';
 import 'native_surface_view_state.dart';
 import 'rich_content.dart';
 
 /// The validated native component tree, drawn from the view state it shares with other views of its revision.
 class NativeSurfaceContent extends StatefulWidget {
-  const NativeSurfaceContent({super.key, required this.components, required this.view, this.onSubmit});
+  const NativeSurfaceContent({
+    super.key,
+    required this.components,
+    required this.view,
+    required this.onOpenFile,
+    this.onSubmit,
+  });
 
   final Map<String, SurfaceComponent> components;
   final NativeSurfaceViewState view;
   final ValueChanged<String>? onSubmit;
+
+  /// Asks to see a workspace file. Only a reader's own action calls it.
+  final ValueChanged<String> onOpenFile;
 
   @override
   State<NativeSurfaceContent> createState() => _NativeSurfaceContentState();
@@ -101,6 +111,14 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
       SurfacePieChart() ||
       SurfaceScatterChart() => NativeSurfaceChart(key: ValueKey(id), chart: node, view: widget.view),
       SurfaceTable table => NativeSurfaceTable(key: ValueKey(id), table: table, view: widget.view),
+      SurfaceFileTree tree => NativeSurfaceFileTree(key: ValueKey(id), tree: tree, view: widget.view),
+      SurfaceFileReference reference => NativeSurfaceFileReference(
+        key: ValueKey(id),
+        reference: reference,
+        onOpen: widget.onOpenFile,
+      ),
+      SurfaceDiff diff => NativeSurfaceDiff(key: ValueKey(id), diff: diff, view: widget.view),
+      SurfaceChecklist checklist => NativeSurfaceChecklist(key: ValueKey(id), checklist: checklist, view: widget.view),
       SurfaceStatistic(:final label, :final value) => NativeSurfaceMetric(label: label, value: value),
       SurfaceProgress(:final label, :final value) => NativeSurfaceMetric(
         label: label,

@@ -30,7 +30,11 @@ export type SurfaceComponent =
   | SurfaceButtonGroup
   | SurfaceChart
   | SurfacePieChart
-  | SurfaceScatterChart;
+  | SurfaceScatterChart
+  | SurfaceFileTree
+  | SurfaceFileReference
+  | SurfaceDiff
+  | SurfaceChecklist;
 
 export interface SurfaceDefinition {
   schemaVersion: 1;
@@ -359,6 +363,53 @@ export interface SurfaceScatterSeries {
 export interface SurfacePoint {
   x: number;
   y: number;
+}
+export interface SurfaceFileTree {
+  id: string;
+  component: 'FileTree';
+  label: string;
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  files: [SurfaceTreeFile, ...SurfaceTreeFile[]];
+}
+export interface SurfaceTreeFile {
+  path: string;
+  status: string;
+}
+export interface SurfaceFileReference {
+  id: string;
+  component: 'FileReference';
+  label: string;
+  path: string;
+}
+export interface SurfaceDiff {
+  id: string;
+  component: 'Diff';
+  path: string;
+  diff: string;
+  truncated: boolean;
+}
+export interface SurfaceChecklist {
+  id: string;
+  component: 'Checklist';
+  label: string;
+  /**
+   * @minItems 0
+   * @maxItems 50
+   */
+  value: string[];
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  options: [SurfaceOption2, ...SurfaceOption2[]];
+  disabled: boolean;
+}
+export interface SurfaceOption2 {
+  value: string;
+  label: string;
 }
 
 export const surfaceSchema = {
@@ -994,6 +1045,118 @@ export const surfaceSchema = {
                       }
                     },
                     required: ['id', 'component', 'label', 'xLabel', 'yLabel', 'series'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceFileTree',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'FileTree' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      files: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceTreeFile',
+                          type: 'object',
+                          properties: {
+                            path: {
+                              type: 'string',
+                              minLength: 1,
+                              maxLength: 512,
+                              pattern:
+                                '^(?!/)(?!.*(^|/)\\.{1,2}(/|$))(?!.*//)(?!.*/$)[^\\\\:\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]+$'
+                            },
+                            status: {
+                              type: 'string',
+                              minLength: 5,
+                              maxLength: 9,
+                              pattern: '^(added|modified|deleted|renamed|unchanged)$'
+                            }
+                          },
+                          required: ['path', 'status'],
+                          additionalProperties: false
+                        },
+                        minItems: 1,
+                        maxItems: 200
+                      }
+                    },
+                    required: ['id', 'component', 'label', 'files'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceFileReference',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'FileReference' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      path: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 512,
+                        pattern:
+                          '^(?!/)(?!.*(^|/)\\.{1,2}(/|$))(?!.*//)(?!.*/$)[^\\\\:\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]+$'
+                      }
+                    },
+                    required: ['id', 'component', 'label', 'path'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceDiff',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Diff' },
+                      path: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 512,
+                        pattern:
+                          '^(?!/)(?!.*(^|/)\\.{1,2}(/|$))(?!.*//)(?!.*/$)[^\\\\:\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]+$'
+                      },
+                      diff: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 65536,
+                        pattern: '^[^\\u0000\\u202a-\\u202e\\u2066-\\u2069]*$'
+                      },
+                      truncated: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'path', 'diff', 'truncated'],
+                    additionalProperties: false
+                  },
+                  {
+                    title: 'SurfaceChecklist',
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                      component: { const: 'Checklist' },
+                      label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+                      value: {
+                        type: 'array',
+                        items: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                        minItems: 0,
+                        maxItems: 50
+                      },
+                      options: {
+                        type: 'array',
+                        items: {
+                          title: 'SurfaceOption',
+                          type: 'object',
+                          properties: {
+                            value: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' },
+                            label: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' }
+                          },
+                          required: ['value', 'label'],
+                          additionalProperties: false
+                        },
+                        minItems: 1,
+                        maxItems: 50
+                      },
+                      disabled: { type: 'boolean' }
+                    },
+                    required: ['id', 'component', 'label', 'value', 'options', 'disabled'],
                     additionalProperties: false
                   }
                 ]

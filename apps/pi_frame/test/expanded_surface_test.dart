@@ -20,6 +20,22 @@ import 'package:pi_frame/features/workspace/repository_workspace.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
+class _Files extends PcpClient {
+  _Files() : super(port: 0, token: 'test');
+
+  @override
+  Future<Map<String, dynamic>> listWorkspaceFiles(String sessionId, {String? folder}) async => {
+    'rootPath': '/repo',
+    'files': <Map<String, dynamic>>[],
+  };
+
+  @override
+  Future<Map<String, dynamic>> readWorkspaceFile(String sessionId, String path, {String? folder}) async => {
+    'content': 'class Queue {}',
+    'revision': 'r1',
+  };
+}
+
 class _Session extends SessionStateNotifier {
   _Session(String id) : super(id, null);
   final sent = <String>[];
@@ -186,6 +202,7 @@ void main() {
     Size size = const Size(1600, 1000),
     bool homeScreen = false,
     Map<String, dynamic>? plan,
+    PcpClient? files,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -207,7 +224,7 @@ void main() {
         activeSessionIdProvider.overrideWith((ref) => 'a'),
         sessionStateFamily('a').overrideWith((ref) => chat.session),
         sessionStateFamily('b').overrideWith((ref) => other.session),
-        repositoryStateProvider('a').overrideWith((ref) => RepositoryController('a', () => null)),
+        repositoryStateProvider('a').overrideWith((ref) => RepositoryController('a', () => files)),
         repositoryStateProvider('b').overrideWith((ref) => RepositoryController('b', () => null)),
       ],
     );
@@ -505,6 +522,23 @@ void main() {
     await _settle(tester);
     expect(_pane, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('opening a referenced file shows it in the Files pane, also from a narrow expanded view', (tester) async {
+    final plan = _plan();
+    final components = ((plan['message'] as Map)['createSurface'] as Map)['components'] as List;
+    (components.first as Map)['children'] = ['source'];
+    components
+      ..removeRange(1, components.length)
+      ..add({'id': 'source', 'component': 'FileReference', 'label': 'Source', 'path': 'lib/queue.dart'});
+    final (container, _) = await open(tester, size: const Size(390, 844), plan: plan, files: _Files());
+    await expand(tester);
+    await tester.tap(inPane(find.byKey(const ValueKey('surface-file-open-source'))));
+    await _settle(tester);
+    expect(_pane, findsNothing);
+    expect(find.byKey(const ValueKey('repository-editor-title')).hitTestable(), findsOneWidget);
+    expect(container.read(repositoryStateProvider('a')).selectedPath, 'lib/queue.dart');
+    expect(tester.takeException(), isNull);
   });
 }
 

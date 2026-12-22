@@ -44,7 +44,7 @@ class NativeSurfaceDraft {
   static bool _fits(SurfaceComponent component, Object value) => switch (component) {
     SurfaceTextField(:final maxLength, disabled: false) => value is String && value.runes.length <= maxLength,
     SurfaceSelect(:final options, disabled: false) => options.any((option) => option.value == value),
-    SurfaceMultiSelect(:final options, disabled: false) =>
+    SurfaceMultiSelect(:final options, disabled: false) || SurfaceChecklist(:final options, disabled: false) =>
       value is List<String> && value.every((selected) => options.any((option) => option.value == selected)),
     SurfaceSlider(:final min, :final max, disabled: false) => value is int && value >= min && value <= max,
     SurfaceCheckbox(disabled: false) ||
