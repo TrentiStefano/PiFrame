@@ -1,4 +1,8 @@
 // The only executable content in this entry point is this synthetic fixture.
+//
+// The simulation itself (standing in for generated script) runs in a worker. The frame holds only a relay that
+// draws the worker's state and never evaluates what it sends, so runaway work cannot hold the thread that the
+// frame shares with PiFrame in WebKit, and removing the frame stops the worker.
 String queueSimulation({required String instance, required String parentOrigin}) =>
     _simulation.replaceFirst('@INSTANCE@', instance).replaceFirst('@PARENT_ORIGIN@', parentOrigin);
 
@@ -9,7 +13,7 @@ const _simulation = r'''
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';
-               connect-src 'none'; worker-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+               connect-src 'none'; worker-src blob:; frame-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Queue simulation</title>
@@ -65,12 +69,23 @@ const _simulation = r'''
     const instance = '@INSTANCE@';
     const parentOrigin = @PARENT_ORIGIN@;
     const incoming = 5;
-    let limit = 3;
     const lower = document.querySelector('#lower');
     const higher = document.querySelector('#higher');
     const send = (kind, value) =>
         parent.postMessage(JSON.stringify({version: 1, instance, kind, value}), parentOrigin);
-    function render() {
+    const simulation = `
+      let limit = 3;
+      addEventListener('message', (event) => {
+        if (event.data === 'stress') for (;;) {}
+        limit = Math.min(5, Math.max(1, limit + event.data));
+        postMessage(limit);
+      });
+      postMessage(limit);
+    `;
+    const worker = new Worker(URL.createObjectURL(new Blob([simulation], { type: 'text/javascript' })));
+    worker.addEventListener('message', (event) => {
+      const limit = event.data;
+      if (!Number.isInteger(limit) || limit < 1 || limit > incoming) return;
       const accepted = Math.min(incoming, limit);
       document.querySelector('#meter').value = accepted;
       document.querySelector('#result').textContent =
@@ -79,7 +94,7 @@ const _simulation = r'''
       lower.disabled = limit === 1;
       higher.disabled = limit === incoming;
       send('value', limit);
-    }
+    });
     addEventListener('message', (event) => {
       if (event.source !== parent || event.origin !== parentOrigin ||
           typeof event.data !== 'string' || event.data.length > 200) return;
@@ -89,21 +104,15 @@ const _simulation = r'''
           message.kind !== 'theme' || !['light', 'dark'].includes(message.value)) return;
       document.documentElement.dataset.theme = message.value;
     });
-    lower.addEventListener('click', () => { limit -= 1; render(); });
-    higher.addEventListener('click', () => { limit += 1; render(); });
+    lower.addEventListener('click', () => worker.postMessage(-1));
+    higher.addEventListener('click', () => worker.postMessage(1));
     document.querySelector('#stress').addEventListener('click', (event) => {
       event.currentTarget.disabled = true;
+      // An endless loop on purpose: only terminating the worker ends it.
+      worker.postMessage('stress');
       send('status', 'busy');
-      // A bounded CPU exercise deliberately outruns the host watchdog.
-      const dispatchGraceMs = 50;
-      const exerciseMs = 700;
-      setTimeout(() => {
-        const end = performance.now() + exerciseMs;
-        while (performance.now() < end) { /* exercise the frame's UI thread */ }
-      }, dispatchGraceMs);
     });
     send('status', 'ready');
-    render();
   </script>
 </body>
 </html>

@@ -9,9 +9,16 @@ const { chromium, webkit, devices } = require(
   path.join(process.env.PF_E2E_DIR || path.join(os.homedir(), '.pf-e2e'), 'node_modules', 'playwright')
 );
 const readyTimeout = 30_000;
+const hostGapLimitMs = 400;
 
-for (const { engine, options, touch } of [
-  { engine: chromium, options: { viewport: { width: 900, height: 720 } }, touch: false },
+for (const { engine, launch, options, touch } of [
+  {
+    engine: chromium,
+    // Branded Chrome with a throwaway profile: Playwright's own Chromium is not installed everywhere.
+    launch: { channel: process.env.PF_CHROME_CHANNEL || 'chrome' },
+    options: { viewport: { width: 900, height: 720 } },
+    touch: false
+  },
   {
     engine: webkit,
     options: { ...devices['iPhone 12'], viewport: { width: 390, height: 844 } },
@@ -20,7 +27,7 @@ for (const { engine, options, touch } of [
 ]) {
   const { server, url } = await startServer();
   try {
-    const browser = await engine.launch();
+    const browser = await engine.launch(launch);
     try {
       const page = await browser.newPage(options);
       page.setDefaultTimeout(readyTimeout);
@@ -85,7 +92,9 @@ for (const { engine, options, touch } of [
       await activeFrame.waitFor({ state: 'detached' });
       await page.getByText('Workload stopped.').waitFor();
       const gap = await page.evaluate(() => Math.round(window.surfaceProbe.longestFrameGapMs));
-      console.log(`INFO ${engine.name()} longest host animation-frame gap during bounded stress: ${gap} ms`);
+      // The work never ends by itself, so a gap near the watchdog means it did not hold the page's thread.
+      assert.ok(gap < hostGapLimitMs, `host animation-frame gap ${gap} ms`);
+      console.log(`INFO ${engine.name()} longest host animation-frame gap during endless stress: ${gap} ms`);
       if (process.env.PF_SURFACE_SHOTS) {
         await page.screenshot({ path: path.join(process.env.PF_SURFACE_SHOTS, `${engine.name()}-fallback.png`) });
       }
@@ -149,6 +158,20 @@ for (const { engine, options, touch } of [
       await page.waitForFunction(() => window.surfaceProbe.boundaryChecks);
       await page.getByText('Limit 4', { exact: true }).waitFor();
       console.log(`PASS ${engine.name()} origin, source, instance and message validation`);
+
+      await higher.evaluate(
+        (_, { instance, origin }) => {
+          const data = JSON.stringify({ version: 1, instance, kind: 'value', value: 2 });
+          for (let sent = 0; sent < 500; sent += 1) parent.postMessage(data, origin);
+        },
+        { instance: activeInstance, origin: new URL(url).origin }
+      );
+      await activeFrame.waitFor({ state: 'detached' });
+      await page.getByText('The simulation sent too many messages.').waitFor();
+      console.log(`PASS ${engine.name()} a message flood costs the surface its instance`);
+      await activate(buttons('Start simulation'));
+      await activate(higher);
+      await page.getByText('Limit 4', { exact: true }).waitFor();
 
       // Fail the check if a synthetic request reaches the browser network stack.
       const requests = [];
