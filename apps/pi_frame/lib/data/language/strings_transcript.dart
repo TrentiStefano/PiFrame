@@ -377,6 +377,43 @@ extension TranscriptStrings on AppStrings {
   String get transcriptSurfacePreparing =>
       isItalian ? 'Preparazione della visualizzazione…' : 'Preparing visualization…';
 
+  String get surfaceVisualLabel =>
+      isItalian ? 'Visualizzazione personalizzata · scritta dal modello' : 'Custom visual · written by the model';
+  String get surfaceVisualNotVerified => isItalian
+      ? 'Non eseguita: PiFrame non ha verificato l\'isolamento delle visualizzazioni personalizzate su questo dispositivo.'
+      : 'Not running: PiFrame has not verified that custom visuals are isolated on this device.';
+  String get surfaceVisualCanvasOnly => isItalian
+      ? 'Non eseguita: il web e l\'app iPhone eseguono solo visualizzazioni canvas, e questa richiede un documento.'
+      : 'Not running: the web and iPhone app run canvas visuals only, and this one needs a document.';
+  String get surfaceVisualExecutionOff => isItalian
+      ? 'Non eseguita: il codice personalizzato è disattivato su questo dispositivo.'
+      : 'Not running: custom scripts are off on this device.';
+  String surfaceVisualLimit(int count) => isItalian
+      ? 'In attesa: questo dispositivo esegue già $count visualizzazioni.'
+      : 'Waiting: this device already runs $count visuals.';
+  String get surfaceVisualStarting => isItalian ? 'Avvio della visualizzazione…' : 'Starting the visual…';
+  String get surfaceVisualStartFailed =>
+      isItalian ? 'Arrestata: non è stato possibile avviarla.' : 'Stopped: it could not start.';
+  String get surfaceVisualNoResponse =>
+      isItalian ? 'Arrestata: non ha risposto in tempo.' : 'Stopped: it did not respond in time.';
+  String get surfaceVisualBadMessage => isItalian
+      ? 'Arrestata: ha inviato un messaggio che PiFrame non accetta.'
+      : 'Stopped: it sent a message PiFrame does not accept.';
+  String get surfaceVisualMessageTooLarge =>
+      isItalian ? 'Arrestata: ha inviato un messaggio troppo grande.' : 'Stopped: it sent a message that is too large.';
+  String get surfaceVisualTooManyMessages =>
+      isItalian ? 'Arrestata: ha inviato troppi messaggi.' : 'Stopped: it sent too many messages.';
+  String get surfaceVisualReportedError =>
+      isItalian ? 'Arrestata: ha segnalato un errore.' : 'Stopped: it reported an error.';
+  String get surfaceVisualExited =>
+      isItalian ? 'Arrestata: il processo che la disegnava è terminato.' : 'Stopped: its renderer ended.';
+  String get surfaceVisualShowSource => isItalian ? 'Mostra il sorgente' : 'Show source';
+  String get surfaceVisualHideSource => isItalian ? 'Nascondi il sorgente' : 'Hide source';
+  String surfaceVisualSourceTruncated(int shown, int total) => isItalian
+      ? 'Sono mostrati i primi $shown caratteri di $total.'
+      : 'Showing the first $shown of $total characters.';
+  String get surfaceVisualCopySource => isItalian ? 'Copia il sorgente completo' : 'Copy complete source';
+
   String get transcriptProcessing => isItalian ? 'Elaborazione in corso...' : 'Processing...';
   String get transcriptForkCancelledByExtension =>
       isItalian ? 'Fork annullato dall\'extension' : 'Fork cancelled by extension';

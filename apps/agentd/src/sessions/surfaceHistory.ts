@@ -4,11 +4,19 @@ import * as path from 'node:path';
 import { getPiFrameBaseDir } from '../config/config.js';
 import { isRecord, type JsonRecord } from '../errors/errors.js';
 import { isProvisional } from './messageIdentity.js';
-import { isSavedSurface, readSurface, surfaceIdOf, surfaceMigrations, type SavedSurface } from './surfaceSchema.js';
+import { maxVisualFileBytes } from './visualDefinition.js';
+import {
+  isSavedSurface,
+  readSurface,
+  surfaceIdOf,
+  surfaceMigrations,
+  withinLimit,
+  type SavedSurface
+} from './surfaceSchema.js';
 
 const maxDefinitionBytes = 2 * 1024 * 1024;
 /** A saved copy also holds its revision number. */
-const maxFileBytes = maxDefinitionBytes + 1024;
+const maxFileBytes = Math.max(maxDefinitionBytes + 1024, maxVisualFileBytes);
 function key(...parts: string[]) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
@@ -42,7 +50,7 @@ function recover(file: string, recorded: Revision | undefined) {
   } catch {
     /* A damaged copy can be recovered from Pi's recorded call. */
   }
-  if (recorded && Buffer.byteLength(JSON.stringify(recorded.definition)) <= maxDefinitionBytes) {
+  if (recorded && withinLimit(recorded.definition, maxDefinitionBytes)) {
     const temp = file + '.' + process.pid + '.tmp';
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -56,7 +64,7 @@ function recover(file: string, recorded: Revision | undefined) {
 }
 
 export function isSurfaceTool(name: unknown) {
-  return name === 'ui_render' || name === 'ui_update';
+  return name === 'ui_render' || name === 'ui_update' || name === 'ui_visualize';
 }
 
 /** A call's arguments as Pi recorded them, for blocks whose arguments were replaced by what they published. */

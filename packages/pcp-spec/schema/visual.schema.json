@@ -1,0 +1,23 @@
+{
+  "title": "SurfaceVisualDefinition",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+    "alternative": { "type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S" },
+    "visual": {
+      "title": "SurfaceVisual",
+      "type": "object",
+      "properties": {
+        "surfaceId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
+        "kind": { "anyOf": [{ "const": "canvas" }, { "const": "document" }] },
+        "source": { "type": "string", "minLength": 1, "maxLength": 1048576, "pattern": "\\S" },
+        "data": { "type": "object" }
+      },
+      "required": ["surfaceId", "kind", "source", "data"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schemaVersion", "title", "alternative", "visual"],
+  "additionalProperties": false
+}
