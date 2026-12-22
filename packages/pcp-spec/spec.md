@@ -416,6 +416,13 @@ The tool result includes the searchable title and plain text alternative. [Examp
 cover supported and incompatible versions. Regenerate TypeScript and Dart with `pnpm run codegen`.
 The CI parity check runs `node tools/codegen/generate.js` without writing files.
 
+The tools do not declare this schema to the model, because a declaration travels in every request. `ui_render`
+declares its top-level arguments and lists each component's fields, types and allowed values in a compact notation
+generated from the schema; `ui_update` repeats no catalog; `ui_examples` returns the exact schema of named
+components. All `ui_*` declarations stay within 12,000 characters. A declaration is only guidance: `execute` checks
+every definition, replacement and patch against the whole schema before anything is stored or shown, and a refusal
+names the component, the property and what it expects.
+
 Components must form one tree rooted at `root` with unique IDs.
 
 | Component | Fields beside `id` and `component` |

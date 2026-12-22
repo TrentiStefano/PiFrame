@@ -135,7 +135,13 @@ test('the same surfaceId publishes the next revision, and ui_update cannot patch
   await assert.rejects(
     registered
       .get('ui_update')!
-      .execute('c', { surfaceId: 'orbit', baseRevision: 1, data: [] }, undefined, undefined, ctx),
+      .execute(
+        'c',
+        { surfaceId: 'orbit', baseRevision: 1, data: [{ id: 'root', fields: {} }] },
+        undefined,
+        undefined,
+        ctx
+      ),
     /custom visual.*ui_visualize/
   );
 });
@@ -156,6 +162,35 @@ test('ui_inspect lists a visual and reads its source back', async (t) => {
       .content[0]!.text;
   assert.match(await read({}), /orbit: "Orbit", custom, revision 1/);
   assert.match(await read({ surfaceId: 'orbit' }), /onmessage = \(\) => \{\};/);
+});
+
+test('a replaced visual is left out of later requests and points to ui_inspect', async (t) => {
+  type Handler = (event: { messages: object[] }) => { messages: { content: { arguments?: unknown }[] }[] };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-visual-context-'));
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, Symbol.for('piframe:subagent-bridge'));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const module: { default: (pi: object) => void } = await import(pathToFileURL(ensureContextLimitExtension(dir)).href);
+  let context: Handler | undefined;
+  module.default({
+    on(name: string, handler: Handler) {
+      if (name === 'context_with_system') context = handler;
+    },
+    registerCommand() {},
+    registerTool() {}
+  });
+  const long = definition({ source: '// orbit\n'.repeat(400) });
+  const turn = (id: string, args: object, revision: number) => [
+    { role: 'user', content: 'Draw it' },
+    { role: 'assistant', content: [{ type: 'toolCall', id, name: 'ui_visualize', arguments: args }] },
+    { role: 'toolResult', toolCallId: id, content: [], details: { revision, definition: args }, isError: false }
+  ];
+  const sent = context!({
+    messages: [...turn('a', long, 1), ...turn('b', definition(), 2), { role: 'user', content: 'Thanks' }]
+  });
+  assert.match(JSON.stringify(sent.messages[1]!.content[0]!.arguments), /custom surface.*Orbit.*ui_inspect/);
+  assert.deepEqual(sent.messages[4]!.content[0]!.arguments, definition());
 });
 
 test('subagents get no ui_visualize', async (t) => {

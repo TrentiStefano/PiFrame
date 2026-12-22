@@ -58,12 +58,33 @@ export function visualTool(schema: typeof visualSchema) {
     }
   ];
 
+  // Declarations travel in every model request, so they stay loose: execute() checks the whole schema and limits.
+  const string = { type: 'string' };
+  const object = (properties: Record<string, object>) => ({
+    type: 'object',
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false
+  });
+  const parameters = object({
+    schemaVersion: { const: schema.properties.schemaVersion.const },
+    title: string,
+    alternative: string,
+    visual: object({
+      surfaceId: string,
+      kind: schema.properties.visual.properties.kind,
+      source: string,
+      data: { type: 'object' }
+    })
+  });
+
   return {
     name: 'ui_visualize',
     label: 'Show custom visual',
     description:
-      'Draw a bespoke simulation or graphic that no ui_render component covers; use ui_render whenever one does. Send the complete program in visual.source and its values in visual.data (a JSON object, 2 MiB; source 1 MiB), with a title and a plain text alternative that stands on its own. kind "canvas" is a script for a worker that draws on an OffscreenCanvas, with no DOM, network or libraries. kind "document" is one self-contained HTML document with inline CSS, JavaScript, SVG or Canvas. Prefer canvas: web and iPhone show only the fallback for a document. It receives {type:"start", width, height, theme, data} (plus canvas for kind canvas), later {type:"theme"} and {type:"resize"}, through onmessage, and must postMessage({type:"ready"}) within 5 seconds; theme holds CSS colors. It cannot send anything else back to you, read files or load anything. It may not be run at all on the reader\'s device, so say in the answer what it shows. To change one, call ui_visualize again with the same surfaceId and the complete new source. Call ui_examples for both protocols.',
-    parameters: schema,
+      'Draw a bespoke simulation or graphic that ui_render cannot. Send the complete program in visual.source (1 MiB) and its values in visual.data (2 MiB), with a title and a plain text alternative. kind canvas: a worker script drawing on an OffscreenCanvas, no DOM, network or libraries. kind document: one self-contained HTML document. Prefer canvas: web and iPhone show only the fallback for a document. Through onmessage it gets {type:"start", width, height, theme, data} (plus canvas), then theme and resize; it must postMessage({type:"ready"}) within 5 s. It can send nothing else and load nothing, and may not run on the reader\'s device, so say in the answer what it shows. Change one by calling again with its surfaceId and the complete source. ui_examples shows both protocols.',
+    parameters,
+    schema,
     validate,
     examples
   };

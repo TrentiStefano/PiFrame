@@ -11,6 +11,7 @@ import type {
   surfaceSchema
 } from '@piframe/pcp-ts';
 import type { VisualTool } from './visualTool.js';
+import type { surfaceDeclaration } from './surfaceDeclaration.js';
 
 /** Emitted with the main worker extension. Keep this function self-contained. */
 export function nativeSurfaceExtension(
@@ -21,6 +22,7 @@ export function nativeSurfaceExtension(
     setActiveTools?: (names: string[]) => void;
   },
   schema: typeof surfaceSchema,
+  declare: typeof surfaceDeclaration,
   storedMode: () => unknown = () => undefined,
   visual?: VisualTool
 ): void {
@@ -40,6 +42,9 @@ export function nativeSurfaceExtension(
     maxLength?: number;
     pattern?: string;
   };
+  const declared = declare(schema);
+  /** Model text quoted back in an error, cut so a refusal stays short. */
+  const clip = (value: unknown) => String(value).slice(0, 64);
   // This extension also runs outside the daemon bundle. Enforce the closed
   // schema even in Pi versions/providers with relaxed tool argument checks.
   function check(rule: Rule, value: unknown, path: string): void {
@@ -54,23 +59,41 @@ export function nativeSurfaceExtension(
           continue;
         }
       }
-      throw new Error(path + ' needs one of ' + rule.anyOf.map((option) => option.const ?? option.type).join(', '));
+      throw new Error(path + ' needs one of ' + declared.describe(rule));
     } else if (rule.items) {
       const min = rule.minItems ?? 0;
       if (!Array.isArray(value) || value.length < min || value.length > (rule.maxItems ?? Infinity))
         throw new Error(path + ' needs ' + min + ' to ' + rule.maxItems + ' entries');
-      for (const [index, item] of value.entries()) check(rule.items, item, path + '[' + index + ']');
+      for (const [index, item] of value.entries()) {
+        try {
+          check(rule.items, item, path + '[' + index + ']');
+        } catch (error) {
+          const name = field(item, 'component');
+          if (!rule.items.oneOf || typeof name !== 'string') throw error;
+          throw new Error(`${(error as Error).message} (${clip(name)} "${clip(field(item, 'id'))}")`, { cause: error });
+        }
+      }
     } else if (rule.oneOf || rule.properties) {
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(path + ' must be an object');
       if (rule.oneOf) {
         const option = rule.oneOf.find((o) => o.properties?.component?.const === Reflect.get(value, 'component'));
-        if (!option) throw new Error(path + '.component is unsupported. See ui_examples.');
+        if (!option) {
+          const names = rule.oneOf.map((o) => o.properties?.component?.const).join(', ');
+          throw new Error(path + '.component is unsupported. Use one of ' + names + '.');
+        }
         check(option, value, path);
       } else if (rule.properties) {
-        for (const [key, child] of Object.entries(rule.properties))
+        const fields = Object.keys(rule.properties);
+        const extra = Object.keys(value).filter((key) => !fields.includes(key));
+        if (extra.length)
+          throw new Error(
+            `${path} has extra fields: ${extra.slice(0, 5).map(clip).join(', ')}. Allowed: ${fields.join(', ')}.`
+          );
+        for (const [key, child] of Object.entries(rule.properties)) {
+          if (!Object.hasOwn(value, key))
+            throw new Error(`${path}.${key} is missing; expected ${declared.describe(child)}`);
           check(child, Reflect.get(value, key), path + '.' + key);
-        if (Object.keys(value).length !== Object.keys(rule.properties).length)
-          throw new Error(path + ' has extra fields. See ui_examples.');
+        }
       }
     } else if (rule.type === 'object') {
       // Free JSON data; its owner bounds it.
@@ -83,7 +106,9 @@ export function nativeSurfaceExtension(
         value < (rule.minimum ?? -Infinity) ||
         value > (rule.maximum ?? Infinity)
       ) {
-        throw new Error(path + ' needs a ' + rule.type + ' within the specified range');
+        throw new Error(
+          path + ' needs a ' + rule.type + ' within the specified range; expected ' + declared.describe(rule)
+        );
       }
     } else if (rule.type === 'boolean') {
       if (typeof value !== 'boolean') throw new Error(path + ' needs a boolean');
@@ -96,7 +121,7 @@ export function nativeSurfaceExtension(
       Array.from(value).length > (rule.maxLength ?? 0) ||
       !new RegExp(rule.pattern ?? '').test(value)
     ) {
-      throw new Error(path + ' must match ' + rule.pattern + ' and contain at most ' + rule.maxLength + ' characters');
+      throw new Error(`${path} needs ${declared.describe(rule)}, at most ${rule.maxLength} characters`);
     }
   }
   function checkPng(png: string) {
@@ -628,10 +653,10 @@ export function nativeSurfaceExtension(
     const surface = next.message.createSurface;
     for (const { id, fields } of change.data ?? []) {
       const node = surface.components.find((n) => n.id === id);
-      if (!node) throw new Error('data names missing component ' + id + '.');
+      if (!node) throw new Error('data names missing component ' + clip(id) + '.');
       for (const key of Object.keys(fields)) {
         if (['id', 'component', 'children', 'child', 'tabs', 'items'].includes(key))
-          throw new Error('data cannot change ' + id + '.' + key + '. Replace it with components instead.');
+          throw new Error('data cannot change ' + clip(id) + '.' + key + '. Replace it with components instead.');
       }
       Object.assign(node, fields);
     }
@@ -640,25 +665,50 @@ export function nativeSurfaceExtension(
       surface.components = replaceComponents(surface.components, change.components) as typeof surface.components;
     return next;
   }
+  /** The declaration leaves these loose, so their shape is checked before anything is read from them. */
+  function checkChange({ data, components, definition }: Change): void {
+    const max = schema.properties.message.properties.createSurface.properties.components.maxItems;
+    const object = (value: unknown) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+    const list = (value: unknown) => Array.isArray(value) && value.length > 0 && value.length <= max;
+    const entry = (item: unknown) => {
+      const fields = field(item, 'fields');
+      return (
+        typeof field(item, 'id') === 'string' &&
+        object(fields) &&
+        !Object.hasOwn(fields as object, '__proto__') &&
+        Object.keys(item as object).length === 2
+      );
+    };
+    if (data !== undefined && !(list(data) && data.every(entry)))
+      throw new Error(`ui_update.data needs 1 to ${max} entries of exactly {id, fields}, with fields an object.`);
+    if (
+      components !== undefined &&
+      !(list(components) && components.every((node) => typeof field(node, 'id') === 'string'))
+    )
+      throw new Error(`ui_update.components needs 1 to ${max} whole components, each with a string id.`);
+    if (definition !== undefined && !object(definition))
+      throw new Error('ui_update.definition must be an object with all the arguments of ui_render.');
+  }
   function update(callId: string, change: Change, ctx: Context | undefined) {
     const allowed = ['surfaceId', 'baseRevision', 'title', 'alternative', 'data', 'components', 'definition'];
     const extra = Object.keys(change).find((key) => !allowed.includes(key));
-    if (extra) throw new Error('ui_update has no field ' + extra + '.');
+    if (extra) throw new Error('ui_update has no field ' + clip(extra) + '.');
+    checkChange(change);
     const kinds = [change.data, change.components, change.definition].filter((kind) => kind !== undefined);
     if (kinds.length !== 1) throw new Error('Send exactly one of data, components or definition.');
     if (change.definition && (change.title !== undefined || change.alternative !== undefined))
       throw new Error('Put title and alternative inside definition.');
     const current = latest(ctx, change.surfaceId);
     if (!current)
-      throw new Error('No surface ' + change.surfaceId + ' in this conversation. Create it with ui_render.');
+      throw new Error('No surface ' + clip(change.surfaceId) + ' in this conversation. Create it with ui_render.');
     const { revision, definition: base } = current;
     if (!('message' in base))
       throw new Error(
-        `Surface ${change.surfaceId} is a custom visual. Call ui_visualize again with the same surfaceId and the complete source.`
+        `Surface ${clip(change.surfaceId)} is a custom visual. Call ui_visualize again with the same surfaceId and the complete source.`
       );
     if (change.baseRevision !== revision) {
       throw new Error(
-        `Surface ${change.surfaceId} is at revision ${revision}, not ${change.baseRevision}. ` +
+        `Surface ${clip(change.surfaceId)} is at revision ${revision}, not ${clip(change.baseRevision)}. ` +
           `Apply your change to revision ${revision} and send baseRevision ${revision}.`
       );
     }
@@ -675,59 +725,53 @@ export function nativeSurfaceExtension(
   tools.push({
     name: 'ui_examples',
     label: 'Show examples',
-    description: 'Read complete ui_render examples for the PiFrame catalog when needed.',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() {
-      return { content: [{ type: 'text', text: JSON.stringify([...examples, ...(visual?.examples ?? [])]) }] };
+    description:
+      'Read complete ui_render examples for the PiFrame catalog when needed, or the exact JSON schema of up to 10 named components.',
+    parameters: {
+      type: 'object',
+      properties: { components: { type: 'array', items: { type: 'string' } } },
+      additionalProperties: false
+    },
+    async execute(_id: string, args?: { components?: unknown }) {
+      const names = Array.isArray(args?.components) ? args.components.slice(0, 10) : [];
+      const options = schema.properties.message.properties.createSurface.properties.components.items.oneOf;
+      const shapes = names.map((name) => {
+        const option = options.find((o) => o.properties.component.const === name);
+        return option ? JSON.stringify(option) : `No component ${clip(name)}.`;
+      });
+      return {
+        content: [
+          {
+            type: 'text',
+            text: names.length ? shapes.join('\n') : JSON.stringify([...examples, ...(visual?.examples ?? [])])
+          }
+        ]
+      };
     }
   });
   tools.push({
     name: 'ui_render',
     label: 'Show generated surface',
     description:
-      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. To review a proposed change, use FileTree, Diff (hunks only, one file each), FileReference and Checklist with workspace-relative paths. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. To explain a process or a history, use Flowchart (nodes, edges, direction, optional groups), Timeline or Mermaid, each with a text summary. Mermaid draws only flowchart/graph TD, TB, BT, LR or RL with nodes id[box], id(rounded), id((circle)) or id{diamond}, links -->, ---, -.->, ==> with an optional |label| or -- label -->, and flat subgraph ... end blocks; anything else, including sequence diagrams, click, style, classDef, init directives and HTML such as <br/>, shows its source instead. Images accept only small embedded static PNGs. Call ui_examples for examples. Prefer prose for simple answers or if rendering fails.',
+      'Use only when a titled view helps. Supply a plain text alternative and a tree rooted at root. Group content with layouts and explore details with local tabs or accordions. Use typed tables, statistics or progress for dashboards, and Chart (line, bar, area, stacked), PieChart (pie, donut) or ScatterChart to compare data series. To review a proposed change, use FileTree, Diff (hunks only, one file each), FileReference and Checklist with workspace-relative paths. For a draft plan, use native form controls and local validate or reset buttons. A Button whose action is {"type":"submit","intent":"..."} asks the user to send your intent text with the form values; nothing is sent until they confirm. To explain a process or a history, use Flowchart (nodes, edges, direction, optional groups), Timeline or Mermaid, each with a text summary. Mermaid draws only flowchart/graph TD, TB, BT, LR or RL with nodes id[box], id(rounded), id((circle)) or id{diamond}, links -->, ---, -.->, ==> with an optional |label| or -- label -->, and flat subgraph ... end blocks; anything else, including sequence diagrams, click, style, classDef, init directives and HTML such as <br/>, shows its source instead. Images accept only small embedded static PNGs. Call ui_examples for examples or exact component schemas. Prefer prose for simple answers or if rendering fails.',
     promptGuidelines: [
       'Give each view its own createSurface.surfaceId. Reusing an ID in this conversation publishes a new revision of that surface; to change one that exists, use ui_update.',
       'Give each surface a distinct createSurface.surfaceId within the answer. Put [[surface:ID]] on its own line where that view belongs in the final answer. Use the actual ID and introduce each surface in ordinary prose. PiFrame appends successful unreferenced views at the end.',
       'For progressive display, order the arguments as schemaVersion, title, alternative and message, with components last in createSurface. List root first, followed by its children in reading order.'
     ],
-    parameters: schema,
+    parameters: declared.render,
     async execute(id: string, args: SurfaceDefinition, _signal?: unknown, _update?: unknown, ctx?: Context) {
       validate(args);
       const previous = latest(ctx, args.message.createSurface.surfaceId);
       return publish(id, args, (previous?.revision ?? 0) + 1);
     }
   });
-  const components = schema.properties.message.properties.createSurface.properties.components;
   tools.push({
     name: 'ui_update',
     label: 'Update generated surface',
     description:
       'Refresh or refine a surface already shown in this conversation. Name its surfaceId and the baseRevision you read, then send exactly one of: data (change fields of existing components), components (replace or add whole components by ID; what they leave unused is removed) or definition (regenerate it). Earlier answers keep their revision. Call it when asked or while working, never to poll.',
-    parameters: {
-      type: 'object',
-      properties: {
-        surfaceId: schema.properties.message.properties.createSurface.properties.surfaceId,
-        baseRevision: { type: 'integer', minimum: 1 },
-        title: schema.properties.title,
-        alternative: schema.properties.alternative,
-        data: {
-          type: 'array',
-          minItems: 1,
-          maxItems: components.maxItems,
-          items: {
-            type: 'object',
-            properties: { id: { type: 'string' }, fields: { type: 'object' } },
-            required: ['id', 'fields'],
-            additionalProperties: false
-          }
-        },
-        components,
-        definition: schema
-      },
-      required: ['surfaceId', 'baseRevision'],
-      additionalProperties: false
-    },
+    parameters: declared.update,
     async execute(id: string, args: Change, _signal?: unknown, _update?: unknown, ctx?: Context) {
       return update(id, args, ctx);
     }
@@ -754,7 +798,7 @@ export function nativeSurfaceExtension(
       async execute(id: string, args: SurfaceVisualDefinition, _signal?: unknown, _update?: unknown, ctx?: Context) {
         if (cutOff(ctx, id))
           throw new Error('The reply was cut off before this call was complete. Send the whole visual again, smaller.');
-        check(visual.parameters, args, 'ui_visualize');
+        check(visual.schema, args, 'ui_visualize');
         visual.validate(args);
         const previous = latest(ctx, args.visual.surfaceId);
         return publish(id, args, (previous?.revision ?? 0) + 1);
