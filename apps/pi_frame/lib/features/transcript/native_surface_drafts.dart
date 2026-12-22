@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 /// Unsent form edits, bound to component IDs inside one surface revision.
@@ -15,7 +14,6 @@ class NativeSurfaceDraft {
   }
 
   final _edits = <String, _Edit>{};
-  var resetCount = 0;
   var showValidation = false;
 
   bool get isEmpty => _edits.isEmpty;
@@ -41,7 +39,6 @@ class NativeSurfaceDraft {
   void reset() {
     _edits.clear();
     showValidation = false;
-    resetCount++;
   }
 
   static bool _fits(SurfaceComponent component, Object value) => switch (component) {
@@ -59,29 +56,3 @@ class NativeSurfaceDraft {
 }
 
 typedef _Edit = ({Type kind, Object value});
-
-/// Drafts outlive the rows that show them, so a new revision can take over earlier edits.
-/// They stay in this client and are never saved.
-class NativeSurfaceDrafts {
-  final _surfaces = <(String, String), Map<(int, String), NativeSurfaceDraft>>{};
-
-  /// The draft of one revision of a surface, identified by session and surface ID.
-  /// A new one starts from the view it replaces [inPlace], or the nearest earlier revision.
-  NativeSurfaceDraft of(
-    (String, String) surface,
-    (int, String) revision,
-    Map<String, SurfaceComponent> components, {
-    NativeSurfaceDraft? inPlace,
-  }) {
-    final revisions = _surfaces.putIfAbsent(surface, () => {});
-    return revisions.putIfAbsent(revision, () {
-      (int, String)? earlier;
-      for (final key in revisions.keys) {
-        if (key.$1 < revision.$1 && key.$1 >= (earlier?.$1 ?? 0)) earlier = key;
-      }
-      return NativeSurfaceDraft.carry(inPlace ?? revisions[earlier], components);
-    });
-  }
-}
-
-final nativeSurfaceDraftsProvider = Provider((ref) => NativeSurfaceDrafts());

@@ -143,7 +143,7 @@ in creation order. If you stop the run, unfinished views disappear and completed
 
 Reopening a session restores saved views alongside their original answers, including when you load older
 messages. The daemon keeps a copy of successful views and can recover them from Pi history. Reopening a
-view sends nothing to Pi. Local choices such as a selected tab reset when you leave the session. If a
+view sends nothing to Pi. Local choices such as a selected tab reset when you close or reload PiFrame. If a
 definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
 its saved views.
 
@@ -153,6 +153,21 @@ later in this chat**. An update Pi makes while it is still answering changes tha
 Unsent edits carry into the new version where the field still accepts them; other fields start from the new
 values. A view changes only when you ask or while Pi is working, never in the background. If an update is
 rejected, the tool step says why and the last version stays as it was.
+
+To study a view without losing your place, choose the expand control next to its title. It appears when you
+point at the view or reach it with Tab, and stays visible on a touch screen. In a window 900 px or wider the
+expanded view opens beside the chat: drag its divider, or focus it and use the arrow keys, to resize it. While it is
+open, a companion pane that would squeeze the chat stands as a narrow strip; your saved layout does not change. Use
+**Fullscreen** to give it the whole work area and again to return beside the chat. Below 900 px it opens straight
+to fullscreen.
+
+The expanded view shows the latest version of the surface, while each answer keeps the one it explained. The
+answer and the expanded view of the same version share your form edits, table filter, sort and selected rows,
+selected tab and open sections, so a change in one shows in the other. Switching between pane and fullscreen keeps
+the scroll position, and so does closing the view and opening it again. Sending a form from it asks for the same
+confirmation. Close it with the close button, `Esc` or the back gesture (in the home-screen app, swipe from the
+left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
+opening Settings or Review changes closes the view.
 
 ### Pinned messages
 

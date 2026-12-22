@@ -1,18 +1,21 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/daemon/daemon_providers.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/session_state.dart';
+import '../../ui/frame_icon_action.dart';
 import '../../ui/text_highlights.dart';
 import 'chat_search_highlights.dart';
 import 'chat_search_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import 'native_surface_content.dart';
-import 'native_surface_drafts.dart';
+import 'expanded_surface.dart';
+import 'native_surface_view_state.dart';
 import 'native_surface_submit.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
@@ -36,49 +39,16 @@ class NativeSurface extends ConsumerStatefulWidget {
 }
 
 class _NativeSurfaceState extends ConsumerState<NativeSurface> {
-  NativeSurfaceDraft? _draft;
-  var _submitting = false;
-
-  Future<void> _submit(NativeSurfaceDraft draft, String intent) async {
-    if (_submitting) return;
-    final fields = widget.surface.components.values.whereType<SurfaceTextField>();
-    if (fields.any(draft.isInvalid)) {
-      setState(() => draft.showValidation = true);
-      return;
-    }
-    _submitting = true;
-    try {
-      await submitNativeSurface(
-        context,
-        ref,
-        sessionId: widget.scope.sessionId,
-        surface: widget.surface,
-        draft: draft,
-        intent: intent,
-      );
-    } finally {
-      _submitting = false;
-    }
-  }
-
-  NativeSurfaceDraft _draftFor(GeneratedSurface surface) {
-    final GeneratedSurface(:surfaceId, :revision, :toolCallId, :components) = surface;
-    // A preview, or a prototype without an identity, keeps its edits to this view.
-    if (surfaceId == null || revision == null || toolCallId == null) return _draft ??= NativeSurfaceDraft();
-    return _draft = ref
-        .read(nativeSurfaceDraftsProvider)
-        .of(
-          (widget.scope.sessionId, surfaceId),
-          (revision, toolCallId),
-          components,
-          inPlace: _draft?.isEmpty == false ? _draft : null,
-        );
-  }
+  NativeSurfaceViewState? _view;
+  var _hovered = false;
+  var _focused = false;
+  var _touched = false;
 
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<FrameTokens>() ?? FrameTokens.dark;
     final text = FrameText.of(context);
+    final strings = ref.watch(appStringsProvider);
     final surface = widget.surface;
     final marks = ref.watch(chatSearchProvider.select((state) => chatSearchHighlightsFor(state, widget.scope)));
     Widget highlighted(String value, int offset, TextStyle style) {
@@ -88,58 +58,140 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
           : Text.rich(markTextSpan(TextSpan(text: value, style: style), highlights, tokens));
     }
 
-    final draft = _draftFor(surface);
+    final view = _view = surfaceViewState(ref, widget.scope.sessionId, surface, inPlace: _view);
+    // Touch screens have no hover, so the control stays visible there.
+    final revealed =
+        _hovered ||
+        _focused ||
+        _touched ||
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    // A surface still being written has no revision to expand.
+    final expandable = surface.revision != null && surface.identity != null;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Listener(
+        onPointerDown: (event) {
+          if (event.kind == PointerDeviceKind.touch && !_touched) setState(() => _touched = true);
+        },
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: FrameSpace.x3),
+            padding: const EdgeInsets.all(FrameSpace.x4),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(tokens.radiusMd),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: highlighted(surface.title, 0, text.title.copyWith(color: tokens.textPrimary))),
+                    if (expandable)
+                      Opacity(
+                        key: const ValueKey('surface-controls'),
+                        opacity: revealed ? 1 : 0,
+                        alwaysIncludeSemantics: true,
+                        child: FrameIconAction(
+                          key: ValueKey('surface-expand-${surface.identity}'),
+                          icon: FrameIcons.fullscreen,
+                          tooltip: strings.surfaceExpand(surface.title),
+                          onPressed: () => openExpandedSurface(ref, widget.scope.sessionId, surface),
+                        ),
+                      ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: FrameSpace.x1),
+                  child: highlighted(
+                    surface.alternative,
+                    surface.title.length + 1,
+                    text.bodyLarge.copyWith(color: tokens.textSecondary),
+                  ),
+                ),
+                if (widget.superseded)
+                  Padding(
+                    padding: const EdgeInsets.only(top: FrameSpace.x1),
+                    child: Semantics(
+                      container: true,
+                      child: Text(
+                        strings.transcriptSurfaceSuperseded,
+                        style: text.label.copyWith(color: tokens.textMuted),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: FrameSpace.x2),
+                NativeSurfaceBody(sessionId: widget.scope.sessionId, surface: surface, view: view),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The view state of this revision of [surface]. A preview, which has no revision yet, keeps its edits in [inPlace].
+NativeSurfaceViewState surfaceViewState(
+  WidgetRef ref,
+  String sessionId,
+  GeneratedSurface surface, {
+  NativeSurfaceViewState? inPlace,
+}) {
+  final GeneratedSurface(:identity, :revision, :toolCallId, :components) = surface;
+  if (identity == null || revision == null || toolCallId == null) return inPlace ?? NativeSurfaceViewState();
+  return ref
+      .read(nativeSurfaceViewStatesProvider)
+      .of(
+        (sessionId, identity),
+        (revision, toolCallId),
+        components,
+        inPlace: inPlace?.isPristine == false ? inPlace : null,
+      );
+}
+
+/// The components of a surface with their submission rules, the same inline and expanded.
+class NativeSurfaceBody extends ConsumerWidget {
+  const NativeSurfaceBody({super.key, required this.sessionId, required this.surface, required this.view});
+
+  final String sessionId;
+  final GeneratedSurface surface;
+  final NativeSurfaceViewState view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     // A surface still being written has no revision to name, so it cannot submit.
     final submits = surface.revision != null && surface.components.values.any((c) => submitIntent(c) != null);
-    final readOnly = submits && ref.watch(sessionStateFamily(widget.scope.sessionId).select((state) => state.readOnly));
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: FrameSpace.x3),
-      padding: const EdgeInsets.all(FrameSpace.x4),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          highlighted(surface.title, 0, text.title.copyWith(color: tokens.textPrimary)),
+    final readOnly = submits && ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NativeSurfaceContent(
+          components: surface.components,
+          view: view,
+          onSubmit: submits && !readOnly
+              ? (intent) =>
+                    submitSurfaceForm(context, ref, sessionId: sessionId, surface: surface, view: view, intent: intent)
+              : null,
+        ),
+        if (readOnly)
           Padding(
-            padding: const EdgeInsets.only(top: FrameSpace.x1),
-            child: highlighted(
-              surface.alternative,
-              surface.title.length + 1,
-              text.bodyLarge.copyWith(color: tokens.textSecondary),
+            padding: const EdgeInsets.only(top: FrameSpace.x2),
+            child: Text(
+              ref.watch(appStringsProvider).surfaceSubmissionReadOnly,
+              style: FrameText.of(context).label.copyWith(color: context.tokens.textMuted),
             ),
           ),
-          if (widget.superseded)
-            Padding(
-              padding: const EdgeInsets.only(top: FrameSpace.x1),
-              child: Semantics(
-                container: true,
-                child: Text(
-                  ref.watch(appStringsProvider).transcriptSurfaceSuperseded,
-                  style: text.label.copyWith(color: tokens.textMuted),
-                ),
-              ),
-            ),
-          const SizedBox(height: FrameSpace.x2),
-          NativeSurfaceContent(
-            components: surface.components,
-            draft: draft,
-            onSubmit: submits && !readOnly ? (intent) => _submit(draft, intent) : null,
-          ),
-          if (readOnly)
-            Padding(
-              padding: const EdgeInsets.only(top: FrameSpace.x2),
-              child: Text(
-                ref.watch(appStringsProvider).surfaceSubmissionReadOnly,
-                style: text.label.copyWith(color: tokens.textMuted),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

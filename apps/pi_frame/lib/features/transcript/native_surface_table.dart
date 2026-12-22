@@ -7,11 +7,35 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_search_field.dart';
+import 'native_surface_view_state.dart';
+
+/// A table's filter, sort, page, row selection and horizontal scroll, shared between views of one revision.
+class SurfaceTableViewState extends SurfaceComponentState {
+  String query = '';
+  int? sortColumn;
+  bool ascending = true;
+  int page = 0;
+  final selected = <String>{};
+  double scrollOffset = 0;
+
+  @override
+  bool get isPristine => query.isEmpty && sortColumn == null && page == 0 && selected.isEmpty && scrollOffset == 0;
+
+  @override
+  SurfaceTableViewState copy() => SurfaceTableViewState()
+    ..query = query
+    ..sortColumn = sortColumn
+    ..ascending = ascending
+    ..page = page
+    ..selected.addAll(selected)
+    ..scrollOffset = scrollOffset;
+}
 
 class NativeSurfaceTable extends ConsumerStatefulWidget {
-  const NativeSurfaceTable({super.key, required this.table});
+  const NativeSurfaceTable({super.key, required this.table, required this.view});
 
   final SurfaceTable table;
+  final NativeSurfaceViewState view;
 
   @override
   ConsumerState<NativeSurfaceTable> createState() => _NativeSurfaceTableState();
@@ -19,26 +43,16 @@ class NativeSurfaceTable extends ConsumerStatefulWidget {
 
 class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
   static const _pageSize = 8;
-  final _selected = <String>{};
-  final _horizontal = ScrollController();
-  String _query = '';
-  int? _sortColumn;
-  bool _ascending = true;
-  int _page = 0;
+  late final ScrollController _horizontal = ScrollController(initialScrollOffset: _state.scrollOffset)
+    ..addListener(() => _state.scrollOffset = _horizontal.offset);
+  late final _filter = TextEditingController(text: _state.query);
 
-  @override
-  void didUpdateWidget(NativeSurfaceTable oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(widget.table, oldWidget.table)) {
-      final currentIds = widget.table.rows.map((row) => row.id).toSet();
-      _selected.removeWhere((id) => !currentIds.contains(id));
-      if ((_sortColumn ?? -1) >= widget.table.columns.length) _sortColumn = null;
-    }
-  }
+  SurfaceTableViewState get _state => widget.view.component(widget.table.id, SurfaceTableViewState.new);
 
   @override
   void dispose() {
     _horizontal.dispose();
+    _filter.dispose();
     super.dispose();
   }
 
@@ -53,13 +67,14 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
   };
 
   List<SurfaceTableRow> _visibleRows(AppStrings strings) {
+    final query = _state.query.trim().toLowerCase();
     final rows = [
       for (final (index, row) in widget.table.rows.indexed)
-        if (_query.isEmpty ||
-            row.cells.whereType<Object>().any((value) => _format(value, strings).toLowerCase().contains(_query)))
+        if (query.isEmpty ||
+            row.cells.whereType<Object>().any((value) => _format(value, strings).toLowerCase().contains(query)))
           (index, row),
     ];
-    if (_sortColumn case final column?) {
+    if (_state.sortColumn case final column?) {
       rows.sort((a, b) {
         final left = _cell(a.$2, column);
         final right = _cell(b.$2, column);
@@ -72,7 +87,7 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
           (String x, String y) => x.toLowerCase().compareTo(y.toLowerCase()),
           _ => 0,
         };
-        return order == 0 ? a.$1.compareTo(b.$1) : (_ascending ? order : -order);
+        return order == 0 ? a.$1.compareTo(b.$1) : (_state.ascending ? order : -order);
       });
     }
     return [for (final (_, row) in rows) row];
@@ -83,9 +98,16 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
     final strings = ref.watch(appStringsProvider);
     final tokens = context.tokens;
     final text = FrameText.of(context);
+    final state = _state;
+    // A revision can drop rows and columns that were selected or sorted.
+    final ids = widget.table.rows.map((row) => row.id).toSet();
+    state.selected.removeWhere((id) => !ids.contains(id));
+    if ((state.sortColumn ?? -1) >= widget.table.columns.length) state.sortColumn = null;
+    // Another view of this revision may have changed the filter.
+    if (_filter.text != state.query) _filter.text = state.query;
     final rows = _visibleRows(strings);
     final pages = (rows.length / _pageSize).ceil();
-    final page = pages == 0 ? 0 : _page.clamp(0, pages - 1);
+    final page = pages == 0 ? 0 : state.page.clamp(0, pages - 1);
     final pageRows = rows.skip(page * _pageSize).take(_pageSize);
     final summaries = <String>[
       for (final (index, column) in widget.table.columns.indexed)
@@ -109,10 +131,11 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
               child: FrameSearchField(
                 keyPrefix: 'surface-table-${table.id}-filter',
                 strings: strings,
+                controller: _filter,
                 hintText: strings.surfaceTableFilter,
-                onChanged: (value) => setState(() {
-                  _query = value.trim().toLowerCase();
-                  _page = 0;
+                onChanged: (value) => widget.view.change(() {
+                  state.query = value;
+                  state.page = 0;
                 }),
               ),
             ),
@@ -138,9 +161,9 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
                   strings.surfaceTableRows(rows.length, table.rows.length),
                   style: text.label.copyWith(color: tokens.textSecondary),
                 ),
-                if (_selected.isNotEmpty)
+                if (state.selected.isNotEmpty)
                   Text(
-                    strings.surfaceTableSelected(_selected.length),
+                    strings.surfaceTableSelected(state.selected.length),
                     style: text.label.copyWith(color: tokens.accent),
                   ),
                 for (final summary in summaries) Text(summary, style: text.label.copyWith(color: tokens.textPrimary)),
@@ -155,13 +178,13 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
               FrameIconAction(
                 icon: FrameIcons.chevronLeft,
                 tooltip: strings.surfaceTablePrevious,
-                onPressed: page == 0 ? null : () => setState(() => _page = page - 1),
+                onPressed: page == 0 ? null : () => widget.view.change(() => state.page = page - 1),
               ),
               Text(strings.surfaceTablePage(page + 1, pages), style: text.label.copyWith(color: tokens.textSecondary)),
               FrameIconAction(
                 icon: FrameIcons.chevronRight,
                 tooltip: strings.surfaceTableNext,
-                onPressed: page == pages - 1 ? null : () => setState(() => _page = page + 1),
+                onPressed: page == pages - 1 ? null : () => widget.view.change(() => state.page = page + 1),
               ),
             ],
           ),
@@ -195,8 +218,8 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
               child: DividerTheme(
                 data: DividerThemeData(color: tokens.border),
                 child: DataTable(
-                  sortColumnIndex: _sortColumn == null ? null : _sortColumn! + 1,
-                  sortAscending: _ascending,
+                  sortColumnIndex: _state.sortColumn == null ? null : _state.sortColumn! + 1,
+                  sortAscending: _state.ascending,
                   showCheckboxColumn: false,
                   dataRowMinHeight: FrameSize.rowForm,
                   dataRowMaxHeight: double.infinity,
@@ -214,10 +237,10 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
                         tooltip: column.label,
                         columnWidth: FixedColumnWidth(widths[index] + extra),
                         numeric: column.kind == 'number',
-                        onSort: (_, ascending) => setState(() {
-                          _sortColumn = index;
-                          _ascending = ascending;
-                          _page = 0;
+                        onSort: (_, ascending) => widget.view.change(() {
+                          _state.sortColumn = index;
+                          _state.ascending = ascending;
+                          _state.page = 0;
                         }),
                       ),
                   ],
@@ -225,8 +248,8 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
                     for (final row in rows)
                       DataRow(
                         key: ValueKey(row.id),
-                        selected: _selected.contains(row.id),
-                        color: _selected.contains(row.id) ? WidgetStatePropertyAll(tokens.surfaceElevated) : null,
+                        selected: _state.selected.contains(row.id),
+                        color: _state.selected.contains(row.id) ? WidgetStatePropertyAll(tokens.surfaceElevated) : null,
                         cells: [
                           DataCell(
                             Checkbox(
@@ -235,12 +258,12 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
                                 row.cells.whereType<String>().firstOrNull ?? row.id,
                               ),
                               activeColor: tokens.accent,
-                              value: _selected.contains(row.id),
-                              onChanged: (checked) => setState(() {
+                              value: _state.selected.contains(row.id),
+                              onChanged: (checked) => widget.view.change(() {
                                 if (checked ?? false) {
-                                  _selected.add(row.id);
+                                  _state.selected.add(row.id);
                                 } else {
-                                  _selected.remove(row.id);
+                                  _state.selected.remove(row.id);
                                 }
                               }),
                             ),

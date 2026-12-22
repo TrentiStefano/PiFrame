@@ -18,6 +18,9 @@ final class GeneratedSurface {
   final int? revision;
   final String? toolCallId;
 
+  /// Names the surface across its revisions. The prototype had no surface ID, so its call stands in.
+  String? get identity => surfaceId ?? toolCallId;
+
   const GeneratedSurface._(
     this.surfaceId,
     this.title,

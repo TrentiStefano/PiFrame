@@ -139,6 +139,10 @@ implementation** and send any prompt. Change a field and tap `key:surface-field-
 whole message. Tap `key:surface-submission-send`; the next turn stays running for two minutes, so a second
 `key:surface-field-send` offers **Queue follow-up**, **Steer now** and **Cancel**.
 
+To check the expanded view, start with `--scenario native-surface-dashboard`, send any prompt, then tap
+`key:surface-expand-<surfaceId>` (`tree --filter surface-expand` names it), `key:expanded-surface-fullscreen` and
+`key:expanded-surface-close`; `resize 390x844` shows the narrow fullscreen view.
+
 For surface revisions, start with `pnpm harness start --seed --scenario surface-revisions` and open **Workspace
 implementation**. Each prompt plays the next turn. Send one and wait for **Completed**, edit
 `key:surface-field-owner`, then send a second: fake-pi updates the queue plan in the new answer, the edit carries
