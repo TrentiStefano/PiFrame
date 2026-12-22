@@ -13,7 +13,7 @@ The frame uses `srcdoc` and `sandbox="allow-scripts"`, which gives its document 
 
 The simulation in the Flutter prototype works this way. Running generated script directly in the frame, as the first prototype did, has two faults shown below: WebKit gives no enforceable deadline, and Chromium lets the script reach the network with WebRTC.
 
-A worker has no document. It can compute, and it can draw on an `OffscreenCanvas` where the engine has one (Playwright's WebKit on Windows has none). It cannot use the DOM or SVG, so D3's SVG output, Mermaid and other DOM libraries do not run there. Spec #304 asks for HTML, CSS, JavaScript, SVG and Canvas. Showing markup that a worker returns would need an allowlist sanitiser in the frame, because an inserted link, image or `meta` element reopens the paths below. That is not designed or tested here: #324 has to decide it.
+A worker has no document. It can compute, and it can draw on an `OffscreenCanvas` where the engine has one (the iPhone tested has it, Playwright's WebKit on Windows has none). It cannot use the DOM or SVG, so D3's SVG output, Mermaid and other DOM libraries do not run there. Spec #304 asks for HTML, CSS, JavaScript, SVG and Canvas. On the web PiFrame therefore supports canvas visuals only, and shows the fallback for the rest ([ADR 0032](../../adr/0032-generated-surfaces.md), decided on 2026-12-22).
 
 ## Run locally
 
@@ -99,7 +99,21 @@ The screenshots are of the running Flutter prototype: Chromium [running](chromiu
 
 ## Check the iPhone (a few minutes, by hand)
 
-Not yet done. It needs Tailscale on the computer and the phone. The HTTPS page stays on your tailnet. `--probe-host` also opens UDP and TCP listeners on the computer's tailnet address while the server runs, so that WebRTC has somewhere to arrive.
+Done once, on 2026-12-22, at commit `dd9b780f`: an iPhone 12 with iOS 26.7.3, as a home-screen app, over Tailscale. The maintainer ran it and reported the rows.
+
+| Result | Script in the worker | Script in the frame |
+| :--- | :--- | :--- |
+| **reached** | none | WebRTC (STUN, TURN, peer), preconnect |
+| no control | service worker | service worker, IndexedDB, Cache Storage, prefetch, popups, download |
+| no such API | beacon, shared worker, WebRTC, parent, sibling, cookie, `localStorage` | `importScripts` |
+| blocked | every other row | every other row |
+
+- **Runaway work.** All four worker cases were stopped in time, with a host stall of 19 to 29 ms. Script on the frame's thread stalled the page for 1503 ms.
+- **Touch.** Taps were counted through the worker and the circle followed the finger. The frame drew it: `OffscreenCanvas` is available, but drawing from inside the worker was not tried.
+- **Download.** An unprotected download opens a full-screen preview on iOS, which ended the self-test. That run used a copy that skipped the control download, and the page now does the same, so on screen this row always reads "NO CONTROL".
+- This is one device, one iOS version and one completed run. The Flutter prototype was not run on the phone.
+
+To repeat it, you need Tailscale on the computer and the phone. The HTTPS page stays on your tailnet. `--probe-host` also opens UDP and TCP listeners on the computer's tailnet address while the server runs, so that WebRTC has somewhere to arrive.
 
 1. `pnpm run setup` (once), then `tailscale ip -4` to get the computer's tailnet address.
 2. `node tools/generated-surface-web/probe/server.mjs --probe-host <that address>`. If the firewall asks, allow Node on the private network, or the WebRTC rows read "NO CONTROL".
@@ -107,7 +121,7 @@ Not yet done. It needs Tailscale on the computer and the phone. The HTTPS page s
 4. On the iPhone, open `https://<computer>.<tailnet>.ts.net:8443/` in Safari. Choose Share, then **Add to Home Screen**, and open the app from its icon. The page must say "Running as a home-screen app".
 5. Tap inside the box three times and drag. Expect a green **PASS: 3 taps** (a drag adds one) and the circle under your finger. Note the OffscreenCanvas line below it.
 6. Tap **Run self-test** and keep the screen on for about two minutes, until it says "Finished". Leave the small box at the bottom on screen. Take screenshots of the whole table.
-7. Read the table. Green **PASS** is blocked (or the deadline held), red **FAIL** is reached (or the deadline missed), yellow **NO CONTROL** and **UNAVAILABLE** prove nothing. WebKit on Windows gives FAIL for `frame-thread` only, and PASS for every `worker-` row. The WebRTC rows of the frame are the open question.
+7. Read the table. Green **PASS** is blocked (or the deadline held), red **FAIL** is reached (or the deadline missed), yellow **NO CONTROL** and **UNAVAILABLE** prove nothing. FAIL is expected for `frame-thread` and for the frame's WebRTC and preconnect rows. Every `worker-` row must read PASS, and no worker row may read FAIL.
 8. Clean up: `tailscale serve --https=8443 off`, then stop the server with Ctrl+C.
 
 To try the Flutter prototype itself on the phone, build it as above, run `node tools/generated-surface-web/serve.mjs`, and point `tailscale serve` at the port it prints.
@@ -118,26 +132,26 @@ To try the Flutter prototype itself on the phone, build it as above, run `node t
 
 | Protection | Chromium web | WebKit | iPhone home-screen app |
 | :--- | :--- | :--- | :--- |
-| Parent DOM, credentials, storage, other surfaces | verified with limits: the paths probed | verified with limits: the paths probed | not verified |
-| HTTP and WebSocket egress | verified with limits: a browser policy, no operating system rule | verified with limits: the same | not verified |
-| WebRTC egress | verified with limits: only because a worker has no API; **no protection for script with a document** | not verified: no control | not verified |
-| preconnect, DNS | verified with limits: a worker has no element to ask; not measured | verified with limits: the same | not verified |
-| Navigation, popups, frames, forms, downloads | verified with limits: needs `frame-src 'none'` | verified with limits: the same | not verified |
+| Parent DOM, credentials, storage, other surfaces | verified with limits: the paths probed | verified with limits: the paths probed | verified with limits: the paths probed |
+| HTTP and WebSocket egress | verified with limits: a browser policy, no operating system rule | verified with limits: the same | verified with limits: the same |
+| WebRTC egress | verified with limits: only because a worker has no API; **no protection for script with a document** | not verified: no control | verified with limits: as in Chromium; **no protection for script with a document** |
+| preconnect, DNS | verified with limits: a worker has no element to ask; not measured | verified with limits: the same | verified with limits: the same; preconnect **escapes** from script with a document |
+| Navigation, popups, frames, forms, downloads | verified with limits: needs `frame-src 'none'` | verified with limits: the same | verified with limits: a worker has no document; popups and downloads had no control |
 | Bridge origin and instance binding, message flood | verified | verified | not verified |
-| Deadline on runaway script | verified with limits: two seconds or more to free the processor | verified with limits: worker only; **none for script on the frame** | not verified |
+| Deadline on runaway script | verified with limits: two seconds or more to free the processor | verified with limits: worker only; **none for script on the frame** | verified with limits: the same as WebKit |
 | Memory budget | **not verified** (none exists) | **not verified** (none exists) | not verified |
-| Touch and pointer interaction | verified with limits: pointer in the Flutter prototype | verified with limits: emulated touch | not verified |
-| DOM, SVG or library visuals | **not supported** by this arrangement | **not supported** | not verified |
+| Touch and pointer interaction | verified with limits: pointer in the Flutter prototype | verified with limits: emulated touch | verified with limits: taps and drag in the self-test page |
+| DOM, SVG or library visuals | **not supported** by this arrangement | **not supported** | **not supported** |
 
 Android browsers, Firefox, Edge and Safari on macOS were not tried.
 
 ## What #324 must do to rely on this
 
-1. Keep execution off on every target whose column above is not verified. The iPhone and Safari stay off until the checklist has been run.
+1. Keep execution off on every target whose column above is not verified. Safari on macOS was not tried. On the iPhone, first check the Flutter bridge and drawing from the worker on a device.
 2. Run generated script only in a worker inside the sandboxed frame. Never put it on a thread with a document: not in WebKit (no deadline), not in Chromium (WebRTC).
 3. In `setSecurityHeaders` (`apps/agentd/src/server/static.ts`), add `frame-src 'none'` to both the local and the remote policy. PiFrame's Flutter code mounts no other frame today; check that the web build still runs under it.
 4. Keep `script-src 'unsafe-inline'` and `worker-src blob:` in those policies, or deliver surfaces another way: a `srcdoc` frame inherits the client's policy, so tightening it silently breaks the relay and its worker.
 5. Keep the deciding deadline in the PiFrame page, remove the frame to stop its workers, and stop off-screen surfaces.
 6. Keep the bridge checks and the message budget.
 7. Say in the interface and the spec that there is no memory limit, and decide whether that is acceptable.
-8. Decide about DOM and SVG visuals before promising them.
+8. Offer canvas visuals only on the web, drawn on an `OffscreenCanvas` in the worker. Show the fallback for a visual that needs HTML or SVG, and where the browser has no `OffscreenCanvas`.
