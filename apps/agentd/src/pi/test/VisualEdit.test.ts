@@ -6,6 +6,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ensureContextLimitExtension } from '../contextLimitExtension.js';
+import { eachCallInItsOwnRun } from './fakes.js';
 
 type Result = { content: { text: string }[]; details?: unknown };
 type Tool = { execute(id: string, args: unknown, ...rest: unknown[]): Promise<Result> };
@@ -29,9 +30,8 @@ async function conversation(t: TestContext) {
   const module: { default: (pi: object) => void } = await import(pathToFileURL(ensureContextLimitExtension(dir)).href);
   const tools = new Map<string, Tool>();
   module.default({
-    on() {},
-    registerCommand() {},
-    registerTool: (tool: Tool & { name: string }) => tools.set(tool.name, tool)
+    ...eachCallInItsOwnRun(tools),
+    registerCommand() {}
   });
   const branch: object[] = [];
   const ctx = { sessionManager: { getBranch: () => branch } };

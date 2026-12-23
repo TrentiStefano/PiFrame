@@ -6,6 +6,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ensureContextLimitExtension } from '../contextLimitExtension.js';
+import { eachCallInItsOwnRun } from './fakes.js';
 
 type Result = { content: { text: string }[]; details?: unknown };
 type Tool = {
@@ -25,11 +26,8 @@ async function tools(t: TestContext, child = false) {
   );
   const registered = new Map<string, Tool>();
   module.default({
-    on() {},
     registerCommand() {},
-    registerTool(tool: Tool) {
-      registered.set(tool.name, tool);
-    }
+    ...eachCallInItsOwnRun(registered)
   });
   return registered;
 }

@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type SurfaceDefinition } from '@piframe/pcp-ts';
 import { ensureContextLimitExtension } from '../contextLimitExtension.js';
+import { eachCallInItsOwnRun } from './fakes.js';
 
 type Result = { content: { text: string }[]; details?: unknown };
 type Tool = { name: string; execute(id: string, args: unknown, ...rest: unknown[]): Promise<Result> };
@@ -19,11 +20,8 @@ async function tools(t: TestContext, child = false) {
   const module: { default: (pi: object) => void } = await import(pathToFileURL(file).href);
   const registered = new Map<string, Tool>();
   module.default({
-    on() {},
     registerCommand() {},
-    registerTool(tool: Tool) {
-      registered.set(tool.name, tool);
-    }
+    ...eachCallInItsOwnRun(registered)
   });
   return registered;
 }
