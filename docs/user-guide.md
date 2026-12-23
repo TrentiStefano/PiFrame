@@ -230,8 +230,8 @@ sessions:
 | Where | Custom visuals |
 | :--- | :--- |
 | Windows app | Run once the isolation check passes on your device. It runs after the app starts and again when Microsoft updates the WebView2 Runtime; **Settings → General → Generated visuals → Isolation check** shows the result |
-| Web, in Chrome and Firefox on a computer | Canvas drawings run once the browser passes a check. A visual that needs a web page does not |
-| Other browsers, the iPhone home-screen app, macOS and Linux apps | Do not run |
+| Web, in Chrome and Firefox on a computer, and the iPhone home-screen app | Canvas drawings run once the browser passes a check. A visual that needs a web page does not |
+| Other browsers (a Safari tab on the iPhone included), iPad, macOS and Linux apps | Do not run |
 
 Where one does not run, the card shows its title, text summary and the reason. **Show source** opens the program as
 selectable text; a very long one is shown in part, with a button that copies all of it.
