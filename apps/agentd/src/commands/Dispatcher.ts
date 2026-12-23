@@ -15,6 +15,7 @@ import { WorkspaceService } from '../workspace/WorkspaceService.js';
 import { WorkspaceWatcher, createWorkspaceWatchDeps } from '../workspace/WorkspaceWatcher.js';
 import { SessionIndex } from '../sessions/SessionIndex.js';
 import { deletePins, isPinnable, pinRail, readPins, setPinned } from '../sessions/pinStore.js';
+import { findSurface, listSurfaces } from '../sessions/surfaceIndex.js';
 import { applyContextPolicy, physicalModel } from '../pi/contextLimitExtension.js';
 import {
   DEFAULT_COMPACTION_RESERVE_PERCENT,
@@ -606,6 +607,8 @@ export class Dispatcher {
         'session.getHistory',
         'session.getTree',
         'session.getPins',
+        'session.listSurfaces',
+        'session.getSurface',
         'session.subagents',
         'session.getSubagentEntries',
         'agent.getModels',
@@ -1760,6 +1763,19 @@ export class Dispatcher {
           startIndex,
           endIndex
         };
+      }
+
+      case 'session.listSurfaces': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        // A subagent's session has no surfaces of its own.
+        return listSurfaces(session.isSubsession ? [] : session.entries);
+      }
+
+      case 'session.getSurface': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        const found = !session.isSubsession && findSurface(session.entries, payload.toolCallId, payload.revision);
+        if (!found) throw createCodedError('This session has no such surface revision.', 'COMMAND_REJECTED');
+        return found;
       }
 
       // Not dispatched by this switch: they fall through to the rejection below.

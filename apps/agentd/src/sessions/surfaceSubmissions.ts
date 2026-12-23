@@ -100,8 +100,7 @@ function latestRevision(entries: JsonRecord[], surfaceId: unknown) {
       const published =
         readProperty(readProperty(readProperty(block.arguments, 'message'), 'createSurface'), 'surfaceId') ??
         readProperty(readProperty(block.arguments, 'visual'), 'surfaceId');
-      if (published === surfaceId)
-        latest = Math.max(latest, block.surfaceRevision);
+      if (published === surfaceId) latest = Math.max(latest, block.surfaceRevision);
     }
   }
   return latest;

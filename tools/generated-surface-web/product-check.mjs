@@ -315,7 +315,8 @@ async function heapExhaustion(app) {
 
 /**
  * The input of a canvas in a real browser: the frame takes no events, so PiFrame must get the mouse, keys, wheel and a
- * finger over it, relay them to the worker, keep Esc and leave scrolling to the page.
+ * finger over it, relay them to the worker, keep Esc and leave scrolling to the page. Chromium only: the test WebKit
+ * on Windows fails the run-time check, so iOS is checked by hand (the prototype's README).
  */
 async function canvasInput(app) {
   // Each event comes back as a proposal, the one message that carries values, and the page records it.
@@ -370,7 +371,7 @@ async function canvasInput(app) {
       const relayed = got.some((m) => m.startsWith('wheel'));
       assert.deepEqual([scrolled > 0, relayed], [!wheel, wheel], `${name}: wheel ${scrolled} ${got}`);
 
-      // A finger dragged up over the canvas scrolls the page.
+      // A finger dragged up over the canvas scrolls the page, without zooming it or selecting anything.
       const touch = await context.newCDPSession(page);
       const at = await page.locator('iframe').boundingBox();
       const finger = (type, y) =>
@@ -385,7 +386,11 @@ async function canvasInput(app) {
       await sleep(800);
       got = await heard();
       assert.ok(from - (await top()) > 0 && got.some((m) => m.startsWith('pointer cancel')), `${name}: touch ${got}`);
-      console.log(`chromium | ${name} | pointer and keys relayed, Esc kept, wheel ${wheel ? 'the visual' : 'the page'}, finger scrolls`);
+      const left = await page.evaluate('[window.visualViewport.scale, String(getSelection())]');
+      assert.deepEqual(left, [1, ''], `${name}: after a drag ${left}`);
+      console.log(
+        `chromium | ${name} | pointer and keys relayed, Esc kept, wheel ${wheel ? 'the visual' : 'the page'}, finger scrolls`
+      );
       await context.close();
     }
   } finally {

@@ -23,7 +23,11 @@ class NativeSurfaceProposal extends ConsumerStatefulWidget {
     required this.surface,
     required this.view,
     required this.proposal,
+    this.newest,
   });
+
+  /// The newest revision, where the loaded chat may not hold it.
+  final GeneratedSurface? newest;
 
   final String sessionId;
   final GeneratedSurface surface;
@@ -59,9 +63,7 @@ class _NativeSurfaceProposalState extends ConsumerState<NativeSurfaceProposal> {
 
   void _disarm() {
     _arming?.cancel();
-    _arming = widget.proposal == null
-        ? null
-        : Timer(visualProposalArmDelay, () => setState(() => _arming = null));
+    _arming = widget.proposal == null ? null : Timer(visualProposalArmDelay, () => setState(() => _arming = null));
   }
 
   @override
@@ -71,9 +73,9 @@ class _NativeSurfaceProposalState extends ConsumerState<NativeSurfaceProposal> {
     final strings = ref.watch(appStringsProvider);
     final surface = widget.surface;
     final sent = ref.watch(
-      sessionStateFamily(widget.sessionId).select(
-        (state) => surfaceSubmissionCount(state, surfaceId: surface.surfaceId, toolCallId: surface.toolCallId),
-      ),
+      sessionStateFamily(
+        widget.sessionId,
+      ).select((state) => surfaceSubmissionCount(state, surfaceId: surface.surfaceId, toolCallId: surface.toolCallId)),
     );
     // What the button sends is what this build shows.
     final proposal = widget.proposal;
@@ -110,6 +112,7 @@ class _NativeSurfaceProposalState extends ConsumerState<NativeSurfaceProposal> {
                             surface: surface,
                             view: widget.view,
                             proposal: proposal,
+                            newest: widget.newest,
                           ),
                         ),
                   child: Text(strings.surfaceProposalReview),

@@ -28,12 +28,14 @@ final class VisualProposal {
 
   /// The proposal of a decoded `propose` message, or null when any part of it is out of bounds.
   static VisualProposal? parse(Object? decoded) {
-    if (decoded case {
-      'type': 'propose',
-      'label': final String label,
-      'message': final String message,
-      'values': final Map<String, dynamic> values,
-    } when decoded.length == 4) {
+    if (decoded
+        case {
+          'type': 'propose',
+          'label': final String label,
+          'message': final String message,
+          'values': final Map<String, dynamic> values,
+        }
+        when decoded.length == 4) {
       if (!_readable(label, maxProposalLabelLength) || label.contains('\n')) return null;
       if (!_readable(message, maxProposalMessageLength)) return null;
       if ('\n'.allMatches(message).length >= maxProposalMessageLines) return null;

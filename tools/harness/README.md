@@ -194,6 +194,12 @@ implementation**. Each prompt plays the next turn. Send one and wait for **Compl
 over and the first answer says a newer version exists. A third prompt replays a stale update, which fails and
 leaves revision 2 in place. Capture with `pnpm harness shot` and stop the run with `pnpm harness stop`.
 
+To check the list of a session's surfaces, start with `pnpm harness start --seed --scenario surface-navigator`, open
+**Workspace implementation** and send any prompt: one prompt plays a long chat. `pnpm harness restart` reloads the app, so
+only the last page of history is loaded. Then expand the queue plan (`tap key:surface-expand-queue`), step its
+revisions with `key:surface-revision-previous`, open the list with `key:expanded-surface-title`, choose
+`key:surface-navigator-cache-reads` and go to its answer with `key:expanded-surface-answer`.
+
 ### Choose when Pi draws views
 
 Start with `pnpm harness start --seed --scenario native-surface`. Choose a mode in Settings → **Generated visuals**

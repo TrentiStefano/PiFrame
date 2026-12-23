@@ -13,6 +13,33 @@ extension TranscriptStrings on AppStrings {
   String get surfaceViewerFullscreen => isItalian ? 'Schermo intero' : 'Fullscreen';
   String get surfaceViewerExitFullscreen => isItalian ? 'Esci da schermo intero' : 'Exit fullscreen';
   String get surfaceViewerClose => isItalian ? 'Chiudi vista espansa' : 'Close expanded view';
+  String surfaceBrowse(String title) =>
+      isItalian ? 'Sfoglia le superfici, aperta: $title' : 'Browse surfaces, open: $title';
+  String get surfaceSearchHint => isItalian ? 'Cerca le superfici per titolo' : 'Search surfaces by title';
+  String get surfaceSearchNone => isItalian ? 'Nessuna superficie ha questo titolo.' : 'No surface has that title.';
+  String get surfaceListFailed => isItalian
+      ? 'Impossibile elencare le superfici di questa sessione.'
+      : 'Could not list the surfaces of this session.';
+  String get surfaceListRetry => isItalian ? 'Riprova' : 'Retry';
+  String get surfaceListTruncated =>
+      isItalian ? 'Le superfici più vecchie non sono elencate.' : 'Older surfaces are not listed.';
+  String surfaceListDetail(String? id, int revisions) {
+    final count = revisions == 1
+        ? (isItalian ? '1 revisione' : '1 revision')
+        : (isItalian ? '$revisions revisioni' : '$revisions revisions');
+    return id == null ? count : '$id · $count';
+  }
+
+  String get surfaceOpenFailed => isItalian ? 'Impossibile aprire la superficie.' : 'Could not open that surface.';
+  String surfaceRevisionOf(int revision, int latest) =>
+      isItalian ? 'Revisione $revision di $latest' : 'Revision $revision of $latest';
+  String surfaceRevisionOlder(int revision, int latest) => isItalian
+      ? 'Revisione precedente, la $revision. L\'ultima è la $latest.'
+      : 'Older revision $revision. The latest is $latest.';
+  String get surfaceRevisionLatest => isItalian ? 'Mostra l\'ultima' : 'Show latest';
+  String get surfaceRevisionPrevious => isItalian ? 'Revisione precedente' : 'Earlier revision';
+  String get surfaceRevisionNext => isItalian ? 'Revisione successiva' : 'Later revision';
+  String get surfaceGoToAnswer => isItalian ? 'Vai alla risposta' : 'Go to answer';
 
   String get surfaceFormRequired => isItalian ? 'Inserisci un valore.' : 'Enter a value.';
   String surfaceFormLength(int max) => isItalian ? 'Usa al massimo $max caratteri.' : 'Use at most $max characters.';

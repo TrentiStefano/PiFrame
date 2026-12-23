@@ -44,7 +44,17 @@ class _VisualState extends SurfaceComponentState {
 /// The card body of a custom visual. It is framed and labelled apart from PiFrame's own controls, and shows either a
 /// renderer of a verified backend or why none runs. The source is only ever displayed as text otherwise.
 class CustomVisual extends ConsumerStatefulWidget {
-  const CustomVisual({super.key, required this.sessionId, required this.surface, required this.visual, required this.view});
+  const CustomVisual({
+    super.key,
+    required this.sessionId,
+    required this.surface,
+    required this.visual,
+    required this.view,
+    this.newest,
+  });
+
+  /// The newest revision, where the loaded chat may not hold it.
+  final GeneratedSurface? newest;
 
   final String sessionId;
   final GeneratedSurface surface;
@@ -245,7 +255,11 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                 status(_failureText(strings, failure))
               else ...[
                 if (_waiting && session == null) status(strings.surfaceVisualLimit(limit)),
-                if (session != null) _renderer(session, strings, tokens),
+                if (session != null)
+                  _renderer(session, strings, tokens)
+                // Its room is kept until it runs, so starting one moves nothing around it.
+                else if (!_waiting)
+                  const SizedBox(height: _visualHeight),
               ],
               ..._source(run, strings, tokens),
             ],
@@ -253,7 +267,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         );
         // PiFrame's own row, above the frame. Its place is kept from the start for a program that names the message,
         // so that a proposal moves nothing.
-        final row = unavailable == null && run.failure == null && (run.proposed || widget.visual.source.contains('propose'));
+        final row =
+            unavailable == null && run.failure == null && (run.proposed || widget.visual.source.contains('propose'));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -263,6 +278,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                 surface: widget.surface,
                 view: widget.view,
                 proposal: session?.proposal,
+                newest: widget.newest,
               ),
             card,
           ],

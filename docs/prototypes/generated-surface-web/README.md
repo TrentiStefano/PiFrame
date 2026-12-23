@@ -5,7 +5,7 @@ The web and iPhone prototype for [PiFrame #307](https://github.com/TrentiStefano
 - a standalone Flutter web app that mounts a fixed, synthetic queue simulation (`apps/pi_frame/tool/generated_surface_web/`);
 - an isolation self-test that runs arbitrary script against loopback listeners (`tools/generated-surface-web/probe/`).
 
-**Production execution stays disabled on desktop web and in the iPhone home-screen app.**
+The product backend built on it is [described below](#the-product-backend-324).
 
 ## The arrangement
 
@@ -137,7 +137,7 @@ To try the Flutter prototype itself on the phone, build it as above, run `node t
 | WebRTC egress | verified with limits: only because a worker has no API; **no protection for script with a document** | not verified: no control | verified with limits: as in Chromium; **no protection for script with a document** |
 | preconnect, DNS | verified with limits: a worker has no element to ask; not measured | verified with limits: the same | verified with limits: the same; preconnect **escapes** from script with a document |
 | Navigation, popups, frames, forms, downloads | verified with limits: needs `frame-src 'none'` | verified with limits: the same | verified with limits: a worker has no document; popups and downloads had no control |
-| Bridge origin and instance binding, message flood | verified | verified | not verified |
+| Bridge origin and instance binding, message flood | verified | verified | verified with limits: the message flood and the running bridge; forged messages were not sent |
 | Deadline on runaway script | verified with limits: two seconds or more to free the processor | verified with limits: worker only; **none for script on the frame** | verified with limits: the same as WebKit |
 | Memory budget | **not verified** (none exists) | **not verified** (none exists) | not verified |
 | Touch and pointer interaction | verified with limits: pointer in the Flutter prototype | verified with limits: emulated touch | verified with limits: taps and drag in the self-test page |
@@ -150,7 +150,7 @@ Android browsers, Firefox, Edge and Safari on macOS were not tried.
 `apps/pi_frame/lib/data/surfaces/web_visual_sandbox_html.dart` is this arrangement in PiFrame: the frame is the constant
 in `visual_frame_document.dart`, the page talks to it over a private message port, and the daemon sends
 `frame-src 'none'`. Custom scripts are on by default (`SurfaceDeviceSettings.scriptExecution`) in a browser that
-passes the check; no iPhone backend is registered.
+passes the check, and in the iPhone home-screen app.
 
 The checks below run the product code on a page of its own (`apps/pi_frame/tool/visual_sandbox_probe`), served by the
 daemon's static server. They start only headless browsers and loopback listeners, and need Google Chrome, the installed
@@ -189,21 +189,37 @@ detected: the browser's working set rose by about 1 GB (Chrome 712 to 1731 MB, F
 visual was stopped, then fell back. The page survived. With Chrome's JavaScript heap limited to 256 MB, filling it
 took the visual down (`noResponse`) and left the page alive. Exhausting the computer's memory was not tried.
 
-Not tested: Safari, Edge, Android, any phone, macOS and Linux. Only desktop Chromium and Firefox are accepted.
+Not tested: Safari on a Mac, Edge, Android, iPad, macOS and Linux. Only desktop Chromium and Firefox and the iPhone
+home-screen app are accepted.
 
-### Check the iPhone (not done yet)
+### Check the iPhone (by hand)
 
-The iPhone stays without a backend until this passes on a device. It checks the Flutter bridge, drawing from the
-worker and recovery from a runaway script. You need Tailscale on the computer and the phone; the page stays on your
-tailnet and reads nothing.
+Done once, on 2026-12-23, at commit `939452c3`: an iPhone 12 with iOS 26.7.3, as a home-screen app, over Tailscale. The
+maintainer ran it and reported the rows. Every step passed at the first try.
+
+| Step | On screen | Longest gap between page frames |
+| :--- | :--- | :--- |
+| Check browser | policy: yes, worker: yes (`engine: NO`: the iPhone was still off) | |
+| Run orbit, switch theme | running, drawn by the worker, colours followed the theme | 43 ms |
+| Endless loop | failed (noResponse after 3050 ms) | 24 ms |
+| Run orbit again | running | 29 ms |
+| Message flood | failed (tooManyMessages after 561 ms) | 20 ms |
+| Allocation loop (300 MB, then a loop) | failed (noResponse after 3056 ms); iOS kept the page | 21 ms |
+| Run orbit once more | running | 28 ms |
+
+So the web backend is registered in the iPhone home-screen app, behind the same run-time check as on a computer. A
+Safari tab on the iPhone and an iPad were not tried and show the fallback. The allocation step shows that the deadline
+held, not that a memory limit exists. Not checked on the device: input to a visual, a long run, several visuals at once,
+sending the app to the background, and a visual inside PiFrame itself (this was the probe page).
+
+To repeat it, you need Tailscale on the computer and the phone; the page stays on your tailnet and reads nothing.
 
 1. Run the three build commands above.
 2. `node tools/generated-surface-web/product-serve.mjs --port 8765`
 3. In a second terminal: `tailscale serve --bg --https=10443 http://127.0.0.1:8765`
 4. On the iPhone open `https://<computer>.<tailnet>.ts.net:10443/` in Safari, choose Share, then **Add to Home
    Screen**, and open the app from its icon.
-5. Tap **Check browser**. Required: `policy: yes, worker: yes`. `engine: NO` is expected: it is what keeps the iPhone
-   off today.
+5. Tap **Check browser**. Required: `engine: yes, policy: yes, worker: yes`.
 6. Tap **Run orbit**. Required: `Visual: running`, a dot circling, and a frame counter "drawn by the worker" that
    keeps rising. Tap **Switch theme**: the dot and text change colour. This is the bridge and drawing from the worker.
 7. Tap **Endless loop**. Required: `failed (noResponse after about 3000 ms)`, and a longest gap between page frames well
@@ -213,8 +229,19 @@ tailnet and reads nothing.
 9. Note the iOS version and take a screenshot after steps 5 to 8.
 10. Clean up: `tailscale serve --https=10443 off`, then stop the server with Ctrl+C.
 
-If all of it passes, the iPhone can be enabled by registering the web backend for `VisualPlatform.iphone` in
-`visual_sandbox_registry.dart` and accepting an iOS WebKit user agent in `visual_browser.dart`.
+### Check touch and proposals on the iPhone (by hand)
+
+Not done yet: a finger on a canvas (#327) was only driven in desktop Chromium. Follow steps 1 to 5 above, then:
+
+1. Tap **Run touch and proposal**. Required: `Visual: running` and a framed canvas with "Last: nothing yet".
+2. Tap inside the canvas once. Required: `down 1`, `up 1`, a square under the finger, and the line
+   `Proposal: Tapped point {"x":...,"y":...}` with the tapped position. No keyboard opens.
+3. Start a drag inside the canvas and go up and down. Required: the page scrolls as it does outside the canvas, the
+   canvas counts a `cancel`, the page does not zoom and no text or picture is selected.
+4. Drag sideways inside the canvas. Required: `move` rises and the page does not navigate back.
+5. Hold a finger on the canvas. Required: no menu, selection or magnifier.
+6. Pinch and double-tap on the canvas. Required: the page does not zoom.
+7. Note the iOS version and what differed.
 
 ## What #324 must do to rely on this
 

@@ -59,6 +59,7 @@ Future<void> submitSurfaceForm(
   required GeneratedSurface surface,
   required NativeSurfaceViewState view,
   required String intent,
+  GeneratedSurface? newest,
 }) async {
   if (view.submitting) return;
   final fields = surface.components.values.whereType<SurfaceTextField>();
@@ -68,7 +69,15 @@ Future<void> submitSurfaceForm(
   }
   view.submitting = true;
   try {
-    await submitNativeSurface(context, ref, sessionId: sessionId, surface: surface, view: view, intent: intent);
+    await submitNativeSurface(
+      context,
+      ref,
+      sessionId: sessionId,
+      surface: surface,
+      view: view,
+      intent: intent,
+      newest: newest,
+    );
   } finally {
     view.submitting = false;
   }
@@ -82,11 +91,20 @@ Future<void> submitVisualProposal(
   required GeneratedSurface surface,
   required NativeSurfaceViewState view,
   required VisualProposal proposal,
+  GeneratedSurface? newest,
 }) async {
   if (view.submitting) return;
   view.submitting = true;
   try {
-    await submitNativeSurface(context, ref, sessionId: sessionId, surface: surface, view: view, proposal: proposal);
+    await submitNativeSurface(
+      context,
+      ref,
+      sessionId: sessionId,
+      surface: surface,
+      view: view,
+      proposal: proposal,
+      newest: newest,
+    );
   } finally {
     view.submitting = false;
   }
@@ -103,6 +121,7 @@ Future<void> submitNativeSurface(
   required NativeSurfaceViewState view,
   String intent = '',
   VisualProposal? proposal,
+  GeneratedSurface? newest,
 }) async {
   if (surface.surfaceId == null || surface.revision == null || surface.toolCallId == null) return;
   final strings = ref.read(appStringsProvider);
@@ -127,6 +146,7 @@ Future<void> submitNativeSurface(
         viewOf: viewOf,
         intent: intent,
         proposal: proposal,
+        newest: newest,
         chosen: chosen,
         told: told,
       ),
@@ -215,6 +235,7 @@ class _Confirmation extends ConsumerWidget {
     required this.viewOf,
     required this.intent,
     required this.proposal,
+    required this.newest,
     required this.chosen,
     required this.told,
   });
@@ -227,6 +248,7 @@ class _Confirmation extends ConsumerWidget {
   final NativeSurfaceViewState Function(GeneratedSurface) viewOf;
   final String intent;
   final VisualProposal? proposal;
+  final GeneratedSurface? newest;
   final _Chose? chosen;
   final _Told? told;
 
@@ -236,7 +258,9 @@ class _Confirmation extends ConsumerWidget {
     final state = ref.watch(sessionStateFamily(sessionId));
     final tokens = context.tokens;
     final text = FrameText.of(context);
-    final found = latestPublishedSurface(state, surface.identity!);
+    var found = latestPublishedSurface(state, surface.identity!);
+    // A surface opened from unloaded history has its latest revision only in the view that fetched it.
+    if (newest != null && (found == null || newest!.revision! > found.revision!)) found = newest;
     final latest = found != null && found.revision! > surface.revision! ? found : surface;
     final latestRevision = max(latest.revision!, told?.latestRevision ?? 0);
     final outdated = latestRevision > surface.revision!;

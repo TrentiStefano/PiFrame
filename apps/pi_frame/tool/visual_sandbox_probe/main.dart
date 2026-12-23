@@ -43,6 +43,41 @@ onmessage = ({ data: message }) => {
 };
 ''';
 
+/// Draws where the finger or mouse was, names what arrived, and suggests an action on a tap: the check of a canvas's
+/// input by hand (README of the web prototype).
+const _touch = '''
+onmessage = ({ data: message }) => {
+  if (message.type !== 'start') return;
+  const context = message.canvas.getContext('2d');
+  const count = { down: 0, move: 0, up: 0, cancel: 0 };
+  let at = null;
+  const draw = (last) => {
+    context.clearRect(0, 0, message.width, message.height);
+    context.fillStyle = message.theme.text;
+    context.font = '16px system-ui';
+    context.fillText('Tap or drag here. Last: ' + last, 8, 20);
+    context.fillText(Object.entries(count).map(([k, v]) => k + ' ' + v).join(', '), 8, 44);
+    context.strokeStyle = message.theme.accent;
+    context.strokeRect(1, 1, message.width - 2, message.height - 2);
+    if (at) {
+      context.fillStyle = message.theme.accent;
+      context.fillRect(at.x - 5, at.y - 5, 10, 10);
+    }
+  };
+  onmessage = ({ data: input }) => {
+    if (input.type === 'key') return draw('key ' + input.key);
+    if (input.type !== 'pointer') return;
+    count[input.phase]++;
+    at = input;
+    draw(input.phase + ' ' + input.x + ',' + input.y);
+    if (input.phase === 'up')
+      postMessage({ type: 'propose', label: 'Tapped point', message: 'Look at this point.', values: { x: input.x, y: input.y } });
+  };
+  draw('nothing yet');
+  postMessage({ type: 'ready' });
+};
+''';
+
 /// Scripts that go wrong once they are running.
 const _runaways = {
   'Endless loop': 'setTimeout(() => { for (;;) {} }, 500);',
@@ -220,12 +255,20 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
           '${session?.failure == null ? '' : ' (${session!.failure!.name} after $_failedAfter ms)'}',
         ),
         Text('Longest gap between page frames: $_longestGap ms'),
+        // PiFrame shows a proposal in its own row and only its confirmation sends; this page only shows it arrived.
+        Text(
+          'Proposal: ${switch (session?.proposal) {
+            null => 'none',
+            final p => '${p.label} ${jsonEncode(p.values)}',
+          }}',
+        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             button('Check browser', () => unawaited(_inspect())),
             button('Run orbit', () => _run(_orbit, '{}')),
+            button('Run touch and proposal', () => _run(_touch, '{}')),
             button('Switch theme', () {
               setState(() => _dark = !_dark);
               _session?.updateTheme(_theme[_dark]!);

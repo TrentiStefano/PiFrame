@@ -11,6 +11,7 @@ import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/surfaces/visual_sandbox.dart';
 import 'package:pi_frame/data/surfaces/visual_sandbox_registry.dart';
 import 'package:pi_frame/domain/session/agent_status.dart';
+import 'package:pi_frame/domain/session/generated_surface.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/domain/session/snapshot_reducer.dart';
 import 'package:pi_frame/features/transcript/native_surface.dart';
@@ -60,7 +61,12 @@ ToolExecutionState _call({int revision = 1}) => ToolExecutionState(
     'schemaVersion': 1,
     'title': 'Queue "model"',
     'alternative': 'A queue fills up.',
-    'visual': {'surfaceId': 'queue', 'kind': 'canvas', 'source': 'postMessage({type: "propose"});', 'data': <String, dynamic>{}},
+    'visual': {
+      'surfaceId': 'queue',
+      'kind': 'canvas',
+      'source': 'postMessage({type: "propose"});',
+      'data': <String, dynamic>{},
+    },
   },
 );
 
@@ -84,6 +90,7 @@ void main() {
     bool busy = false,
     bool readOnly = false,
     RemoteAccessMode mode = RemoteAccessMode.local,
+    Widget? card,
   }) async {
     client = _Client(mode: mode);
     backend = FakeVisualSandbox();
@@ -107,7 +114,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: ThemeData.dark().copyWith(extensions: [FrameTokens.dark]),
-          home: Scaffold(body: SingleChildScrollView(child: NativeSurface.fromTool(_call(), 's'))),
+          home: Scaffold(body: SingleChildScrollView(child: card ?? NativeSurface.fromTool(_call(), 's'))),
         ),
       ),
     );
@@ -235,7 +242,13 @@ void main() {
         {
           'role': 'assistant',
           'content': [
-            {'type': 'toolCall', 'id': 'call-2', 'name': 'ui_visualize', 'arguments': _call().args, 'surfaceRevision': 2},
+            {
+              'type': 'toolCall',
+              'id': 'call-2',
+              'name': 'ui_visualize',
+              'arguments': _call().args,
+              'surfaceRevision': 2,
+            },
           ],
         },
         {'role': 'toolResult', 'toolCallId': 'call-2', 'content': 'Queue', 'isError': false},
@@ -249,6 +262,30 @@ void main() {
     await press(tester, _confirm);
     expect(client.sent.single.surface['knownRevision'], 2);
     expect(client.sent.single.surface['toolCallId'], 'call-1');
+    await tester.pump(visualProposalInterval);
+  });
+
+  testWidgets('the expanded view names a newer revision the chat has not loaded, as for a form', (tester) async {
+    final older = GeneratedSurface.fromTool(_call())!;
+    final channel = await show(
+      tester,
+      card: Consumer(
+        builder: (context, ref, _) => NativeSurfaceBody(
+          sessionId: 's',
+          surface: older,
+          view: surfaceViewState(ref, 's', older),
+          expanded: true,
+          newest: GeneratedSurface.fromTool(_call(revision: 3)),
+        ),
+      ),
+    );
+    await propose(tester, channel, _propose('Scale up', 'Run 4 workers.'));
+    await tester.pump(visualProposalArmDelay);
+    await press(tester, _review);
+    expect(find.textContaining('did not propose this request'), findsOneWidget);
+    await press(tester, find.byKey(const ValueKey('surface-submission-older')));
+    await press(tester, _confirm);
+    expect(client.sent.single.surface['knownRevision'], 3);
     await tester.pump(visualProposalInterval);
   });
 

@@ -173,9 +173,13 @@ class NativeSurfaceBody extends ConsumerWidget {
     required this.surface,
     required this.view,
     this.expanded = false,
+    this.newest,
   });
 
   final bool expanded;
+
+  /// The newest revision, where the loaded chat may not hold it.
+  final GeneratedSurface? newest;
 
   final String sessionId;
   final GeneratedSurface surface;
@@ -184,7 +188,7 @@ class NativeSurfaceBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (surface.visual case final visual?) {
-      return CustomVisual(sessionId: sessionId, surface: surface, visual: visual, view: view);
+      return CustomVisual(sessionId: sessionId, surface: surface, visual: visual, view: view, newest: newest);
     }
     if (surface.components.isEmpty) {
       return Text(
@@ -211,8 +215,15 @@ class NativeSurfaceBody extends ConsumerWidget {
           expanded: expanded,
           onOpenFile: (path) => openSurfaceFile(context, ref, sessionId, path),
           onSubmit: submits && !readOnly
-              ? (intent) =>
-                    submitSurfaceForm(context, ref, sessionId: sessionId, surface: surface, view: view, intent: intent)
+              ? (intent) => submitSurfaceForm(
+                  context,
+                  ref,
+                  sessionId: sessionId,
+                  surface: surface,
+                  view: view,
+                  intent: intent,
+                  newest: newest,
+                )
               : null,
         ),
         if (sent > 0)
