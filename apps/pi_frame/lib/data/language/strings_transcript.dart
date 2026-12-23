@@ -8,6 +8,36 @@ import 'language_settings.dart';
 
 /// Extension on [AppStrings] providing localized strings for the transcript and tool timeline features.
 extension TranscriptStrings on AppStrings {
+  String get surfaceCopyImage => isItalian ? 'Copia immagine' : 'Copy image';
+  String get surfaceCopySource => isItalian ? 'Copia sorgente' : 'Copy source';
+  String surfaceSaveAs(String format) => isItalian ? 'Salva come $format' : 'Save as $format';
+  String get surfaceExportDefinition => isItalian ? 'definizione salvata' : 'saved definition';
+  String get surfaceExportAllRows => isItalian ? 'tutte le righe' : 'all rows';
+  String get surfaceExportFiltered => isItalian ? 'filtrate' : 'filtered';
+  String get surfaceExportSorted => isItalian ? 'ordinate' : 'sorted';
+  String surfaceExportSelectedRows(int count) => isItalian
+      ? (count == 1 ? '1 riga selezionata' : '$count righe selezionate')
+      : (count == 1 ? '1 selected row' : '$count selected rows');
+  String get surfaceExportAllValues => isItalian ? 'tutti i valori' : 'all values';
+  String get surfaceExportSelectedValues => isItalian ? 'valori selezionati' : 'selected values';
+  String get surfaceExportShownSeries => isItalian ? 'serie visibili' : 'shown series';
+  String surfaceExportTable(int number, String columns) =>
+      isItalian ? 'Tabella $number ($columns)' : 'Table $number ($columns)';
+  String get surfaceExportVisual => isItalian ? 'Vista personalizzata' : 'Custom visual';
+  String get surfaceExportImageCopied => isItalian ? 'Immagine copiata' : 'Image copied';
+  String get surfaceExportSourceCopied => isItalian ? 'Sorgente copiato' : 'Source copied';
+  String surfaceExportSaved(String name) => isItalian ? 'Salvato $name' : 'Saved $name';
+  String surfaceExportSaveFailed(String name, String reason) =>
+      isItalian ? 'Impossibile salvare $name: $reason' : 'Could not save $name: $reason';
+  String surfaceExportCopyFailed(String reason) =>
+      isItalian ? 'Impossibile copiare: $reason' : 'Could not copy: $reason';
+  String get surfaceExportNoPicture =>
+      isItalian ? 'non è stato possibile acquisire l\'immagine' : 'the picture could not be taken';
+  String get surfaceExportNotLoaded =>
+      isItalian ? 'non è stato possibile caricare la superficie' : 'the surface could not be loaded';
+  String get surfaceExportLoading => isItalian ? 'Caricamento della superficie…' : 'Loading the surface…';
+  String surfaceExportReady(String name) => isItalian ? '$name è pronto.' : '$name is ready.';
+  String get surfaceExportSaveFile => isItalian ? 'Salva il file' : 'Save file';
   String surfaceActions(String title) => isItalian ? 'Azioni di $title' : 'Actions for $title';
   String surfaceExpand(String title) => isItalian ? 'Espandi $title' : 'Expand $title';
   String get surfaceViewerName => isItalian ? 'Vista espansa' : 'Expanded view';
