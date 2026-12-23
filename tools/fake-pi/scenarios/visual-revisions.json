@@ -1,0 +1,805 @@
+{
+  "name": "visual-revisions",
+  "turns": [
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "visual-1",
+                "name": "ui_visualize",
+                "arguments": {
+                  "schemaVersion": 1,
+                  "title": "Orbit",
+                  "alternative": "Planets on their orbits around a star.",
+                  "visual": {
+                    "surfaceId": "orbit",
+                    "kind": "canvas",
+                    "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.accent;\n  const label = 'Planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                    "data": {
+                      "planets": 2
+                    }
+                  }
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "visual-1",
+          "toolName": "ui_visualize",
+          "args": {
+            "schemaVersion": 1,
+            "title": "Orbit",
+            "alternative": "Planets on their orbits around a star.",
+            "visual": {
+              "surfaceId": "orbit",
+              "kind": "canvas",
+              "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.accent;\n  const label = 'Planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+              "data": {
+                "planets": 2
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "visual-1",
+          "toolName": "ui_visualize",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.accent;\n  const label = 'Planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 2
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "visual-1",
+            "toolName": "ui_visualize",
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.accent;\n  const label = 'Planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 2
+                  }
+                }
+              }
+            },
+            "isError": false,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "visual-1",
+            "toolName": "ui_visualize",
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.accent;\n  const label = 'Planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 2
+                  }
+                }
+              }
+            },
+            "isError": false,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Here is the first drawing.\n\n[[surface:orbit]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Here is the first drawing.\n\n[[surface:orbit]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Here is the first drawing.\n\n[[surface:orbit]]"
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ],
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "visual-2",
+                "name": "ui_update",
+                "arguments": {
+                  "surfaceId": "orbit",
+                  "baseRevision": 1,
+                  "edits": [
+                    {
+                      "oldText": "const label = 'Planets';",
+                      "newText": "const label = 'Inner planets';"
+                    },
+                    {
+                      "oldText": "const colour = theme.accent;",
+                      "newText": "const colour = theme.muted;"
+                    }
+                  ]
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "visual-2",
+          "toolName": "ui_update",
+          "args": {
+            "surfaceId": "orbit",
+            "baseRevision": 1,
+            "edits": [
+              {
+                "oldText": "const label = 'Planets';",
+                "newText": "const label = 'Inner planets';"
+              },
+              {
+                "oldText": "const colour = theme.accent;",
+                "newText": "const colour = theme.muted;"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "visual-2",
+          "toolName": "ui_update",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 2,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.muted;\n  const label = 'Inner planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 2
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "visual-2",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 2,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.muted;\n  const label = 'Inner planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 2
+                  }
+                }
+              }
+            },
+            "isError": false,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "visual-2",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 2,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.muted;\n  const label = 'Inner planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 2
+                  }
+                }
+              }
+            },
+            "isError": false,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "I renamed the label and muted the colour.\n\n[[surface:orbit]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "I renamed the label and muted the colour.\n\n[[surface:orbit]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "I renamed the label and muted the colour.\n\n[[surface:orbit]]"
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ],
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "visual-3",
+                "name": "ui_update",
+                "arguments": {
+                  "surfaceId": "orbit",
+                  "baseRevision": 2,
+                  "visualData": {
+                    "planets": 4
+                  }
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "visual-3",
+          "toolName": "ui_update",
+          "args": {
+            "surfaceId": "orbit",
+            "baseRevision": 2,
+            "visualData": {
+              "planets": 4
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "visual-3",
+          "toolName": "ui_update",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 3,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.muted;\n  const label = 'Inner planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 4
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "visual-3",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 3,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.muted;\n  const label = 'Inner planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 4
+                  }
+                }
+              }
+            },
+            "isError": false,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "visual-3",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nPlanets on their orbits around a star."
+              }
+            ],
+            "details": {
+              "revision": 3,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "Planets on their orbits around a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "let shown;\nconst draw = () => {\n  const { canvas, width, height, data, theme } = shown;\n  const context = canvas.getContext('2d');\n  canvas.width = width;\n  canvas.height = height;\n  const colour = theme.muted;\n  const label = 'Inner planets';\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText(label + ': ' + data.planets, 16, 24);\n  context.strokeStyle = theme.border;\n  context.fillStyle = colour;\n  for (let i = 1; i <= data.planets; i++) {\n    const radius = i * 24;\n    context.beginPath();\n    context.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);\n    context.stroke();\n    context.fillRect(width / 2 + radius - 5, height / 2 - 5, 10, 10);\n  }\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'start') shown = message;\n  else if (shown) Object.assign(shown, message);\n  draw();\n  if (message.type === 'start') postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "planets": 4
+                  }
+                }
+              }
+            },
+            "isError": false,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Now with four planets.\n\n[[surface:orbit]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Now with four planets.\n\n[[surface:orbit]]"
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Now with four planets.\n\n[[surface:orbit]]"
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ]
+  ]
+}

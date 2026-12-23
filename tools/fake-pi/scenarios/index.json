@@ -41,6 +41,15 @@
     ]
   },
   {
+    "name": "visual-revisions",
+    "description": "One revision of a custom visual per prompt: drawn, changed by text edits, then given new data.",
+    "covers": [
+      "custom visuals",
+      "revisions",
+      "replay"
+    ]
+  },
+  {
     "name": "surface-submission",
     "description": "A form with a submit button, then a long run so a second submission meets a busy session.",
     "covers": [

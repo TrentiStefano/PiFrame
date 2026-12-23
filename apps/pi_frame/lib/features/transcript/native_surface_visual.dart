@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -14,23 +13,19 @@ import '../../data/surfaces/visual_sandbox_registry.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_component_state.dart';
 import '../../domain/session/surface_visual.dart';
-import '../../ui/code/code_block.dart';
 import '../../ui/frame_linear_progress.dart';
+import 'native_surface_source.dart';
 import 'native_surface_view_state.dart';
 
 /// The height a running visual draws in.
-const _visualHeight = FrameSpace.x12 * 6;
-
-/// How much source the card draws; the rest is reachable through copy.
-const _shownSourceLength = 20000;
+const customVisualHeight = FrameSpace.x12 * 6;
 
 /// What one revision of a visual keeps between its views: a failed one is never started again.
 class _VisualState extends SurfaceComponentState {
   VisualFailure? failure;
-  var sourceShown = false;
 
   @override
-  bool get isPristine => failure == null && !sourceShown;
+  bool get isPristine => failure == null;
 
   @override
   _VisualState copy() => _VisualState();
@@ -145,7 +140,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     }
     // The card is laid out by now; the renderer sits inside its border and padding.
     _width = (context.findRenderObject()! as RenderBox).size.width - (FrameSpace.x3 + 1) * 2;
-    final next = VisualSandboxSession(
+    late final VisualSandboxSession next;
+    next = VisualSandboxSession(
       backend,
       VisualStart(
         kind: widget.visual.kind,
@@ -153,9 +149,10 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         data: widget.visual.data,
         theme: _theme,
         width: _width,
-        height: _visualHeight,
+        height: customVisualHeight,
         label: widget.surface.title,
         libraries: widget.visual.libraries,
+        abandoned: () => next.isOver,
       ),
     )..addListener(_sessionChanged);
     setState(() {
@@ -240,9 +237,13 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                   _renderer(session, strings, tokens)
                 // Its room is kept until it runs, so starting one moves nothing around it.
                 else if (!_waiting)
-                  const SizedBox(height: _visualHeight),
+                  const SizedBox(height: customVisualHeight),
               ],
-              ..._source(run, strings, tokens),
+              VisualSource(
+                source: widget.visual.source,
+                view: widget.view,
+                language: widget.visual.kind == VisualKind.canvas ? 'javascript' : 'html',
+              ),
             ],
           ),
         );
@@ -271,10 +272,10 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
               builder: (context, constraints) {
                 if (constraints.maxWidth != _width) {
                   _width = constraints.maxWidth;
-                  session.resize(_width, _visualHeight);
+                  session.resize(_width, customVisualHeight);
                 }
                 return SizedBox(
-                  height: _visualHeight,
+                  height: customVisualHeight,
                   child: ClipRect(child: view),
                 );
               },
@@ -282,39 +283,6 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
           ),
       ],
     );
-  }
-
-  List<Widget> _source(_VisualState run, AppStrings strings, FrameTokens tokens) {
-    final source = widget.visual.source;
-    final truncated = source.length > _shownSourceLength;
-    return [
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
-          onPressed: () => widget.view.change(() => run.sourceShown = !run.sourceShown),
-          child: Text(run.sourceShown ? strings.surfaceVisualHideSource : strings.surfaceVisualShowSource),
-        ),
-      ),
-      if (run.sourceShown) ...[
-        CodeBlock(
-          code: truncated ? source.substring(0, _shownSourceLength) : source,
-          language: widget.visual.kind == VisualKind.canvas ? 'javascript' : 'html',
-        ),
-        if (truncated) ...[
-          Text(
-            strings.surfaceVisualSourceTruncated(_shownSourceLength, source.length),
-            style: FrameText.of(context).label.copyWith(color: tokens.textMuted),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: source))),
-              child: Text(strings.surfaceVisualCopySource),
-            ),
-          ),
-        ],
-      ],
-    ];
   }
 }
 

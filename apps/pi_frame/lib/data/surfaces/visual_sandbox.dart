@@ -23,6 +23,7 @@ class VisualStart {
     required this.height,
     this.label = '',
     this.libraries = const [],
+    this.abandoned,
   });
 
   final VisualKind kind;
@@ -34,6 +35,9 @@ class VisualStart {
 
   /// What the renderer loads before the program, from the app's own assets (visual_libraries.dart).
   final List<VisualLibrary> libraries;
+
+  /// Whether nobody waits for this renderer any more, for a backend that prepares before it starts a process.
+  final bool Function()? abandoned;
 
   /// The visual's title, which names it to assistive technology. The visual is not given it.
   final String label;
@@ -95,7 +99,7 @@ class VisualSandboxSession extends ChangeNotifier {
 
   bool get paintsWhileStarting => _channel is PaintedWhileStarting;
 
-  bool get _over => _phase == VisualSandboxPhase.failed || _phase == VisualSandboxPhase.stopped;
+  bool get isOver => _phase == VisualSandboxPhase.failed || _phase == VisualSandboxPhase.stopped;
 
   Future<void> open() async {
     _deadline = Timer(visualReadyTimeout, () => _fail(VisualFailure.noResponse));
@@ -107,7 +111,7 @@ class VisualSandboxSession extends ChangeNotifier {
       return;
     }
     // Stopped or timed out while the backend was starting: a late renderer is never used.
-    if (_over) {
+    if (isOver) {
       unawaited(_close(channel));
       return;
     }
@@ -136,7 +140,7 @@ class VisualSandboxSession extends ChangeNotifier {
   }
 
   void stop() {
-    if (_over) return;
+    if (isOver) return;
     _phase = VisualSandboxPhase.stopped;
     _end();
   }
@@ -150,7 +154,7 @@ class VisualSandboxSession extends ChangeNotifier {
   void _send(Map<String, Object> message) => _channel?.send(jsonEncode(message));
 
   void _receive(String message) {
-    if (_over) return;
+    if (isOver) return;
     _window ??= Timer(_messageWindow, () {
       _window = null;
       _messages = 0;
@@ -189,7 +193,7 @@ class VisualSandboxSession extends ChangeNotifier {
   }
 
   void _fail(VisualFailure failure) {
-    if (_over) return;
+    if (isOver) return;
     _phase = VisualSandboxPhase.failed;
     _failure = failure;
     _end();

@@ -22,6 +22,12 @@ final class GeneratedSurface {
   /// The program of a custom visual, which has no [components].
   final SurfaceVisualPayload? visual;
 
+  /// The history named this revision without its definition: the daemon is asked for it when it is shown.
+  final bool deferred;
+
+  /// The program of a visual this version cannot run, to read.
+  final String? unsupportedSource;
+
   /// The immutable revision and the call that published it, to name them in a request.
   /// Both are null while the call is still being written.
   final int? revision;
@@ -38,6 +44,8 @@ final class GeneratedSurface {
     this.revision,
     this.toolCallId,
     this.visual,
+    this.deferred = false,
+    this.unsupportedSource,
   });
 
   /// The tools whose successful results publish a surface revision.
@@ -47,14 +55,17 @@ final class GeneratedSurface {
 
   /// Whether the transcript leaves out this call's own tool row. A visual being published never lists its source.
   static bool hidesToolRow(ToolExecutionState tool) =>
-      (tool.toolName == _visualTool && tool.isRunning) || fromTool(tool) != null;
+      (tool.isRunning && (tool.toolName == _visualTool || _editsVisual(tool.args))) || fromTool(tool) != null;
+
+  static bool _editsVisual(Map<String, dynamic> args) => args.containsKey('edits') || args.containsKey('visualData');
 
   static final _history = Expando<(GeneratedSurface?,)>();
 
   static GeneratedSurface? fromTool(ToolExecutionState tool) {
     if (!isSurfaceTool(tool.toolName) || tool.isError || (!tool.isRunning && tool.output.isEmpty)) return null;
-    // A visual is shown only as the complete definition a successful call published and numbered.
-    if (tool.toolName == _visualTool) {
+    // A visual is shown only as the complete definition a successful call published and numbered. ui_update
+    // publishes one too, when it edits a visual.
+    if (tool.toolName == _visualTool || tool.args['visual'] is Map) {
       if (tool.isRunning || tool.surfaceRevision == null) return null;
       return (_history[tool] ??= (_saved(tool, _decodeVisual),)).$1;
     }
@@ -73,7 +84,18 @@ final class GeneratedSurface {
         {'visual': {'surfaceId': String id}} => id,
         _ => null,
       };
-      return GeneratedSurface._(surfaceId, title, alternative, const {});
+      final source = switch (args) {
+        {'visual': {'source': String source}} when source.length <= maxVisualSourceBytes => source,
+        _ => null,
+      };
+      return GeneratedSurface._(
+        surfaceId,
+        title,
+        alternative,
+        const {},
+        deferred: args['deferred'] == true,
+        unsupportedSource: source,
+      );
     }
     return null;
   }
@@ -100,6 +122,8 @@ final class GeneratedSurface {
     revision: tool.surfaceRevision ?? 1,
     toolCallId: tool.toolCallId,
     visual: visual,
+    deferred: deferred,
+    unsupportedSource: unsupportedSource,
   );
 
   /// Display complete components from the tool arguments while Pi is writing the rest.
