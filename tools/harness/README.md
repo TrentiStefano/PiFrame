@@ -159,6 +159,12 @@ implementation** and send any prompt. Change a field and tap `key:surface-field-
 whole message. Tap `key:surface-submission-send`; the next turn stays running for two minutes, so a second
 `key:surface-field-send` offers **Queue follow-up**, **Steer now** and **Cancel**.
 
+For conflicting submissions, start with `--scenario surface-conflicts`. The first prompt renders the form and the
+second publishes its revision 2, so sending the form once (`key:surface-field-send`, then
+`key:surface-submission-send`) plays both: the card then reads **Sent to Pi**, the same button warns that the
+form was sent, and offers `key:surface-submission-latest` or `key:surface-submission-older`. Press the button
+before sending anything, after a second ordinary prompt, to see the choice alone.
+
 To check the expanded view, start with `--scenario native-surface-dashboard`, send any prompt, then tap
 `key:surface-expand-<surfaceId>` (`tree --filter surface-expand` names it), `key:expanded-surface-fullscreen` and
 `key:expanded-surface-close`; `resize 390x844` shows the narrow fullscreen view.

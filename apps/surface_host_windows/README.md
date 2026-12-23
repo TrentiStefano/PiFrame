@@ -42,7 +42,8 @@ with both. The document layer alone lets through download, preconnect, speculati
 listener for a document's service worker, or a canvas's shared worker and STUN (the APIs are absent there), so
 nothing is proven about them beyond their being unavailable.
 
-`test/boundaries.mjs` (with `-OwnClipboard`, which gives it a clipboard apart from the user's) ends in
+`test/boundaries.mjs` (with `-OwnClipboard`, which gives it a clipboard apart from the user's; Windows refuses the
+clipboard while the workstation is locked, so unlock it first) ends in
 `boundaries=pass`: local files, storage and cookies refused; no file picker, permission, dialog or credential
 prompt; no DNS lookup or reputation request in the net log; non-string messages emptied and long ones cut to be
 refused; endless loops, memory and message floods stopped; a killed helper or parent leaves no process; its profile

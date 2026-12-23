@@ -164,6 +164,18 @@ for (const [name, kind, source, reason, limit] of [
   if (!exited) host.child.kill();
 }
 
+// A canvas is told logical pixels and the scale to draw them sharply, at the start and after a resize.
+{
+  const source = `onmessage = ({data}) => { if (data.type === 'start' || data.type === 'resize') postMessage(data.type + ' ' + data.width + ' ' + typeof data.pixelRatio + ' ' + (data.pixelRatio > 0)); };`;
+  const host = open('canvas', source, { args: full });
+  await host.start();
+  host.post({ type: 'resize', width: 300, height: 200 });
+  await sleep(1500);
+  const told = host.messages().map((m) => JSON.parse(m)).join(';');
+  check('canvas.pixel-ratio', told === 'start 480 number true;resize 300 number true', told);
+  await host.close();
+}
+
 // An uncaught error of a canvas program is reported as one.
 for (const [name, source] of [['error.syntax', 'this is not a program'], ['error.thrown', "onmessage = () => { throw new Error('boom'); };"]]) {
   const host = open('canvas', source, { args: full });

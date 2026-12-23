@@ -165,6 +165,19 @@ as your next prompt; while Pi is working the choices are **Queue follow-up** (th
 like anything you type, and sending it grants no permission: tools ask for approval as usual. A device in
 view mode cannot send, and a read-only session disables the button.
 
+Every device on the session shows **Sent to Pi** under a form that has been sent, also after a reconnect or a
+restart. If that version of the form was already sent, from here or from another device, the confirmation says so
+before you choose, and **Send anyway** sends it again as a new request. A device that has not caught up yet is not
+allowed to send silently: PiFrame asks again with what it now knows, and your edits stay. If a send gets no answer,
+sending the same values again cannot deliver them twice. Should PiFrame's background service stop in the middle
+of a send, it says that the message may or may not have reached Pi and leaves the choice to you.
+
+When Pi has published a newer version of a form, sending from the older one offers two choices. **Use latest
+revision** fills the newer form with your values and names any that did not fit. **Send older values** sends them
+as a new request whose message says they are from an older version. When the newer version has no form, or only
+its summary can be shown, the second choice is the only one. Edits you have not sent stay on your device: they are
+never sent to the daemon or shown on another device.
+
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
 the tool timeline, and Pi can still respond in ordinary text.
@@ -216,7 +229,8 @@ been verified. The Windows app already checks this on your device (**Settings â†
 Isolation check**, with the reason when it fails), but no release turns execution on. The card shows the title, the text summary and the reason it is
 not running. **Show source** opens the program as selectable text; a very long one is shown in part, with a button
 that copies all of it. Web and the iPhone home-screen app will run canvas drawings only; a visual that needs a web
-page will keep showing this fallback there.
+page will keep showing this fallback there. A running canvas drawing only draws: clicks, touch and keys go to PiFrame, not to
+it. On Windows a visual that is a web page can also be clicked and typed into; `Esc` returns to PiFrame. A browser cannot limit the memory a visual uses, and the card says so while one runs.
 
 While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
 program or 2 MiB of data is never shown as a visual.

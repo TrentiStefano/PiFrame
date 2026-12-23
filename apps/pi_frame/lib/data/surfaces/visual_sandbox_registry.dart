@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/session/surface_visual.dart';
 import 'surface_device_settings.dart';
 import 'visual_sandbox.dart';
+import 'web_visual_sandbox_stub.dart' if (dart.library.js_interop) 'web_visual_sandbox_html.dart';
 import 'windows_visual_providers.dart';
 
 /// Where a client runs. `iphone` is the home-screen web app, which has its own evidence.
@@ -31,9 +32,11 @@ class VisualSandboxRegistry {
   final Map<VisualPlatform, VisualSandboxBackend> backends;
   final bool executionAllowed;
 
+  /// Where a browser runs the client: canvas only, and no memory limit (ADR 0032).
+  bool get inBrowser => platform == VisualPlatform.web || platform == VisualPlatform.iphone;
+
   ({VisualSandboxBackend? backend, VisualUnavailable? unavailable}) resolve(VisualKind kind) {
-    final canvasOnly = platform == VisualPlatform.web || platform == VisualPlatform.iphone;
-    if (canvasOnly && kind == VisualKind.document) return (backend: null, unavailable: VisualUnavailable.canvasOnly);
+    if (inBrowser && kind == VisualKind.document) return (backend: null, unavailable: VisualUnavailable.canvasOnly);
     final backend = backends[platform];
     if (backend == null) return (backend: null, unavailable: VisualUnavailable.notVerified);
     if (!executionAllowed) return (backend: null, unavailable: VisualUnavailable.executionOff);
@@ -78,10 +81,22 @@ final visualPlatformProvider = Provider<VisualPlatform>((ref) {
   };
 });
 
-/// The verified backends: Windows once its self-test passed on this device (ADR 0032), and no other yet.
-final verifiedVisualBackendsProvider = Provider<Map<VisualPlatform, VisualSandboxBackend>>(
-  (ref) => {VisualPlatform.windows: ?ref.watch(windowsVisualSandboxProvider)},
-);
+/// The web backend, once this browser passed its check; null where it did not.
+final webVisualBackendProvider = FutureProvider<VisualSandboxBackend?>((ref) => verifiedWebVisualSandbox());
+
+/// The verified backends, registered only where custom scripts are allowed: web once the browser passed its check, and
+/// Windows once its self-test passed on this device (ADR 0032). The iPhone home-screen app has none until its check on
+/// a device passes, although the web backend is built to run there.
+final verifiedVisualBackendsProvider = Provider<Map<VisualPlatform, VisualSandboxBackend>>((ref) {
+  if (!ref.watch(visualExecutionAllowedProvider)) return const {};
+  final platform = ref.watch(visualPlatformProvider);
+  final backend = switch (platform) {
+    VisualPlatform.windows => ref.watch(windowsVisualSandboxProvider),
+    VisualPlatform.web => ref.watch(webVisualBackendProvider).value,
+    _ => null,
+  };
+  return backend == null ? const {} : {platform: backend};
+});
 
 /// The local policy, which no shared preference can override.
 final visualExecutionAllowedProvider = Provider<bool>(

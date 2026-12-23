@@ -2,7 +2,13 @@
 // values against the surface it recorded, and the usual remote and read-only rules still apply (#319).
 import test from 'node:test';
 import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import type { PcpCommandType } from '@piframe/pcp-ts';
 import { Dispatcher } from '../Dispatcher.js';
+import { deleteSurfaceHistory, inheritSurfaceHistory, surfaceDirectory } from '../../sessions/surfaceHistory.js';
+import { keptSubmissions } from '../../sessions/surfaceSubmissions.js';
 import {
   at,
   commandEnvelope,
@@ -17,6 +23,17 @@ import {
   parseSent,
   type SentMessage
 } from './fakes.js';
+
+// The daemon records accepted submissions under its data directory.
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'surface-submission-'));
+const previousHome = process.env.PI_FRAME_HOME;
+process.env.PI_FRAME_HOME = home;
+test.after(() => {
+  if (previousHome === undefined) delete process.env.PI_FRAME_HOME;
+  else process.env.PI_FRAME_HOME = previousHome;
+  fs.rmSync(home, { recursive: true, force: true });
+});
+let sessions = 0;
 
 const definition = {
   schemaVersion: 1,
@@ -89,23 +106,45 @@ function message(fields: Record<string, unknown> = {}, heading = 'Form submissio
   return `${heading}\n\nPiFrame data: ${JSON.stringify({ surfaceId, revision, toolCallId, values: sent })}`;
 }
 
+function call(id: string, revision: number, args: unknown = definition) {
+  return {
+    id: `a${revision}`,
+    role: 'assistant',
+    content: [{ type: 'toolCall', id, name: 'ui_render', arguments: args, surfaceRevision: revision }]
+  };
+}
+
 function fixture({
   readOnly = false,
-  deviceMode = 'control'
-}: { readOnly?: boolean; deviceMode?: 'view' | 'control' } = {}) {
+  deviceMode = 'control',
+  id = `s_form_${++sessions}`,
+  entries = [call('call', 1)],
+  pi = async () => ({ disposition: 'sent' })
+}: {
+  readOnly?: boolean;
+  deviceMode?: 'view' | 'control';
+  id?: string;
+  entries?: Record<string, unknown>[];
+  pi?: () => Promise<Record<string, unknown>>;
+} = {}) {
   const sent: unknown[] = [];
   const session = fakeSession({
-    id: 's_form',
+    id,
     readOnly,
     isStreaming: false,
     isCompacting: false,
-    entries: [
-      {
-        id: 'a1',
-        role: 'assistant',
-        content: [{ type: 'toolCall', id: 'call', name: 'ui_render', arguments: definition, surfaceRevision: 1 }]
-      }
-    ]
+    queue: { steering: [] as string[], followUp: [] as string[] },
+    emitCustomEvent: (type) => ({
+      protocol: 1,
+      kind: 'event',
+      id: 'e',
+      ts: 0,
+      sessionId: id,
+      seq: 1,
+      type,
+      payload: {}
+    }),
+    entries
   });
   const registry = fakeRegistry({
     getSession: () => session,
@@ -115,7 +154,7 @@ function fixture({
       fakeWorker({
         send: async (command) => {
           sent.push(command.arguments);
-          return { type: 'response', command: command.command, success: true, data: {} };
+          return { type: 'response', command: command.command, success: true, data: await pi() };
         }
       })
   });
@@ -128,17 +167,28 @@ function fixture({
   const results: SentMessage[] = [];
   const conn = fakeConnection({ id: 'c1', deviceId: 'd1', send: (raw) => results.push(parseSent(raw)) > 0 });
   let counter = 0;
-  const prompt = async (payload: Record<string, unknown>, isRemote = false) => {
+  const command = async (type: PcpCommandType, payload: Record<string, unknown>, isRemote = false) => {
     conn.isRemote = isRemote;
     counter += 1;
-    const start = results.length;
+    const commandId = `c${counter}`;
     await dispatcher.handle(
       conn,
-      commandEnvelope('agent.prompt', payload, { id: `m${counter}`, commandId: `c${counter}`, sessionId: session.id })
+      commandEnvelope(type, payload, { id: `m${counter}`, commandId, sessionId: session.id })
     );
-    return results.slice(start).find((result) => result.kind === 'result');
+    const own = results.filter((result) => result.commandId === commandId);
+    errors.push(...own.filter((result) => result.kind === 'error'));
+    return own.find((result) => result.kind === 'result');
   };
-  return { prompt, sent, session };
+  const errors: SentMessage[] = [];
+  const prompt = async (payload: Record<string, unknown>, isRemote = false) => {
+    const result = await command('agent.prompt', payload, isRemote);
+    // The details travel in the error envelope sent before the result.
+    const error = errors.find((sent) => sent.commandId === result?.commandId);
+    return (
+      result && { ...result, payload: { ...(result.payload as object), details: at(error, 'payload', 'details') } }
+    );
+  };
+  return { prompt, command, sent, session, errors };
 }
 
 test('a valid submission reaches Pi as exactly the text shown, without the side fields', async () => {
@@ -147,8 +197,9 @@ test('a valid submission reaches Pi as exactly the text shown, without the side 
   const idle = await prompt({ text: message(), surface });
   assert.equal(at(idle, 'payload', 'state'), 'completed');
   session.isStreaming = true;
-  await prompt({ text: message(), surface, streamingBehavior: 'followUp' });
-  await prompt({ text: message(), surface, streamingBehavior: 'steer' });
+  const again = (submissionId: string, knownSubmissions: number) => ({ ...surface, submissionId, knownSubmissions });
+  await prompt({ text: message(), surface: again('sub_2', 1), streamingBehavior: 'followUp' });
+  await prompt({ text: message(), surface: again('sub_3', 2), streamingBehavior: 'steer' });
 
   assert.deepEqual(sent, [
     { message: message(), images: undefined },
@@ -213,4 +264,196 @@ test('a view-only device and a read-only session cannot submit', async () => {
   const refused = await readOnly.prompt({ text: message(), surface });
   assert.equal(at(refused, 'payload', 'state'), 'rejected');
   assert.deepEqual([...viewer.sent, ...readOnly.sent], []);
+});
+
+const state = (result: unknown) => at(result, 'payload', 'state');
+const reason = (result: unknown) => String(at(result, 'payload', 'error'));
+
+test('a repeated submission reaches Pi once and gets the first answer, even where it could not be sent now', async () => {
+  const { prompt, sent, session } = fixture();
+
+  const first = await prompt({ text: message(), surface });
+  const retry = await prompt({ text: message(), surface });
+  session.isStreaming = true;
+  session.readOnly = true;
+  const late = await prompt({ text: message(), surface });
+
+  assert.equal(sent.length, 1);
+  for (const result of [first, retry, late]) {
+    assert.equal(state(result), 'completed');
+    assert.deepEqual(at(result, 'payload', 'data'), { disposition: 'sent' });
+  }
+});
+
+const conflictOf = (error: unknown) => at(error, 'payload', 'details', 'surfaceConflict');
+
+test('concurrent repeats share one delivery, and an ID cannot be reused for other content', async () => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const { prompt, sent } = fixture({
+    pi: async () => {
+      await held;
+      return { disposition: 'sent' };
+    }
+  });
+
+  const both = Promise.all([prompt({ text: message(), surface }), prompt({ text: message(), surface })]);
+  const other = { ...surface, values: { ...values, size: 4 } };
+  const reused = await prompt({ text: message({ values: other.values }), surface: other });
+  release();
+
+  assert.deepEqual((await both).map(state), ['completed', 'completed']);
+  assert.equal(state(reused), 'rejected');
+  assert.match(reason(reused), /used for other content/);
+  assert.equal(sent.length, 1);
+});
+
+test('two clients submitting one form revision at once: one is sent, the other is told', async () => {
+  const { prompt, sent, errors } = fixture();
+
+  const [first, second] = await Promise.all([
+    prompt({ text: message(), surface }),
+    prompt({ text: message(), surface: { ...surface, submissionId: 'sub_2' } })
+  ]);
+
+  assert.equal(state(first), 'completed');
+  assert.equal(state(second), 'rejected');
+  assert.match(reason(second), /already submitted/);
+  assert.deepEqual(conflictOf(errors.at(-1)), { submissions: 1, latestRevision: 1 });
+  const onPurpose = await prompt({
+    text: message(),
+    surface: { ...surface, submissionId: 'sub_3', knownSubmissions: 1 }
+  });
+  assert.equal(state(onPurpose), 'completed');
+  assert.equal(sent.length, 2);
+});
+
+test('a submission found only in the history is a conflict too, as in a fork or an older record', async () => {
+  const { prompt, sent } = fixture({
+    entries: [call('call', 1), { id: 'u1', role: 'user', content: [{ type: 'text', text: message() }] }]
+  });
+
+  const stale = await prompt({ text: message(), surface });
+  assert.equal(state(stale), 'rejected');
+  assert.match(reason(stale), /already submitted/);
+  assert.equal(sent.length, 0);
+});
+
+test('a client that has not seen a newer revision is refused until it says it has', async () => {
+  const { prompt, sent, errors } = fixture({ entries: [call('call', 1), call('call_2', 2)] });
+
+  const stale = await prompt({ text: message(), surface });
+  assert.equal(state(stale), 'rejected');
+  assert.match(reason(stale), /newer version/);
+  assert.deepEqual(conflictOf(errors.at(-1)), { submissions: 0, latestRevision: 2 });
+
+  const older = await prompt({ text: message(), surface: { ...surface, knownRevision: 2 } });
+  assert.equal(state(older), 'completed');
+  assert.equal(sent.length, 1);
+});
+
+test('nothing is recorded when Pi refuses, so the same submission can be sent again', async () => {
+  let refuse = true;
+  const { prompt, sent } = fixture({
+    pi: async () => {
+      if (refuse) throw Object.assign(new Error('No API key'), { refusedByPi: true });
+      return {};
+    }
+  });
+
+  assert.equal(state(await prompt({ text: message(), surface })), 'failed');
+  refuse = false;
+  assert.equal(state(await prompt({ text: message(), surface })), 'completed');
+  assert.equal(sent.length, 2);
+});
+
+test('after a restart an unconfirmed submission is not sent again unless the history shows nothing and the user insists', async () => {
+  const lost = fixture({
+    pi: async () => {
+      throw new Error('worker exited');
+    }
+  });
+  assert.equal(state(await lost.prompt({ text: message(), surface })), 'failed');
+
+  // A new daemon on the same data directory, and Pi recorded no message.
+  const unseen = fixture({ id: lost.session.id });
+  const retry = await unseen.prompt({ text: message(), surface });
+  assert.equal(state(retry), 'rejected');
+  assert.match(reason(retry), /may or may not have arrived/);
+  assert.equal(unseen.sent.length, 0);
+  const insisted = await unseen.prompt({
+    text: message(),
+    surface: { ...surface, submissionId: 'sub_2', knownSubmissions: 1 }
+  });
+  assert.equal(state(insisted), 'completed');
+  assert.equal(unseen.sent.length, 1);
+});
+
+test('after a restart the history confirms a submission that reached Pi', async () => {
+  const lost = fixture({
+    pi: async () => {
+      throw new Error('worker exited');
+    }
+  });
+  await lost.prompt({ text: message(), surface });
+
+  const restarted = fixture({
+    id: lost.session.id,
+    entries: [call('call', 1), { id: 'u1', role: 'user', content: message() }]
+  });
+  assert.equal(state(await restarted.prompt({ text: message(), surface })), 'completed');
+  assert.equal(restarted.sent.length, 0);
+});
+
+test('records stay bounded and go with the session', async () => {
+  const { prompt, session } = fixture();
+  for (let index = 0; index <= keptSubmissions; index += 1)
+    await prompt({
+      text: message(),
+      surface: { ...surface, submissionId: `many_${index}`, knownSubmissions: index }
+    });
+  const file = path.join(surfaceDirectory(session.id), 'submissions.json');
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).length, keptSubmissions);
+
+  deleteSurfaceHistory(session.id);
+  assert.equal(fs.existsSync(file), false);
+});
+
+test('a queued submission the user takes back can be sent again', async () => {
+  let queue: () => void = () => {};
+  const { prompt, sent, command, session } = fixture({
+    pi: async () => {
+      queue();
+      return {};
+    }
+  });
+  session.isStreaming = true;
+  await prompt({ text: message(), surface, streamingBehavior: 'followUp' });
+  session.queue = { steering: [], followUp: [message()] };
+  // Pi reports the emptied queue before it answers clear_queue.
+  queue = () => (session.queue = { steering: [], followUp: [] });
+
+  await command('agent.clearQueue', {});
+  queue = () => {};
+  const again = await prompt({ text: message(), surface, streamingBehavior: 'followUp' });
+
+  assert.equal(state(again), 'completed');
+  assert.equal(sent.filter((args) => args !== undefined).length, 2);
+});
+
+test('a fork takes what was sent from its own history, not the parent records', async () => {
+  const parent = fixture();
+  await parent.prompt({ text: message(), surface });
+  const entries = [call('call', 1), { id: 'u1', role: 'user', content: message() }];
+  const id = `${parent.session.id}_fork`;
+  inheritSurfaceHistory(parent.session.id, id, entries);
+
+  const fork = fixture({ id, entries });
+  const repeated = await fork.prompt({ text: message(), surface });
+  assert.equal(state(repeated), 'rejected');
+  assert.match(reason(repeated), /already submitted/);
+
+  // A fork from before the message has sent nothing.
+  const earlier = fixture({ id: `${id}_earlier` });
+  assert.equal(state(await earlier.prompt({ text: message(), surface })), 'completed');
 });

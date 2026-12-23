@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/surfaces/visual_sandbox.dart';
+import 'package:pi_frame/data/surfaces/visual_sandbox_registry.dart';
+import 'package:pi_frame/data/surfaces/windows_visual_providers.dart';
 import 'package:pi_frame/data/surfaces/windows_visual_host.dart';
 import 'package:pi_frame/data/surfaces/windows_visual_sandbox.dart';
 import 'package:pi_frame/domain/session/surface_visual.dart';
@@ -138,5 +141,29 @@ void main() {
       await channel.stop();
       expect(helper.processes.single.closed, isTrue);
     });
+  });
+
+  test('it is registered on Windows only where custom scripts are allowed', () {
+    final backend = WindowsVisualSandbox(
+      launch: helper.call,
+      runtime: '1.0',
+      parentPid: 1,
+      view: (port, label) => const SizedBox(),
+      onRuntimeChanged: () {},
+    );
+    Map<VisualPlatform, VisualSandboxBackend> registered({required bool allowed}) {
+      final container = ProviderContainer(
+        overrides: [
+          visualPlatformProvider.overrideWithValue(VisualPlatform.windows),
+          visualExecutionAllowedProvider.overrideWithValue(allowed),
+          windowsVisualSandboxProvider.overrideWithValue(backend),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container.read(verifiedVisualBackendsProvider);
+    }
+
+    expect(registered(allowed: false), isEmpty);
+    expect(registered(allowed: true), {VisualPlatform.windows: backend});
   });
 }

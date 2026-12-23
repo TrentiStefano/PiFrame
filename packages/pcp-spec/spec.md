@@ -536,18 +536,33 @@ message exceed 4 MiB travels in `connection.chunk` frames on the same connection
 client without `chunks.v1` gets the message without the definition.
 
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
-allows custom scripts. Windows has a backend, verified on each device by a self-test, but no release enables it yet;
-no other platform has one. Web and the iPhone home-screen app run `canvas` only. The bridge
-is closed:
+allows custom scripts, which no released client does yet. Windows has a backend, verified on each device by a
+self-test. Web and the iPhone home-screen app run `canvas` only, and the iPhone has no registered backend until its
+check on a device passes. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
+on Windows. The bridge is closed:
 
 | Direction | Message |
 | --- | --- |
-| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}` |
+| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels; for `canvas`, `start` and `resize` also carry `pixelRatio` |
 | From the visual | `{"type":"ready"}` within 5 seconds, or `{"type":"error","message"}` of at most 500 characters |
 
 `theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
 is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
-stopped visual is not started again for that revision. No message submits, prompts or repairs.
+stopped visual is not started again for that revision. No message submits, prompts or repairs. The bridge carries no
+pointer or keyboard input.
+
+#### Web backend
+
+The script of a `canvas` visual runs only in a worker inside an `iframe` with `sandbox="allow-scripts"`, an opaque
+origin and `default-src 'none'`; the frame holds a fixed relay that draws nothing itself and evaluates nothing the
+worker sends. The page and the relay talk over a private message port. The canvas is `width` by `height` pixels, and a script
+that wants a sharp drawing sizes it by `pixelRatio`. The page pings
+the worker and terminates one that does not answer within 2 seconds. `Worker` and `SharedWorker` are not available to
+the script, and WebRTC does not exist in a worker. No browser limits the memory a worker allocates.
+
+The daemon serves the client with `frame-src 'none'`. The backend counts as verified only in a desktop Chromium or
+Firefox whose run-time check passes: the page refuses to load a frame, and a worker in the frame can draw on an
+`OffscreenCanvas` and has no WebRTC, origin or network. Anything else shows the fallback.
 
 ### Saved revisions, forks and versions
 
@@ -575,11 +590,38 @@ direction-changing characters are escaped or replaced. The last line is `PiFrame
 an integer for `Slider` and a list of option IDs for `MultiSelect` and `Checklist`. Disabled fields are left out.
 
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
-adds `surface`: those four fields and `submissionId`, a client-generated ID of up to 64 letters, digits,
-`_` or `-`, reserved for suppressing retries. Only `text` reaches Pi. The daemon rejects the command when the
-session is read-only, the call, surface and revision are not in its history, the values are not exactly the
+adds `surface`: those four fields, `submissionId`, a client-generated ID of up to 64 letters, digits, `_` or `-`,
+and optionally `knownSubmissions` and `knownRevision`. Only `text` reaches Pi. The daemon rejects a new submission
+when the session is read-only, the call, surface and revision are not in its history, the values are not exactly the
 enabled fields of that revision or do not fit them, images are attached, `text` starts with `/`, its last line
 disagrees with `surface`, or `text` exceeds 128 KiB or `values` 64 KiB.
+
+**Once.** A `submissionId` is accepted once per session. A repeat with the same `text` and values sends nothing and
+returns the first successful result, even when a new submission would now be refused (a busy or read-only
+session). A repeat that arrives while the first is still running shares its outcome, and the same ID with other
+content is refused. A client resends an ID only to retry a send whose answer it never got. A new, deliberate send
+takes a new ID. View-only remote devices are refused either way.
+
+The daemon records the submission under its data directory immediately before it writes the prompt to Pi, and marks
+it confirmed when Pi accepts. Nothing is recorded when the submission is refused before that or by Pi. If the daemon
+or the worker stops in between, the record stays unconfirmed: a repeat succeeds when the transcript holds the
+message, and is otherwise refused, never sent again. So the remaining window fails towards not sending. A message Pi
+accepted into its queue and lost with its worker is still answered as sent. Removing queued messages
+(`agent.clearQueue`, `agent.interrupt`) forgets their records. A session keeps its newest 100 records, deletes them
+with itself, and a fork does not copy them: a retry names the session it was first sent to, and what a fork has
+already sent is in its own history.
+
+**Conflicts.** `knownSubmissions` (default 0) is how many submissions of this form revision (same `surfaceId`,
+`revision` and `toolCallId`) the user had been told about. The daemon counts the recorded ones and those in the
+session's messages and queue. `knownRevision` (default `revision`) is the newest revision of the surface the user had
+been told about. A new submission is rejected with `COMMAND_REJECTED` when there are more submissions or a newer
+revision than that. The error's `details` are `{ "surfaceConflict": { "submissions": n, "latestRevision": m } }`;
+an unconfirmed repeat carries the same details and `"unconfirmed": true`. A client shows these in its own confirmation and, only if the user
+goes ahead, sends a new `submissionId` with the numbers it showed. To send older values on purpose it keeps the older
+`revision` and `toolCallId`, sends the newer `knownRevision` and says in `text` that the values are older.
+
+Every client derives what was sent from the `PiFrame data` lines of the session's user messages and queue, so
+it shows the same after a reconnect, a restart or in a fork.
 
 ### Surface revisions
 

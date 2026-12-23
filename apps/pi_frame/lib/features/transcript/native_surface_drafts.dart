@@ -9,7 +9,7 @@ class NativeSurfaceDraft {
   NativeSurfaceDraft.carry(NativeSurfaceDraft? earlier, Map<String, SurfaceComponent> components) {
     for (final MapEntry(key: id, value: edit) in earlier?._edits.entries ?? const <MapEntry<String, _Edit>>[]) {
       final component = components[id];
-      if (component != null && component.runtimeType == edit.kind && _fits(component, edit.value)) _edits[id] = edit;
+      if (component != null && component.runtimeType == edit.kind && fits(component, edit.value)) _edits[id] = edit;
     }
   }
 
@@ -41,7 +41,8 @@ class NativeSurfaceDraft {
     showValidation = false;
   }
 
-  static bool _fits(SurfaceComponent component, Object value) => switch (component) {
+  /// Whether the field [component] can hold [value].
+  static bool fits(SurfaceComponent component, Object value) => switch (component) {
     SurfaceTextField(:final maxLength, disabled: false) => value is String && value.runes.length <= maxLength,
     SurfaceSelect(:final options, disabled: false) => options.any((option) => option.value == value),
     SurfaceMultiSelect(:final options, disabled: false) || SurfaceChecklist(:final options, disabled: false) =>

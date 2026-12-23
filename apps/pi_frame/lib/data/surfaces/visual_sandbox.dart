@@ -43,12 +43,17 @@ abstract interface class VisualSandboxChannel {
   /// One JSON message to the visual.
   void send(String message);
 
-  /// What the renderer draws. It is mounted while starting and painted only once ready.
+  /// What the renderer draws. It is mounted while starting and painted only once ready, unless the channel is
+  /// [PaintedWhileStarting].
   Widget get view;
 
   /// Terminates the renderer, whatever it is doing.
   Future<void> stop();
 }
+
+/// A channel whose renderer comes into being only once its view is painted, as a frame in a browser does. Its view
+/// is painted while it starts, and shows nothing until the visual draws.
+abstract interface class PaintedWhileStarting implements VisualSandboxChannel {}
 
 /// An isolation backend of one platform. It is registered only once its isolation is verified there.
 abstract interface class VisualSandboxBackend {
@@ -84,6 +89,8 @@ class VisualSandboxSession extends ChangeNotifier {
   /// Null before the backend has started and after the renderer is gone.
   Widget? get view => _channel?.view;
 
+  bool get paintsWhileStarting => _channel is PaintedWhileStarting;
+
   bool get _over => _phase == VisualSandboxPhase.failed || _phase == VisualSandboxPhase.stopped;
 
   Future<void> open() async {
@@ -103,7 +110,7 @@ class VisualSandboxSession extends ChangeNotifier {
     _channel = channel;
     _subscription = channel.messages.listen(
       _receive,
-      onError: (Object _) => _fail(VisualFailure.exited),
+      onError: (Object error) => _fail(error is VisualFailure ? error : VisualFailure.exited),
       onDone: () => _fail(VisualFailure.exited),
     );
     notifyListeners();

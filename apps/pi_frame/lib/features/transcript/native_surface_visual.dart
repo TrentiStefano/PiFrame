@@ -236,6 +236,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
               else ...[
                 if (_waiting && session == null) status(strings.surfaceVisualLimit(limit)),
                 if (session != null) _renderer(session, strings, tokens),
+                if (session != null && registry.inBrowser) status(strings.surfaceVisualNoMemoryLimit),
               ],
               ..._source(run, strings, tokens),
             ],
@@ -258,7 +259,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         ],
         if (session.view case final view?)
           Visibility(
-            visible: ready,
+            visible: ready || session.paintsWhileStarting,
             maintainState: true,
             maintainAnimation: true,
             maintainSize: true,

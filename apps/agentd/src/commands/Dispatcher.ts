@@ -5,8 +5,9 @@ import * as os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { ulid } from 'ulid';
 import type { Connection } from '../server/connection.js';
+import type { Session } from '../sessions/Session.js';
 import type { SessionRegistry } from '../sessions/SessionRegistry.js';
-import { assertSurfaceSubmission } from '../sessions/surfaceSubmission.js';
+import { forgetDroppedSubmissions, submitSurfaceOnce } from '../sessions/surfaceSubmissions.js';
 import type { ConnectionManager } from '../server/wsServer.js';
 import { CommandDeduplicator } from './CommandRecord.js';
 import { getPiFrameBaseDir, loadConfig, patchConfig } from '../config/config.js';
@@ -47,7 +48,14 @@ import type {
   PcpEvent
 } from '@piframe/pcp-ts';
 import { isPcpErrorCode } from '@piframe/pcp-ts';
-import { createCodedError, errorCode, errorMessage, isRecord, readProperty } from '../errors/errors.js';
+import {
+  createCodedError,
+  errorCode,
+  errorMessage,
+  isRecord,
+  readProperty,
+  type JsonRecord
+} from '../errors/errors.js';
 
 /** The display name: Pi's name, else its id. Empty when neither is set (never the string "undefined"). */
 export function modelName(model: PiModelInfo): string {
@@ -518,6 +526,55 @@ export class Dispatcher {
       });
     }
     return resolved;
+  }
+
+  /** Hands a prompt to the session's worker. [commit] runs immediately before the write. */
+  private async deliverPrompt(session: Session, payload: JsonRecord, commit?: () => void): Promise<unknown> {
+    // §2.8 Rule: If streaming is active, require explicit streamingBehavior
+    if (session.isStreaming && !payload.streamingBehavior) {
+      const err = createCodedError(
+        'Agent is streaming. Specify streamingBehavior ("steer" or "followUp").',
+        'COMMAND_REJECTED',
+        'Use Steer or Follow-up while the agent is streaming.'
+      );
+      throw err;
+    }
+
+    // Pi refuses prompts while a compaction runs; deliver the message once it ends instead of failing it.
+    for (const deadline = Date.now() + COMPACTION_WAIT_MS; session.isCompacting && Date.now() < deadline;) {
+      await new Promise((resolve) => setTimeout(resolve, COMPACTION_POLL_MS));
+    }
+
+    const worker = await this.registry.ensureWorkerForSession(session.id);
+    commit?.();
+
+    if (payload.streamingBehavior === 'steer' || payload.streamingBehavior === 'followUp') {
+      // Pi's prompt queues while its run is active and starts a run when idle. A bare steer/follow_up
+      // sent just as the run ends (e.g. during post-run compaction) would sit in the queue unanswered.
+      const res = await worker.send({
+        command: 'prompt',
+        arguments: { message: payload.text, images: payload.images, streamingBehavior: payload.streamingBehavior }
+      });
+      return res.data;
+    } else {
+      try {
+        const res = await worker.send({
+          command: 'prompt',
+          arguments: { message: payload.text, images: payload.images }
+        });
+        return res.data;
+      } catch (error) {
+        // The daemon can see the run as idle while Pi still owns it (between agent_end and agent_settled,
+        // or during a retry). Pi then rejects a plain prompt; queue it as a follow-up instead of failing.
+        if (!/already processing/i.test(String((error as Error)?.message ?? error))) throw error;
+        session.isStreaming = true;
+        const res = await worker.send({
+          command: 'follow_up',
+          arguments: { message: payload.text, images: payload.images }
+        });
+        return res.data;
+      }
+    }
   }
 
   private async execute(conn: Connection, cmd: PcpCommand): Promise<any> {
@@ -1109,53 +1166,9 @@ export class Dispatcher {
           throw err;
         }
 
-        // A form submission carries structured values beside its readable text. Check both before Pi sees either.
-        if (payload.surface !== undefined) assertSurfaceSubmission(session, payload);
-
-        // §2.8 Rule: If streaming is active, require explicit streamingBehavior
-        if (session.isStreaming && !payload.streamingBehavior) {
-          const err = createCodedError(
-            'Agent is streaming. Specify streamingBehavior ("steer" or "followUp").',
-            'COMMAND_REJECTED',
-            'Use Steer or Follow-up while the agent is streaming.'
-          );
-          throw err;
-        }
-
-        // Pi refuses prompts while a compaction runs; deliver the message once it ends instead of failing it.
-        for (const deadline = Date.now() + COMPACTION_WAIT_MS; session.isCompacting && Date.now() < deadline;) {
-          await new Promise((resolve) => setTimeout(resolve, COMPACTION_POLL_MS));
-        }
-
-        const worker = await this.registry.ensureWorkerForSession(sessionId);
-
-        if (payload.streamingBehavior === 'steer' || payload.streamingBehavior === 'followUp') {
-          // Pi's prompt queues while its run is active and starts a run when idle. A bare steer/follow_up
-          // sent just as the run ends (e.g. during post-run compaction) would sit in the queue unanswered.
-          const res = await worker.send({
-            command: 'prompt',
-            arguments: { message: payload.text, images: payload.images, streamingBehavior: payload.streamingBehavior }
-          });
-          return res.data;
-        } else {
-          try {
-            const res = await worker.send({
-              command: 'prompt',
-              arguments: { message: payload.text, images: payload.images }
-            });
-            return res.data;
-          } catch (error) {
-            // The daemon can see the run as idle while Pi still owns it (between agent_end and agent_settled,
-            // or during a retry). Pi then rejects a plain prompt; queue it as a follow-up instead of failing.
-            if (!/already processing/i.test(String((error as Error)?.message ?? error))) throw error;
-            session.isStreaming = true;
-            const res = await worker.send({
-              command: 'follow_up',
-              arguments: { message: payload.text, images: payload.images }
-            });
-            return res.data;
-          }
-        }
+        // A form submission is checked and accepted once before Pi sees it.
+        if (payload.surface === undefined) return this.deliverPrompt(session, payload);
+        return submitSurfaceOnce(session, payload, (commit) => this.deliverPrompt(session, payload, commit));
       }
 
       case 'agent.steer': {
@@ -1181,9 +1194,12 @@ export class Dispatcher {
       case 'agent.clearQueue': {
         if (!sessionId) throw new Error('sessionId required');
         const worker = await this.registry.ensureWorkerForSession(sessionId);
-        const res = await worker.send({ command: 'clear_queue' });
         const session = this.registry.getSession(sessionId);
+        // Read before asking: Pi reports the emptied queue before it answers.
+        const dropped = session ? [...session.queue.steering, ...session.queue.followUp] : [];
+        const res = await worker.send({ command: 'clear_queue' });
         if (session) {
+          forgetDroppedSubmissions(sessionId, dropped);
           session.queue = { steering: [], followUp: [] };
           session.emitCustomEvent('queue.changed', { steering: [], followUp: [] });
         }
@@ -1200,6 +1216,7 @@ export class Dispatcher {
           } catch {}
         }
 
+        const dropped = session ? [...session.queue.steering, ...session.queue.followUp] : [];
         if (worker) {
           try {
             await worker.send({ command: 'clear_queue' });
@@ -1209,6 +1226,7 @@ export class Dispatcher {
         }
 
         if (session) {
+          forgetDroppedSubmissions(sessionId, dropped);
           session.queue = { steering: [], followUp: [] };
           session.emitCustomEvent('queue.changed', { steering: [], followUp: [] });
           // Keep backend write guards active until Pi confirms the run settled.

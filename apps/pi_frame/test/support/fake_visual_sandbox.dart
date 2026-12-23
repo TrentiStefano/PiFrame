@@ -24,6 +24,20 @@ class FakeVisualSandbox implements VisualSandboxBackend {
   }
 }
 
+/// Like [FakeVisualSandbox], for a renderer that exists only once it is painted, as a frame in a browser does.
+class FakePaintedSandbox extends FakeVisualSandbox {
+  @override
+  Future<VisualSandboxChannel> start(VisualStart start) async {
+    final channel = FakePaintedChannel(start);
+    channels.add(channel);
+    return channel;
+  }
+}
+
+class FakePaintedChannel extends FakeVisualChannel implements PaintedWhileStarting {
+  FakePaintedChannel(super.start);
+}
+
 class FakeVisualChannel implements VisualSandboxChannel {
   FakeVisualChannel(this.start);
 

@@ -53,9 +53,9 @@
       canvas.setAttribute('aria-label', document.title);
       document.body.appendChild(canvas);
       const offscreen = canvas.transferControlToOffscreen();
-      worker.postMessage({ ...data, canvas: offscreen }, [offscreen]);
+      worker.postMessage({ ...data, pixelRatio: devicePixelRatio, canvas: offscreen }, [offscreen]);
     } else {
-      worker.postMessage(data);
+      worker.postMessage(data.type === 'resize' ? { ...data, pixelRatio: devicePixelRatio } : data);
     }
   });
   window.addEventListener('wheel', (event) => {
