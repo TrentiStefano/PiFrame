@@ -165,6 +165,19 @@ as your next prompt; while Pi is working the choices are **Queue follow-up** (th
 like anything you type, and sending it grants no permission: tools ask for approval as usual. A device in
 view mode cannot send, and a read-only session disables the button.
 
+Every device on the session shows **Sent to Pi** under a form that has been sent, also after a reconnect or a
+restart. If that version of the form was already sent, from here or from another device, the confirmation says so
+before you choose, and **Send anyway** sends it again as a new request. A device that has not caught up yet is not
+allowed to send silently: PiFrame asks again with what it now knows, and your edits stay. If a send gets no answer,
+sending the same values again cannot deliver them twice. Should PiFrame's background service stop in the middle
+of a send, it says that the message may or may not have reached Pi and leaves the choice to you.
+
+When Pi has published a newer version of a form, sending from the older one offers two choices. **Use latest
+revision** fills the newer form with your values and names any that did not fit. **Send older values** sends them
+as a new request whose message says they are from an older version. When the newer version has no form, or only
+its summary can be shown, the second choice is the only one. Edits you have not sent stay on your device: they are
+never sent to the daemon or shown on another device.
+
 PiFrame uses your existing Pi installation and provider. The model can request examples with `ui_examples`.
 The tools are unavailable to subagents, workflows and side conversations. An unsupported view stays in
 the tool timeline, and Pi can still respond in ordinary text.
@@ -175,9 +188,14 @@ in creation order. If you stop the run, unfinished views disappear and completed
 
 Reopening a session restores saved views alongside their original answers, including when you load older
 messages. The daemon keeps a copy of successful views and can recover them from Pi history. Reopening a
-view sends nothing to Pi. Local choices such as a selected tab reset when you close or reload PiFrame. If a
-definition is unavailable, expand the tool step to read its text alternative. Deleting the session removes
-its saved views.
+view sends nothing to Pi. Local choices such as a selected tab reset when you close or reload PiFrame. A saved view
+that this version of PiFrame cannot draw, for example one made by a newer version, shows its title and saved summary
+in its place. If a definition is missing altogether, expand the tool step to read its text alternative. Deleting the
+session removes its saved views.
+
+A forked or duplicated session keeps the views of the conversation up to the point you forked it, each at the version
+it had there. Updating a view in either session changes only that session, and deleting the original leaves the fork's
+views in place.
 
 Ask Pi to refresh or refine a view and it can change the one you already have, using `ui_update`. The new
 answer shows the new version, and each earlier answer keeps the version it explained, marked **Newer version
@@ -201,6 +219,45 @@ confirmation. Close it with the close button, `Esc` or the back gesture (in the 
 left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
 opening Settings or Review changes closes the view.
 
+### Custom visuals
+
+Pi can also write its own simulation or graphic. Such a visual is a program written by a model, so it is framed and
+labelled **Custom visual · written by the model**, apart from PiFrame's own controls.
+
+PiFrame runs a visual only where it has verified that the program cannot reach your files, the network or your
+sessions:
+
+| Where | Custom visuals |
+| :--- | :--- |
+| Windows app | Run once the isolation check passes on your device. It runs after the app starts and again when Microsoft updates the WebView2 Runtime; **Settings → General → Generated visuals → Isolation check** shows the result |
+| Web, in Chrome and Firefox on a computer | Canvas drawings run once the browser passes a check. A visual that needs a web page does not |
+| Other browsers, the iPhone home-screen app, macOS and Linux apps | Do not run |
+
+Where one does not run, the card shows its title, text summary and the reason. **Show source** opens the program as
+selectable text; a very long one is shown in part, with a button that copies all of it.
+
+They are on by default. **Settings → General → Generated visuals → Custom scripts** turns them off on this device only.
+PiFrame stops a visual that hangs. On Windows it also limits its memory; a browser cannot, so a visual can use a lot of
+it there.
+
+A canvas drawing only draws: clicks, touch and keys go to PiFrame, not to it. On Windows a visual that is a web page can
+be clicked and typed into; `Esc` returns to PiFrame. If such a page writes to the clipboard, PiFrame empties the
+clipboard and stops the visual, so what you had copied before is lost.
+
+While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
+program or 2 MiB of data is never shown as a visual.
+
+### Asking about an earlier view
+
+Refer to a view in your own words, for example "what did the latency table say for checkout?". Pi can list the
+views of the current branch and read one back, at any revision, with the values you sent from its form. It does not
+see form edits you have not sent.
+
+To keep requests small, PiFrame leaves a view's older definitions out of what Pi sends to the model once a new
+complete one replaces them, from your next message on; Pi reads them back if needed. Your saved session keeps
+everything. With a Claude model that thinks, the older definitions usually stay in the request, and Pi versions
+before 0.87 always send everything.
+
 ### Choosing when Pi draws views
 
 **Settings → General → Generated visuals → Generation** is shared by all your devices and kept by the daemon.
@@ -209,7 +266,8 @@ opening Settings or Review changes closes the view.
 - **On request**: Pi is told to draw or update a view only when you explicitly ask, in your own words or with
   `/visualize`. This is guidance to the model: PiFrame cannot tell whether a message asked for a view, so the
   tools stay available and a model can still ignore the instruction.
-- **Off**: enforced by PiFrame. Pi gets no tools to create or update views, and a call is refused. Views you
+- **Off**: enforced by PiFrame. Pi gets no tools to create or update views, and a call is refused. Pi can still
+  read the views already in the conversation when you ask about one. Views you
   already have stay visible and usable, subject to this device's settings.
 
 A change applies from the next message, in sessions that are already open too. Switching to **Off** during an
@@ -227,7 +285,7 @@ Under **This device** each device keeps its own choices:
 - **Height in the answer**: **Full** (default), **Short**, **Medium** or **Tall**. A taller view scrolls inside
   its card. The expanded view is never limited.
 - **Custom scripts**: off, and not available on any device yet. No preference turns it on.
-- **Active custom views**: up to 3, a limit that will apply once custom views exist.
+- **Active custom views**: up to 3 visuals run at once, and only while they are on screen.
 
 [Reduced motion](#reduced-motion) is a device setting too.
 

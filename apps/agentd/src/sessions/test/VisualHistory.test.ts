@@ -1,0 +1,148 @@
+// Custom visuals in the daemon (#324): history, deletion, submissions and frames. The source is only ever data.
+import test from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { adaptPiEvent } from '../../pi/PiEventAdapter.js';
+import { SnapshotBuilder } from '../../journal/SnapshotBuilder.js';
+import { Connection, type ConnectionSocket } from '../../server/connection.js';
+import { Session } from '../Session.js';
+import { deleteSurfaceHistory } from '../surfaceHistory.js';
+import { assertSurfaceSubmission } from '../surfaceSubmission.js';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'visual-history-'));
+const previous = process.env.PI_FRAME_HOME;
+process.env.PI_FRAME_HOME = root;
+test.after(() => {
+  if (previous === undefined) delete process.env.PI_FRAME_HOME;
+  else process.env.PI_FRAME_HOME = previous;
+  fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+const definition = (source = 'onmessage = () => {};', data: object = { period: 4 }) => ({
+  schemaVersion: 1,
+  title: 'Orbit',
+  alternative: 'One planet circles a star.',
+  visual: { surfaceId: 'orbit', kind: 'canvas', source, data }
+});
+
+function history(args: object, details?: object, isError = false) {
+  return [
+    { id: 'a1', role: 'assistant', content: [{ type: 'toolCall', name: 'ui_visualize', id: 'call', arguments: args }] },
+    { id: 'r1', role: 'toolResult', toolName: 'ui_visualize', toolCallId: 'call', content: [], details, isError }
+  ];
+}
+
+type Call = { arguments: object; surfaceRevision?: number };
+async function reopen(id: string, entries: Record<string, unknown>[]) {
+  const session = new Session({ id, cwd: root });
+  session.reconcileEntries(entries);
+  const transcript = session.getSnapshot().transcript.entries as { role: string; content: Call[]; details?: unknown }[];
+  await session.close();
+  return { call: transcript.find((entry) => entry.role === 'assistant')!.content[0]!, transcript };
+}
+
+test('replay restores a numbered visual, sends it once and recovers it from the saved copy at the size limits', async () => {
+  // Control characters are the longest a source gets on disk: six bytes for one.
+  const largest = definition('\u0001'.repeat(1024 * 1024), { rows: 'x'.repeat(2 * 1024 * 1024 - 11) });
+  const { call, transcript } = await reopen('s_visual', history(largest, { revision: 1, definition: largest }));
+  assert.equal(call.surfaceRevision, 1);
+  assert.deepEqual(call.arguments, largest);
+  assert.ok(transcript.every((entry) => entry.details === undefined));
+  const bare = await reopen('s_visual', history({}));
+  assert.deepEqual([bare.call.surfaceRevision, bare.call.arguments], [1, largest]);
+});
+
+test('a failed call and a deleted session restore no visual, and an oversized one keeps only its summary', async () => {
+  const failed = await reopen('s_failed', history(definition(), undefined, true));
+  assert.equal(failed.call.surfaceRevision, undefined);
+  const summary = {
+    schemaVersion: 1,
+    title: 'Orbit',
+    alternative: 'One planet circles a star.',
+    message: { createSurface: { surfaceId: 'orbit', components: [] } }
+  };
+  for (const [id, over] of [
+    ['s_over', definition('x'.repeat(1024 * 1024 + 1))],
+    ['s_wide', definition('x', { rows: 'x'.repeat(2 * 1024 * 1024) })]
+  ] as const) {
+    const { call } = await reopen(id, history(over, { revision: 1, definition: over }));
+    assert.deepEqual([call.surfaceRevision, call.arguments], [1, summary]);
+  }
+
+  await reopen('s_deleted', history(definition(), { revision: 1, definition: definition() }));
+  deleteSurfaceHistory('s_deleted');
+  assert.equal((await reopen('s_deleted', history({}))).call.surfaceRevision, undefined);
+});
+
+test('the snapshot keeps only the text of a visual result', () => {
+  const entry = { role: 'toolResult', toolName: 'ui_visualize', details: { definition: definition() } };
+  assert.equal(SnapshotBuilder.sanitizeEntry(entry).details, undefined);
+});
+
+test('a visual announces its progress and streams none of its source', () => {
+  const ctx = { sessionId: 'live' };
+  const update = (type: string, fields: Record<string, string>) =>
+    adaptPiEvent({ type: 'message_update', assistantMessageEvent: { type, contentIndex: 0, ...fields } }, ctx);
+  assert.deepEqual(update('toolcall_start', { id: 'v', toolName: 'ui_visualize' }), [
+    { type: 'toolcall.started', payload: { contentIndex: 0, toolCallId: 'v', toolName: 'ui_visualize' } }
+  ]);
+  assert.deepEqual(update('toolcall_delta', { delta: '{"visual":{"source":"', toolCallId: 'v' }), []);
+  update('toolcall_start', { id: 'w', toolName: 'write' });
+  assert.equal(update('toolcall_delta', { delta: '{' }).length, 1);
+});
+
+test('a visual cannot be submitted to Pi', async () => {
+  const entries = history(definition(), { revision: 1, definition: definition() });
+  const session = new Session({ id: 's_submit', cwd: root });
+  session.reconcileEntries(entries);
+  const data = { surfaceId: 'orbit', revision: 1, toolCallId: 'call', values: {} };
+  assert.throws(
+    () =>
+      assertSurfaceSubmission(session, {
+        text: 'Run it\nPiFrame data: ' + JSON.stringify(data),
+        surface: { ...data, submissionId: 's1' }
+      }),
+    /no such view revision/
+  );
+  await session.close();
+});
+
+test('a client without chunked transfer gets the frame without the visual instead of one over 4 MiB', () => {
+  const sent: string[] = [];
+  const handlers = new Map<string, (data: Buffer) => void>();
+  const ws: ConnectionSocket = {
+    readyState: 1,
+    on(event: string, listener: (data: Buffer) => void) {
+      handlers.set(event, listener);
+    },
+    send(data: string, cb: () => void) {
+      sent.push(data);
+      cb();
+    },
+    close() {}
+  };
+  const connection = new Connection({
+    ws,
+    expectedToken: 'tok',
+    daemonVersion: '0.1.0',
+    startedAt: Date.now(),
+    piInfo: { path: 'pi', version: '0.85.1', supported: true },
+    onCommand: async () => {},
+    onClose: () => {}
+  });
+  const large = definition('x'.repeat(1024 * 1024), { rows: 'é'.repeat(1024 * 1024), more: 'x'.repeat(1024 * 1024) });
+  connection.send({
+    protocol: 1,
+    kind: 'event',
+    id: 'e',
+    ts: 1,
+    sessionId: 's',
+    seq: 1,
+    type: 'tool.started',
+    payload: { args: large }
+  });
+  assert.equal(sent.length, 1);
+  assert.ok(Buffer.byteLength(sent[0]!) < 1024);
+});

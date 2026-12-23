@@ -272,7 +272,7 @@ After a change the daemon sends `surface.preferencesChanged` with the preference
 `sessionId: "@daemon"` and `seq: 0`. It is not journaled: a client reads them again when it connects.
 
 Main workers read the stored mode before each run and each surface tool call. `off` registers or activates no
-surface tool and refuses a call. `onRequest` adds a system prompt section asking the model to generate only on an
+tool that draws and refuses such a call (`ui_inspect` only reads and stays). `onRequest` adds a system prompt section asking the model to generate only on an
 explicit request, which is guidance. `automaticRepair` has no effect yet.
 
 ## 5. Normalized Event Types
@@ -416,6 +416,13 @@ The tool result includes the searchable title and plain text alternative. [Examp
 cover supported and incompatible versions. Regenerate TypeScript and Dart with `pnpm run codegen`.
 The CI parity check runs `node tools/codegen/generate.js` without writing files.
 
+The tools do not declare this schema to the model, because a declaration travels in every request. `ui_render`
+declares its top-level arguments and lists each component's fields, types and allowed values in a compact notation
+generated from the schema; `ui_update` repeats no catalog; `ui_examples` returns the exact schema of named
+components. All `ui_*` declarations stay within 12,000 characters. A declaration is only guidance: `execute` checks
+every definition, replacement and patch against the whole schema before anything is stored or shown, and a refusal
+names the component, the property and what it expects.
+
 Components must form one tree rooted at `root` with unique IDs.
 
 | Component | Fields beside `id` and `component` |
@@ -512,6 +519,66 @@ Existing transport limits still apply. The schema bounds individual strings in U
 Both the worker and replaying client check the tree. Clients fall back to ordinary tool output on failure
 and still understand four-field prototype calls saved in existing history.
 
+### Custom visuals
+
+A successful main-worker `ui_visualize` call publishes a [visual definition](schema/visual.schema.json):
+`schemaVersion: 1`, `title`, `alternative` and `visual` (`surfaceId`, `kind`, `source`, `data`). `kind` is `canvas`
+(a script for a worker that draws on an `OffscreenCanvas`) or `document` (one self-contained HTML document).
+`source` is at most 1 MiB and `data`, a JSON object at most 32 levels deep, at most 2 MiB, both in UTF-8 bytes.
+`source` holds no NUL or unpaired surrogate. The worker, the daemon and the client each check the bounds.
+
+A visual shares the surface identity, revisions, placement, history and generation mode of the other surfaces:
+calling `ui_visualize` again with a `surfaceId` publishes its next revision, `ui_update` rejects a visual, and it
+has no form submission. The worker refuses a call from a reply that ended in `length`, `aborted` or `error`.
+`toolcall.started` announces one and its arguments are not streamed. A client shows it only from a successful,
+numbered revision; otherwise it shows progress and then the ordinary tool output. A definition that makes a
+message exceed 4 MiB travels in `connection.chunk` frames on the same connection, after the same authorization; a
+client without `chunks.v1` gets the message without the definition.
+
+A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
+allows custom scripts, which it does by default. Windows has a backend, verified on each device by a
+self-test. Web and the iPhone home-screen app run `canvas` only, and the iPhone has no registered backend until its
+check on a device passes. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
+on Windows. The bridge is closed:
+
+| Direction | Message |
+| --- | --- |
+| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels; for `canvas`, `start` and `resize` also carry `pixelRatio` |
+| From the visual | `{"type":"ready"}` within 5 seconds, or `{"type":"error","message"}` of at most 500 characters |
+
+`theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
+is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
+stopped visual is not started again for that revision. No message submits, prompts or repairs. The bridge carries no
+pointer or keyboard input.
+
+#### Web backend
+
+The script of a `canvas` visual runs only in a worker inside an `iframe` with `sandbox="allow-scripts"`, an opaque
+origin and `default-src 'none'`; the frame holds a fixed relay that draws nothing itself and evaluates nothing the
+worker sends. The page and the relay talk over a private message port. The canvas is `width` by `height` pixels, and a script
+that wants a sharp drawing sizes it by `pixelRatio`. The page pings
+the worker and terminates one that does not answer within 2 seconds. `Worker` and `SharedWorker` are not available to
+the script, and WebRTC does not exist in a worker. No browser limits the memory a worker allocates.
+
+The daemon serves the client with `frame-src 'none'`. The backend counts as verified only in a desktop Chromium or
+Firefox whose run-time check passes: the page refuses to load a frame, and a worker in the frame can draw on an
+`OffscreenCanvas` and has no WebRTC, origin or network. Anything else shows the fallback.
+
+### Saved revisions, forks and versions
+
+The daemon keeps one copy of each successful call's definition, keyed by session, Pi entry and tool call, and never
+rewrites it or Pi's session files. A transcript restores only the calls of the branch it shows. Forking or cloning
+copies the saved revisions on the new session's branch, so later updates to the parent, its other branches and its
+deletion do not reach the fork, and two forks can each publish the same revision number. Deleting a session removes
+only its own copies.
+
+A definition is converted to the current `schemaVersion` each time the daemon reads it, one version at a time. Only
+version 1 exists, so there are no conversions yet; the first one also has to serve `ui_update` in the worker. A
+definition that cannot be converted (unknown or newer version, no `message.createSurface.surfaceId` or
+`visual.surfaceId`, or over its size limits) is sent as `{ "schemaVersion", "title", "alternative", "message": { "createSurface": { "surfaceId",
+"components": [] } } }`, with its original version number and, when it has none, no `surfaceId`. A client shows the
+title and summary of any numbered revision it cannot draw, and accepts no submission from one.
+
 ### Form submission
 
 A submit button never sends by itself. The client validates the form, composes a message from the view's
@@ -523,11 +590,38 @@ direction-changing characters are escaped or replaced. The last line is `PiFrame
 an integer for `Slider` and a list of option IDs for `MultiSelect` and `Checklist`. Disabled fields are left out.
 
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
-adds `surface`: those four fields and `submissionId`, a client-generated ID of up to 64 letters, digits,
-`_` or `-`, reserved for suppressing retries. Only `text` reaches Pi. The daemon rejects the command when the
-session is read-only, the call, surface and revision are not in its history, the values are not exactly the
+adds `surface`: those four fields, `submissionId`, a client-generated ID of up to 64 letters, digits, `_` or `-`,
+and optionally `knownSubmissions` and `knownRevision`. Only `text` reaches Pi. The daemon rejects a new submission
+when the session is read-only, the call, surface and revision are not in its history, the values are not exactly the
 enabled fields of that revision or do not fit them, images are attached, `text` starts with `/`, its last line
 disagrees with `surface`, or `text` exceeds 128 KiB or `values` 64 KiB.
+
+**Once.** A `submissionId` is accepted once per session. A repeat with the same `text` and values sends nothing and
+returns the first successful result, even when a new submission would now be refused (a busy or read-only
+session). A repeat that arrives while the first is still running shares its outcome, and the same ID with other
+content is refused. A client resends an ID only to retry a send whose answer it never got. A new, deliberate send
+takes a new ID. View-only remote devices are refused either way.
+
+The daemon records the submission under its data directory immediately before it writes the prompt to Pi, and marks
+it confirmed when Pi accepts. Nothing is recorded when the submission is refused before that or by Pi. If the daemon
+or the worker stops in between, the record stays unconfirmed: a repeat succeeds when the transcript holds the
+message, and is otherwise refused, never sent again. So the remaining window fails towards not sending. A message Pi
+accepted into its queue and lost with its worker is still answered as sent. Removing queued messages
+(`agent.clearQueue`, `agent.interrupt`) forgets their records. A session keeps its newest 100 records, deletes them
+with itself, and a fork does not copy them: a retry names the session it was first sent to, and what a fork has
+already sent is in its own history.
+
+**Conflicts.** `knownSubmissions` (default 0) is how many submissions of this form revision (same `surfaceId`,
+`revision` and `toolCallId`) the user had been told about. The daemon counts the recorded ones and those in the
+session's messages and queue. `knownRevision` (default `revision`) is the newest revision of the surface the user had
+been told about. A new submission is rejected with `COMMAND_REJECTED` when there are more submissions or a newer
+revision than that. The error's `details` are `{ "surfaceConflict": { "submissions": n, "latestRevision": m } }`;
+an unconfirmed repeat carries the same details and `"unconfirmed": true`. A client shows these in its own confirmation and, only if the user
+goes ahead, sends a new `submissionId` with the numbers it showed. To send older values on purpose it keeps the older
+`revision` and `toolCallId`, sends the newer `knownRevision` and says in `text` that the values are older.
+
+Every client derives what was sent from the `PiFrame data` lines of the session's user messages and queue, so
+it shows the same after a reconnect, a restart or in a fork.
 
 ### Surface revisions
 
@@ -558,3 +652,21 @@ Clients show one view per surface in each answer: an update in the same answer r
 later answer gets its own. Earlier views keep their revision and are marked when a later one exists. Unsent
 form edits are client-local. They carry to a later revision when the component with the same ID keeps its
 type and still accepts the value.
+
+### Reading surfaces back
+
+`ui_inspect` is a main-worker tool that reads Pi's active branch and nothing else. Its arguments are all optional.
+Without `surfaceId` it lists each surface's ID, title, type (`native` or `custom`) and latest revision. With
+`surfaceId` it returns one revision (`revision`, by default the latest): the definition, or only the components
+named in `componentIds`, and any values the user submitted from that revision. It never returns unsent edits,
+another branch or session, or files of the daemon's store. One answer holds at most 24,000 characters of content;
+a cut answer names the `offset` that continues it. It changes nothing, so it stays available when generation is
+`off`.
+
+In model requests (Pi's `context_with_system` hook, Pi 0.87.0 and later) a definition that a later call replaced
+becomes a short summary that names `ui_inspect`. The same applies to a failed call that a later one made good, and
+to repeated or outdated `ui_inspect` and `ui_examples` results. The latest complete definition of each surface and
+the patches on it go out whole. Call and result IDs stay, and Pi's recorded history is not changed. Nothing is
+replaced in the running turn, or before a signed thinking block that the request sends back, because providers can
+reject such a change. Without the hook, or if it fails, the full context goes out. Measurements:
+[model context research](../../docs/research/generated-surface-model-context.md).

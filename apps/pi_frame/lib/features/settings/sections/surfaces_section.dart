@@ -10,6 +10,9 @@ import '../../../data/language/language_settings.dart';
 import '../../../data/language/strings_settings.dart';
 import '../../../data/surfaces/surface_device_settings.dart';
 import '../../../data/surfaces/surface_preferences.dart';
+import '../../../data/surfaces/visual_sandbox_registry.dart';
+import '../../../data/surfaces/windows_visual_host.dart';
+import '../../../data/surfaces/windows_visual_providers.dart';
 import '../../../ui/frame_section.dart';
 import '../../../ui/frame_snack_bar.dart';
 import 'settings_common.dart';
@@ -38,6 +41,10 @@ class SurfacesSection extends ConsumerWidget {
     final device = ref.watch(surfaceDeviceSettingsProvider);
     // A paired device in view mode reads the shared preferences but cannot change them.
     final canChange = ref.watch(remoteModeProvider) != RemoteAccessMode.view;
+    final registry = ref.watch(visualSandboxRegistryProvider);
+    final verified = registry.backends.containsKey(registry.platform);
+    // Watching the check runs it, which a device with scripts off does not need.
+    final check = device.scriptExecution ? ref.watch(windowsVisualStatusProvider) : null;
     final titleStyle = text.body.copyWith(color: tokens.textPrimary);
     final subtitleStyle = text.caption.copyWith(color: tokens.textMuted);
 
@@ -112,12 +119,34 @@ class SurfacesSection extends ConsumerWidget {
                       ref.read(surfaceDeviceSettingsProvider.notifier).setInlineHeight(selection.single),
                 ),
                 const SizedBox(height: FrameSpace.x3),
-                unavailable(
-                  'settings-surface-scripts',
-                  strings.surfaceScriptsTitle,
-                  strings.surfaceScriptsUnavailable,
-                  value: device.scriptExecutionAllowed,
+                SwitchListTile(
+                  key: const ValueKey('settings-surface-scripts'),
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: tokens.accent,
+                  title: Text(strings.surfaceScriptsTitle, style: titleStyle),
+                  subtitle: Text(
+                    [
+                      if (device.scriptExecution && !verified)
+                        strings.surfaceScriptsUnchecked
+                      else ...[
+                        strings.surfaceScriptsDescription,
+                        if (registry.inBrowser) strings.surfaceScriptsNoMemoryLimit,
+                      ],
+                    ].join(' '),
+                    style: subtitleStyle,
+                  ),
+                  value: device.scriptExecution && verified,
+                  // No backend is registered while scripts are off, so switching them on is always possible.
+                  onChanged: verified || !device.scriptExecution
+                      ? ref.read(surfaceDeviceSettingsProvider.notifier).setScriptExecution
+                      : null,
                 ),
+                if (check != null)
+                  buildSettingsInfoRow(tokens, strings.surfaceCheckTitle, switch (check.state) {
+                    VisualHostState.checking => strings.surfaceCheckRunning,
+                    VisualHostState.verified => strings.surfaceCheckPassed(check.runtime),
+                    VisualHostState.failed => strings.surfaceCheckFailed(check.reason),
+                  }),
                 buildSettingsInfoRow(
                   tokens,
                   strings.surfaceRendererLimitTitle,

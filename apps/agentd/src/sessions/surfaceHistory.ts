@@ -4,45 +4,39 @@ import * as path from 'node:path';
 import { getPiFrameBaseDir } from '../config/config.js';
 import { isRecord, type JsonRecord } from '../errors/errors.js';
 import { isProvisional } from './messageIdentity.js';
+import { maxVisualFileBytes } from './visualDefinition.js';
+import {
+  isSavedSurface,
+  readSurface,
+  surfaceIdOf,
+  surfaceMigrations,
+  withinLimit,
+  type SavedSurface
+} from './surfaceSchema.js';
 
 const maxDefinitionBytes = 2 * 1024 * 1024;
 /** A saved copy also holds its revision number. */
-const maxFileBytes = maxDefinitionBytes + 1024;
+const maxFileBytes = Math.max(maxDefinitionBytes + 1024, maxVisualFileBytes);
 function key(...parts: string[]) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
-function directory(sessionId: string) {
+/** Everything the daemon keeps about one session's surfaces; deleting the session removes it. */
+export function surfaceDirectory(sessionId: string) {
   return path.join(getPiFrameBaseDir(), 'surfaces', key(sessionId));
 }
 export function deleteSurfaceHistory(sessionId: string) {
-  fs.rmSync(directory(sessionId), { recursive: true, force: true });
+  fs.rmSync(surfaceDirectory(sessionId), { recursive: true, force: true });
 }
 
-function definition(value: unknown): JsonRecord | undefined {
-  if (
-    !isRecord(value) ||
-    value.schemaVersion !== 1 ||
-    typeof value.title !== 'string' ||
-    typeof value.alternative !== 'string' ||
-    !isRecord(value.message) ||
-    !isRecord(value.message.createSurface) ||
-    !Array.isArray(value.message.createSurface.components)
-  )
-    return;
-  return Buffer.byteLength(JSON.stringify(value)) <= maxDefinitionBytes ? value : undefined;
-}
-
-type Revision = { revision?: number; definition: JsonRecord };
+type Revision = { revision?: number; definition: SavedSurface };
 
 /** A successful result's details: a numbered revision, or the bare definition saved before revisions. */
 function revisionOf(value: unknown): Revision | undefined {
   if (isRecord(value) && isRecord(value.definition)) {
-    const found = definition(value.definition);
     const revision = typeof value.revision === 'number' ? value.revision : undefined;
-    return found && { revision, definition: found };
+    return isSavedSurface(value.definition) ? { revision, definition: value.definition } : undefined;
   }
-  const found = definition(value);
-  return found && { definition: found };
+  return isSavedSurface(value) ? { definition: value } : undefined;
 }
 
 /** Keeps the first copy of each call's revision: it is never rewritten. */
@@ -56,7 +50,7 @@ function recover(file: string, recorded: Revision | undefined) {
   } catch {
     /* A damaged copy can be recovered from Pi's recorded call. */
   }
-  if (recorded) {
+  if (recorded && withinLimit(recorded.definition, maxDefinitionBytes)) {
     const temp = file + '.' + process.pid + '.tmp';
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -70,17 +64,17 @@ function recover(file: string, recorded: Revision | undefined) {
 }
 
 export function isSurfaceTool(name: unknown) {
-  return name === 'ui_render' || name === 'ui_update';
+  return name === 'ui_render' || name === 'ui_update' || name === 'ui_visualize';
 }
 
-/** Only rehydrate calls on the active branch with a matching successful result. Each call's
- * arguments become the complete definition it published, numbered by `surfaceRevision`.
- * Calls Pi has not named yet are rehydrated in memory only.
- * The client validates the catalog and tree again before rendering. Never run a tool on replay.
- */
-export function restoreSurfaces(sessionId: string, entries: JsonRecord[], newResults?: Set<string>) {
-  const calls = new Map<string, { entryId: string; provisional: boolean; block: JsonRecord }>();
-  const latest = new Map<unknown, number>();
+/** A call's arguments as Pi recorded them, for blocks whose arguments were replaced by what they published. */
+const recordedArguments = new WeakMap<object, unknown>();
+
+type SurfaceCall = { entryId: string; provisional: boolean; block: JsonRecord };
+
+/** Each successful surface call of the branch with its result, in order. */
+function* successfulCalls(entries: JsonRecord[]) {
+  const calls = new Map<string, SurfaceCall>();
   for (const entry of entries) {
     if (entry.role === 'user') calls.clear();
     if (typeof entry.id !== 'string' || !entry.id) continue;
@@ -95,22 +89,60 @@ export function restoreSurfaces(sessionId: string, entries: JsonRecord[], newRes
     const call = calls.get(entry.toolCallId);
     calls.delete(entry.toolCallId);
     if (!call || entry.isError || !isSurfaceTool(entry.toolName)) continue;
-    const { block } = call;
-    const restored = definition(block.arguments);
+    yield { ...call, toolCallId: entry.toolCallId, result: entry };
+  }
+}
+
+function savedFile(sessionId: string, entryId: string, toolCallId: string) {
+  return path.join(surfaceDirectory(sessionId), key(entryId, toolCallId) + '.json');
+}
+
+/**
+ * A fork takes its own copy of each saved revision on its branch, so that nothing that later happens to the
+ * parent, deletion included, reaches it. Pi keeps entry ids when it forks.
+ */
+export function inheritSurfaceHistory(parentId: string, forkId: string, entries: JsonRecord[]) {
+  for (const { entryId, toolCallId } of successfulCalls(entries)) {
+    const source = savedFile(parentId, entryId, toolCallId);
+    try {
+      if (!fs.statSync(source, { throwIfNoEntry: false })?.isFile()) continue;
+      fs.mkdirSync(surfaceDirectory(forkId), { recursive: true });
+      fs.copyFileSync(source, savedFile(forkId, entryId, toolCallId));
+    } catch {
+      /* The fork still reads Pi's recorded calls. */
+    }
+  }
+  restoreSurfaces(forkId, entries);
+}
+
+/** Only rehydrate calls on the active branch with a matching successful result. Each call's
+ * arguments become the complete definition it published, numbered by `surfaceRevision`.
+ * Calls Pi has not named yet are rehydrated in memory only.
+ * The client validates the catalog and tree again before rendering. Never run a tool on replay.
+ */
+export function restoreSurfaces(
+  sessionId: string,
+  entries: JsonRecord[],
+  newResults?: Set<string>,
+  migrations = surfaceMigrations
+) {
+  const latest = new Map<unknown, number>();
+  for (const { entryId, provisional, block, toolCallId, result } of successfulCalls(entries)) {
+    const args = recordedArguments.has(block) ? recordedArguments.get(block) : block.arguments;
     let saved =
-      revisionOf(entry.details) ??
-      (restored && { definition: restored, revision: block.surfaceRevision as number | undefined });
-    const committed = !call.provisional && !isProvisional(entry);
-    if (committed && (!newResults || newResults.has(entry.id))) {
-      const file = path.join(directory(sessionId), key(call.entryId, entry.toolCallId) + '.json');
-      saved = recover(file, saved);
+      revisionOf(result.details) ??
+      (isSavedSurface(args) ? { definition: args, revision: block.surfaceRevision as number | undefined } : undefined);
+    const resultId = result.id as string;
+    const committed = !provisional && !isProvisional(result);
+    if (committed && (!newResults || newResults.has(resultId))) {
+      saved = recover(savedFile(sessionId, entryId, toolCallId), saved);
     }
     if (!saved) continue;
-    const surface = saved.definition.message as { createSurface: JsonRecord };
-    const id = surface.createSurface.surfaceId;
+    const id = surfaceIdOf(saved.definition);
     const revision = saved.revision ?? (latest.get(id) ?? 0) + 1;
     latest.set(id, revision);
-    block.arguments = saved.definition;
+    recordedArguments.set(block, args);
+    block.arguments = readSurface(saved.definition, migrations, maxDefinitionBytes);
     block.surfaceRevision = revision;
   }
 }

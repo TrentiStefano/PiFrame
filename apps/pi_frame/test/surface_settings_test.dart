@@ -90,23 +90,29 @@ void main() {
     expect(notifier.state, const SurfacePreferences());
   });
 
-  test('device settings persist and never allow script execution, whatever is stored', () {
+  test('custom scripts default to on, stay off when switched off, also when that cannot be read', () {
     final directory = Directory.systemTemp.createTempSync('piframe-surface-device');
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/surface_device_settings.json');
 
     final first = SurfaceDeviceSettingsNotifier(storageFile: file);
-    expect(first.state.scriptExecution, isFalse);
+    expect(first.state.scriptExecution, isTrue);
     expect(first.state.inlineHeight, SurfaceInlineHeight.full);
     expect(first.state.maxActiveRenderers, 3);
     first
       ..setInlineHeight(SurfaceInlineHeight.compact)
-      ..setScriptExecution(true);
+      ..setScriptExecution(false);
 
     final second = SurfaceDeviceSettingsNotifier(storageFile: file).state;
     expect(second.inlineHeight, SurfaceInlineHeight.compact);
-    expect(second.scriptExecution, isTrue);
-    expect(second.scriptExecutionAllowed, isFalse);
+    expect(second.scriptExecution, isFalse);
+    // What an earlier version saved, without anyone choosing it, does not switch them off.
+    file.writeAsStringSync('{"scriptExecution":false}');
+    expect(SurfaceDeviceSettingsNotifier(storageFile: file).state.scriptExecution, isTrue);
+    for (final damaged in ['', '{"customScripts":fal', '[]']) {
+      file.writeAsStringSync(damaged);
+      expect(SurfaceDeviceSettingsNotifier(storageFile: file).state.scriptExecution, isFalse, reason: damaged);
+    }
   });
 
   test('the web client keeps device settings and Reduce motion in browser storage', () {

@@ -34,7 +34,7 @@ export class SnapshotBuilder {
     let modified = false;
     const sanitized = { ...entry };
     // The assistant call carries the restored definition. Keep the tool's text alternative only.
-    const surface = entry.toolName === 'ui_render' || entry.toolName === 'ui_update';
+    const surface = ['ui_render', 'ui_update', 'ui_visualize'].includes(entry.toolName as string);
     if (entry.role === 'toolResult' && surface && !entry.isError && entry.details) {
       delete sanitized.details;
       modified = true;

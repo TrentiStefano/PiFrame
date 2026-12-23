@@ -28,20 +28,17 @@ const defaultMaxActiveRenderers = 3;
 /// (`reducedMotionSettingsProvider`).
 @immutable
 class SurfaceDeviceSettings {
-  /// What the user chose for custom scripts; [scriptExecutionAllowed] decides what happens.
+  /// Whether this device allows custom scripts. It is not enough to run one: the platform also needs a verified
+  /// backend (ADR 0032).
   final bool scriptExecution;
   final SurfaceInlineHeight inlineHeight;
   final int maxActiveRenderers;
 
   const SurfaceDeviceSettings({
-    this.scriptExecution = false,
+    this.scriptExecution = true,
     this.inlineHeight = SurfaceInlineHeight.full,
     this.maxActiveRenderers = defaultMaxActiveRenderers,
   });
-
-  /// Local safety policy wins over any preference: no platform has verified isolation yet (ADR 0032), so no custom
-  /// script runs anywhere.
-  bool get scriptExecutionAllowed => false;
 
   SurfaceDeviceSettings copyWith({bool? scriptExecution, SurfaceInlineHeight? inlineHeight}) => SurfaceDeviceSettings(
     scriptExecution: scriptExecution ?? this.scriptExecution,
@@ -50,7 +47,7 @@ class SurfaceDeviceSettings {
   );
 
   Map<String, dynamic> toJson() => {
-    'scriptExecution': scriptExecution,
+    'customScripts': scriptExecution,
     'inlineHeight': inlineHeight.name,
     'maxActiveRenderers': maxActiveRenderers,
   };
@@ -58,7 +55,8 @@ class SurfaceDeviceSettings {
   factory SurfaceDeviceSettings.fromJson(Map<String, dynamic> json) {
     final renderers = json['maxActiveRenderers'];
     return SurfaceDeviceSettings(
-      scriptExecution: json['scriptExecution'] == true,
+      // On unless switched off here: earlier versions saved `scriptExecution: false` without anyone choosing it.
+      scriptExecution: json['customScripts'] != false,
       inlineHeight:
           SurfaceInlineHeight.values.where((height) => height.name == json['inlineHeight']).firstOrNull ??
           SurfaceInlineHeight.full,
@@ -90,10 +88,12 @@ class SurfaceDeviceSettingsNotifier extends StateNotifier<SurfaceDeviceSettings>
     try {
       final file = _webStorage == null ? _storageFile() : null;
       final stored = _webStorage?.read() ?? (file != null && file.existsSync() ? file.readAsStringSync() : null);
-      final map = jsonDecode(stored ?? '');
-      if (map is Map<String, dynamic>) state = SurfaceDeviceSettings.fromJson(map);
+      // Nothing saved yet: the defaults apply.
+      if (stored == null) return;
+      state = SurfaceDeviceSettings.fromJson(jsonDecode(stored) as Map<String, dynamic>);
     } catch (_) {
-      // Nothing saved yet, or unreadable: the defaults apply.
+      // What was saved cannot be read, and it may have switched custom scripts off.
+      state = const SurfaceDeviceSettings(scriptExecution: false);
     }
   }
 

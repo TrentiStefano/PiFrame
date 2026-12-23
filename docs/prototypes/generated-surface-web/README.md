@@ -145,6 +145,77 @@ To try the Flutter prototype itself on the phone, build it as above, run `node t
 
 Android browsers, Firefox, Edge and Safari on macOS were not tried.
 
+## The product backend (#324)
+
+`apps/pi_frame/lib/data/surfaces/web_visual_sandbox_html.dart` is this arrangement in PiFrame: the frame is the constant
+in `visual_frame_document.dart`, the page talks to it over a private message port, and the daemon sends
+`frame-src 'none'`. Custom scripts are on by default (`SurfaceDeviceSettings.scriptExecution`) in a browser that
+passes the check; no iPhone backend is registered.
+
+The checks below run the product code on a page of its own (`apps/pi_frame/tool/visual_sandbox_probe`), served by the
+daemon's static server. They start only headless browsers and loopback listeners, and need Google Chrome, the installed
+Firefox (`PF_FIREFOX` to override) and the Playwright WebKit of the remote phone check.
+
+```sh
+pnpm --filter @piframe/agentd run build
+cd apps/pi_frame
+flutter build web --target tool/visual_sandbox_probe/main.dart --release --no-web-resources-cdn --pwa-strategy=none --output build/visual-sandbox-probe
+cd ../..
+node tools/generated-surface-web/product-check.mjs            # about 6 minutes, Windows only
+```
+
+Outcomes are recorded in [product-expected.json](../../../tools/generated-surface-web/product-expected.json)
+(`--record` rewrites it). The quick part is in the repository gate: `apps/agentd/src/server/test/visualFrame.test.ts`
+(the frame's script against a fake worker), `visualCsp.test.ts` (the daemon's header) and the Flutter tests
+`visual_frame_link_test.dart` and `visual_browser_test.dart`.
+
+Measured on Windows 11 with headless Chrome 159.0.8154.113, Firefox 162.0.1 and Playwright WebKit 27.2:
+
+| Check | Chrome | Firefox | WebKit |
+| :--- | :--- | :--- | :--- |
+| Run-time check | passes | passes | fails (no `OffscreenCanvas` in the worker): fallback |
+| Forbidden requests and reads from the worker | none succeeded | none succeeded | not run |
+| Frame: opaque origin, no parent, cookies or storage, no navigation out | yes | yes | not run |
+| Silent script | stopped after 5.0 s | stopped after 5.0 s | not run |
+| Endless loop, before or after ready | stopped after 3.0 s | stopped after 3.1 s | not run |
+| Flood, large or forged message, syntax error, nested worker | stopped within 0.4 s | stopped within 0.4 s | not run |
+| Longest gap between page frames | 34 ms | 99 ms | not run |
+
+"None succeeded" counts an attempt whose API is missing in the worker as not succeeding; each row is in
+`product-expected.json`. A stopped visual's processor work ended with it.
+
+**No browser limits the memory of one visual.** A script that keeps allocating while it keeps answering is not
+detected: the browser's working set rose by about 1 GB (Chrome 712 to 1731 MB, Firefox 1002 to 2037 MB) until the
+visual was stopped, then fell back. The page survived. With Chrome's JavaScript heap limited to 256 MB, filling it
+took the visual down (`noResponse`) and left the page alive. Exhausting the computer's memory was not tried.
+
+Not tested: Safari, Edge, Android, any phone, macOS and Linux. Only desktop Chromium and Firefox are accepted.
+
+### Check the iPhone (not done yet)
+
+The iPhone stays without a backend until this passes on a device. It checks the Flutter bridge, drawing from the
+worker and recovery from a runaway script. You need Tailscale on the computer and the phone; the page stays on your
+tailnet and reads nothing.
+
+1. Run the three build commands above.
+2. `node tools/generated-surface-web/product-serve.mjs --port 8765`
+3. In a second terminal: `tailscale serve --bg --https=10443 http://127.0.0.1:8765`
+4. On the iPhone open `https://<computer>.<tailnet>.ts.net:10443/` in Safari, choose Share, then **Add to Home
+   Screen**, and open the app from its icon.
+5. Tap **Check browser**. Required: `policy: yes, worker: yes`. `engine: NO` is expected: it is what keeps the iPhone
+   off today.
+6. Tap **Run orbit**. Required: `Visual: running`, a dot circling, and a frame counter "drawn by the worker" that
+   keeps rising. Tap **Switch theme**: the dot and text change colour. This is the bridge and drawing from the worker.
+7. Tap **Endless loop**. Required: `failed (noResponse after about 3000 ms)`, and a longest gap between page frames well
+   under 1000 ms. The page's buttons still respond.
+8. Tap **Run orbit** again: it runs. Then **Message flood** (required: `failed (tooManyMessages ...)`) and
+   **Allocation loop** (required: `failed (noResponse ...)`, and the page is not reloaded by iOS). Run orbit once more.
+9. Note the iOS version and take a screenshot after steps 5 to 8.
+10. Clean up: `tailscale serve --https=10443 off`, then stop the server with Ctrl+C.
+
+If all of it passes, the iPhone can be enabled by registering the web backend for `VisualPlatform.iphone` in
+`visual_sandbox_registry.dart` and accepting an iOS WebKit user agent in `visual_browser.dart`.
+
 ## What #324 must do to rely on this
 
 1. Keep execution off on every target whose column above is not verified. Safari on macOS was not tried. On the iPhone, first check the Flutter bridge and drawing from the worker on a device.

@@ -38,6 +38,10 @@ class NativeSurfaceViewState extends ChangeNotifier {
   /// One send at a time, whichever view asked.
   bool submitting = false;
 
+  /// A send that got no answer. The same message, sent before anything says it arrived, keeps its ID, so the
+  /// daemon cannot deliver it twice.
+  ({String message, int knownSubmissions, String submissionId})? unanswered;
+
   S component<S extends SurfaceComponentState>(String id, S Function() create) {
     final current = _components[id];
     if (current is S) return current;

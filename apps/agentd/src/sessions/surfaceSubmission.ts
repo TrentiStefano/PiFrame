@@ -24,8 +24,9 @@ function recorded(entries: JsonRecord[], surface: JsonRecord): Component[] {
       // Only a successful call carries a revision.
       if (block.id !== surface.toolCallId || block.surfaceRevision !== surface.revision) continue;
       // restoreSurfaces put the published definition here when it numbered the call.
-      const created = (block.arguments as SurfaceDefinition).message.createSurface;
-      if (created.surfaceId === surface.surfaceId) return created.components;
+      // A custom visual has no form, and a view kept only as its summary has nothing to send.
+      const created = (block.arguments as Partial<SurfaceDefinition>).message?.createSurface;
+      if (created && created.surfaceId === surface.surfaceId && created.components?.length) return created.components;
     }
   }
   return refuse('this session has no such view revision.');
@@ -78,7 +79,7 @@ function checkValues(components: Component[], values: JsonRecord) {
 }
 
 /** The last line of the message carries the same values Pi reads, so the two cannot differ. */
-function dataLine(text: string): unknown {
+export function dataLine(text: string): unknown {
   const line = text.slice(text.lastIndexOf('\n') + 1);
   if (!line.startsWith(dataMarker)) return;
   try {
@@ -88,15 +89,22 @@ function dataLine(text: string): unknown {
   }
 }
 
+function isCount(value: unknown) {
+  return Number.isSafeInteger(value) && Number(value) >= 0;
+}
+
 /** Checks the structured values of an `agent.prompt`. The client is not trusted with any of them. */
 export function assertSurfaceSubmission(session: { readOnly: boolean; entries: JsonRecord[] }, payload: JsonRecord) {
   if (session.readOnly) refuse('this session is read-only.');
   const { surface, text, images } = payload;
   if (!isRecord(surface)) refuse('its values are missing.');
-  const { submissionId, ...data } = surface;
+  // What the user had been told before sending; surfaceSubmissions.ts compares it with what there is.
+  const { submissionId, knownSubmissions = 0, knownRevision = surface.revision, ...data } = surface;
   const { surfaceId, revision, toolCallId, values } = data;
   if (
-    Object.keys(surface).length !== 5 ||
+    Object.keys(data).length !== 4 ||
+    !isCount(knownSubmissions) ||
+    !isCount(knownRevision) ||
     typeof submissionId !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,64}$/.test(submissionId) ||
     typeof surfaceId !== 'string' ||

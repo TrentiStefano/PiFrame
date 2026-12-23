@@ -388,3 +388,44 @@ describe('fake-pi simulator', () => {
     assert.ok(settledEvent, 'Expected agent_settled event');
   });
 });
+
+describe('fake-pi forks', () => {
+  it('copies a session for --fork and keeps the path before the forked message', async () => {
+    const dir = tempDir();
+    const source = path.join(dir, 'parent.jsonl');
+    const entry = (id: string, parentId: string | null) => ({
+      type: 'message',
+      id,
+      parentId,
+      message: { role: 'user' }
+    });
+    const header = { type: 'session', id: 'parent', cwd: dir };
+    const lines = [header, entry('one', null), entry('two', 'one')].map((line) => JSON.stringify(line));
+    fs.writeFileSync(source, lines.join('\n') + '\n');
+    const child = spawn(process.execPath, [fakePiBin, '--mode', 'rpc', '--fork', source, '--session-id', 'copy']);
+    try {
+      const output = observeJsonLines(child);
+      const ask = async (id: string, command: object) => {
+        child.stdin.write(JSON.stringify({ id, ...command }) + '\n');
+        const response = await output.waitFor((message) => message.id === id);
+        return response.data;
+      };
+      const ids = async (id: string) => {
+        const entries = readProperty(await ask(id, { type: 'get_entries' }), 'entries');
+        return Array.isArray(entries) ? entries.map((item) => readProperty(item, 'id')) : entries;
+      };
+      assert.deepEqual(await ids('a'), ['one', 'two']);
+      assert.strictEqual(readProperty(await ask('b', { type: 'get_state' }), 'sessionId'), 'copy');
+      await ask('c', { type: 'fork', entryId: 'two' });
+      assert.deepEqual(await ids('d'), ['one']);
+      const state = await ask('e', { type: 'get_state' });
+      assert.notStrictEqual(readProperty(state, 'sessionId'), 'copy');
+      assert.match(fs.readFileSync(String(readProperty(state, 'sessionFile')), 'utf8'), /"parentSession"/);
+      assert.strictEqual(fs.readFileSync(source, 'utf8'), lines.join('\n') + '\n');
+    } finally {
+      child.kill();
+      await new Promise((resolve) => child.once('close', resolve));
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+});

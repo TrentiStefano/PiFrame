@@ -7,7 +7,6 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_placement.dart';
-import '../../domain/session/transcript_grouping.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_pane_header.dart';
 import 'expanded_surface.dart';
@@ -72,15 +71,7 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
     // Only what can publish a revision: a streamed reply does not rebuild this view.
     final provider = sessionStateFamily(sessionId);
     ref.watch(provider.select((state) => (state.entries, state.activeToolCalls, state.isStreaming)));
-    final state = ref.read(provider);
-    final live = TranscriptLiveState.fromSession(state);
-    final found = latestSurfaceRevision(
-      placeSurfaceAnswers(
-        TranscriptGrouper().group(entries: state.entries, mode: StepGroupingMode.full, live: live),
-        live,
-      ),
-      opened.identity!,
-    );
+    final found = latestPublishedSurface(ref.read(provider), opened.identity!);
     // A reload can drop the page that held it: keep the newest one seen.
     var surface = _latest ?? opened;
     if (found != null && found.revision! >= surface.revision!) surface = found;

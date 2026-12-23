@@ -7,6 +7,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/daemon/daemon_providers.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/session_state.dart';
+import '../../domain/session/surface_submission.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/text_highlights.dart';
 import 'chat_search_highlights.dart';
@@ -18,6 +19,7 @@ import 'native_surface_height.dart';
 import 'native_surface_review.dart';
 import 'expanded_surface.dart';
 import 'native_surface_view_state.dart';
+import 'native_surface_visual.dart';
 import 'native_surface_submit.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
@@ -181,9 +183,25 @@ class NativeSurfaceBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (surface.visual case final visual?) {
+      return CustomVisual(surface: surface, visual: visual, view: view);
+    }
+    if (surface.components.isEmpty) {
+      return Text(
+        ref.watch(appStringsProvider).transcriptSurfaceUnsupported,
+        style: FrameText.of(context).label.copyWith(color: context.tokens.textMuted),
+      );
+    }
     // A surface still being written has no revision to name, so it cannot submit.
     final submits = surface.revision != null && surface.components.values.any((c) => submitIntent(c) != null);
     final readOnly = submits && ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly));
+    final sent = submits
+        ? ref.watch(
+            sessionStateFamily(sessionId).select(
+              (state) => surfaceSubmissionCount(state, surfaceId: surface.surfaceId, toolCallId: surface.toolCallId),
+            ),
+          )
+        : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -197,6 +215,17 @@ class NativeSurfaceBody extends ConsumerWidget {
                     submitSurfaceForm(context, ref, sessionId: sessionId, surface: surface, view: view, intent: intent)
               : null,
         ),
+        if (sent > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: FrameSpace.x2),
+            child: Semantics(
+              container: true,
+              child: Text(
+                ref.watch(appStringsProvider).surfaceSubmitted(sent),
+                style: FrameText.of(context).label.copyWith(color: context.tokens.textMuted),
+              ),
+            ),
+          ),
         if (readOnly)
           Padding(
             padding: const EdgeInsets.only(top: FrameSpace.x2),

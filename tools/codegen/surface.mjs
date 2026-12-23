@@ -3,8 +3,7 @@ import { format, resolveConfig } from 'prettier';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const banner = '// Generated from surface.schema.json by pnpm run codegen.';
-function dartTypes(root) {
+function dartTypes(root, banner) {
   const lines = [banner, "part of 'surface.dart';"];
   function type(node) {
     if (node.title) return node.title;
@@ -14,6 +13,8 @@ function dartTypes(root) {
       return variants.size === 1 ? [...variants][0] : 'Object?';
     }
     if (node.type === 'null') return 'Object?';
+    // An object with no listed properties is free JSON data.
+    if (node.type === 'object' && !node.properties) return 'Map<String, dynamic>';
     if (node.type === 'number') return 'num';
     if (node.type === 'integer') return 'int';
     if (node.type === 'boolean') return 'bool';
@@ -50,6 +51,7 @@ function dartTypes(root) {
         : '_number(' + source + ', ' + bounds + ')';
     }
     if (node.type === 'boolean') return '_boolean(' + source + ')';
+    if (node.type === 'object' && !node.properties) return '_json(' + source + ')';
     if (node.type === 'null') return '_literal(' + source + ', null)';
     if ('const' in node)
       return '_literal(' + source + ', ' + (typeof node.const === 'number' ? node.const : "'" + node.const + "'") + ')';
@@ -112,18 +114,19 @@ function dartTypes(root) {
   emit(root);
   return lines.join('\n') + '\n';
 }
-export async function generateSurface(schemaDir) {
-  const schema = JSON.parse(fs.readFileSync(path.join(schemaDir, 'surface.schema.json'), 'utf8'));
-  const ts = path.resolve(schemaDir, '../../pcp-ts/src/surface.ts');
-  const dart = path.resolve(schemaDir, '../../pi_frame_protocol/lib/src/surface.g.dart');
+export async function generateSurface(schemaDir, name = 'surface') {
+  const banner = `// Generated from ${name}.schema.json by pnpm run codegen.`;
+  const schema = JSON.parse(fs.readFileSync(path.join(schemaDir, `${name}.schema.json`), 'utf8'));
+  const ts = path.resolve(schemaDir, `../../pcp-ts/src/${name}.ts`);
+  const dart = path.resolve(schemaDir, `../../pi_frame_protocol/lib/src/${name}.g.dart`);
   const types = await compile(schema, schema.title, { bannerComment: banner, maxItems: -1 });
-  const source = await format(types + '\nexport const surfaceSchema = ' + JSON.stringify(schema) + ' as const;', {
+  const source = await format(types + `\nexport const ${name}Schema = ` + JSON.stringify(schema) + ' as const;', {
     ...(await resolveConfig(ts)),
     parser: 'typescript'
   });
   for (const [file, expected] of [
     [ts, source],
-    [dart, dartTypes(schema)]
+    [dart, dartTypes(schema, banner)]
   ]) {
     if (process.argv.includes('--write')) fs.writeFileSync(file, expected);
     else if (

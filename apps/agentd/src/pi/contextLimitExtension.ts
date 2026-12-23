@@ -1,5 +1,8 @@
-import { surfaceSchema } from '@piframe/pcp-ts';
+import { surfaceSchema, visualSchema } from '@piframe/pcp-ts';
 import { nativeSurfaceExtension } from './nativeSurfaceExtension.js';
+import { visualTool } from './visualTool.js';
+import { surfaceContextExtension } from './surfaceContextExtension.js';
+import { surfaceDeclaration } from './surfaceDeclaration.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getPiFrameBaseDir } from '../config/config.js';
@@ -268,6 +271,9 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
     `const piframeContextLimit = ${contextLimitExtension.toString()};`,
     `const piframeSubagentBridge = ${subagentBridgeExtension.toString()};`,
     ...(isSubsession ? [] : [`const piframeNativeSurface = ${nativeSurfaceExtension.toString()};`]),
+    ...(isSubsession ? [] : [`const piframeVisualTool = ${visualTool.toString()};`]),
+    ...(isSubsession ? [] : [`const piframeSurfaceDeclaration = ${surfaceDeclaration.toString()};`]),
+    ...(isSubsession ? [] : [`const piframeSurfaceContext = ${surfaceContextExtension.toString()};`]),
     ...(isSubsession
       ? []
       : [
@@ -277,7 +283,13 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
         ]),
     'export default function piframeExtensions(pi) {',
     '  piframeContextLimit(pi);',
-    ...(isSubsession ? [] : [`  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)}, piframeGenerationMode);`]),
+    ...(isSubsession
+      ? []
+      : [
+          `  const piframeVisual = piframeVisualTool(${JSON.stringify(visualSchema)});`,
+          `  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)}, piframeSurfaceDeclaration, piframeGenerationMode, piframeVisual);`
+        ]),
+    ...(isSubsession ? [] : ['  piframeSurfaceContext(pi);']),
     '  // The bridge must never take the context limit down with it.',
     '  try { piframeSubagentBridge(pi); } catch (error) { console.error(`PiFrame subagent bridge: ${error?.message ?? error}`); }',
     '}',

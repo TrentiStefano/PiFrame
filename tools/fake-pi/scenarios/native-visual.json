@@ -1,0 +1,308 @@
+{
+  "name": "native-visual",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "visual_orbit",
+              "name": "ui_visualize",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "One planet circles a star once every four seconds.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "period": 4
+                  }
+                }
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "visual_queue",
+              "name": "ui_visualize",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Queue limit",
+                "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+                "visual": {
+                  "surfaceId": "queue-limit",
+                  "kind": "document",
+                  "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+                  "data": {
+                    "limit": 10
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_visualize",
+        "toolCallId": "visual_orbit",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Orbit",
+          "alternative": "One planet circles a star once every four seconds.",
+          "visual": {
+            "surfaceId": "orbit",
+            "kind": "canvas",
+            "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+            "data": {
+              "period": 4
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_visualize",
+        "toolCallId": "visual_orbit",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star once every four seconds."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star once every four seconds.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+                "data": {
+                  "period": 4
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_visualize",
+          "toolCallId": "visual_orbit",
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star once every four seconds."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star once every four seconds.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+                "data": {
+                  "period": 4
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_visualize",
+        "toolCallId": "visual_queue",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Queue limit",
+          "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+          "visual": {
+            "surfaceId": "queue-limit",
+            "kind": "document",
+            "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+            "data": {
+              "limit": 10
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_visualize",
+        "toolCallId": "visual_queue",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Queue limit\nA slider sets how many tasks the queue accepts before it rejects new ones."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue limit",
+              "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+              "visual": {
+                "surfaceId": "queue-limit",
+                "kind": "document",
+                "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+                "data": {
+                  "limit": 10
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_visualize",
+          "toolCallId": "visual_queue",
+          "content": [
+            {
+              "type": "text",
+              "text": "Queue limit\nA slider sets how many tasks the queue accepts before it rejects new ones."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue limit",
+              "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+              "visual": {
+                "surfaceId": "queue-limit",
+                "kind": "document",
+                "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+                "data": {
+                  "limit": 10
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The planet keeps a steady period.\n\n[[surface:orbit]]\n\nThe queue rejects what arrives above its limit.\n\n[[surface:queue-limit]]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

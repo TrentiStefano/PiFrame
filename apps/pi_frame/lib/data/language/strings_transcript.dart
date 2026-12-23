@@ -45,7 +45,38 @@ extension TranscriptStrings on AppStrings {
     yes: isItalian ? 'sì' : 'yes',
     no: 'no',
     none: isItalian ? 'nessuno' : 'none',
+    older: (revision, latest) => isItalian
+        ? 'Questi valori sono della revisione $revision, precedente alla revisione $latest.'
+        : 'These values are from revision $revision, which is older than revision $latest.',
   );
+
+  String surfaceSubmitted(int times) => switch (times) {
+    1 => isItalian ? 'Inviato a Pi' : 'Sent to Pi',
+    _ => isItalian ? 'Inviato a Pi $times volte' : 'Sent to Pi $times times',
+  };
+  String surfaceSubmissionRepeated(int times) => isItalian
+      ? 'Questa versione del modulo è già stata inviata${times > 1 ? ' $times volte' : ''}. '
+            'Inviandola di nuovo, Pi riceve un\'altra richiesta.'
+      : 'This version of the form was already sent${times > 1 ? ' $times times' : ''}. '
+            'Sending it again gives Pi another request.';
+  String get surfaceSubmissionUnconfirmed => isItalian
+      ? 'Un invio precedente è stato interrotto: potrebbe essere arrivato a Pi oppure no.'
+      : 'An earlier send was interrupted: it may or may not have reached Pi.';
+  String get surfaceSubmissionAnyway => isItalian ? 'Invia comunque' : 'Send anyway';
+  String get surfaceSubmissionNewerTitle => isItalian ? 'Esiste una versione più recente' : 'A newer version exists';
+  String surfaceSubmissionNewer(int revision, int latest) => isItalian
+      ? 'Il modulo che hai compilato è la revisione $revision. Pi ha pubblicato la revisione $latest.'
+      : 'You filled in revision $revision of this form. Pi has published revision $latest.';
+  String surfaceSubmissionLatestUnavailable(int latest) => isItalian
+      ? 'La revisione $latest non ha un modulo che qui si possa inviare.'
+      : 'Revision $latest has no form that can be sent here.';
+  String get surfaceSubmissionUseLatest => isItalian ? 'Usa l\'ultima versione' : 'Use latest revision';
+  String get surfaceSubmissionSendOlder => isItalian ? 'Invia i valori precedenti' : 'Send older values';
+  String surfaceSubmissionDropped(int latest, String labels) =>
+      isItalian ? 'Non riportati nella revisione $latest: $labels.' : 'Not carried over to revision $latest: $labels.';
+  String surfaceSubmissionIncomplete(int latest) => isItalian
+      ? 'La revisione $latest richiede valori che mancano: compila quel modulo.'
+      : 'Revision $latest needs values that are missing: fill in that form.';
 
   // Tool card
   String get toolCardExecutedCommand => isItalian ? 'Comando lanciato' : 'Executed command';
@@ -339,8 +370,49 @@ extension TranscriptStrings on AppStrings {
   String get transcriptSurfaceSuperseded =>
       isItalian ? 'Versione più recente più avanti in questa chat' : 'Newer version later in this chat';
 
+  String get transcriptSurfaceUnsupported => isItalian
+      ? 'Questa versione di PiFrame non può mostrare questa vista. Il riepilogo salvato è qui sopra.'
+      : 'This version of PiFrame cannot display this view. Its saved summary is above.';
+
   String get transcriptSurfacePreparing =>
       isItalian ? 'Preparazione della visualizzazione…' : 'Preparing visualization…';
+
+  String get surfaceVisualLabel =>
+      isItalian ? 'Visualizzazione personalizzata · scritta dal modello' : 'Custom visual · written by the model';
+  String get surfaceVisualNotVerified => isItalian
+      ? 'Non eseguita: PiFrame non ha verificato l\'isolamento delle visualizzazioni personalizzate su questo dispositivo.'
+      : 'Not running: PiFrame has not verified that custom visuals are isolated on this device.';
+  String get surfaceVisualCanvasOnly => isItalian
+      ? 'Non eseguita: il web e l\'app iPhone eseguono solo visualizzazioni canvas, e questa richiede un documento.'
+      : 'Not running: the web and iPhone app run canvas visuals only, and this one needs a document.';
+  String get surfaceVisualExecutionOff => isItalian
+      ? 'Non eseguita: il codice personalizzato è disattivato su questo dispositivo.'
+      : 'Not running: custom scripts are off on this device.';
+  String surfaceVisualLimit(int count) => isItalian
+      ? 'In attesa: questo dispositivo esegue già $count visualizzazioni.'
+      : 'Waiting: this device already runs $count visuals.';
+  String get surfaceVisualStarting => isItalian ? 'Avvio della visualizzazione…' : 'Starting the visual…';
+  String get surfaceVisualStartFailed =>
+      isItalian ? 'Arrestata: non è stato possibile avviarla.' : 'Stopped: it could not start.';
+  String get surfaceVisualNoResponse =>
+      isItalian ? 'Arrestata: non ha risposto in tempo.' : 'Stopped: it did not respond in time.';
+  String get surfaceVisualBadMessage => isItalian
+      ? 'Arrestata: ha inviato un messaggio che PiFrame non accetta.'
+      : 'Stopped: it sent a message PiFrame does not accept.';
+  String get surfaceVisualMessageTooLarge =>
+      isItalian ? 'Arrestata: ha inviato un messaggio troppo grande.' : 'Stopped: it sent a message that is too large.';
+  String get surfaceVisualTooManyMessages =>
+      isItalian ? 'Arrestata: ha inviato troppi messaggi.' : 'Stopped: it sent too many messages.';
+  String get surfaceVisualReportedError =>
+      isItalian ? 'Arrestata: ha segnalato un errore.' : 'Stopped: it reported an error.';
+  String get surfaceVisualExited =>
+      isItalian ? 'Arrestata: il processo che la disegnava è terminato.' : 'Stopped: its renderer ended.';
+  String get surfaceVisualShowSource => isItalian ? 'Mostra il sorgente' : 'Show source';
+  String get surfaceVisualHideSource => isItalian ? 'Nascondi il sorgente' : 'Hide source';
+  String surfaceVisualSourceTruncated(int shown, int total) => isItalian
+      ? 'Sono mostrati i primi $shown caratteri di $total.'
+      : 'Showing the first $shown of $total characters.';
+  String get surfaceVisualCopySource => isItalian ? 'Copia il sorgente completo' : 'Copy complete source';
 
   String get transcriptProcessing => isItalian ? 'Elaborazione in corso...' : 'Processing...';
   String get transcriptForkCancelledByExtension =>

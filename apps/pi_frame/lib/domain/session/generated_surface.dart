@@ -7,6 +7,7 @@ import 'session_state.dart';
 import 'surface_chart.dart';
 import 'surface_diagram.dart';
 import 'surface_review.dart';
+import 'surface_visual.dart';
 
 /// Native surfaces are validated before they are presented.
 /// Validate replayed history independently of the worker that wrote it.
@@ -14,7 +15,12 @@ final class GeneratedSurface {
   final String? surfaceId;
   final String title;
   final String alternative;
+
+  /// Empty for a saved revision this version cannot draw: only its title and summary are shown.
   final Map<String, SurfaceComponent> components;
+
+  /// The program of a custom visual, which has no [components].
+  final SurfaceVisualPayload? visual;
 
   /// The immutable revision and the call that published it, to name them in a request.
   /// Both are null while the call is still being written.
@@ -31,17 +37,58 @@ final class GeneratedSurface {
     this.components, {
     this.revision,
     this.toolCallId,
+    this.visual,
   });
 
   /// The tools whose successful results publish a surface revision.
-  static bool isSurfaceTool(String name) => name == 'ui_render' || name == 'ui_update';
+  static bool isSurfaceTool(String name) => name == 'ui_render' || name == 'ui_update' || name == _visualTool;
+
+  static const _visualTool = 'ui_visualize';
+
+  /// Whether the transcript leaves out this call's own tool row. A visual being published never lists its source.
+  static bool hidesToolRow(ToolExecutionState tool) =>
+      (tool.toolName == _visualTool && tool.isRunning) || fromTool(tool) != null;
 
   static final _history = Expando<(GeneratedSurface?,)>();
 
   static GeneratedSurface? fromTool(ToolExecutionState tool) {
     if (!isSurfaceTool(tool.toolName) || tool.isError || (!tool.isRunning && tool.output.isEmpty)) return null;
+    // A visual is shown only as the complete definition a successful call published and numbered.
+    if (tool.toolName == _visualTool) {
+      if (tool.isRunning || tool.surfaceRevision == null) return null;
+      return (_history[tool] ??= (_saved(tool, _decodeVisual),)).$1;
+    }
     if (tool.isRunning) return _decode(tool.args);
-    return (_history[tool] ??= (_decode(tool.args)?._published(tool),)).$1;
+    return (_history[tool] ??= (_saved(tool, _decode),)).$1;
+  }
+
+  /// A published revision is never dropped from its answer: what cannot be drawn keeps its saved summary.
+  static GeneratedSurface? _saved(ToolExecutionState tool, GeneratedSurface? Function(Object?) decode) =>
+      (decode(tool.args) ?? (tool.surfaceRevision == null ? null : _summary(tool.args)))?._published(tool);
+
+  static GeneratedSurface? _summary(Map<String, dynamic> args) {
+    if (args case {'schemaVersion': int _, 'title': String title, 'alternative': String alternative}) {
+      final surfaceId = switch (args) {
+        {'message': {'createSurface': {'surfaceId': String id}}} => id,
+        {'visual': {'surfaceId': String id}} => id,
+        _ => null,
+      };
+      return GeneratedSurface._(surfaceId, title, alternative, const {});
+    }
+    return null;
+  }
+
+  static GeneratedSurface? _decodeVisual(Object? args) {
+    final decoded = decodeSurfaceVisual(args);
+    if (decoded == null) return null;
+    final (:definition, :payload) = decoded;
+    return GeneratedSurface._(
+      definition.visual.surfaceId,
+      definition.title,
+      definition.alternative,
+      const {},
+      visual: payload,
+    );
   }
 
   GeneratedSurface _published(ToolExecutionState tool) => GeneratedSurface._(
@@ -52,6 +99,7 @@ final class GeneratedSurface {
     // Calls saved before revisions were numbered are first revisions.
     revision: tool.surfaceRevision ?? 1,
     toolCallId: tool.toolCallId,
+    visual: visual,
   );
 
   /// Display complete components from the tool arguments while Pi is writing the rest.
@@ -71,6 +119,8 @@ final class GeneratedSurface {
   }
 
   static GeneratedSurface? _decode(Object? args, {bool incomplete = false}) {
+    // A program is published only by ui_visualize, and its size is not the native bound.
+    if (args case {'visual': _}) return null;
     try {
       if (utf8.encode(jsonEncode(args)).length > _maxBytes) return null;
       final legacy = _legacy(args);

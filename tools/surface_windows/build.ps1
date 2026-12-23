@@ -18,7 +18,7 @@ $csc = Join-Path $env:SystemRoot 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll `
     "/r:$out\Microsoft.Web.WebView2.Core.dll" "/r:$out\Microsoft.Web.WebView2.WinForms.dll" `
     "/resource:$PSScriptRoot\queue.html,queue.html" "/resource:$PSScriptRoot\queue.js,queue.js" `
-    "$PSScriptRoot\SurfaceProbe.cs" "$PSScriptRoot\ProcessGroup.cs" "$PSScriptRoot\PreviewWindow.cs" `
+    "$PSScriptRoot\SurfaceProbe.cs" "$PSScriptRoot\..\..\apps\surface_host_windows\ProcessGroup.cs" "$PSScriptRoot\PreviewWindow.cs" `
     "$PSScriptRoot\EgressProbe.cs" `
-    "$PSScriptRoot\BudgetProbe.cs" "$PSScriptRoot\Supervisor.cs" "$PSScriptRoot\ParentInput.cs" "$PSScriptRoot\UnseenForm.cs"
+    "$PSScriptRoot\BudgetProbe.cs" "$PSScriptRoot\Supervisor.cs" "$PSScriptRoot\..\..\apps\surface_host_windows\ParentInput.cs" "$PSScriptRoot\UnseenForm.cs"
 if ($LASTEXITCODE -ne 0) { throw 'SurfaceProbe compilation failed.' }

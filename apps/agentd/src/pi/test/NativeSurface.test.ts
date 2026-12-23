@@ -49,7 +49,7 @@ test('main worker offers on-demand examples and returns a readable tool result',
   const result = await render.execute('call', fixtures.valid);
   assert.equal(result.content[0]?.text, 'Request path\nRepeated reads bypass storage on a cache hit.');
   const example = await examples.execute('read', {});
-  for (const args of JSON.parse(example.content[0]!.text)) await render.execute('example', args);
+  for (const args of JSON.parse(example.content[0]!.text)) if ('message' in args) await render.execute('example', args);
 });
 test('ui_render rejects incompatible, unsafe and oversized definitions with a correction', async (t) => {
   const render = (await tools(t)).get('ui_render');
@@ -302,6 +302,21 @@ test('ui_update rejects stale bases and invalid results and keeps the last good 
   branch.length = 2;
   const forked = await call(await tools(t), 'd', 'ui_update', update(1, data('limit', { value: 3 })));
   assert.match(JSON.stringify(forked.details), /"revision":2.*"value":3/);
+});
+
+test('two forks of one branch each continue from the inherited revision', async (t) => {
+  const parent = conversation();
+  await parent.call(await tools(t), 'a', 'ui_render', plan);
+  const published = [];
+  for (const limit of [3, 12]) {
+    const fork = conversation();
+    fork.branch.push(...structuredClone(parent.branch));
+    const change = update(1, { data: [{ id: 'limit', fields: { value: limit } }] });
+    published.push(JSON.stringify((await fork.call(await tools(t), 'b', 'ui_update', change)).details));
+  }
+  assert.match(published[0]!, /"revision":2.*"value":3/);
+  assert.match(published[1]!, /"revision":2.*"value":12/);
+  assert.equal(parent.branch.length, 2);
 });
 
 test('updates in one assistant message build on each other before Pi records their results', async (t) => {

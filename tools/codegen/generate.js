@@ -54,6 +54,7 @@ if (driftDetected) {
 }
 
 await generateSurface(schemaDir);
+await generateSurface(schemaDir, 'visual');
 console.log(
   `Verified ${schemaCommandTypes.length} command types and ${schemaEventTypes.length} event types across Schema, TypeScript, and Dart.`
 );

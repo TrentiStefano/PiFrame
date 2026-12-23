@@ -59,6 +59,9 @@ pnpm harness rightClick text:notes.md
 
 Scenario user messages echo the prompt you send (`{{prompt}}`) with the current time (`{{now}}`).
 
+fake-pi forks as Pi does: **Restart from here** on a later message of a session file opens a copy holding the
+conversation before it.
+
 In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` before `pnpm harness type "/"`; otherwise the shell rewrites `/` to `C:/Program Files/Git/`.
 
 Media overrides exist only in harness mode. A harness `reduce-motion on` or `off` wins over the OS setting and the app's "Reduce animations" preference. Runs start with `off` (animations on), and `--reset` returns to it. `reduce-motion system` follows the OS and app settings again, which is what you need to test the Settings toggle. `start` resets the app settings an earlier run saved in the run home: the language is set to English, and the saved theme and `reduced_motion_settings.json` are deleted, so every run starts in English with the default theme and animations on. `state` reports the effective media values and current harness overrides.
@@ -156,9 +159,24 @@ implementation** and send any prompt. Change a field and tap `key:surface-field-
 whole message. Tap `key:surface-submission-send`; the next turn stays running for two minutes, so a second
 `key:surface-field-send` offers **Queue follow-up**, **Steer now** and **Cancel**.
 
+For conflicting submissions, start with `--scenario surface-conflicts`. The first prompt renders the form and the
+second publishes its revision 2, so sending the form once (`key:surface-field-send`, then
+`key:surface-submission-send`) plays both: the card then reads **Sent to Pi**, the same button warns that the
+form was sent, and offers `key:surface-submission-latest` or `key:surface-submission-older`. Press the button
+before sending anything, after a second ordinary prompt, to see the choice alone.
+
 To check the expanded view, start with `--scenario native-surface-dashboard`, send any prompt, then tap
 `key:surface-expand-<surfaceId>` (`tree --filter surface-expand` names it), `key:expanded-surface-fullscreen` and
 `key:expanded-surface-close`; `resize 390x844` shows the narrow fullscreen view.
+
+For custom visuals, start with `--scenario native-visual`, open **Workspace implementation** and send any prompt:
+on Windows a canvas and a document visual run once the isolation self-test has passed on this device, and show their
+fallback otherwise. `tap text:Show source` opens a program; the theme button in the title
+bar switches between dark and light.
+
+`--scenario native-visual-runaway` adds a canvas that
+stops answering. `shot` cannot see a visual's own window (it is not part of Flutter's scene); capture the harness
+window with `PrintWindow` and `PW_RENDERFULLCONTENT` instead.
 
 For diagrams, start with `--scenario native-surface-diagrams`, open **Workspace implementation** and send any prompt:
 a flowchart, a Mermaid source, a timeline and a sequence diagram that is shown as source. Select a node with
