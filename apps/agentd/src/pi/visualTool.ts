@@ -8,6 +8,8 @@ export function visualTool(schema: typeof visualSchema) {
   const maxSourceBytes = 1024 * 1024;
   const maxDataBytes = 2 * 1024 * 1024;
   const maxDataDepth = 32;
+  // These measure text and build elements, so a canvas worker, which has no document, cannot run them.
+  const documentLibraries = ['mermaid', 'katex'];
 
   function checkData(data: object): void {
     // Walk without recursion: a hostile payload can nest far enough to exhaust the stack.
@@ -22,6 +24,14 @@ export function visualTool(schema: typeof visualSchema) {
       throw new Error('Reduce visual.data to 2 MiB or less: aggregate or sample it before sending.');
   }
 
+  function checkLibraries({ kind, libraries = [] }: SurfaceVisualDefinition['visual']): void {
+    for (const [index, name] of libraries.entries()) {
+      if (libraries.indexOf(name) !== index) throw new Error(`visual.libraries names ${name} twice: list each once.`);
+      if (kind === 'canvas' && documentLibraries.includes(name))
+        throw new Error(`${name} needs a document: use kind document, or draw on the canvas without it.`);
+    }
+  }
+
   /** The limits the closed schema cannot express. */
   function validate({ visual }: SurfaceVisualDefinition): void {
     if (Buffer.byteLength(visual.source) > maxSourceBytes)
@@ -29,6 +39,7 @@ export function visualTool(schema: typeof visualSchema) {
     if (visual.source.includes('\u0000') || /\p{Surrogate}/u.test(visual.source))
       throw new Error('visual.source must be text without NUL or unpaired surrogate characters.');
     checkData(visual.data);
+    checkLibraries(visual);
   }
 
   const examples: SurfaceVisualDefinition[] = [
@@ -58,6 +69,119 @@ export function visualTool(schema: typeof visualSchema) {
     }
   ];
 
+  type Library = NonNullable<SurfaceVisualDefinition['visual']['libraries']>[number];
+  const example = (
+    library: Library,
+    kind: 'canvas' | 'document',
+    title: string,
+    alternative: string,
+    data: Record<string, unknown>,
+    lines: string[]
+  ): { library: Library; example: SurfaceVisualDefinition } => ({
+    library,
+    example: {
+      schemaVersion: 1,
+      title,
+      alternative,
+      visual: { surfaceId: `${library}-example`, kind, libraries: [library], source: lines.join('\n'), data }
+    }
+  });
+  const onStart = (lines: string[]) => [
+    'onmessage = ({ data: message }) => {',
+    "  if (message.type !== 'start') return;",
+    ...lines,
+    "  postMessage({ type: 'ready' });",
+    '};'
+  ];
+  const page = (element: string, lines: string[]) => [
+    '<!doctype html>',
+    element,
+    '<script>',
+    ...onStart(lines),
+    '</script>'
+  ];
+
+  // Shown only when ui_examples is asked for a library by name.
+  const libraryExamples = [
+    example('d3', 'canvas', 'Growth', 'A line of values rising over five steps.', { values: [3, 5, 9, 14, 22] }, [
+      ...onStart([
+        "  const context = message.canvas.getContext('2d');",
+        '  const { values } = message.data;',
+        '  const x = d3.scaleLinear([0, values.length - 1], [20, message.width - 20]);',
+        '  const y = d3.scaleLinear([0, d3.max(values)], [message.height - 20, 20]);',
+        '  context.strokeStyle = message.theme.accent;',
+        '  context.beginPath();',
+        '  d3.line((value, i) => x(i), (value) => y(value)).context(context)(values);',
+        '  context.stroke();'
+      ])
+    ]),
+    example(
+      'chartjs',
+      'canvas',
+      'Requests by day',
+      'Requests rise from Monday to Wednesday.',
+      { days: ['Mon', 'Tue', 'Wed'], requests: [12, 19, 31] },
+      [
+        ...onStart([
+          '  const { canvas, width, height, pixelRatio, theme, data } = message;',
+          '  canvas.width = width;',
+          '  canvas.height = height;',
+          '  Chart.defaults.color = theme.text;',
+          '  new Chart(canvas, {',
+          "    type: 'bar',",
+          "    data: { labels: data.days, datasets: [{ label: 'Requests', data: data.requests, backgroundColor: theme.accent }] },",
+          '    options: { responsive: false, animation: false, devicePixelRatio: pixelRatio }',
+          '  });'
+        ])
+      ]
+    ),
+    example(
+      'mermaid',
+      'document',
+      'Request path',
+      'A request goes from the client to the server and back.',
+      { diagram: 'sequenceDiagram\n  Client->>Server: request\n  Server-->>Client: reply' },
+      [
+        '<!doctype html>',
+        '<div id="out"></div>',
+        '<script>',
+        'onmessage = async ({ data: message }) => {',
+        "  if (message.type !== 'start') return;",
+        "  mermaid.initialize({ startOnLoad: false, theme: message.theme.dark ? 'dark' : 'default' });",
+        "  out.innerHTML = (await mermaid.render('diagram', message.data.diagram)).svg;",
+        "  postMessage({ type: 'ready' });",
+        '};',
+        '</script>'
+      ]
+    ),
+    example('three', 'canvas', 'Cube', 'A cube turns in three dimensions.', {}, [
+      ...onStart([
+        '  const { canvas, width, height, pixelRatio, theme } = message;',
+        '  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });',
+        '  renderer.setPixelRatio(pixelRatio);',
+        '  renderer.setSize(width, height, false);',
+        '  renderer.setClearColor(theme.background);',
+        '  const scene = new THREE.Scene();',
+        '  const camera = new THREE.PerspectiveCamera(50, width / height);',
+        '  camera.position.z = 4;',
+        '  const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshNormalMaterial());',
+        '  scene.add(cube);',
+        '  renderer.setAnimationLoop((time) => {',
+        '    cube.rotation.set(time / 3000, time / 2000, 0);',
+        '    renderer.render(scene, camera);',
+        '  });'
+      ])
+    ]),
+    example(
+      'katex',
+      'document',
+      'Normal density',
+      'The formula of the normal probability density.',
+      { formula: 'f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}' },
+      page('<div id="out"></div>', ['  katex.render(message.data.formula, out, { displayMode: true });'])
+    )
+  ];
+
   // Declarations travel in every model request, so they stay loose: execute() checks the whole schema and limits.
   const string = { type: 'string' };
   const object = (properties: Record<string, object>) => ({
@@ -66,27 +190,34 @@ export function visualTool(schema: typeof visualSchema) {
     required: Object.keys(properties),
     additionalProperties: false
   });
+  const visual = object({
+    surfaceId: string,
+    kind: schema.properties.visual.properties.kind,
+    source: string,
+    data: { type: 'object' }
+  });
+  // The one field of a visual that may be left out; the names are the whole of what it accepts.
+  const libraries = {
+    type: 'array',
+    items: { enum: schema.properties.visual.properties.libraries.items.anyOf.map((option) => option.const) }
+  };
   const parameters = object({
     schemaVersion: { const: schema.properties.schemaVersion.const },
     title: string,
     alternative: string,
-    visual: object({
-      surfaceId: string,
-      kind: schema.properties.visual.properties.kind,
-      source: string,
-      data: { type: 'object' }
-    })
+    visual: { ...visual, properties: { ...visual.properties, libraries } }
   });
 
   return {
     name: 'ui_visualize',
     label: 'Show custom visual',
     description:
-      'Draw a bespoke simulation or graphic that ui_render cannot. Send the complete program in visual.source (1 MiB) and its values in visual.data (2 MiB), with a title and a plain text alternative. kind canvas: a worker script drawing on an OffscreenCanvas, no DOM, network or libraries. kind document: one self-contained HTML document. A canvas only draws: it gets no clicks or keys. A document takes them on Windows; web and iPhone show only its fallback, so prefer canvas. Through onmessage it gets {type:"start", width, height, theme, data} (for canvas, plus canvas and pixelRatio: size the canvas by it for sharpness), then theme and resize; it must postMessage({type:"ready"}) within 5 s. It can send nothing else and load nothing, and may not run on the reader\'s device, so say in the answer what it shows. Change one by calling again with its surfaceId and the complete source. ui_examples shows both protocols.',
+      'Draw a bespoke simulation or graphic that ui_render cannot. Send the complete program in visual.source (1 MiB) and its values in visual.data (2 MiB), with a title and a plain text alternative. kind canvas: a worker script drawing on an OffscreenCanvas, no DOM or network. kind document: one self-contained HTML document. To use a bundled library, list it in visual.libraries: d3, chartjs or three (either kind), mermaid or katex (document only); it is then the global d3, Chart, THREE, mermaid or katex. A canvas only draws: it gets no clicks or keys. A document takes them on Windows; web and iPhone show only its fallback, so prefer canvas. Through onmessage it gets {type:"start", width, height, theme, data} (for canvas, plus canvas and pixelRatio: size the canvas by it for sharpness), then theme and resize; it must postMessage({type:"ready"}) within 5 s. It can send nothing else and load nothing, and may not run on the reader\'s device, so say in the answer what it shows. Change one by calling again with its surfaceId and the complete source. ui_examples shows both protocols, and an example of each library when asked for its name.',
     parameters,
     schema,
     validate,
-    examples
+    examples,
+    libraryExamples
   };
 }
 

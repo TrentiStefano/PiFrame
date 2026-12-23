@@ -20,12 +20,18 @@ internal static class ParentInput
         catch (IOException)
         {
             // An ordinary pipe, as PowerShell and Node create, refuses asynchronous access.
-            return Console.In;
+            return Plain();
         }
         catch (ArgumentException)
         {
-            return Console.In;
+            return Plain();
         }
+    }
+
+    // UTF-8 here too: the console's own reader would decode the program in the machine's code page.
+    private static TextReader Plain()
+    {
+        return new StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false));
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

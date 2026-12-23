@@ -61,6 +61,7 @@ internal sealed class Surface : IDisposable
     private Process browser;
     private string kind;
     private string source;
+    private string[] libraries;
     private string title;
     private readonly TaskCompletionSource<bool> loaded = new TaskCompletionSource<bool>();
     private bool initialNavigation = true;
@@ -106,12 +107,15 @@ internal sealed class Surface : IDisposable
     internal IntPtr FocusOwner;
 
     // Returns once the visual's program is running and can be sent its start message.
-    internal async Task Start(string kind, string source, string title)
+    // The libraries are PiFrame's own script text, sent by the client: nothing is fetched and no policy
+    // allows any of it from anywhere. They run before the visual's program.
+    internal async Task Start(string kind, string source, string title, string[] libraries = null)
     {
         if (kind != "canvas" && kind != "document") throw new InvalidOperationException("Unknown visual kind.");
         this.kind = kind;
         this.source = source;
         this.title = title;
+        this.libraries = libraries ?? new string[0];
         var options = new CoreWebView2EnvironmentOptions(BrowserArguments());
         environment = await CoreWebView2Environment.CreateAsync(null, profile, options);
         CheckActive();
@@ -136,6 +140,11 @@ internal sealed class Surface : IDisposable
         core.WebMessageReceived += ReceiveMessage;
         core.ProcessFailed += (sender, args) => processFailed = true;
         await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource(kind + ".js"));
+        // After the page's own script, which has taken what it relies on. A canvas gets them in its worker.
+        if (kind == "document")
+        {
+            foreach (var library in this.libraries) await core.AddScriptToExecuteOnDocumentCreatedAsync(library);
+        }
         // The document's scripts have run by then; resources it asks for in vain may still be pending.
         core.DOMContentLoaded += (sender, args) => loaded.TrySetResult(true);
         core.NavigationCompleted += (sender, args) =>
@@ -154,7 +163,8 @@ internal sealed class Surface : IDisposable
         await core.CallDevToolsProtocolMethodAsync("Page.setInterceptFileChooserDialog", "{\"enabled\":true}");
         if (kind == "canvas")
         {
-            core.PostWebMessageAsJson(Json(new Dictionary<string, object> { { "type", "load-worker" }, { "source", source } }));
+            core.PostWebMessageAsJson(Json(new Dictionary<string, object>
+                { { "type", "load-worker" }, { "source", source }, { "libraries", this.libraries } }));
         }
     }
 

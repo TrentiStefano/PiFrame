@@ -13,6 +13,13 @@ NuGet cache, or downloads it. The Windows CMake build runs it and installs the r
 lift protections for the probes below; the shipped build has none. Nothing is code signed: the repository has no
 signing step.
 
+## Libraries
+
+A visual names bundled libraries, and the app sends their text with the program in the `load` command
+(`tools/scripts/build-visual-libraries.mjs` builds them). Nothing is served or fetched: a `document` gets each as a
+script added before its own, a `canvas` worker gets them in the same Blob as its program. No policy changed for them;
+KaTeX's style sheet is constructed and its fonts are made from bytes, which are not requests.
+
 ## Self-test
 
 `--self-test` runs hostile document and canvas scripts, served as payloads are, against loopback listeners: once
@@ -48,6 +55,9 @@ clipboard while the workstation is locked, so unlock it first) ends in
 prompt; no DNS lookup or reputation request in the net log; non-string messages emptied and long ones cut to be
 refused; endless loops, memory and message floods stopped; a killed helper or parent leaves no process; its profile
 goes with the next helper.
+
+`test/libraries.mjs` ends in `libraries=pass`: every fixture of `native-visual-libraries` draws, only the named
+libraries are there, no library address loads anything, and the 3D cube turns when dragged.
 
 `test/memory.mjs`: three ordinary visuals (a small canvas, a slider page, 2000 particles at 1200x640) each took 7
 processes and about 180 MiB of private memory, so 512 MiB each leaves room for them. No chart or 3D library was

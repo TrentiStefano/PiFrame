@@ -14,7 +14,16 @@ const visualHeartbeatDeadline = Duration(seconds: 2);
 /// The page's side of one sandboxed frame, whatever carries the text (see `visual_frame_document.dart` for the other
 /// side). The deadlines are timers of the page, so nothing the script does can put them off.
 class VisualFrameLink implements PaintedWhileStarting {
-  VisualFrameLink(this._start, {required this._post, required this._terminate, required this.view});
+  VisualFrameLink(
+    this._start, {
+    required this._post,
+    required this._terminate,
+    required this.view,
+    this._libraries = const [],
+  });
+
+  /// The text of the libraries the visual named.
+  final List<String> _libraries;
 
   final VisualStart _start;
   final void Function(String wire) _post;
@@ -51,6 +60,7 @@ class VisualFrameLink implements PaintedWhileStarting {
         _tell({
           'k': 'start',
           'source': _start.source,
+          if (_libraries.isNotEmpty) 'libraries': _libraries,
           'data': jsonEncode(_start.data),
           'theme': _start.theme,
           'width': _start.width,

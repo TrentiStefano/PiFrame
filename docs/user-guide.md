@@ -247,6 +247,22 @@ clipboard and stops the visual, so what you had copied before is lost.
 While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
 program or 2 MiB of data is never shown as a visual.
 
+#### Libraries
+
+A visual can use the libraries PiFrame ships with the app. Pi picks them; nothing is downloaded, and a visual gets only
+the ones it names.
+
+| Library | For | Windows app | Web |
+| :--- | :--- | :--- | :--- |
+| D3 | scales, shapes and layouts | canvas drawings and web pages | canvas drawings |
+| Chart.js | charts | canvas drawings and web pages | canvas drawings |
+| Three.js | 3D views | canvas drawings and web pages | canvas drawings |
+| Mermaid | diagrams | web pages | not available |
+| KaTeX | mathematical notation | web pages | not available |
+
+Mermaid and KaTeX need a web page, so on the web the card says so and shows the summary and source. A 3D view that you
+turn by dragging is a web page too, and works in the Windows app; a canvas 3D view may only move by itself.
+
 ### Asking about an earlier view
 
 Refer to a view in your own words, for example "what did the latency table say for checkout?". Pi can list the

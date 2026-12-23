@@ -4,6 +4,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "postinstall": "node tools/scripts/build-visual-libraries.mjs",
     "setup": "pnpm install && pnpm -r run build && node tools/scripts/setup-flutter.js",
     "codegen": "node tools/codegen/generate.js --write",
     "lint": "node tools/scripts/lint-typescript.mjs && node tools/scripts/lint-flutter.mjs",
@@ -38,8 +39,13 @@
   "devDependencies": {
     "@google/design.md": "0.4.0",
     "@types/node": "^22.0.0",
+    "chart.js": "4.6.3",
+    "d3": "7.9.0",
     "eslint": "10.15.0",
+    "katex": "0.19.1",
+    "mermaid": "12.4.1",
     "prettier": "3.9.10",
+    "three": "0.187.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "8.74.0",
     "yaml": "2.9.1"

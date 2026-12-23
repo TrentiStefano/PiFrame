@@ -33,7 +33,9 @@
   };
   host.addEventListener('message', ({ data }) => {
     if (data.type === 'load-worker') {
-      worker = new Worker(URL.createObjectURL(new Blob([prelude, data.source], { type: 'text/javascript' })));
+      // One script, as the policy lets the worker load nothing: the libraries the visual named, then its own.
+      const parts = [prelude, ...data.libraries.map((library) => library + '\n;\n'), data.source];
+      worker = new Worker(URL.createObjectURL(new Blob(parts, { type: 'text/javascript' })));
       worker.onmessage = ({ data: message }) => {
         if (message && message.__piframePong !== undefined) answered = message.__piframePong;
         else report(message);

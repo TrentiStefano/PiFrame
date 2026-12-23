@@ -7,6 +7,7 @@ import 'package:pi_frame/domain/session/generated_surface.dart';
 import 'package:pi_frame/domain/session/session_reducer.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/domain/session/snapshot_reducer.dart';
+import 'package:pi_frame/domain/session/surface_visual.dart';
 import 'package:pi_frame/domain/session/surface_placement.dart';
 import 'package:pi_frame/domain/session/transcript_grouping.dart';
 import 'package:pi_frame/features/transcript/native_surface.dart';
@@ -17,7 +18,12 @@ import 'support/fake_visual_sandbox.dart';
 
 const _source = 'onmessage = () => {};';
 
-Map<String, dynamic> _definition({String source = _source, String kind = 'canvas', String id = 'orbit'}) => {
+Map<String, dynamic> _definition({
+  String source = _source,
+  String kind = 'canvas',
+  String id = 'orbit',
+  List<String>? libraries,
+}) => {
   'schemaVersion': 1,
   'title': 'Orbit $id',
   'alternative': 'One planet circles a star.',
@@ -26,17 +32,23 @@ Map<String, dynamic> _definition({String source = _source, String kind = 'canvas
     'kind': kind,
     'source': source,
     'data': {'period': 4},
+    'libraries': ?libraries,
   },
 };
 
-ToolExecutionState _call({String source = _source, String kind = 'canvas', String id = 'orbit', int? revision = 1}) =>
-    ToolExecutionState(
-      toolCallId: '$id-$revision',
-      toolName: 'ui_visualize',
-      output: 'Orbit',
-      args: _definition(source: source, kind: kind, id: id),
-      surfaceRevision: revision,
-    );
+ToolExecutionState _call({
+  String source = _source,
+  String kind = 'canvas',
+  String id = 'orbit',
+  int? revision = 1,
+  List<String>? libraries,
+}) => ToolExecutionState(
+  toolCallId: '$id-$revision',
+  toolName: 'ui_visualize',
+  output: 'Orbit',
+  args: _definition(source: source, kind: kind, id: id, libraries: libraries),
+  surfaceRevision: revision,
+);
 
 Widget _app(
   Widget child, {
@@ -182,6 +194,25 @@ void main() {
     await _settle(tester);
     expect(backend.running, hasLength(3));
     expect(find.textContaining('already runs'), findsNothing);
+  });
+
+  testWidgets('the backend is told which libraries the visual named, and no others', (tester) async {
+    final backend = FakeVisualSandbox();
+    await tester.pumpWidget(_app(_surface(_call(libraries: ['chartjs', 'd3'])), backend: backend));
+    await _settle(tester);
+    expect(backend.channels.single.start.libraries, [VisualLibrary.chartjs, VisualLibrary.d3]);
+  });
+
+  testWidgets('on web a visual that needs Mermaid or KaTeX shows which one, and why', (tester) async {
+    final backend = FakeVisualSandbox();
+    final call = _call(kind: 'document', libraries: ['d3', 'mermaid', 'katex']);
+    await tester.pumpWidget(_app(_surface(call), backend: backend, platform: VisualPlatform.web));
+    await _settle(tester);
+    expect(
+      find.textContaining('Mermaid and KaTeX need a document, which the web and iPhone app cannot run'),
+      findsOneWidget,
+    );
+    expect(backend.channels, isEmpty);
   });
 
   testWidgets('a new revision stops the old program and starts the new one', (tester) async {

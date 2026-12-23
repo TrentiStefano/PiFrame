@@ -527,6 +527,12 @@ A successful main-worker `ui_visualize` call publishes a [visual definition](sch
 `source` is at most 1 MiB and `data`, a JSON object at most 32 levels deep, at most 2 MiB, both in UTF-8 bytes.
 `source` holds no NUL or unpaired surrogate. The worker, the daemon and the client each check the bounds.
 
+`visual.libraries` may name libraries the client ships: `d3`, `chartjs`, `mermaid`, `three`, `katex`, each once. It is
+a closed list of names: no address and no version. A definition without the field has none. The client loads only the
+named ones, from its own files, before the program, as the globals `d3`, `Chart`, `mermaid`, `THREE` and `katex`; the
+renderer's policy allows loading nothing. `mermaid` and `katex` need a document, and the worker refuses them for a
+`canvas`. KaTeX comes with its style sheet and fonts.
+
 A visual shares the surface identity, revisions, placement, history and generation mode of the other surfaces:
 calling `ui_visualize` again with a `surfaceId` publishes its next revision, `ui_update` rejects a visual, and it
 has no form submission. The worker refuses a call from a reply that ended in `length`, `aborted` or `error`.

@@ -123,7 +123,10 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     final probe = JSObject()
-      ..['run'] = ((JSString source, JSString data) => _run(source.toDart, data.toDart)).toJS
+      ..['run'] = ((JSString source, JSString data, JSString libraries) {
+        final names = [for (final name in jsonDecode(libraries.toDart) as List) name as String];
+        _run(source.toDart, data.toDart, [for (final name in names) VisualLibrary.values.byName(name)]);
+      }).toJS
       ..['stop'] = (() => _stop()).toJS
       ..['status'] = (() => jsonEncode(_status()).toJS).toJS
       ..['inspect'] = (() => _inspect().then((found) => found.toJS).toJS).toJS;
@@ -163,7 +166,7 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
     });
   }
 
-  void _run(String source, String data) {
+  void _run(String source, String data, [List<VisualLibrary> libraries = const []]) {
     _stop();
     final recording = _Recording();
     final session = VisualSandboxSession(
@@ -175,6 +178,7 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
         theme: _theme[_dark]!,
         width: _width,
         height: _height,
+        libraries: libraries,
       ),
     );
     session.addListener(() {

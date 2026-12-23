@@ -6,6 +6,8 @@ Never _invalid() => throw const FormatException('Invalid surface');
 Map<String, dynamic> _object(Object? value, int size) =>
     value is Map<String, dynamic> && value.length == size ? value : _invalid();
 
+int _present(Object? value, String key) => value is Map && value.containsKey(key) ? 1 : 0;
+
 T _literal<T>(Object? value, T expected) => value == expected ? expected : _invalid();
 
 Map<String, dynamic> _json(Object? value) => value is Map<String, dynamic> ? value : _invalid();
