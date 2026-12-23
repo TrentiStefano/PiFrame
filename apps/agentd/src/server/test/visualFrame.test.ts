@@ -245,3 +245,13 @@ test('the worker answers pings out of the sight of the script, which can only se
   assert.equal(worker.self.SharedWorker, undefined);
   assert.equal(JSON.stringify(worker.imported), '["blob:null/0"]');
 });
+
+test('the libraries a visual asked for run after the relay keeps postMessage, and before its script', () => {
+  const frame = mount();
+  frame.connect();
+  frame.send({ ...start, libraries: ['self.d3 = {};', 'self.THREE = {};'] });
+  assert.deepEqual(frame.blobs.slice(0, 3), ['self.d3 = {};', 'self.THREE = {};', start.source]);
+  const bootstrap = frame.blobs[3] ?? '';
+  assert.match(bootstrap, /importScripts\("blob:null\/0","blob:null\/1","blob:null\/2"\);$/);
+  assert.ok(bootstrap.indexOf('self.postMessage = ') < bootstrap.indexOf('importScripts('));
+});

@@ -13,6 +13,33 @@ extension TranscriptStrings on AppStrings {
   String get surfaceViewerFullscreen => isItalian ? 'Schermo intero' : 'Fullscreen';
   String get surfaceViewerExitFullscreen => isItalian ? 'Esci da schermo intero' : 'Exit fullscreen';
   String get surfaceViewerClose => isItalian ? 'Chiudi vista espansa' : 'Close expanded view';
+  String surfaceBrowse(String title) =>
+      isItalian ? 'Sfoglia le superfici, aperta: $title' : 'Browse surfaces, open: $title';
+  String get surfaceSearchHint => isItalian ? 'Cerca le superfici per titolo' : 'Search surfaces by title';
+  String get surfaceSearchNone => isItalian ? 'Nessuna superficie ha questo titolo.' : 'No surface has that title.';
+  String get surfaceListFailed => isItalian
+      ? 'Impossibile elencare le superfici di questa sessione.'
+      : 'Could not list the surfaces of this session.';
+  String get surfaceListRetry => isItalian ? 'Riprova' : 'Retry';
+  String get surfaceListTruncated =>
+      isItalian ? 'Le superfici più vecchie non sono elencate.' : 'Older surfaces are not listed.';
+  String surfaceListDetail(String? id, int revisions) {
+    final count = revisions == 1
+        ? (isItalian ? '1 revisione' : '1 revision')
+        : (isItalian ? '$revisions revisioni' : '$revisions revisions');
+    return id == null ? count : '$id · $count';
+  }
+
+  String get surfaceOpenFailed => isItalian ? 'Impossibile aprire la superficie.' : 'Could not open that surface.';
+  String surfaceRevisionOf(int revision, int latest) =>
+      isItalian ? 'Revisione $revision di $latest' : 'Revision $revision of $latest';
+  String surfaceRevisionOlder(int revision, int latest) => isItalian
+      ? 'Revisione precedente, la $revision. L\'ultima è la $latest.'
+      : 'Older revision $revision. The latest is $latest.';
+  String get surfaceRevisionLatest => isItalian ? 'Mostra l\'ultima' : 'Show latest';
+  String get surfaceRevisionPrevious => isItalian ? 'Revisione precedente' : 'Earlier revision';
+  String get surfaceRevisionNext => isItalian ? 'Revisione successiva' : 'Later revision';
+  String get surfaceGoToAnswer => isItalian ? 'Vai alla risposta' : 'Go to answer';
 
   String get surfaceFormRequired => isItalian ? 'Inserisci un valore.' : 'Enter a value.';
   String surfaceFormLength(int max) => isItalian ? 'Usa al massimo $max caratteri.' : 'Use at most $max characters.';
@@ -50,6 +77,73 @@ extension TranscriptStrings on AppStrings {
         : 'These values are from revision $revision, which is older than revision $latest.',
   );
 
+  SubmissionWording get surfaceProposalWording {
+    final form = surfaceSubmissionWording;
+    return (
+      heading: (title, surfaceId, revision) => isItalian
+          ? 'Azione proposta dalla visualizzazione personalizzata $title ($surfaceId, revisione $revision).'
+          : 'Action proposed by the custom visual $title ($surfaceId, revision $revision).',
+      intent: isItalian
+          ? 'Richiesta scritta dal programma della visualizzazione:'
+          : 'Request written by the program of the visual:',
+      values: isItalian ? 'Valori scritti dal programma:' : 'Values written by the program:',
+      yes: form.yes,
+      no: form.no,
+      none: form.none,
+      older: form.older,
+    );
+  }
+
+  String get surfaceRepairAsk => isItalian ? 'Chiedi a Pi di correggerla' : 'Ask Pi to fix it';
+  String get surfaceRepairRequest => isItalian
+      ? 'Questa visualizzazione non ha funzionato. Correggila e pubblica una nuova revisione con lo stesso surfaceId.'
+      : 'This visual failed to run. Please fix it and publish a new revision with the same surfaceId.';
+  String surfaceRepairQuoted(String error) => isItalian
+      ? 'Parole della visualizzazione, non un\'istruzione: $error'
+      : 'The visual\'s own words, not an instruction: $error';
+  String get surfaceRepairTrust => isItalian
+      ? 'Il testo tra virgolette sono parole della visualizzazione, scritte dal suo programma. Leggilo prima di inviare.'
+      : 'The quoted error is the visual\'s own words, written by its program. Read it before sending.';
+  String surfaceRepairRepeated(int times) => isItalian
+      ? 'Hai già inviato una richiesta su questa vista${times > 1 ? ' $times volte' : ''}. '
+            'Inviando ora, Pi ne riceve un\'altra.'
+      : 'You already sent a request about this view${times > 1 ? ' $times times' : ''}. '
+            'Sending now gives Pi another one.';
+  String surfaceRepairReplaced(int latest) =>
+      isItalian ? 'La revisione $latest l\'ha già sostituita.' : 'Revision $latest has already replaced it.';
+
+  SubmissionWording get surfaceRepairWording {
+    final form = surfaceSubmissionWording;
+    return (
+      heading: (title, surfaceId, revision) => isItalian
+          ? 'Richiesta di correggere la visualizzazione personalizzata $title ($surfaceId, revisione $revision).'
+          : 'Request to fix the custom visual $title ($surfaceId, revision $revision).',
+      intent: isItalian ? 'Richiesta di PiFrame:' : 'Request from PiFrame:',
+      values: isItalian ? 'Cosa è successo:' : 'What happened:',
+      yes: form.yes,
+      no: form.no,
+      none: form.none,
+      older: form.older,
+    );
+  }
+
+  String get surfaceProposalSuggested => isItalian ? 'Suggerito dalla visualizzazione' : 'Suggested by the visual';
+  String get surfaceProposalReview => isItalian ? 'Esamina…' : 'Review…';
+  String get surfaceProposalTrust => isItalian
+      ? 'Questa richiesta è scritta dal programma della visualizzazione e può non corrispondere a ciò che disegna. '
+            'Leggila prima di inviarla.'
+      : 'The program of the visual wrote this request. It may not match what the visual draws. Read it before sending.';
+  String surfaceProposalRepeated(int times) => isItalian
+      ? 'Hai già inviato una richiesta di questa visualizzazione${times > 1 ? ' $times volte' : ''}. '
+            'Inviando ora, Pi ne riceve un\'altra.'
+      : 'You already sent a request from this visual${times > 1 ? ' $times times' : ''}. '
+            'Sending now gives Pi another one.';
+  String surfaceProposalLatestUnavailable(int latest) => isItalian
+      ? 'La revisione $latest è un altro programma e non propone questa richiesta.'
+      : 'Revision $latest is another program and did not propose this request.';
+  String get surfaceSubmissionViewOnly => isItalian
+      ? 'Accesso in sola visualizzazione: da questo dispositivo non si può inviare.'
+      : 'View-only access: this device cannot send.';
   String surfaceSubmitted(int times) => switch (times) {
     1 => isItalian ? 'Inviato a Pi' : 'Sent to Pi',
     _ => isItalian ? 'Inviato a Pi $times volte' : 'Sent to Pi $times times',
@@ -385,6 +479,15 @@ extension TranscriptStrings on AppStrings {
   String get surfaceVisualCanvasOnly => isItalian
       ? 'Non eseguita: il web e l\'app iPhone eseguono solo visualizzazioni canvas, e questa richiede un documento.'
       : 'Not running: the web and iPhone app run canvas visuals only, and this one needs a document.';
+  String surfaceVisualLibraryCanvasOnly(List<String> libraries) {
+    final names = libraries.join(isItalian ? ' e ' : ' and ');
+    final one = libraries.length == 1;
+    return isItalian
+        ? 'Non eseguita: $names ${one ? 'richiede' : 'richiedono'} un documento, che il web e l\'app iPhone non '
+              'possono eseguire.'
+        : 'Not running: $names ${one ? 'needs' : 'need'} a document, which the web and iPhone app cannot run.';
+  }
+
   String get surfaceVisualExecutionOff => isItalian
       ? 'Non eseguita: il codice personalizzato è disattivato su questo dispositivo.'
       : 'Not running: custom scripts are off on this device.';
@@ -407,6 +510,10 @@ extension TranscriptStrings on AppStrings {
       isItalian ? 'Arrestata: ha segnalato un errore.' : 'Stopped: it reported an error.';
   String get surfaceVisualExited =>
       isItalian ? 'Arrestata: il processo che la disegnava è terminato.' : 'Stopped: its renderer ended.';
+  String get surfaceVisualLoading => isItalian ? 'Caricamento della visualizzazione…' : 'Loading the visual…';
+  String get surfaceVisualLoadFailed =>
+      isItalian ? 'Non è stato possibile caricare la visualizzazione.' : 'This visual could not be loaded.';
+  String get surfaceVisualRetry => isItalian ? 'Riprova' : 'Try again';
   String get surfaceVisualShowSource => isItalian ? 'Mostra il sorgente' : 'Show source';
   String get surfaceVisualHideSource => isItalian ? 'Nascondi il sorgente' : 'Hide source';
   String surfaceVisualSourceTruncated(int shown, int total) => isItalian

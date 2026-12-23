@@ -1,10 +1,43 @@
 [
   {
+    "name": "surface-repair",
+    "description": "A custom visual that fails to run; the run waits for the report and publishes a fix.",
+    "covers": [
+      "custom visuals",
+      "repair"
+    ]
+  },
+  {
+    "name": "surface-repair-failed",
+    "description": "A custom visual that fails to run after its answer ended, so the reader may ask Pi to fix it.",
+    "covers": [
+      "custom visuals",
+      "repair"
+    ]
+  },
+  {
     "name": "native-visual-runaway",
     "description": "native-visual whose canvas program stops answering after four seconds.",
     "covers": [
       "custom visuals",
       "runaway script"
+    ]
+  },
+  {
+    "name": "native-visual-actions",
+    "description": "A canvas whose drawing calls itself harmless while it proposes another action; it shows the input it gets.",
+    "covers": [
+      "custom visuals",
+      "proposals",
+      "canvas input"
+    ]
+  },
+  {
+    "name": "native-visual-libraries",
+    "description": "One custom visual per bundled library: D3, Chart.js, a Three.js cube to drag, Mermaid and KaTeX formulas.",
+    "covers": [
+      "custom visuals",
+      "bundled libraries"
     ]
   },
   {
@@ -16,11 +49,29 @@
     ]
   },
   {
+    "name": "surface-navigator",
+    "description": "One prompt plays a long chat with several views, three revisions of one, two with the same title and one from a newer version.",
+    "covers": [
+      "generated surfaces",
+      "surface navigator",
+      "paged history"
+    ]
+  },
+  {
     "name": "surface-revisions",
     "description": "One surface per prompt: render, update in a later answer, then a rejected stale update.",
     "covers": [
       "generated surfaces",
       "revisions"
+    ]
+  },
+  {
+    "name": "visual-revisions",
+    "description": "One revision of a custom visual per prompt: drawn, changed by text edits, then given new data.",
+    "covers": [
+      "custom visuals",
+      "revisions",
+      "replay"
     ]
   },
   {

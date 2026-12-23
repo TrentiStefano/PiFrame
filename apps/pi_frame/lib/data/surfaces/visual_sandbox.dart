@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 
 import '../../domain/session/surface_visual.dart';
+import '../../domain/session/visual_proposal.dart';
 
 /// How long a renderer has to say `ready` before the fallback takes its place.
 const visualReadyTimeout = Duration(seconds: 5);
@@ -11,6 +12,12 @@ const maxVisualMessageBytes = 16 * 1024;
 const maxVisualMessagesPerSecond = 30;
 const _messageWindow = Duration(seconds: 1);
 const _maxErrorLength = 500;
+
+/// The row of a proposal changes at most this often, however fast the visual proposes.
+const visualProposalInterval = Duration(seconds: 1);
+
+/// How long after the row changed its button still ignores a press, so that nothing is pressed unread.
+const visualProposalArmDelay = Duration(seconds: 1);
 
 /// Everything a visual is given: no session, file, credential or other surface.
 class VisualStart {
@@ -22,6 +29,8 @@ class VisualStart {
     required this.width,
     required this.height,
     this.label = '',
+    this.libraries = const [],
+    this.abandoned,
   });
 
   final VisualKind kind;
@@ -30,6 +39,12 @@ class VisualStart {
   final Map<String, Object> theme;
   final double width;
   final double height;
+
+  /// What the renderer loads before the program, from the app's own assets (visual_libraries.dart).
+  final List<VisualLibrary> libraries;
+
+  /// Whether nobody waits for this renderer any more, for a backend that prepares before it starts a process.
+  final bool Function()? abandoned;
 
   /// The visual's title, which names it to assistive technology. The visual is not given it.
   final String label;
@@ -55,6 +70,9 @@ abstract interface class VisualSandboxChannel {
 /// is painted while it starts, and shows nothing until the visual draws.
 abstract interface class PaintedWhileStarting implements VisualSandboxChannel {}
 
+/// A channel whose renderer takes no input of its own: PiFrame relays the pointer and keys to it.
+abstract interface class InputFromPiFrame implements VisualSandboxChannel {}
+
 /// An isolation backend of one platform. It is registered only once its isolation is verified there.
 abstract interface class VisualSandboxBackend {
   Future<VisualSandboxChannel> start(VisualStart start);
@@ -64,9 +82,8 @@ enum VisualFailure { startFailed, noResponse, badMessage, messageTooLarge, tooMa
 
 enum VisualSandboxPhase { starting, running, failed, stopped }
 
-/// The restricted bridge of one visual. It accepts only `{"type":"ready"}` and `{"type":"error","message":...}`,
-/// within a size and rate budget: there is no message that asks Pi or PiFrame to do anything. Anything else stops the
-/// renderer for good.
+/// The restricted bridge of one visual. It accepts only `ready`, `error` and `propose`, within a size and rate budget.
+/// A proposal is only shown: no message makes Pi or PiFrame do anything. Anything else stops the renderer for good.
 class VisualSandboxSession extends ChangeNotifier {
   VisualSandboxSession(this._backend, this._start);
 
@@ -86,12 +103,42 @@ class VisualSandboxSession extends ChangeNotifier {
   VisualFailure? _failure;
   VisualFailure? get failure => _failure;
 
+  String? _diagnosis;
+
+  /// What the program did wrong, as the daemon names it. Null when nothing failed, or when the device failed to
+  /// start a renderer, which the program cannot repair.
+  String? get diagnosis => _diagnosis;
+
+  String? _errorText;
+
+  /// The visual's own words with [diagnosis] `error`. Untrusted.
+  String? get errorText => _errorText;
+
   /// Null before the backend has started and after the renderer is gone.
   Widget? get view => _channel?.view;
 
   bool get paintsWhileStarting => _channel is PaintedWhileStarting;
 
-  bool get _over => _phase == VisualSandboxPhase.failed || _phase == VisualSandboxPhase.stopped;
+  bool get takesInput => _channel is InputFromPiFrame;
+
+  VisualProposal? _proposal;
+  VisualProposal? _pending;
+  Timer? _hold;
+
+  /// What this running instance proposes to send; gone with it.
+  VisualProposal? get proposal => _phase == VisualSandboxPhase.running ? _proposal : null;
+
+  var _wantsWheel = false;
+
+  /// Whether the visual asked for the wheel when it said it was ready.
+  bool get wantsWheel => _wantsWheel;
+
+  /// One pointer, wheel or key message of PiFrame's own relay.
+  void sendInput(Map<String, Object> message) {
+    if (_phase == VisualSandboxPhase.running) _send(message);
+  }
+
+  bool get isOver => _phase == VisualSandboxPhase.failed || _phase == VisualSandboxPhase.stopped;
 
   Future<void> open() async {
     _deadline = Timer(visualReadyTimeout, () => _fail(VisualFailure.noResponse));
@@ -103,7 +150,7 @@ class VisualSandboxSession extends ChangeNotifier {
       return;
     }
     // Stopped or timed out while the backend was starting: a late renderer is never used.
-    if (_over) {
+    if (isOver) {
       unawaited(_close(channel));
       return;
     }
@@ -132,7 +179,7 @@ class VisualSandboxSession extends ChangeNotifier {
   }
 
   void stop() {
-    if (_over) return;
+    if (isOver) return;
     _phase = VisualSandboxPhase.stopped;
     _end();
   }
@@ -146,7 +193,7 @@ class VisualSandboxSession extends ChangeNotifier {
   void _send(Map<String, Object> message) => _channel?.send(jsonEncode(message));
 
   void _receive(String message) {
-    if (_over) return;
+    if (isOver) return;
     _window ??= Timer(_messageWindow, () {
       _window = null;
       _messages = 0;
@@ -165,8 +212,16 @@ class VisualSandboxSession extends ChangeNotifier {
     switch (decoded) {
       case {'type': 'ready'} when (decoded as Map).length == 1:
         _ready();
+      case {'type': 'ready', 'wheel': final bool wheel} when (decoded as Map).length == 2:
+        if (_phase == VisualSandboxPhase.starting) _wantsWheel = wheel;
+        _ready();
+      case {'type': 'propose'} when _phase == VisualSandboxPhase.running:
+        final proposal = VisualProposal.parse(decoded);
+        if (proposal == null) return _fail(VisualFailure.badMessage);
+        _offer(proposal);
       case {'type': 'error', 'message': final String text}
           when (decoded as Map).length == 2 && text.length <= _maxErrorLength:
+        _errorText = text;
         _fail(VisualFailure.reportedError);
       default:
         _fail(VisualFailure.badMessage);
@@ -184,8 +239,33 @@ class VisualSandboxSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _offer(VisualProposal next) {
+    if (_hold != null) {
+      _pending = next;
+      return;
+    }
+    if (next == _proposal) return;
+    _proposal = next;
+    _hold = Timer(visualProposalInterval, () {
+      _hold = null;
+      final pending = _pending;
+      _pending = null;
+      if (pending != null) _offer(pending);
+    });
+    notifyListeners();
+  }
+
   void _fail(VisualFailure failure) {
-    if (_over) return;
+    if (isOver) return;
+    _diagnosis = switch (failure) {
+      VisualFailure.startFailed => null,
+      // Without a renderer the program never ran.
+      VisualFailure.noResponse when _channel == null => null,
+      VisualFailure.noResponse => _phase == VisualSandboxPhase.running ? 'unresponsive' : 'notReady',
+      VisualFailure.reportedError => 'error',
+      VisualFailure.exited => 'exited',
+      VisualFailure.badMessage || VisualFailure.messageTooLarge || VisualFailure.tooManyMessages => 'badMessage',
+    };
     _phase = VisualSandboxPhase.failed;
     _failure = failure;
     _end();
@@ -195,6 +275,8 @@ class VisualSandboxSession extends ChangeNotifier {
   void _end() {
     _deadline?.cancel();
     _window?.cancel();
+    _hold?.cancel();
+    _proposal = _pending = null;
     unawaited(_subscription?.cancel());
     final channel = _channel;
     _channel = null;

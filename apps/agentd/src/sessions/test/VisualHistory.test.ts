@@ -8,7 +8,8 @@ import { adaptPiEvent } from '../../pi/PiEventAdapter.js';
 import { SnapshotBuilder } from '../../journal/SnapshotBuilder.js';
 import { Connection, type ConnectionSocket } from '../../server/connection.js';
 import { Session } from '../Session.js';
-import { deleteSurfaceHistory } from '../surfaceHistory.js';
+import { deleteSurfaceHistory, inheritSurfaceHistory } from '../surfaceHistory.js';
+import { findSurface, listSurfaces } from '../surfaceIndex.js';
 import { assertSurfaceSubmission } from '../surfaceSubmission.js';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'visual-history-'));
@@ -93,20 +94,25 @@ test('a visual announces its progress and streams none of its source', () => {
   assert.equal(update('toolcall_delta', { delta: '{' }).length, 1);
 });
 
-test('a visual cannot be submitted to Pi', async () => {
-  const entries = history(definition(), { revision: 1, definition: definition() });
-  const session = new Session({ id: 's_submit', cwd: root });
-  session.reconcileEntries(entries);
-  const data = { surfaceId: 'orbit', revision: 1, toolCallId: 'call', values: {} };
-  assert.throws(
-    () =>
-      assertSurfaceSubmission(session, {
-        text: 'Run it\nPiFrame data: ' + JSON.stringify(data),
-        surface: { ...data, submissionId: 's1' }
-      }),
-    /no such view revision/
-  );
-  await session.close();
+test('a visual takes only a bounded proposal, for a revision that a client can run', async () => {
+  let submitted = 0;
+  const submit = async (definitionShown: object, revision: number, values: object) => {
+    // A session of its own: the daemon keeps the first copy of a call it saw.
+    const session = new Session({ id: 's_submit_' + ++submitted, cwd: root });
+    session.reconcileEntries(history(definitionShown, { revision: 1, definition: definitionShown }));
+    const data = { surfaceId: 'orbit', revision, toolCallId: 'call', values };
+    const payload = { text: 'Run it\nPiFrame data: ' + JSON.stringify(data), surface: { ...data, submissionId: 's1' } };
+    try {
+      assertSurfaceSubmission(session, payload);
+    } finally {
+      await session.close();
+    }
+  };
+  await assert.doesNotReject(submit(definition(), 1, { period: 4 }));
+  await assert.rejects(submit(definition(), 2, {}), /no such view revision/);
+  await assert.rejects(submit(definition(), 1, { nested: { a: 1 } }), /out of bounds/);
+  // Kept only as its summary, it was never shown running.
+  await assert.rejects(submit(definition('x'.repeat(1024 * 1024 + 1)), 1, {}), /no such view revision/);
 });
 
 test('a client without chunked transfer gets the frame without the visual instead of one over 4 MiB', () => {
@@ -145,4 +151,52 @@ test('a client without chunked transfer gets the frame without the visual instea
   });
   assert.equal(sent.length, 1);
   assert.ok(Buffer.byteLength(sent[0]!) < 1024);
+});
+
+/** Two revisions of one visual: the second made by edits, so only its result holds the complete definition. */
+function revised() {
+  const first = { ...definition(), visual: { ...definition().visual, libraries: ['d3', 'three'] } };
+  const second = { ...first, visual: { ...first.visual, source: 'onmessage = () => 2;', data: { period: 8 } } };
+  const call = (n: number, name: string, args: object, details?: object) => [
+    { id: `a${n}`, role: 'assistant', content: [{ type: 'toolCall', name, id: `call${n}`, arguments: args }] },
+    { id: `r${n}`, role: 'toolResult', toolName: name, toolCallId: `call${n}`, content: [], details, isError: false }
+  ];
+  const edit = { surfaceId: 'orbit', baseRevision: 1, visualData: second.visual.data };
+  const entries = (withResults: boolean) =>
+    structuredClone([
+      ...call(1, 'ui_visualize', first, withResults ? { revision: 1, definition: first } : undefined),
+      ...call(2, 'ui_update', edit, withResults ? { revision: 2, definition: second } : undefined)
+    ]);
+  return { first, second, entries };
+}
+
+test('every revision comes back with its source, data, kind and libraries after a restart and in a fork', async () => {
+  const { first, second, entries } = revised();
+  const read = async (id: string, recorded: Record<string, unknown>[]) => {
+    const session = new Session({ id, cwd: root });
+    session.reconcileEntries(recorded);
+    const found = [1, 2].map((revision) => findSurface(session.entries, `call${revision}`, revision)?.definition);
+    const listed = listSurfaces(session.entries).surfaces[0]!;
+    await session.close();
+    return { found, revisions: listed.revisions.map((item) => item.revision) };
+  };
+  const expected = { found: [first, second], revisions: [1, 2] };
+  assert.deepEqual(await read('s_rev', entries(true)), expected);
+  // A new daemon process reads what it saved, even from a Pi record that lost its results.
+  assert.deepEqual(await read('s_rev', entries(false)), expected);
+
+  inheritSurfaceHistory('s_rev', 's_fork', entries(false));
+  deleteSurfaceHistory('s_rev');
+  assert.deepEqual(await read('s_fork', entries(false)), expected);
+});
+
+test('a visual from a newer schema keeps its title, summary and source', async () => {
+  const newer = { ...definition(), schemaVersion: 2 };
+  const { call } = await reopen('s_newer', history(newer, { revision: 1, definition: newer }));
+  assert.deepEqual(call.arguments, {
+    schemaVersion: 2,
+    title: 'Orbit',
+    alternative: 'One planet circles a star.',
+    visual: { surfaceId: 'orbit', source: 'onmessage = () => {};' }
+  });
 });

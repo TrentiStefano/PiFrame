@@ -1,0 +1,3375 @@
+{
+  "name": "surface-navigator",
+  "events": [
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "nav-cache",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Cache path",
+                "alternative": "Reads come from the local cache.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "cache-reads",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "note"
+                        ]
+                      },
+                      {
+                        "id": "note",
+                        "component": "Text",
+                        "text": "Reads come from the local cache."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "nav-cache",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Cache path",
+          "alternative": "Reads come from the local cache.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "cache-reads",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "note"
+                  ]
+                },
+                {
+                  "id": "note",
+                  "component": "Text",
+                  "text": "Reads come from the local cache."
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "nav-cache",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Reads come from the local cache."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Cache path",
+              "alternative": "Reads come from the local cache.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "cache-reads",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "note"
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "Text",
+                      "text": "Reads come from the local cache."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-cache",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "Reads come from the local cache."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Cache path",
+              "alternative": "Reads come from the local cache.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "cache-reads",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "note"
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "Text",
+                      "text": "Reads come from the local cache."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-cache",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "Reads come from the local cache."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Cache path",
+              "alternative": "Reads come from the local cache.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "cache-reads",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "note"
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "Text",
+                      "text": "Reads come from the local cache."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is the read path.\n\n[[surface:cache-reads]]"
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Show the planet moving.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Show the planet moving.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "nav-orbit",
+              "name": "ui_visualize",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "One planet circles a star once every four seconds.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "data": {
+                    "period": 4
+                  },
+                  "source": "onmessage = ({ data: m }) => {\n  if (m.type !== 'start') return;\n  const c = m.canvas.getContext('2d');\n  c.fillStyle = m.theme.accent;\n  c.fillRect(m.width / 2, m.height / 2, 16, 16);\n  postMessage({ type: 'ready' });\n};"
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "nav-orbit",
+        "toolName": "ui_visualize",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Orbit",
+          "alternative": "One planet circles a star once every four seconds.",
+          "visual": {
+            "surfaceId": "orbit",
+            "kind": "canvas",
+            "data": {
+              "period": 4
+            },
+            "source": "onmessage = ({ data: m }) => {\n  if (m.type !== 'start') return;\n  const c = m.canvas.getContext('2d');\n  c.fillStyle = m.theme.accent;\n  c.fillRect(m.width / 2, m.height / 2, 16, 16);\n  postMessage({ type: 'ready' });\n};"
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "nav-orbit",
+        "toolName": "ui_visualize",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "One planet circles a star once every four seconds."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star once every four seconds.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "data": {
+                  "period": 4
+                },
+                "source": "onmessage = ({ data: m }) => {\n  if (m.type !== 'start') return;\n  const c = m.canvas.getContext('2d');\n  c.fillStyle = m.theme.accent;\n  c.fillRect(m.width / 2, m.height / 2, 16, 16);\n  postMessage({ type: 'ready' });\n};"
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-orbit",
+          "toolName": "ui_visualize",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "One planet circles a star once every four seconds."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star once every four seconds.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "data": {
+                  "period": 4
+                },
+                "source": "onmessage = ({ data: m }) => {\n  if (m.type !== 'start') return;\n  const c = m.canvas.getContext('2d');\n  c.fillStyle = m.theme.accent;\n  c.fillRect(m.width / 2, m.height / 2, 16, 16);\n  postMessage({ type: 'ready' });\n};"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-orbit",
+          "toolName": "ui_visualize",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "One planet circles a star once every four seconds."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star once every four seconds.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "data": {
+                  "period": 4
+                },
+                "source": "onmessage = ({ data: m }) => {\n  if (m.type !== 'start') return;\n  const c = m.canvas.getContext('2d');\n  c.fillStyle = m.theme.accent;\n  c.fillRect(m.width / 2, m.height / 2, 16, 16);\n  postMessage({ type: 'ready' });\n};"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The orbit.\n\n[[surface:orbit]]"
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "And the write path?",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "And the write path?",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "nav-writes",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Cache path",
+                "alternative": "Writes go through the cache to the database.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "cache-writes",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "note"
+                        ]
+                      },
+                      {
+                        "id": "note",
+                        "component": "Text",
+                        "text": "Writes go through the cache to the database."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "nav-writes",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Cache path",
+          "alternative": "Writes go through the cache to the database.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "cache-writes",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "note"
+                  ]
+                },
+                {
+                  "id": "note",
+                  "component": "Text",
+                  "text": "Writes go through the cache to the database."
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "nav-writes",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Writes go through the cache to the database."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Cache path",
+              "alternative": "Writes go through the cache to the database.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "cache-writes",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "note"
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "Text",
+                      "text": "Writes go through the cache to the database."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-writes",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "Writes go through the cache to the database."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Cache path",
+              "alternative": "Writes go through the cache to the database.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "cache-writes",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "note"
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "Text",
+                      "text": "Writes go through the cache to the database."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-writes",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "Writes go through the cache to the database."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Cache path",
+              "alternative": "Writes go through the cache to the database.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "cache-writes",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "note"
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "Text",
+                      "text": "Writes go through the cache to the database."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The write path.\n\n[[surface:cache-writes]]"
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Draw the sharding layout.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Draw the sharding layout.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "nav-future",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 9,
+                "title": "Sharding layout",
+                "alternative": "Three shards split the keys by hash.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "shards",
+                    "catalogId": "piframe:1",
+                    "components": []
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "nav-future",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 9,
+          "title": "Sharding layout",
+          "alternative": "Three shards split the keys by hash.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "shards",
+              "catalogId": "piframe:1",
+              "components": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "nav-future",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Three shards split the keys by hash."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 9,
+              "title": "Sharding layout",
+              "alternative": "Three shards split the keys by hash.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "shards",
+                  "catalogId": "piframe:1",
+                  "components": []
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-future",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "Three shards split the keys by hash."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 9,
+              "title": "Sharding layout",
+              "alternative": "Three shards split the keys by hash.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "shards",
+                  "catalogId": "piframe:1",
+                  "components": []
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-future",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "Three shards split the keys by hash."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 9,
+              "title": "Sharding layout",
+              "alternative": "Three shards split the keys by hash.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "shards",
+                  "catalogId": "piframe:1",
+                  "components": []
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The layout.\n\n[[surface:shards]]"
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Plan the queue.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Plan the queue.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "nav-queue-1",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "2 workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "send"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "2 workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "send",
+                        "component": "Button",
+                        "label": "Send plan",
+                        "action": {
+                          "type": "submit",
+                          "intent": "Apply the queue plan"
+                        },
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "nav-queue-1",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Queue plan",
+          "alternative": "2 workers share a queue of eight requests.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "queue",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "summary",
+                    "owner",
+                    "send"
+                  ]
+                },
+                {
+                  "id": "summary",
+                  "component": "Text",
+                  "text": "2 workers share the queue."
+                },
+                {
+                  "id": "owner",
+                  "component": "TextField",
+                  "label": "Owner",
+                  "value": "Unassigned",
+                  "required": true,
+                  "maxLength": 40,
+                  "disabled": false
+                },
+                {
+                  "id": "send",
+                  "component": "Button",
+                  "label": "Send plan",
+                  "action": {
+                    "type": "submit",
+                    "intent": "Apply the queue plan"
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "nav-queue-1",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "2 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "2 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "2 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-queue-1",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "2 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "2 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "2 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-queue-1",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "2 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "2 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "2 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Two workers to start.\n\n[[surface:queue]]"
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Add a worker.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Add a worker.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "nav-queue-2",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "3 workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "send"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "3 workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "send",
+                        "component": "Button",
+                        "label": "Send plan",
+                        "action": {
+                          "type": "submit",
+                          "intent": "Apply the queue plan"
+                        },
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "nav-queue-2",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Queue plan",
+          "alternative": "3 workers share a queue of eight requests.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "queue",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "summary",
+                    "owner",
+                    "send"
+                  ]
+                },
+                {
+                  "id": "summary",
+                  "component": "Text",
+                  "text": "3 workers share the queue."
+                },
+                {
+                  "id": "owner",
+                  "component": "TextField",
+                  "label": "Owner",
+                  "value": "Unassigned",
+                  "required": true,
+                  "maxLength": 40,
+                  "disabled": false
+                },
+                {
+                  "id": "send",
+                  "component": "Button",
+                  "label": "Send plan",
+                  "action": {
+                    "type": "submit",
+                    "intent": "Apply the queue plan"
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "nav-queue-2",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "3 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 2,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "3 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "3 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-queue-2",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "3 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 2,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "3 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "3 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-queue-2",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "3 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 2,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "3 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "3 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Added a worker.\n\n[[surface:queue]]"
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 1 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 1 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 1: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 2 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 2 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 2: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 3 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 3 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 3: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 4 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 4 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 4: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 5 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 5 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 5: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 6 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 6 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 6: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 7 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 7 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 7: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 8 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 8 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 8: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 9 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 9 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 9: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 10 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 10 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 10: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 11 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 11 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 11: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 12 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 12 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 12: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 13 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 13 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 13: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 14 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 14 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 14: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 15 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 15 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 15: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 16 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 16 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 16: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 17 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 17 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 17: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 18 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 18 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 18: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 19 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 19 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 19: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 20 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 20 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 20: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 21 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 21 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 21: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 22 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 22 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 22: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 23 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 23 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 23: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Question 24 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Question 24 about the queue",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer 24: the queue drains in order, and a slow request delays only the worker that holds it."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "Add a retry note.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "Add a retry note.",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "nav-queue-3",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "4 workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "send",
+                          "retry"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "4 workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "send",
+                        "component": "Button",
+                        "label": "Send plan",
+                        "action": {
+                          "type": "submit",
+                          "intent": "Apply the queue plan"
+                        },
+                        "disabled": false
+                      },
+                      {
+                        "id": "retry",
+                        "component": "Text",
+                        "text": "A failed request is retried twice."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_start",
+        "toolCallId": "nav-queue-3",
+        "toolName": "ui_render",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Queue plan",
+          "alternative": "4 workers share a queue of eight requests.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "queue",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "summary",
+                    "owner",
+                    "send",
+                    "retry"
+                  ]
+                },
+                {
+                  "id": "summary",
+                  "component": "Text",
+                  "text": "4 workers share the queue."
+                },
+                {
+                  "id": "owner",
+                  "component": "TextField",
+                  "label": "Owner",
+                  "value": "Unassigned",
+                  "required": true,
+                  "maxLength": 40,
+                  "disabled": false
+                },
+                {
+                  "id": "send",
+                  "component": "Button",
+                  "label": "Send plan",
+                  "action": {
+                    "type": "submit",
+                    "intent": "Apply the queue plan"
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "retry",
+                  "component": "Text",
+                  "text": "A failed request is retried twice."
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "tool_execution_end",
+        "toolCallId": "nav-queue-3",
+        "toolName": "ui_render",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "4 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 3,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "4 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send",
+                        "retry"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "4 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    },
+                    {
+                      "id": "retry",
+                      "component": "Text",
+                      "text": "A failed request is retried twice."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-queue-3",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "4 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 3,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "4 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send",
+                        "retry"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "4 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    },
+                    {
+                      "id": "retry",
+                      "component": "Text",
+                      "text": "A failed request is retried twice."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "nav-queue-3",
+          "toolName": "ui_render",
+          "isError": false,
+          "timestamp": "{{now}}",
+          "content": [
+            {
+              "type": "text",
+              "text": "4 workers share a queue of eight requests."
+            }
+          ],
+          "details": {
+            "revision": 3,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue plan",
+              "alternative": "4 workers share a queue of eight requests.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "queue",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "summary",
+                        "owner",
+                        "send",
+                        "retry"
+                      ]
+                    },
+                    {
+                      "id": "summary",
+                      "component": "Text",
+                      "text": "4 workers share the queue."
+                    },
+                    {
+                      "id": "owner",
+                      "component": "TextField",
+                      "label": "Owner",
+                      "value": "Unassigned",
+                      "required": true,
+                      "maxLength": 40,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send plan",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Apply the queue plan"
+                      },
+                      "disabled": false
+                    },
+                    {
+                      "id": "retry",
+                      "component": "Text",
+                      "text": "A failed request is retried twice."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Retries are noted.\n\n[[surface:queue]]"
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "agent_end",
+        "messages": [],
+        "willRetry": false
+      }
+    },
+    {
+      "delayMs": 5,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

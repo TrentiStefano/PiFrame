@@ -723,8 +723,12 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
 - **Generated surface** — a `surface` card with a `md` border in the answer: title, text alternative, then the
   themed components. Its expand control (`FrameIconAction`, fullscreen glyph) sits beside the title, shown on hover
   and keyboard focus and always on touch platforms. The **expanded view** shows the latest revision under a pane
-  header (title, fullscreen toggle, close): a resizable pane right of the chat from 900 px, fullscreen below or on
-  request. `NativeSurface`, `ExpandedSurfaceView`.
+  header (title with a chevron, go to answer, fullscreen toggle, close): a resizable pane right of the chat from
+  900 px, fullscreen below or on request. The title opens the list of the session's surfaces in place of the body
+  (search field, then `FrameListRow`s of title over ID and revision count), never a sidebar or another pane. A
+  surface with several revisions has a revision bar under the header: two step icons and "Revision n of m"; an older
+  one reads in `warning` with "Show latest". `NativeSurface`, `ExpandedSurfaceView`, `SurfaceNavigator`,
+  `SurfaceRevisionBar`.
 - **Anchored menus** — see [ADR 0023](docs/adr/0023-own-themes-and-surface-grammar.md#decision). An elevated
   `surfaceElevated` card with a 1 px `borderStrong` outline at 40% opacity, a scoped 24 px corner radius, elevation
   12 and a 30% black shadow. Its anti-aliased shape clips row ink. The backdrop is 12% black. The card is 248 px

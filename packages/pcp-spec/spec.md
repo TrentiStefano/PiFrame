@@ -176,6 +176,20 @@ history performs no action. Deleting a session removes its saved definitions.
 
 Send `session.getHistory` with `{unit:"message", beforeId?, limit?}` to read up to 20 older messages. The response includes `entries`, `olderMessageCount`, `beforeId` when available, and `hasMore`. Entries are oldest first and include associated intermediate steps. An interrupted run contributes only its user message to the count. Requests without `unit` keep the existing raw-entry pagination.
 
+#### Listing a session's surfaces
+
+A client loads history in pages, so it asks the daemon which surfaces exist. Both commands read the active branch of
+`sessionId` only, never another branch, session, side conversation or subagent (a subagent's session lists nothing),
+and change nothing. Remote view-only devices may send both.
+
+- `session.listSurfaces` payload `{}` → `{ surfaces, truncated }`, newest publication first. Each surface has
+  `surfaceId` (absent on views saved before ids, which are named by their call), the latest `title` (at most 200
+  characters) and `revisions`, oldest first, each `{ revision, entryId, toolCallId }`, where `entryId` is the
+  assistant entry that made the call. No definitions. The list holds the newest 200 surfaces and the newest 50
+  revisions of each; `truncated` says that something was left out.
+- `session.getSurface` payload `{ toolCallId, revision }` → `{ toolName, toolCallId, revision, definition }`, the
+  definition as history sends it. A revision the active branch does not hold is rejected.
+
 ### 4.1 Workspace commands
 
 Workspace commands require `sessionId`; daemon derives repository root from that registered session's cwd. Client-supplied cwd is not accepted. Paths are repository-relative and must not traverse outside the Git root.
@@ -273,7 +287,8 @@ After a change the daemon sends `surface.preferencesChanged` with the preference
 
 Main workers read the stored mode before each run and each surface tool call. `off` registers or activates no
 tool that draws and refuses such a call (`ui_inspect` only reads and stays). `onRequest` adds a system prompt section asking the model to generate only on an
-explicit request, which is guidance. `automaticRepair` has no effect yet.
+explicit request, which is guidance. `automaticRepair` governs [Repair](#repair); workers read it before every
+decision, so switching it off stops the attempts of a run already going.
 
 ## 5. Normalized Event Types
 
@@ -527,29 +542,72 @@ A successful main-worker `ui_visualize` call publishes a [visual definition](sch
 `source` is at most 1 MiB and `data`, a JSON object at most 32 levels deep, at most 2 MiB, both in UTF-8 bytes.
 `source` holds no NUL or unpaired surrogate. The worker, the daemon and the client each check the bounds.
 
+`visual.libraries` may name libraries the client ships: `d3`, `chartjs`, `mermaid`, `three`, `katex`, each once. It is
+a closed list of names: no address and no version. A definition without the field has none. The client loads only the
+named ones, from its own files, before the program, as the globals `d3`, `Chart`, `mermaid`, `THREE` and `katex`; the
+renderer's policy allows loading nothing. `mermaid` and `katex` need a document, and the worker refuses them for a
+`canvas`. KaTeX comes with its style sheet and fonts.
+
 A visual shares the surface identity, revisions, placement, history and generation mode of the other surfaces:
-calling `ui_visualize` again with a `surfaceId` publishes its next revision, `ui_update` rejects a visual, and it
-has no form submission. The worker refuses a call from a reply that ended in `length`, `aborted` or `error`.
+calling `ui_visualize` again with a `surfaceId` publishes its next revision, `ui_update` can change one (see
+[Surface revisions](#surface-revisions)), and it has no form submission. The worker refuses a call from a reply that ended in `length`, `aborted` or `error`.
 `toolcall.started` announces one and its arguments are not streamed. A client shows it only from a successful,
 numbered revision; otherwise it shows progress and then the ordinary tool output. A definition that makes a
 message exceed 4 MiB travels in `connection.chunk` frames on the same connection, after the same authorization; a
 client without `chunks.v1` gets the message without the definition.
 
+#### Large custom visuals
+
+A client may send the `surfaces.deferred.v1` capability in its hello. In every message to it, a numbered `toolCall`
+block whose visual definition exceeds 64 KiB of JSON then carries `arguments` of
+`{ "schemaVersion", "title", "alternative", "deferred": true, "visual": { "surfaceId" } }`, so snapshots and history
+pages stay small. It asks `session.getSurface` for the definition when it shows the visual. Live tool events and the
+events replayed after a reconnect carry complete definitions. Without the capability nothing is left out.
+
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
 allows custom scripts, which it does by default. Windows has a backend, verified on each device by a
-self-test. Web and the iPhone home-screen app run `canvas` only, and the iPhone has no registered backend until its
-check on a device passes. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
-on Windows. The bridge is closed:
+self-test. Web and the iPhone home-screen app run `canvas` only, once the browser passes a check; a browser tab on an
+iPhone has no backend. A `document` takes input itself on Windows; a `canvas` gets it from PiFrame (see below). The
+bridge is closed:
 
 | Direction | Message |
 | --- | --- |
 | To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels; for `canvas`, `start` and `resize` also carry `pixelRatio` |
-| From the visual | `{"type":"ready"}` within 5 seconds, or `{"type":"error","message"}` of at most 500 characters |
+| To a `canvas` | the `pointer`, `key` and `wheel` messages of [Canvas input](#canvas-input) |
+| From the visual | `{"type":"ready"}` within 5 seconds, with an optional boolean `wheel`, or `{"type":"error","message"}` of at most 500 characters; while running, `{"type":"propose","label","message","values"}` |
 
 `theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
 is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
-stopped visual is not started again for that revision. No message submits, prompts or repairs. The bridge carries no
-pointer or keyboard input.
+stopped visual is not started again for that revision. No message submits or prompts; a failure is only reported
+as [Repair](#repair) describes.
+
+#### Canvas input
+
+PiFrame's own relay sends the input of a `canvas`: on Windows the fixed page around the worker, on the web the app,
+over the frame's port. `x` and `y` are logical pixels inside the canvas, clamped to it.
+
+| Message | Fields |
+| --- | --- |
+| `pointer` | `phase` (`down`, `move`, `up`, `cancel`), `x`, `y`, `button` (0 primary, 1 middle, 2 secondary), `buttons` (bit set of 1, 2, 4). At most one `move` per frame |
+| `key` | `phase` (`down`, `up`), `key` (a browser key name of at most 16 characters), `shift`, `alt`, `repeat`. Only while the canvas has the focus. `Tab`, `Escape` and combinations with Ctrl or Meta are never sent |
+| `wheel` | `x`, `y`, `deltaX`, `deltaY` (each within 1000). Only for a visual whose first `ready` had `wheel: true`, and only while its canvas has the focus; otherwise the wheel scrolls the chat |
+
+`Esc` and `Tab` always return the keyboard to PiFrame. On the web a touch that scrolls the chat ends in `cancel`.
+
+#### Proposals
+
+A running visual may suggest one action. `label` is 1 to 60 code points on one line; `message` is 1 to 500 code points
+in at most 8 lines; `values` is a flat object of at most 16 entries and 2 KiB of compact JSON, its keys like
+`surfaceId` and each value a boolean, a number within plus or minus 1e15, a string of at most 500 code points or a
+list of at most 16 strings of at most 64. No text holds a control character (a line break in `message` aside), a
+format or direction-changing character, a line or paragraph separator, a private or unassigned code point, a blank
+letter or more than four combining marks in a row. Anything else stops the renderer, as any other bad message does.
+
+The client shows the label in its own row outside the visual, at most one change per second and the newest winning,
+and ignores a press for a moment after it changed. A proposal belongs to the running instance: it is never stored or
+replayed, and goes when the visual is stopped, released or replaced. The visual is told nothing about it. A press
+opens the confirmation of [Form submission](#form-submission) with the proposal as it was at the press; only the
+user's activation there sends it.
 
 #### Web backend
 
@@ -564,6 +622,38 @@ The daemon serves the client with `frame-src 'none'`. The backend counts as veri
 Firefox whose run-time check passes: the page refuses to load a frame, and a worker in the frame can draw on an
 `OffscreenCanvas` and has no WebRTC, origin or network. Anything else shows the fallback.
 
+### Repair
+
+A run is what Pi does from one prompt until it settles; a new message of the user starts the counts afresh.
+
+**Refused calls.** A `ui_render`, `ui_update` or `ui_visualize` call that fails answers Pi with the reason, followed by
+whether it may try again. With `automaticRepair` on, a surface gets two repair attempts after its first failure;
+further calls for it in the run are refused. With it off, the first failure ends them. All surfaceIds that have never
+published share one count, so naming a surface anew does not renew it; publishing under an ID takes that ID's failures
+out of the shared count. One run also stops after six failures in all. A call naming a stale `baseRevision` is a
+conflict, not a repair: after three for one surface, `ui_update` is refused for it in that run. Calls whose arguments
+Pi itself rejects count too; Pi is told to stop with a hidden entry at the next turn boundary.
+
+**Rendering failures.** A client reports a custom visual that failed with `surface.reportFailure`:
+`{"surfaceId", "revision", "toolCallId", "reason", "message"?}`, where `reason` is `error` (the visual's `error`
+message, whose text is `message`), `notReady`, `unresponsive`, `exited` or `badMessage`. A renderer that could not be
+started, one that was stopped and a visual that is unavailable on the device are not reported. The result is
+`{"forwarded": boolean}`. The daemon forwards a report only when all of this holds: the session is not read-only or a
+side conversation, `automaticRepair` is on, the run that published that `toolCallId` as the latest revision of the
+surface has not settled or been aborted or interrupted, and no report of that revision was forwarded before. What a
+restored or replayed transcript holds was published by no run. Remote connections need control mode.
+
+`message` is untrusted. The daemon removes control, format and direction characters, replaces paths, addresses and
+long tokens, and keeps 300 characters. It hands the report to the worker's extension, which counts it against the same
+attempts and appends a hidden custom entry (`piframe-surface-repair`, `display: false`) that quotes the text as the
+visual's own words, at the next turn boundary of that run. An aborted or ended run gets nothing. Pi before 0.87 has no
+such boundary, so rendering failures are not returned to it.
+
+**Explicit retry.** A client may offer the user a request to fix a failed custom visual where the user may send. It is
+a [Form submission](#form-submission) of that revision, confirmed by the user, with the client's own wording and
+`values` of `{"problem", "error"?}` within the bounds of a [proposal](#proposals): `problem` is the report's `reason`
+and `error` the visual's cleaned text. It is a new user message, so it starts the repair counts afresh.
+
 ### Saved revisions, forks and versions
 
 The daemon keeps one copy of each successful call's definition, keyed by session, Pi entry and tool call, and never
@@ -575,7 +665,8 @@ only its own copies.
 A definition is converted to the current `schemaVersion` each time the daemon reads it, one version at a time. Only
 version 1 exists, so there are no conversions yet; the first one also has to serve `ui_update` in the worker. A
 definition that cannot be converted (unknown or newer version, no `message.createSurface.surfaceId` or
-`visual.surfaceId`, or over its size limits) is sent as `{ "schemaVersion", "title", "alternative", "message": { "createSurface": { "surfaceId",
+`visual.surfaceId`, or over its size limits) is sent, for a visual of another version with a source of at most 1 MiB,
+with `visual: { "surfaceId", "source" }` so that a client can show the text, and otherwise as `{ "schemaVersion", "title", "alternative", "message": { "createSurface": { "surfaceId",
 "components": [] } } }`, with its original version number and, when it has none, no `surfaceId`. A client shows the
 title and summary of any numbered revision it cannot draw, and accepts no submission from one.
 
@@ -588,6 +679,10 @@ direction-changing characters are escaped or replaced. The last line is `PiFrame
 `{ "surfaceId", "revision", "toolCallId", "values" }`, with `values` keyed by component ID: a string for
 `TextField`, `Select` (the option ID), `DatePicker` and `TimePicker`, a boolean for `Checkbox` and `Switch`,
 an integer for `Slider` and a list of option IDs for `MultiSelect` and `Checklist`. Disabled fields are left out.
+
+A custom visual's proposal is sent the same way. Its message is quoted line by line under PiFrame's own heading, and
+`values` in the last line and in `surface` are the proposal's. The daemon holds them to the bounds of
+[Proposals](#proposals), since a visual declares no fields.
 
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
 adds `surface`: those four fields, `submissionId`, a client-generated ID of up to 64 letters, digits, `_` or `-`,
@@ -631,7 +726,7 @@ revision. A successful result's `details` is `{ "revision": n, "definition": {..
 matches the surface schema. History saved before revisions holds the bare definition; clients and the daemon
 number such calls in order.
 
-`ui_update` takes `surfaceId`, `baseRevision` and exactly one of these changes:
+`ui_update` takes `surfaceId`, `baseRevision` and, for a `ui_render` surface, exactly one of these changes:
 
 | Field | Effect |
 | --- | --- |
@@ -639,7 +734,12 @@ number such calls in order.
 | `components` | Whole components replace those with the same ID, or are added. Components the replacement leaves unused are removed. |
 | `definition` | Regenerates the complete definition with the same `surfaceId`. |
 
-`data` and `components` may also set `title` and `alternative`. The whole resulting definition passes the
+For a custom visual it takes instead, together or alone, `edits` and `visualData`. `edits` is 1 to 50
+`{ "oldText", "newText" }` applied in order to `source`; each `oldText` is not empty and occurs exactly once in the
+source as the edits before it left it. `visualData` replaces `data`. Kind and libraries change only through a complete
+`ui_visualize`.
+
+`data`, `components`, `edits` and `visualData` may also set `title` and `alternative`. The whole resulting definition passes the
 checks above before it is published. A stale `baseRevision`, an unknown surface or an invalid result is a
 tool error that names the correction, and the last revision stays current. The worker reads the base from
 Pi's recorded branch, so it survives a restart.
@@ -657,7 +757,8 @@ type and still accepts the value.
 
 `ui_inspect` is a main-worker tool that reads Pi's active branch and nothing else. Its arguments are all optional.
 Without `surfaceId` it lists each surface's ID, title, type (`native` or `custom`) and latest revision. With
-`surfaceId` it returns one revision (`revision`, by default the latest): the definition, or only the components
+`surfaceId` it returns one revision (`revision`, by default the latest): the definition (for a custom visual with its
+source as written, then its data, and the `baseRevision` to change it with), or only the components
 named in `componentIds`, and any values the user submitted from that revision. It never returns unsent edits,
 another branch or session, or files of the daemon's store. One answer holds at most 24,000 characters of content;
 a cut answer names the `offset` that continues it. It changes nothing, so it stays available when generation is

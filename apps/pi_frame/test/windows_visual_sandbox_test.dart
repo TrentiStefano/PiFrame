@@ -1,3 +1,4 @@
+import 'dart:async';
 // The Windows backend (#324) against a helper that is only its protocol: the self-test gates it, and the model's
 // program travels over the pipe alone.
 import 'dart:convert';
@@ -141,6 +142,68 @@ void main() {
       await channel.stop();
       expect(helper.processes.single.closed, isTrue);
     });
+  });
+
+  test('the text of the libraries it asked for goes over the pipe with the program', () async {
+    final asked = <List<VisualLibrary>>[];
+    final backend = WindowsVisualSandbox(
+      launch: helper.call,
+      runtime: '1.0',
+      parentPid: 1,
+      view: (port, label) => const SizedBox(),
+      onRuntimeChanged: () {},
+      loadLibraries: (libraries) async {
+        asked.add(libraries);
+        return [for (final library in libraries) '// ${library.name}'];
+      },
+    );
+    await backend.start(
+      const VisualStart(
+        kind: VisualKind.document,
+        source: '<p></p>',
+        data: {},
+        theme: {},
+        width: 1,
+        height: 1,
+        libraries: [VisualLibrary.katex, VisualLibrary.d3],
+      ),
+    );
+    final load = jsonDecode(helper.processes.single.sent.single.substring(5)) as Map<String, dynamic>;
+    expect(load['libraries'], ['// katex', '// d3']);
+    expect(asked, [
+      [VisualLibrary.katex, VisualLibrary.d3],
+    ]);
+  });
+
+  test('a visual left while its libraries load starts no helper', () async {
+    final libraries = Completer<List<String>>();
+    final backend = WindowsVisualSandbox(
+      launch: helper.call,
+      runtime: '1.0',
+      parentPid: 1,
+      view: (port, label) => const SizedBox(),
+      onRuntimeChanged: () {},
+      loadLibraries: (_) => libraries.future,
+    );
+    late final VisualSandboxSession session;
+    session = VisualSandboxSession(
+      backend,
+      VisualStart(
+        kind: VisualKind.canvas,
+        source: '',
+        data: const {},
+        theme: const {},
+        width: 1,
+        height: 1,
+        abandoned: () => session.isOver,
+      ),
+    );
+    final opening = session.open();
+    session.stop();
+    libraries.complete(const []);
+    await opening;
+    expect(helper.processes, isEmpty);
+    expect(session.phase, VisualSandboxPhase.stopped);
   });
 
   test('it is registered on Windows only where custom scripts are allowed', () {

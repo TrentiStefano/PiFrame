@@ -10,3 +10,23 @@ export function at(value: unknown, ...path: string[]): unknown {
   }
   return current;
 }
+
+/**
+ * A worker's `on` and tool registry for tests that try one definition after another: every call is made in a run
+ * of its own, so the repair bound of one run (SurfaceRepair.test.ts) does not refuse it.
+ */
+export function eachCallInItsOwnRun<T extends { execute(...args: never[]): unknown }>(registered: Map<string, T>) {
+  const starts: ((event: object) => unknown)[] = [];
+  return {
+    on(name: string, handler: (event: object) => unknown) {
+      if (name === 'before_agent_start') starts.push(handler);
+    },
+    registerTool(tool: T & { name: string }) {
+      const execute = (...args: never[]) => {
+        for (const start of starts) start({});
+        return tool.execute(...args);
+      };
+      registered.set(tool.name, { ...tool, execute });
+    }
+  };
+}

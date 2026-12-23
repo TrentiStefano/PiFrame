@@ -1,5 +1,6 @@
 // Drives the helper over its pipe, as the app does, for the isolation probes.
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import { dirname, join } from 'node:path';
@@ -9,9 +10,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const probeExe = join(here, '..', 'probe-bin', 'PiFrameSurfaceHost.exe');
 export const shippedExe = join(here, '..', 'bin', 'PiFrameSurfaceHost.exe');
 export const theme = { dark: true, background: '#1c2432', text: '#f8fafc', muted: '#94a3b8', accent: '#5f9fc5', border: '#2e3c53' };
+// The scripts the app ships, built by tools/scripts/build-visual-libraries.mjs.
+export const libraryFolder = join(here, '..', '..', 'pi_frame', 'assets', 'visual_libraries');
+export const libraryNames = ['d3', 'chartjs', 'mermaid', 'three', 'katex'];
+export const libraryText = (name) => readFileSync(join(libraryFolder, `${name}.js`), 'utf8');
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function open(kind, source, { exe = probeExe, args = [], data = {}, width = 480, height = 320 } = {}) {
+export function open(kind, source, { exe = probeExe, args = [], data = {}, libraries = [], width = 480, height = 320 } = {}) {
   const child = spawn(exe, args);
   const lines = [];
   const waiting = [];
@@ -51,7 +56,9 @@ export function open(kind, source, { exe = probeExe, args = [], data = {}, width
       });
     },
     async start() {
-      host.send('load ' + JSON.stringify({ kind, source, title: 'probe' }));
+      // As the app does: the text of the libraries the visual named goes with its program.
+      const texts = libraries.map(libraryText);
+      host.send('load ' + JSON.stringify({ kind, source, title: 'probe', ...(texts.length ? { libraries: texts } : {}) }));
       const loaded = await host.until((l) => l === 'loaded' || l.startsWith('gone='));
       if (loaded === 'loaded') host.post({ type: 'start', width, height, theme, data });
       return loaded === 'loaded';

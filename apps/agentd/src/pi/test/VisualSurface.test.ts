@@ -6,6 +6,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ensureContextLimitExtension } from '../contextLimitExtension.js';
+import { eachCallInItsOwnRun } from './fakes.js';
 
 type Result = { content: { text: string }[]; details?: unknown };
 type Tool = {
@@ -25,11 +26,8 @@ async function tools(t: TestContext, child = false) {
   );
   const registered = new Map<string, Tool>();
   module.default({
-    on() {},
     registerCommand() {},
-    registerTool(tool: Tool) {
-      registered.set(tool.name, tool);
-    }
+    ...eachCallInItsOwnRun(registered)
   });
   return registered;
 }
@@ -195,4 +193,51 @@ test('a replaced visual is left out of later requests and points to ui_inspect',
 
 test('subagents get no ui_visualize', async (t) => {
   assert.equal((await tools(t, true)).has('ui_visualize'), false);
+});
+
+const libraries = ['d3', 'chartjs', 'mermaid', 'three', 'katex'];
+
+test('a visual names libraries from a closed list, and one saved without the field still publishes', async (t) => {
+  const tool = await visualize(t);
+  const result = await tool.execute('all', definition({ kind: 'document', libraries }));
+  assert.deepEqual(result.details, { revision: 1, definition: definition({ kind: 'document', libraries }) });
+  await tool.execute('canvas', definition({ libraries: ['d3', 'chartjs', 'three'] }));
+  await tool.execute('none', definition({ libraries: [] }));
+  await tool.execute('old', definition());
+});
+
+test('unknown, addressed, versioned and repeated library names are refused with a correction', async (t) => {
+  const tool = await visualize(t);
+  const cases: [unknown, RegExp][] = [
+    [['lodash'], /libraries\[0\].*d3.*chartjs.*mermaid.*three.*katex/],
+    [['https://cdn.example/d3.js'], /libraries\[0\].*d3/],
+    [['d3@6'], /libraries\[0\]/],
+    [['../d3'], /libraries\[0\]/],
+    [['d3', 'd3'], /libraries names d3 twice/],
+    ['d3', /libraries/]
+  ];
+  for (const [names, diagnostic] of cases)
+    await assert.rejects(tool.execute('bad', definition({ kind: 'document', libraries: names })), diagnostic);
+});
+
+test('mermaid and katex need a document, and a canvas is told so', async (t) => {
+  const tool = await visualize(t);
+  for (const name of ['mermaid', 'katex'])
+    await assert.rejects(tool.execute('bad', definition({ libraries: [name] })), new RegExp(`${name}.*kind document`));
+});
+
+test('the declaration only names the list; ui_examples gives a working example per library on demand', async (t) => {
+  const registered = await tools(t);
+  const description = registered.get('ui_visualize')!.description;
+  for (const name of libraries) assert.match(description, new RegExp(name));
+  const read = async (components: string[]) =>
+    (await registered.get('ui_examples')!.execute('read', { components })).content[0]!.text;
+  for (const name of libraries) {
+    const example = JSON.parse(await read([name]));
+    assert.deepEqual(example.visual.libraries, [name]);
+    await registered.get('ui_visualize')!.execute('example', example);
+  }
+  // The full set of examples does not grow with them.
+  const all = JSON.parse((await registered.get('ui_examples')!.execute('all', {})).content[0]!.text);
+  assert.equal(all.filter((item: { visual?: { libraries?: string[] } }) => item.visual?.libraries).length, 0);
 });

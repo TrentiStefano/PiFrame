@@ -15,6 +15,8 @@ import 'chat_search_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import 'native_surface_content.dart';
+import 'native_surface_deferred.dart';
+import 'native_surface_source.dart';
 import 'native_surface_height.dart';
 import 'native_surface_review.dart';
 import 'expanded_surface.dart';
@@ -173,9 +175,13 @@ class NativeSurfaceBody extends ConsumerWidget {
     required this.surface,
     required this.view,
     this.expanded = false,
+    this.newest,
   });
 
   final bool expanded;
+
+  /// The newest revision, where the loaded chat may not hold it.
+  final GeneratedSurface? newest;
 
   final String sessionId;
   final GeneratedSurface surface;
@@ -183,13 +189,31 @@ class NativeSurfaceBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (surface.deferred) {
+      return DeferredSurface(
+        sessionId: sessionId,
+        surface: surface,
+        placeholderHeight: customVisualHeight,
+        builder: (loaded) =>
+            NativeSurfaceBody(sessionId: sessionId, surface: loaded, view: view, expanded: expanded, newest: newest),
+      );
+    }
     if (surface.visual case final visual?) {
-      return CustomVisual(surface: surface, visual: visual, view: view);
+      return CustomVisual(sessionId: sessionId, surface: surface, visual: visual, view: view, newest: newest);
     }
     if (surface.components.isEmpty) {
-      return Text(
+      final notice = Text(
         ref.watch(appStringsProvider).transcriptSurfaceUnsupported,
         style: FrameText.of(context).label.copyWith(color: context.tokens.textMuted),
+      );
+      final source = surface.unsupportedSource;
+      if (source == null) return notice;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          notice,
+          VisualSource(source: source, view: view),
+        ],
       );
     }
     // A surface still being written has no revision to name, so it cannot submit.
@@ -211,8 +235,15 @@ class NativeSurfaceBody extends ConsumerWidget {
           expanded: expanded,
           onOpenFile: (path) => openSurfaceFile(context, ref, sessionId, path),
           onSubmit: submits && !readOnly
-              ? (intent) =>
-                    submitSurfaceForm(context, ref, sessionId: sessionId, surface: surface, view: view, intent: intent)
+              ? (intent) => submitSurfaceForm(
+                  context,
+                  ref,
+                  sessionId: sessionId,
+                  surface: surface,
+                  view: view,
+                  intent: intent,
+                  newest: newest,
+                )
               : null,
         ),
         if (sent > 0)

@@ -178,3 +178,6 @@ apps/pi_frame/assets/CHANGELOG.md
 
 # Golden screens: the mismatch images of the last run (apps/pi_frame/test/golden_screens_test.dart)
 apps/pi_frame/test/failures/
+
+# Libraries of custom visuals, built from the pinned npm packages by tools/scripts/build-visual-libraries.mjs
+apps/pi_frame/assets/visual_libraries/*.js

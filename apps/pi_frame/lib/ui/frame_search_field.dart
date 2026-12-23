@@ -27,6 +27,9 @@ class FrameSearchField extends StatefulWidget {
   final bool enabled;
   final bool autofocus;
 
+  /// Called by Escape on an empty field, instead of only removing focus.
+  final VoidCallback? onDismiss;
+
   const FrameSearchField({
     super.key,
     required this.keyPrefix,
@@ -38,6 +41,7 @@ class FrameSearchField extends StatefulWidget {
     this.onClear,
     this.enabled = true,
     this.autofocus = false,
+    this.onDismiss,
   });
 
   @override
@@ -75,6 +79,8 @@ class _FrameSearchFieldState extends State<FrameSearchField> {
     }
     if (_controller.text.isNotEmpty) {
       _clear();
+    } else if (widget.onDismiss case final dismiss?) {
+      dismiss();
     } else {
       _focusNode.unfocus();
     }

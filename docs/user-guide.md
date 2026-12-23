@@ -219,6 +219,21 @@ confirmation. Close it with the close button, `Esc` or the back gesture (in the 
 left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
 opening Settings or Review changes closes the view.
 
+#### Finding an earlier view
+
+The title of the expanded view opens the list of every view in this conversation, including those far back in the
+history. Type to search by title; two views with the same title are told apart by their ID. Choosing one opens its
+latest version. Only the current branch of the current session is listed: views from other branches, other
+sessions, side conversations and subagents are not. A very long session lists its 200 newest views.
+
+A view with more than one version shows **Revision 3 of 3** with arrows to the earlier ones. An earlier version is
+marked **Older revision**, and **Show latest** returns to the newest. Looking at it changes nothing for you in the
+chat or on your other devices; a form sent from it asks whether to use the latest version or send the older values.
+A view that this version of PiFrame cannot draw is listed too and shows its summary.
+
+**Go to answer**, the speech bubble in the header, scrolls the chat to the answer that version came from, loading
+older history if needed. When the view covers the chat (fullscreen or a narrow window) it closes first.
+
 ### Custom visuals
 
 Pi can also write its own simulation or graphic. Such a visual is a program written by a model, so it is framed and
@@ -230,8 +245,8 @@ sessions:
 | Where | Custom visuals |
 | :--- | :--- |
 | Windows app | Run once the isolation check passes on your device. It runs after the app starts and again when Microsoft updates the WebView2 Runtime; **Settings → General → Generated visuals → Isolation check** shows the result |
-| Web, in Chrome and Firefox on a computer | Canvas drawings run once the browser passes a check. A visual that needs a web page does not |
-| Other browsers, the iPhone home-screen app, macOS and Linux apps | Do not run |
+| Web, in Chrome and Firefox on a computer, and the iPhone home-screen app | Canvas drawings run once the browser passes a check. A visual that needs a web page does not |
+| Other browsers (a Safari tab on the iPhone included), iPad, macOS and Linux apps | Do not run |
 
 Where one does not run, the card shows its title, text summary and the reason. **Show source** opens the program as
 selectable text; a very long one is shown in part, with a button that copies all of it.
@@ -240,12 +255,47 @@ They are on by default. **Settings → General → Generated visuals → Custom 
 PiFrame stops a visual that hangs. On Windows it also limits its memory; a browser cannot, so a visual can use a lot of
 it there.
 
-A canvas drawing only draws: clicks, touch and keys go to PiFrame, not to it. On Windows a visual that is a web page can
-be clicked and typed into; `Esc` returns to PiFrame. If such a page writes to the clipboard, PiFrame empties the
+A canvas drawing can be clicked, dragged and, once clicked, typed into; `Esc` and `Tab` return to PiFrame. The mouse
+wheel scrolls the chat, unless the drawing asked for it and you have clicked into it. On the web, dragging with a finger
+scrolls the chat. On Windows a visual that is a web page can also be clicked and typed into. If such a page writes to the clipboard, PiFrame empties the
 clipboard and stops the visual, so what you had copied before is lost.
+
+A visual cannot send anything to Pi. It can suggest an action, shown by PiFrame above the visual as **Suggested by the
+visual** with a short name. **Review…** opens PiFrame's confirmation with the exact message and values that would be
+sent; nothing goes to Pi until you press **Send** there, and **Cancel** drops it. The visual's program wrote that text,
+so read it: it may not match what the visual draws. While Pi works you can queue it or steer, as with a form. Read-only
+sessions and view-only devices can read it but not send it. The visual is not told what you did, and a suggestion is
+gone when the visual stops.
 
 While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
 program or 2 MiB of data is never shown as a visual.
+
+#### Changing and reopening a visual
+
+Ask Pi to change a visual and it publishes the next version, either whole or by changing only some lines of the program
+or its values. A change that does not fit, for example one that makes the program too large, is not published: the
+version you had stays. Earlier versions are kept with their program and values, after a restart, in a fork and on your
+other devices, and you can step through them in the expanded view.
+
+Opening an old conversation sends nothing and starts no run of Pi. A visual in it runs only while it is on screen,
+under the same checks and limits as a new one. A large one is fetched when you come to it; if that fails, **Try again**
+asks once more. A visual made by a newer PiFrame shows its title, summary and program.
+
+#### Libraries
+
+A visual can use the libraries PiFrame ships with the app. Pi picks them; nothing is downloaded, and a visual gets only
+the ones it names.
+
+| Library | For | Windows app | Web and iPhone app |
+| :--- | :--- | :--- | :--- |
+| D3 | scales, shapes and layouts | canvas drawings and web pages | canvas drawings |
+| Chart.js | charts | canvas drawings and web pages | canvas drawings |
+| Three.js | 3D views | canvas drawings and web pages | canvas drawings |
+| Mermaid | diagrams | web pages | not available |
+| KaTeX | mathematical notation | web pages | not available |
+
+Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A canvas 3D view can be
+turned by dragging; with a finger, drag it sideways, since an up-and-down drag scrolls the chat.
 
 ### Asking about an earlier view
 
@@ -277,8 +327,29 @@ Type `/visualize`, then say what to show, for example `/visualize how a request 
 command becomes a chip, and `Enter` sends your request to Pi as a normal message. It works in **Automatic** and
 **On request**. In **Off** PiFrame sends nothing and tells you where to change the mode.
 
-**Automatic repair** is on by default and shared too, but PiFrame does not repair views yet, so the switch cannot
-be changed.
+#### When a view fails
+
+**Automatic repair** is on by default and shared by all your devices. With it on, Pi gets a chance to fix a view
+during the answer that made it, at most twice after the first failure:
+
+- A view PiFrame refuses (malformed, too large, a broken change) is returned to Pi with the reason.
+- A custom visual that Pi published in the answer still being written, and that fails on your screen (a script
+  error, no sign of starting, a renderer that stops, a message PiFrame does not allow), is reported to Pi. Pi gets
+  PiFrame's description of the failure and the visual's own error text, cut short and marked as untrusted. It does
+  not appear in the conversation as a message of yours. This needs Pi 0.87 or later.
+
+After that Pi is told to explain in words. A version that could not be published changes nothing: the one before it
+stays. With the switch off, Pi is told not to try again; switching it off during an answer counts at once.
+
+Nothing is repaired once the answer has ended or you stopped it, when you reopen or scroll back through a
+conversation, from a side conversation, from a read-only session or from a paired device in view mode. A visual that
+cannot run on a device, or that you or PiFrame stopped, has not failed.
+
+A custom visual whose program failed also offers **Ask Pi to fix it**, whether or not automatic repair is on. It opens
+PiFrame's confirmation with the exact message: PiFrame's request, what happened, and the visual's own error quoted.
+Nothing is sent until you press **Send**, and the failed program is not started again. The button is not shown in a
+read-only session, on a device in view mode, or once Pi has published a newer version. A view that Pi never managed to
+publish has no button: ask Pi in your own words.
 
 Under **This device** each device keeps its own choices:
 

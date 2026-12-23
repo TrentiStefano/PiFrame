@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { surfaceSchema, type SurfaceDefinition } from '@piframe/pcp-ts';
 import { ensureContextLimitExtension } from '../contextLimitExtension.js';
+import { eachCallInItsOwnRun } from './fakes.js';
 
 /** Characters all ui_* declarations may add to every request. Raise it only with a measured reason. */
 const DECLARATION_BUDGET = 12_000;
@@ -27,11 +28,8 @@ async function tools(t: TestContext) {
   const module: { default: (pi: object) => void } = await import(pathToFileURL(ensureContextLimitExtension(dir)).href);
   const registered = new Map<string, Tool>();
   module.default({
-    on() {},
     registerCommand() {},
-    registerTool(tool: Tool) {
-      registered.set(tool.name, tool);
-    }
+    ...eachCallInItsOwnRun(registered)
   });
   return (name: string) => registered.get(name)!;
 }

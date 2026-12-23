@@ -11,6 +11,7 @@ import type {
   surfaceSchema
 } from '@piframe/pcp-ts';
 import type { VisualTool } from './visualTool.js';
+import type { SurfaceRepair } from './surfaceRepair.js';
 import type { surfaceDeclaration } from './surfaceDeclaration.js';
 
 /** Emitted with the main worker extension. Keep this function self-contained. */
@@ -24,7 +25,8 @@ export function nativeSurfaceExtension(
   schema: typeof surfaceSchema,
   declare: typeof surfaceDeclaration,
   storedMode: () => unknown = () => undefined,
-  visual?: VisualTool
+  visual?: VisualTool,
+  repair?: SurfaceRepair
 ): void {
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   type Rule = {
@@ -41,6 +43,7 @@ export function nativeSurfaceExtension(
     maxItems?: number;
     maxLength?: number;
     pattern?: string;
+    required?: readonly string[];
   };
   const declared = declare(schema);
   /** Model text quoted back in an error, cut so a refusal stays short. */
@@ -90,8 +93,10 @@ export function nativeSurfaceExtension(
             `${path} has extra fields: ${extra.slice(0, 5).map(clip).join(', ')}. Allowed: ${fields.join(', ')}.`
           );
         for (const [key, child] of Object.entries(rule.properties)) {
-          if (!Object.hasOwn(value, key))
+          if (!Object.hasOwn(value, key)) {
+            if (rule.required && !rule.required.includes(key)) continue;
             throw new Error(`${path}.${key} is missing; expected ${declared.describe(child)}`);
+          }
           check(child, Reflect.get(value, key), path + '.' + key);
         }
       }
@@ -560,6 +565,8 @@ export function nativeSurfaceExtension(
     data?: { id: string; fields: object }[];
     components?: Node[];
     definition?: SurfaceDefinition;
+    edits?: unknown;
+    visualData?: unknown;
   };
   // Results Pi has not written yet, for calls that share one assistant message.
   // Nothing else is remembered: a restarted worker reads the recorded branch.
@@ -690,31 +697,52 @@ export function nativeSurfaceExtension(
       throw new Error('ui_update.definition must be an object with all the arguments of ui_render.');
   }
   function update(callId: string, change: Change, ctx: Context | undefined) {
-    const allowed = ['surfaceId', 'baseRevision', 'title', 'alternative', 'data', 'components', 'definition'];
+    const native = ['data', 'components', 'definition'];
+    const custom = ['edits', 'visualData'];
+    const allowed = ['surfaceId', 'baseRevision', 'title', 'alternative', ...native, ...custom];
     const extra = Object.keys(change).find((key) => !allowed.includes(key));
     if (extra) throw new Error('ui_update has no field ' + clip(extra) + '.');
     checkChange(change);
-    const kinds = [change.data, change.components, change.definition].filter((kind) => kind !== undefined);
-    if (kinds.length !== 1) throw new Error('Send exactly one of data, components or definition.');
-    if (change.definition && (change.title !== undefined || change.alternative !== undefined))
-      throw new Error('Put title and alternative inside definition.');
     const current = latest(ctx, change.surfaceId);
     if (!current)
       throw new Error('No surface ' + clip(change.surfaceId) + ' in this conversation. Create it with ui_render.');
     const { revision, definition: base } = current;
-    if (!('message' in base))
-      throw new Error(
-        `Surface ${clip(change.surfaceId)} is a custom visual. Call ui_visualize again with the same surfaceId and the complete source.`
-      );
+    const given = (names: string[]) => names.filter((name) => Reflect.get(change, name) !== undefined).length;
+    if (!('message' in base)) {
+      if (given(native) || !given(custom))
+        throw new Error(
+          `Surface ${clip(change.surfaceId)} is a custom visual. Send edits and/or visualData, ` +
+            'or call ui_visualize with its surfaceId and the complete source.'
+        );
+      if (cutOff(ctx, callId)) throw new Error('The reply was cut off before this call was complete. Send it again.');
+    } else {
+      if (given(custom))
+        throw new Error(
+          `Surface ${clip(change.surfaceId)} is not a custom visual: send data, components or definition.`
+        );
+      if (given(native) !== 1) throw new Error('Send exactly one of data, components or definition.');
+      if (change.definition && (change.title !== undefined || change.alternative !== undefined))
+        throw new Error('Put title and alternative inside definition.');
+    }
     if (change.baseRevision !== revision) {
-      throw new Error(
+      const conflict = new Error(
         `Surface ${clip(change.surfaceId)} is at revision ${revision}, not ${clip(change.baseRevision)}. ` +
           `Apply your change to revision ${revision} and send baseRevision ${revision}.`
       );
+      throw Object.assign(conflict, { staleRevision: true });
     }
+    // A change that fails its checks publishes nothing: the revision before it stays current.
     try {
-      const next = apply(base, change);
-      validate(next, 'ui_update');
+      let next: Published;
+      if ('message' in base) {
+        next = apply(base, change);
+        validate(next, 'ui_update');
+      } else {
+        next = visual!.edit(base, change);
+        // Its byte limits first: they say more than the schema's character counts.
+        visual!.validate(next);
+        check(visual!.schema, next, 'ui_update');
+      }
       return publish(callId, next, revision + 1);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
@@ -726,7 +754,7 @@ export function nativeSurfaceExtension(
     name: 'ui_examples',
     label: 'Show examples',
     description:
-      'Read complete ui_render examples for the PiFrame catalog when needed, or the exact JSON schema of up to 10 named components.',
+      'Read complete ui_render examples for the PiFrame catalog when needed, or the exact JSON schema of up to 10 named components; a ui_visualize library name gives its example.',
     parameters: {
       type: 'object',
       properties: { components: { type: 'array', items: { type: 'string' } } },
@@ -737,7 +765,10 @@ export function nativeSurfaceExtension(
       const options = schema.properties.message.properties.createSurface.properties.components.items.oneOf;
       const shapes = names.map((name) => {
         const option = options.find((o) => o.properties.component.const === name);
-        return option ? JSON.stringify(option) : `No component ${clip(name)}.`;
+        // A library of a custom visual is asked for by its name, like a component.
+        const example = visual?.libraryExamples.find((entry) => entry.library === name)?.example;
+        if (option || example) return JSON.stringify(option ?? example);
+        return `No component ${clip(name)}.`;
       });
       return {
         content: [
@@ -770,7 +801,7 @@ export function nativeSurfaceExtension(
     name: 'ui_update',
     label: 'Update generated surface',
     description:
-      'Refresh or refine a surface already shown in this conversation. Name its surfaceId and the baseRevision you read, then send exactly one of: data (change fields of existing components), components (replace or add whole components by ID; what they leave unused is removed) or definition (regenerate it). Earlier answers keep their revision. Call it when asked or while working, never to poll.',
+      'Refresh or refine a surface already shown in this conversation. Name its surfaceId and the baseRevision you read. For a ui_render surface send exactly one of: data (change fields of existing components), components (replace or add whole components by ID; what they leave unused is removed) or definition (regenerate it). For a custom visual send edits of its source and/or visualData. Earlier answers keep their revision. Call it when asked or while working, never to poll.',
     parameters: declared.update,
     async execute(id: string, args: Change, _signal?: unknown, _update?: unknown, ctx?: Context) {
       return update(id, args, ctx);
@@ -816,9 +847,15 @@ export function nativeSurfaceExtension(
       pi.registerTool?.({
         ...tool,
         async execute(...args: never[]) {
-          if (storedMode() === 'off')
-            throw new Error('Generated visuals are turned off in PiFrame settings. Answer in prose.');
-          return tool.execute(...args);
+          const run = async () => {
+            if (storedMode() !== 'off') return tool.execute(...args);
+            const off = new Error('Generated visuals are turned off in PiFrame settings. Answer in prose.');
+            throw Object.assign(off, { notRepair: true });
+          };
+          if (!repair || !['ui_render', 'ui_update', 'ui_visualize'].includes(tool.name)) return run();
+          const given: unknown[] = args;
+          const published = (id: string) => latest(given[4] as Context | undefined, id) !== undefined;
+          return repair.run(tool.name, String(given[0]), given[1], published, run);
         }
       });
     }

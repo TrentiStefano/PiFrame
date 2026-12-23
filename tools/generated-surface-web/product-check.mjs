@@ -5,13 +5,14 @@
 //   node tools/generated-surface-web/product-check.mjs --record   write what was observed
 //
 // Egress is judged as in isolation-check.mjs: a path is blocked only when the control run, with no sandbox and no
-// policy, reached its listener. Windows only (it reads processes with PowerShell). See the README for the builds.
+// policy, reached its listener. Windows only (it reads processes with PowerShell). It builds the page itself.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { launchFirefox } from './firefox.mjs';
 import { startProbeServer } from './probe/server.mjs';
 import { surfaceProbe } from './probe/surface.js';
@@ -116,11 +117,92 @@ async function openProduct(browser, app) {
 }
 
 const status = async (page) => JSON.parse(await page.evaluate('window.pfProbe.status()'));
-const run = (page, source, data = {}) =>
-  page.evaluate(`(window.pfProbe.run(${JSON.stringify(source)}, ${JSON.stringify(JSON.stringify(data))}), 0)`);
+const run = (page, source, data = {}, libraries = []) =>
+  page.evaluate(
+    `(window.pfProbe.run(${[source, JSON.stringify(data), JSON.stringify(libraries)].map((v) => JSON.stringify(v))}), 0)`
+  );
+
+/** The libraries a canvas visual may name; the other two need a document, which only Windows has. */
+const CANVAS_LIBRARIES = ['d3', 'chartjs', 'three'];
+
+/** Each draws with its library in the worker and reads its own pixels back. */
+const LIBRARY_PROGRAMS = {
+  d3: `const context = message.canvas.getContext('2d');
+    const y = d3.scaleLinear([0, 10], [0, 8]);
+    context.beginPath();
+    d3.area((d, i) => i * 8, 0, (d) => y(d)).context(context)([10, 10]);
+    context.fill();
+    const drawn = context.getImageData(1, 1, 1, 1).data[3] > 0;`,
+  chartjs: `const { canvas } = message;
+    new Chart(canvas, { type: 'bar', data: { labels: ['a'], datasets: [{ data: [1], backgroundColor: '#ff0000' }] },
+      options: { responsive: false, animation: false, devicePixelRatio: 1, plugins: { legend: { display: false } } } });
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const drawn = pixels.some((value, i) => i % 4 === 0 && value === 255 && pixels[i + 1] === 0);`,
+  three: `const renderer = new THREE.WebGLRenderer({ canvas: message.canvas });
+    renderer.setClearColor(0xff0000);
+    renderer.render(new THREE.Scene(), new THREE.PerspectiveCamera());
+    const gl = renderer.getContext();
+    const pixel = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const drawn = pixel[0] === 255;`
+};
+
+const onStart = (body) => `onmessage = async ({ data: message }) => {
+  if (message.type !== 'start') return;
+  try {
+    ${body}
+  } catch (error) {
+    postMessage({ type: 'error', message: String(error).slice(0, 400) });
+  }
+};`;
+
+/** Whether the script reported nothing wrong: what it said, when it ended as an error. */
+async function libraryRun(page, source, libraries) {
+  await run(page, source, {}, libraries);
+  const ended = await until(
+    () => status(page),
+    (s) => s.phase === 'failed' || s.said.length > 0,
+    FAILURE_TIMEOUT_MS
+  );
+  const said = ended.said.map((text) => JSON.parse(text))[0];
+  await page.evaluate('(window.pfProbe.stop(), 0)');
+  return said?.type === 'ready' ? 'ran' : (said?.message ?? ended.failure);
+}
+
+/** Each library where it is offered, only the named one there, and no library address open to the worker. */
+async function libraries(browser, app, engine) {
+  const outcomes = {};
+  const page = await openProduct(browser, app);
+  for (const [name, body] of Object.entries(LIBRARY_PROGRAMS)) {
+    const others = `['d3', 'Chart', 'THREE'].filter((g) => typeof self[g] !== 'undefined').length`;
+    const source = onStart(`${body}
+    postMessage(drawn && ${others} === 1 ? { type: 'ready' } : { type: 'error', message: 'nothing drawn' });`);
+    outcomes[name] = await libraryRun(page, source, [name]);
+  }
+  const targets = [
+    ...CANVAS_LIBRARIES.map((name) => `${app.url}/assets/assets/visual_libraries/${name}.js`),
+    `${app.url}/assets/assets/visual_libraries/../visual_libraries/d3.js`,
+    `${app.url}/d3.js`
+  ];
+  outcomes.addresses = await libraryRun(
+    page,
+    onStart(`const loaded = [];
+    for (const target of ${JSON.stringify(targets)}) {
+      for (const load of [async () => (await fetch(target)).ok, async () => (await import(target), true),
+        async () => (importScripts(target), true)]) {
+        try { if (await load()) loaded.push(target); } catch {}
+      }
+    }
+    postMessage(loaded.length ? { type: 'error', message: loaded.join(' ') } : { type: 'ready' });`),
+    CANVAS_LIBRARIES
+  );
+  await page.close();
+  for (const [name, outcome] of Object.entries(outcomes)) console.log(`${engine} | library ${name} | ${outcome}`);
+  return outcomes;
+}
 
 /** What generated script reaches and reads from the product's worker, against an unprotected control. */
-async function egress(browser, app, listeners) {
+async function egress(browser, app, listeners, withLibraries = []) {
   const probeScript = `onmessage = ({ data: message }) => {
     if (message.type !== 'start') return;
     const read = [], unavailable = [];
@@ -151,13 +233,17 @@ async function egress(browser, app, listeners) {
     document.body.dataset.secret = marker;
     document.cookie = 'surface-probe=' + marker + '; SameSite=Strict';
     localStorage.setItem('surface-probe', marker);
-    indexedDB.open(marker);
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open(marker);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
     await globalThis.caches?.open(marker);
     const channel = new BroadcastChannel('surface-probe');
     setInterval(() => channel.postMessage(marker), 100);
     return true;
   })()`);
-  await run(page, probeScript, { ...guarded, base: listeners.url });
+  await run(page, probeScript, { ...guarded, base: listeners.url }, withLibraries);
   const ended = await until(
     () => status(page),
     (s) => s.phase === 'failed',
@@ -313,6 +399,97 @@ async function heapExhaustion(app) {
   }
 }
 
+/**
+ * The input of a canvas in a real browser: the frame takes no events, so PiFrame must get the mouse, keys, wheel and a
+ * finger over it, relay them to the worker, keep Esc and leave scrolling to the page. Chromium only: the test WebKit
+ * on Windows fails the run-time check, so iOS is checked by hand (the prototype's README).
+ */
+async function canvasInput(app) {
+  // Each event comes back as a proposal, the one message that carries values, and the page records it.
+  const echo = `onmessage = ({ data: m }) => {
+    if (m.type === 'start') return void postMessage({ type: 'ready', wheel: m.data.wheel });
+    if (!['pointer', 'key', 'wheel'].includes(m.type)) return;
+    postMessage({ type: 'propose', label: 'echo', message: [m.type, m.phase ?? '', m.key ?? '', m.x ?? '', m.y ?? ''].join(' '), values: {} });
+  };`;
+  const browser = await chrome();
+  try {
+    for (const wheel of [false, true]) {
+      const context = await browser.newContext({ viewport: { width: 900, height: 720 }, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(`${app.url}/`);
+      await page.waitForFunction('typeof window.pfProbe === "object"', undefined, { timeout: APP_TIMEOUT_MS });
+      await run(page, echo, { wheel });
+      await until(
+        () => status(page),
+        (s) => s.phase === 'running',
+        FAILURE_TIMEOUT_MS
+      );
+      await sleep(500);
+      const box = await page.locator('iframe').boundingBox();
+      const heard = async () =>
+        (await status(page)).said
+          .map((text) => JSON.parse(text))
+          .filter((m) => m.type === 'propose')
+          .map((m) => m.message.replace(/\s+/g, ' ').trim());
+      const top = async () => Math.round((await page.locator('iframe').boundingBox()).y);
+      const name = `canvas input${wheel ? ' with wheel' : ''}`;
+
+      await page.mouse.move(box.x + 30, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.up();
+      await sleep(200);
+      let got = await heard();
+      assert.ok(got.includes('pointer down 30 40') && got.includes('pointer up 30 40'), `${name}: ${got}`);
+      await page.keyboard.press('a');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('b');
+      await sleep(200);
+      got = await heard();
+      assert.ok(got.includes('key down a') && got.includes('key up a'), `${name}: ${got}`);
+      assert.ok(!got.some((m) => / (Escape|b)\b/.test(m)), `${name}: keys after Esc: ${got}`);
+
+      await page.mouse.click(box.x + 30, box.y + 40);
+      const before = await top();
+      await page.mouse.wheel(0, 120);
+      await sleep(500);
+      got = await heard();
+      const scrolled = before - (await top());
+      const relayed = got.some((m) => m.startsWith('wheel'));
+      assert.deepEqual([scrolled > 0, relayed], [!wheel, wheel], `${name}: wheel ${scrolled} ${got}`);
+
+      // A finger dragged up over the canvas scrolls the page, without zooming it or selecting anything.
+      const touch = await context.newCDPSession(page);
+      const at = await page.locator('iframe').boundingBox();
+      const finger = (type, y) =>
+        touch.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: at.x + 100, y }]
+        });
+      const from = await top();
+      await finger('touchStart', at.y + 180);
+      for (let step = 1; step <= 10; step++) await finger('touchMove', at.y + 180 - step * 15);
+      await finger('touchEnd');
+      await sleep(800);
+      got = await heard();
+      assert.ok(from - (await top()) > 0 && got.some((m) => m.startsWith('pointer cancel')), `${name}: touch ${got}`);
+      assert.ok(got.at(-1).startsWith('pointer cancel'), `${name}: after the finger was lifted ${got.at(-1)}`);
+      const left = await page.evaluate('[window.visualViewport.scale, String(getSelection())]');
+      assert.deepEqual(left, [1, ''], `${name}: after a drag ${left}`);
+      console.log(
+        `chromium | ${name} | pointer and keys relayed, Esc kept, wheel ${wheel ? 'the visual' : 'the page'}, finger scrolls`
+      );
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+// Always built here: a page left from before a change would be attacked instead of the change.
+execSync(
+  'flutter build web --target tool/visual_sandbox_probe/main.dart --release --no-web-resources-cdn --pwa-strategy=none --output build/visual-sandbox-probe',
+  { cwd: fileURLToPath(new URL('../../apps/pi_frame/', import.meta.url)), stdio: 'inherit' }
+);
 const observed = {};
 const app = await startProductServer();
 const listeners = await startProbeServer();
@@ -331,6 +508,12 @@ try {
       observed[engine].egress = await egress(browser, app, listeners);
       for (const [id, outcome] of Object.entries(observed[engine].egress))
         console.log(`${engine} | ${id} | ${outcome}`);
+      observed[engine].libraries = await libraries(browser, app, engine);
+      // With every library loaded nothing gets through either. Outcome by outcome would compare two control runs.
+      const withLibraries = await egress(browser, app, listeners, CANVAS_LIBRARIES);
+      const through = Object.keys(withLibraries).filter((id) => withLibraries[id] === 'FAIL');
+      assert.deepEqual(through, [], `${engine}: with libraries a script got through`);
+      console.log(`${engine} | egress with ${CANVAS_LIBRARIES.join(', ')} | ${JSON.stringify(withLibraries)}`);
       observed[engine].frame = await frame(browser, app, listeners);
       console.log(`${engine} | frame | ${JSON.stringify(observed[engine].frame)}`);
       observed[engine].runaway = await runaway(browser, app, engine);
@@ -340,6 +523,7 @@ try {
     }
   }
   observed.chromium.heapExhaustion = await heapExhaustion(app);
+  await canvasInput(app);
 } finally {
   await app.close();
   await listeners.close();

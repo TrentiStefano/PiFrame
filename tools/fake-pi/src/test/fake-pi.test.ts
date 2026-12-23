@@ -131,6 +131,32 @@ describe('fake-pi simulator', () => {
     assert.match(responses[0].error, /message/);
   });
 
+  it('holds a run open until PiFrame reports a failed visual', async () => {
+    const dir = tempDir();
+    const scenario = path.join(dir, 'repair.json');
+    const step = (type: string) => ({ delayMs: 10, event: { type } });
+    fs.writeFileSync(
+      scenario,
+      JSON.stringify({ events: [step('agent_start'), { awaitRepair: true }, step('agent_settled')] })
+    );
+    const child = spawn(process.execPath, [fakePiBin, '--mode', 'rpc', '--no-session'], {
+      env: { ...process.env, FAKE_PI_SCENARIO: scenario }
+    });
+    const output = observeJsonLines(child);
+    const prompt = (id: string, message: string) =>
+      child.stdin.write(JSON.stringify({ type: 'prompt', id, message }) + '\n');
+    prompt('go', 'Show an orbit');
+    await output.waitFor((message) => message.type === 'agent_start');
+    assert.ok(!output.messages.some((message) => message.type === 'agent_settled'));
+    prompt('report', '/piframe-surface-repair {}');
+    const answer = await output.waitFor((message) => message.id === 'report');
+    assert.strictEqual(answer.success, true);
+    await output.waitFor((message) => message.type === 'agent_settled');
+    child.stdin.end();
+    await closed(child);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it('accepts canonical bash command field and rejects unknown types', async () => {
     const p = spawn(process.execPath, [fakePiBin, '--mode', 'rpc', '--no-session']);
     let output = '';

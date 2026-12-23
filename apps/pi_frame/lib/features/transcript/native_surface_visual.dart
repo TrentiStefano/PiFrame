@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -9,28 +8,35 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../data/surfaces/surface_device_settings.dart';
+import '../../data/surfaces/visual_failure_report.dart';
 import '../../data/surfaces/visual_sandbox.dart';
 import '../../data/surfaces/visual_sandbox_registry.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_component_state.dart';
 import '../../domain/session/surface_visual.dart';
-import '../../ui/code/code_block.dart';
 import '../../ui/frame_linear_progress.dart';
+import 'native_surface_proposal.dart';
+import 'native_surface_repair.dart';
+import 'native_surface_source.dart';
 import 'native_surface_view_state.dart';
+import 'visual_canvas_input.dart';
 
 /// The height a running visual draws in.
-const _visualHeight = FrameSpace.x12 * 6;
-
-/// How much source the card draws; the rest is reachable through copy.
-const _shownSourceLength = 20000;
+const customVisualHeight = FrameSpace.x12 * 6;
 
 /// What one revision of a visual keeps between its views: a failed one is never started again.
 class _VisualState extends SurfaceComponentState {
   VisualFailure? failure;
-  var sourceShown = false;
+
+  /// Set with [failure] when the program is what failed (see [VisualSandboxSession.diagnosis]).
+  String? diagnosis;
+  String? errorText;
+
+  /// The revision has proposed before: its row keeps its place.
+  var proposed = false;
 
   @override
-  bool get isPristine => failure == null && !sourceShown;
+  bool get isPristine => failure == null;
 
   @override
   _VisualState copy() => _VisualState();
@@ -39,8 +45,19 @@ class _VisualState extends SurfaceComponentState {
 /// The card body of a custom visual. It is framed and labelled apart from PiFrame's own controls, and shows either a
 /// renderer of a verified backend or why none runs. The source is only ever displayed as text otherwise.
 class CustomVisual extends ConsumerStatefulWidget {
-  const CustomVisual({super.key, required this.surface, required this.visual, required this.view});
+  const CustomVisual({
+    super.key,
+    required this.sessionId,
+    required this.surface,
+    required this.visual,
+    required this.view,
+    this.newest,
+  });
 
+  /// The newest revision, where the loaded chat may not hold it.
+  final GeneratedSurface? newest;
+
+  final String sessionId;
   final GeneratedSurface surface;
   final SurfaceVisualPayload visual;
   final NativeSurfaceViewState view;
@@ -130,7 +147,10 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   void _sync() {
     final backend = ref.read(visualSandboxRegistryProvider).resolve(widget.visual.kind).backend;
     if (backend == null || _run.failure != null || !_onScreen()) {
+      final shown = _session?.proposal != null;
       _release();
+      // Its proposal went with it.
+      if (shown && mounted) setState(() {});
       return;
     }
     final session = _session;
@@ -145,7 +165,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     }
     // The card is laid out by now; the renderer sits inside its border and padding.
     _width = (context.findRenderObject()! as RenderBox).size.width - (FrameSpace.x3 + 1) * 2;
-    final next = VisualSandboxSession(
+    late final VisualSandboxSession next;
+    next = VisualSandboxSession(
       backend,
       VisualStart(
         kind: widget.visual.kind,
@@ -153,8 +174,10 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         data: widget.visual.data,
         theme: _theme,
         width: _width,
-        height: _visualHeight,
+        height: customVisualHeight,
         label: widget.surface.title,
+        libraries: widget.visual.libraries,
+        abandoned: () => next.isOver,
       ),
     )..addListener(_sessionChanged);
     setState(() {
@@ -164,14 +187,40 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     unawaited(next.open());
   }
 
+  void _report(VisualSandboxSession session) {
+    final surface = widget.surface;
+    final (reason, id, revision) = (session.diagnosis, surface.surfaceId, surface.revision);
+    if (reason == null || id == null || revision == null || surface.toolCallId == null) return;
+    ref.read(visualFailureReporterProvider)(
+      widget.sessionId,
+      VisualFailureReport(
+        surfaceId: id,
+        revision: revision,
+        toolCallId: surface.toolCallId!,
+        reason: reason,
+        message: session.errorText,
+      ),
+    );
+  }
+
   void _sessionChanged() {
+    if (_session?.proposal != null) _run.proposed = true;
     final failure = _session?.failure;
     if (failure != null) {
+      final (diagnosis, errorText) = (_session!.diagnosis, _session!.errorText);
+      _report(_session!);
       _release();
-      widget.view.change(() => _run.failure = failure);
+      widget.view.change(
+        () => _run
+          ..failure = failure
+          ..diagnosis = diagnosis
+          ..errorText = errorText,
+      );
     }
     if (mounted) setState(() {});
   }
+
+  bool _hasRow(_VisualState run) => run.proposed || widget.visual.source.contains('propose');
 
   void _release() {
     final session = _session;
@@ -207,7 +256,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         final run = _run;
         final unavailable = registry.resolve(widget.visual.kind).unavailable;
         final session = _session;
-        return Container(
+        final rowHeight = MediaQuery.textScalerOf(context).scale(FrameSize.rowForm);
+        final card = Container(
           padding: const EdgeInsets.all(FrameSpace.x3),
           decoration: BoxDecoration(
             border: Border.all(color: tokens.warning),
@@ -227,19 +277,63 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
               ),
               if (unavailable != null)
                 status(switch (unavailable) {
-                  VisualUnavailable.canvasOnly => strings.surfaceVisualCanvasOnly,
+                  VisualUnavailable.canvasOnly => _canvasOnlyText(strings, widget.visual.libraries),
                   VisualUnavailable.notVerified => strings.surfaceVisualNotVerified,
                   VisualUnavailable.executionOff => strings.surfaceVisualExecutionOff,
                 })
               else if (run.failure case final failure?)
-                status(_failureText(strings, failure))
+                if (run.diagnosis case final problem?)
+                  // The room the renderer and the row had, so that nothing around the card moves.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: customVisualHeight + (_hasRow(run) ? rowHeight : 0)),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        status(_failureText(strings, failure)),
+                        NativeSurfaceRepair(
+                          sessionId: widget.sessionId,
+                          surface: widget.surface,
+                          view: widget.view,
+                          fix: (problem: problem, failure: _failureText(strings, failure), error: run.errorText),
+                          newest: widget.newest,
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  status(_failureText(strings, failure))
               else ...[
                 if (_waiting && session == null) status(strings.surfaceVisualLimit(limit)),
-                if (session != null) _renderer(session, strings, tokens),
+                if (session != null)
+                  _renderer(session, strings, tokens)
+                // Its room is kept until it runs, so starting one moves nothing around it.
+                else if (!_waiting)
+                  const SizedBox(height: customVisualHeight),
               ],
-              ..._source(run, strings, tokens),
+              VisualSource(
+                source: widget.visual.source,
+                view: widget.view,
+                language: widget.visual.kind == VisualKind.canvas ? 'javascript' : 'html',
+              ),
             ],
           ),
+        );
+        // PiFrame's own row, above the frame. Its place is kept from the start for a program that names the message,
+        // so that a proposal moves nothing.
+        final row = unavailable == null && run.failure == null && _hasRow(run);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (row)
+              NativeSurfaceProposal(
+                sessionId: widget.sessionId,
+                surface: widget.surface,
+                view: widget.view,
+                proposal: session?.proposal,
+                newest: widget.newest,
+              ),
+            card,
+          ],
         );
       },
     );
@@ -266,11 +360,15 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
               builder: (context, constraints) {
                 if (constraints.maxWidth != _width) {
                   _width = constraints.maxWidth;
-                  session.resize(_width, _visualHeight);
+                  session.resize(_width, customVisualHeight);
                 }
                 return SizedBox(
-                  height: _visualHeight,
-                  child: ClipRect(child: view),
+                  height: customVisualHeight,
+                  child: ClipRect(
+                    child: session.takesInput && widget.visual.kind == VisualKind.canvas
+                        ? VisualCanvasInput(session: session, label: widget.surface.title, child: view)
+                        : view,
+                  ),
                 );
               },
             ),
@@ -278,39 +376,15 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
       ],
     );
   }
+}
 
-  List<Widget> _source(_VisualState run, AppStrings strings, FrameTokens tokens) {
-    final source = widget.visual.source;
-    final truncated = source.length > _shownSourceLength;
-    return [
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
-          onPressed: () => widget.view.change(() => run.sourceShown = !run.sourceShown),
-          child: Text(run.sourceShown ? strings.surfaceVisualHideSource : strings.surfaceVisualShowSource),
-        ),
-      ),
-      if (run.sourceShown) ...[
-        CodeBlock(
-          code: truncated ? source.substring(0, _shownSourceLength) : source,
-          language: widget.visual.kind == VisualKind.canvas ? 'javascript' : 'html',
-        ),
-        if (truncated) ...[
-          Text(
-            strings.surfaceVisualSourceTruncated(_shownSourceLength, source.length),
-            style: FrameText.of(context).label.copyWith(color: tokens.textMuted),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: source))),
-              child: Text(strings.surfaceVisualCopySource),
-            ),
-          ),
-        ],
-      ],
-    ];
-  }
+/// Names the libraries that are why the visual needs a document, when it has any.
+String _canvasOnlyText(AppStrings strings, List<VisualLibrary> libraries) {
+  final names = [
+    for (final library in libraries)
+      if (library.needsDocument) library.label,
+  ];
+  return names.isEmpty ? strings.surfaceVisualCanvasOnly : strings.surfaceVisualLibraryCanvasOnly(names);
 }
 
 String _failureText(AppStrings strings, VisualFailure failure) => switch (failure) {

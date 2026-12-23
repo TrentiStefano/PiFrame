@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 
 import '../../domain/session/native_surface_port.dart';
+import 'visual_libraries.dart';
 import 'visual_sandbox.dart';
 
 /// How long the helper has to end by itself before it is killed; its Job Object takes the browser with it either way.
@@ -91,7 +92,10 @@ class WindowsVisualSandbox implements VisualSandboxBackend {
     required this.parentPid,
     required this.view,
     required this.onRuntimeChanged,
+    this.loadLibraries = loadVisualLibraries,
   });
+
+  final VisualLibraryLoader loadLibraries;
 
   final SurfaceHostLauncher launch;
   final String runtime;
@@ -103,15 +107,23 @@ class WindowsVisualSandbox implements VisualSandboxBackend {
 
   @override
   Future<VisualSandboxChannel> start(VisualStart start) async {
+    final libraries = await loadLibraries(start.libraries);
+    if (start.abandoned?.call() ?? false) throw StateError('The visual was left before it started.');
     final process = await launch(['--flutter-parent', '$parentPid', '--expect-runtime', runtime]);
-    return _WindowsVisualChannel(this, process, start);
+    return _WindowsVisualChannel(this, process, start, libraries);
   }
 }
 
 class _WindowsVisualChannel implements VisualSandboxChannel, NativeSurfacePort {
-  _WindowsVisualChannel(this._backend, this._process, this._start) {
+  _WindowsVisualChannel(this._backend, this._process, this._start, List<String> libraries) {
     _subscription = _process.lines.listen(_receive, onError: (Object _) => _end(), onDone: _end);
-    _process.send('load ${jsonEncode({'kind': _start.kind.name, 'source': _start.source, 'title': _start.label})}');
+    final program = {
+      'kind': _start.kind.name,
+      'source': _start.source,
+      'title': _start.label,
+      if (libraries.isNotEmpty) 'libraries': libraries,
+    };
+    _process.send('load ${jsonEncode(program)}');
   }
 
   final WindowsVisualSandbox _backend;

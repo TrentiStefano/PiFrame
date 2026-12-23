@@ -119,7 +119,7 @@ class PcpClient {
         'token': token,
         'client': {'name': 'pi_frame_flutter', 'version': piFrameVersion, 'platform': defaultTargetPlatform.name},
         'encoding': 'json',
-        'capabilities': ['replay.v1', 'ui.claim.v1', 'workspace.v1', 'chunks.v1'],
+        'capabilities': ['replay.v1', 'ui.claim.v1', 'workspace.v1', 'chunks.v1', 'surfaces.deferred.v1'],
       },
     };
     _sendRaw(jsonEncode(hello));
@@ -389,6 +389,46 @@ class PcpClient {
     );
     return sendCommand(cmd);
   }
+
+  /// Every surface of the session's current branch, without definitions.
+  Future<Map<String, dynamic>> listSurfaces(String sessionId) => sendCommand(
+    PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: sessionId,
+      commandId: newCommandId('surfaces'),
+      type: 'session.listSurfaces',
+      payload: const {},
+    ),
+  );
+
+  /// The definition one listed revision published.
+  Future<Map<String, dynamic>> getSurface(String sessionId, {required String toolCallId, required int revision}) =>
+      sendCommand(
+        PcpCommand(
+          protocol: 1,
+          id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+          ts: DateTime.now().millisecondsSinceEpoch,
+          sessionId: sessionId,
+          commandId: newCommandId('surface'),
+          type: 'session.getSurface',
+          payload: {'toolCallId': toolCallId, 'revision': revision},
+        ),
+      );
+
+  /// Tells the daemon that a custom visual failed to run here (PCP spec, "Repair").
+  Future<Map<String, dynamic>> reportSurfaceFailure(String sessionId, Map<String, dynamic> failure) => sendCommand(
+    PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: sessionId,
+      commandId: newCommandId('failure'),
+      type: 'surface.reportFailure',
+      payload: failure,
+    ),
+  );
 
   /// The pin rail of the session's current branch (PCP spec 4.7).
   Future<Map<String, dynamic>> getPins(String sessionId) => sendCommand(

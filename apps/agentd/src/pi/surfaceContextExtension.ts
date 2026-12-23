@@ -134,6 +134,19 @@ export function surfaceContextExtension(pi: {
     const header =
       `Surface ${surfaceId} ${JSON.stringify(definition.title)}, ${kind(definition)}, ` +
       `revision ${call.revision} of ${last.revision}.`;
+    const visual = record(definition.visual);
+    if (visual) {
+      // The source as written, not as a JSON string, so that ui_update can quote it; first, as data can be long.
+      const { source, data, ...rest } = visual;
+      const sent = submissions(messages, call);
+      const about = { title: definition.title, alternative: definition.alternative, visual: rest };
+      return bounded(
+        `${header} To change it, call ui_update with baseRevision ${last.revision}.`,
+        `${JSON.stringify(sent.length ? { ...about, submitted: sent } : about)}\nsource:\n${String(source)}` +
+          `\ndata:\n${JSON.stringify(data)}`,
+        offset
+      );
+    }
     const body: Json = {};
     const sent = submissions(messages, call);
     if (sent.length) body.submitted = sent;
