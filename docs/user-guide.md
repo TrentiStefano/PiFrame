@@ -416,8 +416,29 @@ move to the newest one, which is offered only when it still holds everything you
 reference against the session before Pi gets it; a refused message stays in the composer with the reason.
 
 The sent message lists what it referenced, with a way back to the view. References work with a prompt, a follow-up,
-steering, attachments and `/visualize`, not with other slash commands. Read-only sessions and side conversations offer
-none.
+steering, attachments and `/visualize`, not with other slash commands. Read-only sessions, side conversations and
+devices in view mode offer none.
+
+### Who can do what with a view
+
+Looking is always possible: tabs, sections, filters, sorting, selection, zoom and form fields stay local to your device
+and send nothing. A read-only session is one open in a Pi terminal, or one PiFrame cannot tell about; a view-only
+device is a paired device in view mode.
+
+| | Session | Side conversation | Read-only session | View-only device |
+| :--- | :--- | :--- | :--- | :--- |
+| Explore, copy and export, open a referenced file | yes | yes | yes | yes |
+| Expand, list of views, earlier revisions, jump to the answer | yes | no | yes | yes |
+| Source and Preview, editing on this device | yes | no (copy the source) | yes | yes |
+| Save a revision, send an edit to Pi | yes | no | no | no |
+| Submit a form or a visual's suggestion | yes | no (no button) | no (shown, cannot be sent) | no (shown, cannot be sent) |
+| Reference in a message | yes | no | no | no |
+| Ask Pi to fix a failed visual | yes | no | no | no |
+| Save a custom visual as HTML | yes | none are drawn | yes | yes |
+| Custom visuals | yes | none are drawn | yes | yes |
+
+Subagents and workflows draw no views: they have no rendering tools, and a definition one of them prints is only text.
+The daemon refuses what the table leaves out even if a client sends it.
 
 ### Choosing when Pi draws views
 
@@ -600,7 +621,8 @@ A side conversation is a short-lived, read-only exchange about the current sessi
 What a side conversation can and cannot do:
 
 - **It never changes the session.** The session file in `~/.pi/agent/sessions/` stays byte-for-byte identical, and no side conversation event reaches the session's journal. Its events are kept only in memory for the daemon's lifetime, so a client can reconnect; nothing is written to disk.
-- **Read-only tools.** Its Pi worker runs with only `read`, `grep`, `find` and `ls`, without MCP servers, extensions or skills; tools that write or run commands (`bash`, `edit`, `write`) are not available.
+- **Read-only tools.** Its Pi worker runs with only `read`, `grep`, `find`, `ls` and PiFrame's three tools that draw a view (`ui_render`, `ui_update`, `ui_examples`), without MCP servers, skills or any other extension; tools that write or run commands (`bash`, `edit`, `write`) are not available. A worker that reports another tool is stopped.
+- **Views.** A side conversation can answer with a view made of PiFrame's own components: tabs, tables, charts, diagrams and local form fields, with copy and export from its menu. It has no submit button, cannot be expanded and draws no custom visual. **Settings → General → Generated visuals → Generation** applies to it. The view is kept in memory only and is gone, replaced by a line naming it, once the side conversation is closed, expires, or the daemon restarts. It is no part of the main session's chat, list of views, search, pins or forks, even under the same ID as a view there.
 - **Snapshot.** The session is copied to a temporary folder under `~/.piframe/runtime/side/`, readable only by you, capped at about 120,000 characters (the most recent exchanges are kept, with a notice when the cap is reached), and deleted when the side conversation closes or the daemon stops.
 - **Limits.** One active side conversation per session (opening again returns the existing one), at most 4 at the same time on the computer, and an idle timeout after 10 minutes. It ends at once when its session closes.
 - **Remote access**: opening and prompting need control mode; a device in view mode can still stop and close it.

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/data/composer/composer_settings.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/data/daemon/pcp_client.dart';
+import 'package:pi_frame/data/daemon/remote_mode_provider.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/domain/session/surface_edit.dart';
 import 'package:pi_frame/features/composer/composer.dart';
@@ -127,7 +128,12 @@ SessionStateNotifier _session(String id, _Client client, {bool readOnly = false}
 
 final _shown = StateProvider<String>((ref) => 'one');
 
-Future<ProviderContainer> _pump(WidgetTester tester, List<SessionStateNotifier> sessions, {PcpClient? daemon}) async {
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  List<SessionStateNotifier> sessions, {
+  PcpClient? daemon,
+  bool viewOnly = false,
+}) async {
   tester.view.physicalSize = const Size(1000, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -136,6 +142,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, List<SessionStateNotifier> 
       overrides: [
         daemonEndpointProvider.overrideWith((ref) async => null),
         if (daemon != null) pcpClientProvider.overrideWithValue(daemon),
+        if (viewOnly) remoteModeProvider.overrideWith((ref) => RemoteModeNotifier(null)..state = RemoteAccessMode.view),
         composerSettingsProvider.overrideWith((ref) => ComposerSettingsNotifier()..setSendWithEnter(true)),
         for (final session in sessions) sessionStateFamily(session.sessionId).overrideWith((ref) => session),
       ],
@@ -377,6 +384,14 @@ void main() {
     container.read(_shown.notifier).state = 'one';
     await tester.pumpAndSettle();
     expect(_key('composer-reference-0'), findsOneWidget);
+  });
+
+  testWidgets('a view-only device is offered no reference', (tester) async {
+    await _pump(tester, [_session('one', client)], viewOnly: true);
+    await tester.tap(_key('surface-actions-latency'));
+    await tester.pumpAndSettle();
+    expect(_key('surface-action-copy-source'), findsOneWidget);
+    expect(_key('surface-action-reference'), findsNothing);
   });
 
   testWidgets('a follow-up and /visualize carry the reference; other commands do not', (tester) async {

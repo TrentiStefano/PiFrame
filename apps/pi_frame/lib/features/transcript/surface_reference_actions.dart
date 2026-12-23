@@ -4,9 +4,11 @@ import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/daemon/daemon_providers.dart';
+import '../../data/daemon/remote_mode_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_surface_reference.dart';
 import '../../domain/session/generated_surface.dart';
+import '../../domain/session/side_session.dart';
 import '../../domain/session/surface_chart.dart';
 import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_reference.dart';
@@ -23,7 +25,12 @@ import 'surface_actions.dart';
 /// referenced whole: what it shows is drawn by its own script, which no recorded revision could confirm.
 List<SurfaceAction> surfaceReferenceActions(WidgetRef ref, SurfaceActionTarget target) {
   final (:sessionId, surface: opened, :view, expanded: _) = target;
-  if (ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly))) return const [];
+  // A side conversation sends nothing of its views, and neither does a reader who may only look.
+  if (isSideSession(sessionId) ||
+      !ref.watch(remoteModeProvider).canControl ||
+      ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly))) {
+    return const [];
+  }
   var surface = opened;
   if (opened case GeneratedSurface(deferred: true, :final toolCallId?, :final revision?)) {
     final key = (sessionId: sessionId, toolCallId: toolCallId, revision: revision);

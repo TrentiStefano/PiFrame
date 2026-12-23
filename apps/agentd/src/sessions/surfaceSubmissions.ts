@@ -31,6 +31,8 @@ type Submission = {
 export type SubmittingSession = {
   id: string;
   readOnly: boolean;
+  /** A subagent's or workflow's transcript, which is only read. */
+  isSubsession?: boolean;
   entries: JsonRecord[];
   queue: { steering: string[]; followUp: string[] };
 };
@@ -228,7 +230,10 @@ export function submitSurfaceOnce(
       form,
       check: () => {
         assertSurfaceSubmission(
-          { readOnly: session.readOnly, entries: withSurfaceEdits(session.id, session.entries) },
+          {
+            readOnly: session.readOnly || Boolean(session.isSubsession),
+            entries: withSurfaceEdits(session.id, session.entries)
+          },
           payload
         );
         const revision = Number(readProperty(surface, 'revision'));

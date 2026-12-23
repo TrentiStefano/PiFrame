@@ -109,15 +109,20 @@ function checkReference(entries: JsonRecord[], reference: unknown) {
   if (selection !== undefined) checkSelection(definition, selection);
 }
 
+/** Refuses a message that names any view, where nothing of a view may be sent: a side conversation's question. */
+export function assertNoSurfaceReferences(text: unknown) {
+  if (referenceLine(text) !== undefined) refuseReference('a side conversation cannot carry references.');
+}
+
 /** Refuses a message whose references this session cannot vouch for. A message without any passes. */
 export function assertSurfaceReferences(
-  session: { id: string; readOnly: boolean; entries: JsonRecord[] } | undefined,
+  session: { id: string; readOnly: boolean; isSubsession?: boolean; entries: JsonRecord[] } | undefined,
   text: unknown
 ) {
   const line = referenceLine(text);
   if (line === undefined) return;
   if (!session) refuseReference('this session is not open.');
-  if (session.readOnly) refuseReference('this session is read-only.');
+  if (session.readOnly || session.isSubsession) refuseReference('this session is read-only.');
   // A leading slash would run a command or a prompt template, which would read the references as its arguments.
   if (String(text).startsWith('/')) refuseReference('a command cannot carry references.');
   let data: unknown;
