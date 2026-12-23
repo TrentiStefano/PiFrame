@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.8.0](https://github.com/TrentiStefano/PiFrame/compare/v1.7.0...v1.8.0) (2026-12-23)
+
+
+### Features
+
+* **surfaces:** expand surfaces, review changes, draw diagrams and choose when Pi generates ([#316](https://github.com/TrentiStefano/PiFrame/issues/316), [#317](https://github.com/TrentiStefano/PiFrame/issues/317), [#330](https://github.com/TrentiStefano/PiFrame/issues/330), [#336](https://github.com/TrentiStefano/PiFrame/issues/336)) ([#354](https://github.com/TrentiStefano/PiFrame/issues/354)) ([67703e3](https://github.com/TrentiStefano/PiFrame/commit/67703e330d7f6213f70ab766019d11a36051a1f1))
+* **surfaces:** libraries, input, small edits and repair for custom visuals ([#356](https://github.com/TrentiStefano/PiFrame/issues/356)) ([daaccd4](https://github.com/TrentiStefano/PiFrame/commit/daaccd44cf0e60215c977596eab30f02480bb38f))
+* **surfaces:** run isolated custom visuals on Windows and web, and keep surfaces across forks and devices ([#355](https://github.com/TrentiStefano/PiFrame/issues/355)) ([939452c](https://github.com/TrentiStefano/PiFrame/commit/939452c393e238b161a38b586577e76917a1eda8))
+* **surfaces:** update surfaces, send forms to Pi and explore native charts ([#306](https://github.com/TrentiStefano/PiFrame/issues/306), [#314](https://github.com/TrentiStefano/PiFrame/issues/314), [#319](https://github.com/TrentiStefano/PiFrame/issues/319), [#320](https://github.com/TrentiStefano/PiFrame/issues/320)) ([#353](https://github.com/TrentiStefano/PiFrame/issues/353)) ([143bd43](https://github.com/TrentiStefano/PiFrame/commit/143bd432dfb65af76a157e06f57636ea0771dbe6))
+* **transcript:** chat search finds text in prompts and final answers with Ctrl+F ([#348](https://github.com/TrentiStefano/PiFrame/issues/348)) ([60dbd96](https://github.com/TrentiStefano/PiFrame/commit/60dbd96d89e972a855111c5b4556317420a02e38))
+
 ## [1.7.0](https://github.com/TrentiStefano/PiFrame/compare/v1.6.0...v1.7.0) (2026-12-18)
 
 
