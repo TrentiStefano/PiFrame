@@ -853,8 +853,9 @@ export function nativeSurfaceExtension(
             throw Object.assign(off, { notRepair: true });
           };
           if (!repair || !['ui_render', 'ui_update', 'ui_visualize'].includes(tool.name)) return run();
-          const [callId, params, , , ctx] = args as unknown as [string, unknown, unknown, unknown, Context?];
-          return repair.run(tool.name, callId, params, (id) => latest(ctx, id) !== undefined, run);
+          const given: unknown[] = args;
+          const published = (id: string) => latest(given[4] as Context | undefined, id) !== undefined;
+          return repair.run(tool.name, String(given[0]), given[1], published, run);
         }
       });
     }

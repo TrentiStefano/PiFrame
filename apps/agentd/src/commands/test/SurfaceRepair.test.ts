@@ -52,7 +52,8 @@ const result = (toolCallId: string, revision: number) => ({
 });
 const failure = { surfaceId: 'orbit', revision: 1, toolCallId: 'call-1', reason: 'error', message: 'boom' };
 
-function fixture({ readOnly = false, deviceMode = 'control' as 'view' | 'control', isSubsession = false } = {}) {
+type Options = { readOnly?: boolean; deviceMode?: 'view' | 'control'; isSubsession?: boolean };
+function fixture({ readOnly = false, deviceMode = 'control', isSubsession = false }: Options = {}) {
   const sent: { command?: unknown; arguments?: unknown }[] = [];
   const session = new Session({ id: `s_repair_${++sessions}`, cwd: home, isSubsession });
   opened.push(session);
