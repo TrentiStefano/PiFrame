@@ -19,6 +19,9 @@ const _start = VisualStart(
 );
 
 class _Frame implements VisualSandboxBackend {
+  _Frame([this.libraries = const []]);
+
+  final List<String> libraries;
   final posted = <Map<String, dynamic>>[];
   var terminated = 0;
   late VisualFrameLink link;
@@ -26,6 +29,7 @@ class _Frame implements VisualSandboxBackend {
   @override
   Future<VisualSandboxChannel> start(VisualStart start) async => link = VisualFrameLink(
     start,
+    libraries: libraries,
     post: (wire) => posted.add(jsonDecode(wire) as Map<String, dynamic>),
     terminate: () async => terminated++,
     view: const SizedBox(),
@@ -51,6 +55,18 @@ void main() {
     if (ready) frame.worker({'type': 'ready'});
     await tester.pump();
   }
+
+  testWidgets('the frame is given the text of the libraries with the program', (tester) async {
+    frame = _Frame(['// d3']);
+    session = VisualSandboxSession(frame, _start);
+    addTearDown(session.dispose);
+    unawaited(session.open());
+    await tester.pump();
+    frame.say({'k': 'hello'});
+
+    expect(frame.posted.single['libraries'], ['// d3']);
+    frame.worker({'type': 'ready'});
+  });
 
   testWidgets('the frame is given the visual once it says hello, and then theme and size', (tester) async {
     await open(tester);

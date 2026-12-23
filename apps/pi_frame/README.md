@@ -33,6 +33,12 @@ Design tokens (colors, spacing, typography, motion) come from [`packages/pi_fram
 
 User-facing text lives in `lib/data/language/strings_*.dart`, in both Italian and English.
 
+## Libraries of custom visuals
+
+`assets/visual_libraries/*.js` (D3, Chart.js, Mermaid, Three.js, KaTeX) are not committed: `pnpm install` builds them
+from the exactly pinned packages of the root `package.json` with `tools/scripts/build-visual-libraries.mjs`, which
+prints each size. After changing a version, run `pnpm run notices` too.
+
 ## Dart/Flutter MCP for Pi
 
 To let Pi work on this app with the official Dart/Flutter MCP server, configure it at user level in `~/.pi/agent/mcp.json` (`dart mcp-server`, deferred exposure); it needs the Flutter/Dart SDK on `PATH`. From the project root, `pi mcp list` should show `dart · connected`. PiFrame starts Pi workers with the workspace as their working directory, so the server attaches to the active project without needing local trust; its tools are discovered on demand through `tool_search`.

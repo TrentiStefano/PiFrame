@@ -8,6 +8,7 @@ import '../../domain/session/surface_visual.dart';
 import 'visual_browser.dart';
 import 'visual_frame_document.dart';
 import 'visual_frame_link.dart';
+import 'visual_libraries.dart';
 import 'visual_sandbox.dart';
 
 /// How long the page waits for the browser to refuse the navigation of a frame.
@@ -36,14 +37,17 @@ onmessage = async ({ data: message }) => {
 class WebVisualSandbox implements VisualSandboxBackend {
   /// [attachTo] mounts the frame there, out of sight, for a check with no widget. Without it the view of the channel
   /// mounts it.
-  const WebVisualSandbox({this._attachTo});
+  const WebVisualSandbox({this._attachTo, this.loadLibraries = loadVisualLibraries});
+
+  /// From PiFrame's own web assets, by the page: the frame and its worker can load nothing.
+  final VisualLibraryLoader loadLibraries;
 
   final web.Element? _attachTo;
 
   @override
   Future<VisualSandboxChannel> start(VisualStart start) async {
     if (start.kind != VisualKind.canvas) throw ArgumentError.value(start.kind, 'kind', 'only canvas runs in a browser');
-    final frame = _Frame(start);
+    final frame = _Frame(start, await loadLibraries(start.libraries));
     final attachTo = _attachTo;
     if (attachTo != null) {
       final element = web.HTMLIFrameElement()..style.visibility = 'hidden';
@@ -56,9 +60,10 @@ class WebVisualSandbox implements VisualSandboxBackend {
 
 /// One frame and its port.
 class _Frame {
-  _Frame(VisualStart start) {
+  _Frame(VisualStart start, List<String> libraries) {
     link = VisualFrameLink(
       start,
+      libraries: libraries,
       post: (wire) => _channel?.port1.postMessage(wire.toJS),
       terminate: _terminate,
       view: HtmlElementView.fromTagName(

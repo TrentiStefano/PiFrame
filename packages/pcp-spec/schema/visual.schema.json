@@ -12,7 +12,22 @@
         "surfaceId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$" },
         "kind": { "anyOf": [{ "const": "canvas" }, { "const": "document" }] },
         "source": { "type": "string", "minLength": 1, "maxLength": 1048576, "pattern": "\\S" },
-        "data": { "type": "object" }
+        "data": { "type": "object" },
+        "libraries": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 0,
+          "maxItems": 5,
+          "items": {
+            "anyOf": [
+              { "const": "d3" },
+              { "const": "chartjs" },
+              { "const": "mermaid" },
+              { "const": "three" },
+              { "const": "katex" }
+            ]
+          }
+        }
       },
       "required": ["surfaceId", "kind", "source", "data"],
       "additionalProperties": false

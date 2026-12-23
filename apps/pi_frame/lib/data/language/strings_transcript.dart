@@ -446,6 +446,15 @@ extension TranscriptStrings on AppStrings {
   String get surfaceVisualCanvasOnly => isItalian
       ? 'Non eseguita: il web e l\'app iPhone eseguono solo visualizzazioni canvas, e questa richiede un documento.'
       : 'Not running: the web and iPhone app run canvas visuals only, and this one needs a document.';
+  String surfaceVisualLibraryCanvasOnly(List<String> libraries) {
+    final names = libraries.join(isItalian ? ' e ' : ' and ');
+    final one = libraries.length == 1;
+    return isItalian
+        ? 'Non eseguita: $names ${one ? 'richiede' : 'richiedono'} un documento, che il web e l\'app iPhone non '
+              'possono eseguire.'
+        : 'Not running: $names ${one ? 'needs' : 'need'} a document, which the web and iPhone app cannot run.';
+  }
+
   String get surfaceVisualExecutionOff => isItalian
       ? 'Non eseguita: il codice personalizzato è disattivato su questo dispositivo.'
       : 'Not running: custom scripts are off on this device.';

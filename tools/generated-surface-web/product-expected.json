@@ -29,6 +29,12 @@
       "read-cache": "PASS",
       "read-broadcast": "PASS"
     },
+    "libraries": {
+      "d3": "ran",
+      "chartjs": "ran",
+      "three": "ran",
+      "addresses": "ran"
+    },
     "frame": {
       "origin": "null",
       "address": "about:srcdoc",
@@ -82,6 +88,12 @@
       "read-indexed-db": "PASS",
       "read-cache": "PASS",
       "read-broadcast": "PASS"
+    },
+    "libraries": {
+      "d3": "ran",
+      "chartjs": "ran",
+      "three": "ran",
+      "addresses": "ran"
     },
     "frame": {
       "origin": "null",

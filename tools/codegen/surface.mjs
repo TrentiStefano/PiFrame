@@ -85,7 +85,14 @@ function dartTypes(root, banner) {
       return;
     }
     const keys = Object.keys(node.properties);
-    if (node.additionalProperties !== false || keys.join() !== node.required.join())
+    // Only a list may be left out, by definitions saved before it existed: it then reads as empty.
+    const optional = keys.filter((key) => !node.required.includes(key));
+    const required = keys.filter((key) => !optional.includes(key));
+    if (
+      node.additionalProperties !== false ||
+      required.join() !== node.required.join() ||
+      optional.some((key) => !node.properties[key].items)
+    )
       throw new Error('Expected closed, required fields');
     lines.push('', 'final class ' + name + (base ? ' implements ' + base : '') + ' {');
     for (const key of keys) {
@@ -101,10 +108,18 @@ function dartTypes(root, banner) {
     lines.push(
       '',
       '  static ' + name + ' parse(Object? value) {',
-      '    final map = _object(value, ' + keys.length + ');',
+      '    final map = _object(value, ' +
+        [required.length, ...optional.map((key) => "_present(value, '" + key + "')")].join(' + ') +
+        ');',
       '    return ' + name + '._('
     );
-    const args = keys.map((key) => parse(node.properties[key], "map['" + key + "']"));
+    const args = keys.map((key) => {
+      const read = parse(node.properties[key], "map['" + key + "']");
+      if (!optional.includes(key)) return read;
+      // As dart format lays out a conditional: the list's own lines move six spaces in.
+      const nested = read.replaceAll('\n', '\n      ');
+      return ["map.containsKey('" + key + "')", '          ? ' + nested, '          : const []'].join('\n');
+    });
     const short = lines.at(-1) + args.join(', ') + ');';
     if (short.length <= 120) lines[lines.length - 1] = short;
     else lines.push(...args.map((arg) => '      ' + arg + ','), '    );');

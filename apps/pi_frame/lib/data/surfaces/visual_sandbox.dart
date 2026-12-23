@@ -17,7 +17,7 @@ const _maxErrorLength = 500;
 const visualProposalInterval = Duration(seconds: 1);
 
 /// How long after the row changed its button still ignores a press, so that nothing is pressed unread.
-const visualProposalArmDelay = Duration(milliseconds: 600);
+const visualProposalArmDelay = Duration(seconds: 1);
 
 /// Everything a visual is given: no session, file, credential or other surface.
 class VisualStart {
@@ -29,6 +29,7 @@ class VisualStart {
     required this.width,
     required this.height,
     this.label = '',
+    this.libraries = const [],
   });
 
   final VisualKind kind;
@@ -37,6 +38,9 @@ class VisualStart {
   final Map<String, Object> theme;
   final double width;
   final double height;
+
+  /// What the renderer loads before the program, from the app's own assets (visual_libraries.dart).
+  final List<VisualLibrary> libraries;
 
   /// The visual's title, which names it to assistive technology. The visual is not given it.
   final String label;

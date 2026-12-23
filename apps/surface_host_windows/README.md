@@ -13,6 +13,13 @@ NuGet cache, or downloads it. The Windows CMake build runs it and installs the r
 lift protections for the probes below; the shipped build has none. Nothing is code signed: the repository has no
 signing step.
 
+## Libraries
+
+A visual names bundled libraries, and the app sends their text with the program in the `load` command
+(`tools/scripts/build-visual-libraries.mjs` builds them). Nothing is served or fetched: a `document` gets each as a
+script added before its own, a `canvas` worker gets them in the same Blob as its program. No policy changed for them;
+KaTeX's style sheet is constructed and its fonts are made from bytes, which are not requests.
+
 ## Self-test
 
 `--self-test` runs hostile document and canvas scripts, served as payloads are, against loopback listeners: once
@@ -48,12 +55,15 @@ clipboard while the workstation is locked, so unlock it first) ends in
 prompt; no DNS lookup or reputation request in the net log; non-string messages emptied and long ones cut to be
 refused; endless loops, memory and message floods stopped; a killed helper or parent leaves no process; its profile
 goes with the next helper. It also gives a canvas mouse and keys through the browser's input protocol (the probe
-build's `cdp` command): the page's relay (`web/canvas.js`) passes them to the worker as small messages, never `Tab`
+build's `devtools` command): the page's relay (`web/canvas.js`) passes them to the worker as small messages, never `Tab`
 or `Escape`, and the wheel only to a visual that asked for it and has the focus. The relay sends nothing to the app.
 
-`test/memory.mjs`: three ordinary visuals (a small canvas, a slider page, 2000 particles at 1200x640) each took 7
-processes and about 180 MiB of private memory, so 512 MiB each leaves room for them. No chart or 3D library was
-measured (#326 should).
+`test/libraries.mjs` ends in `libraries=pass`: every fixture of `native-visual-libraries` draws, only the named
+libraries are there, no library address loads anything, and the 3D cube turns when dragged.
+
+`test/memory.mjs`, private memory of the helper with its browser at 1200x640, 7 processes each: a small canvas, a
+slider page and 2000 particles about 185 MiB; with their libraries, Chart.js 200 MiB, Three.js 207 MiB and Mermaid
+304 MiB. The limit of 512 MiB per visual stays. A larger diagram or scene than the fixtures' takes more.
 
 ## Limits
 

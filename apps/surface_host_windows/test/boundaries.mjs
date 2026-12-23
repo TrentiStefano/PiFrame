@@ -184,9 +184,9 @@ for (const asked of [false, true]) {
   await host.start();
   await host.until((l) => l.startsWith('message '), 10000);
   const input = async (method, params) => {
-    host.lines.splice(0, host.lines.length, ...host.lines.filter((l) => !l.startsWith('called=')));
-    host.send(`cdp Input.${method} ${JSON.stringify(params)}`);
-    await host.until((l) => l.startsWith('called=') || l.startsWith('gone='), 10000);
+    host.lines.splice(0, host.lines.length, ...host.lines.filter((l) => !l.startsWith('evaluated=')));
+    host.send(`devtools Input.${method} ${JSON.stringify(params)}`);
+    await host.until((l) => l.startsWith('evaluated=') || l.startsWith('gone='), 10000);
     await sleep(150);
   };
   const heard = () => host.messages().map((m) => JSON.parse(m)).filter((m) => m.type !== 'ready');
@@ -200,7 +200,7 @@ for (const asked of [false, true]) {
   const unfocused = heard().filter((m) => m.type === 'wheel');
   // The private window station gives no window the focus, which the relay asks the page about.
   host.send('activate');
-  host.send('cdp Emulation.setFocusEmulationEnabled {"enabled":true}');
+  host.send('devtools Emulation.setFocusEmulationEnabled {"enabled":true}');
   await sleep(500);
   await mouse('mousePressed', 50, 60, { clickCount: 1 });
   await mouse('mouseMoved', 70, 80);

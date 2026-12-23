@@ -88,15 +88,16 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
     end({ k: typeof data === 'string' || (data && data.pfOversize === true) ? 'oversize' : 'bad' });
   };
 
-  const start = ({ source, data, theme, width, height }) => {
+  const start = ({ source, libraries = [], data, theme, width, height }) => {
     started = true;
     paint(theme);
     const canvas = document.querySelector('canvas');
     canvas.width = Math.round(width);
     canvas.height = Math.round(height);
     const offscreen = canvas.transferControlToOffscreen();
-    const script = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-    const bootstrap = prelude + 'importScripts(' + JSON.stringify(script) + ');';
+    // The libraries the visual named, then its script: each its own script, after the prelude has kept postMessage.
+    const scripts = [...libraries, source].map((text) => URL.createObjectURL(new Blob([text], { type: 'text/javascript' })));
+    const bootstrap = prelude + 'importScripts(' + scripts.map((url) => JSON.stringify(url)).join(',') + ');';
     worker = new Worker(URL.createObjectURL(new Blob([bootstrap], { type: 'text/javascript' })));
     worker.onmessage = (event) => hear(event.data);
     worker.onerror = (event) => {

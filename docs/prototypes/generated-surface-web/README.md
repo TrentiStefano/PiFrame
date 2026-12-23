@@ -184,6 +184,10 @@ Measured on Windows 11 with headless Chrome 159.0.8154.113, Firefox 162.0.1 and 
 "None succeeded" counts an attempt whose API is missing in the worker as not succeeding; each row is in
 `product-expected.json`. A stopped visual's processor work ended with it.
 
+The libraries a canvas visual may name (D3, Chart.js, Three.js, #326) load in the worker in Chrome and Firefox: each
+draws, only the named one is there, no library address loads anything, and with all three nothing gets through. The
+frame makes each a script of its own from text the page read from PiFrame's assets, so no policy changed.
+
 **No browser limits the memory of one visual.** A script that keeps allocating while it keeps answering is not
 detected: the browser's working set rose by about 1 GB (Chrome 712 to 1731 MB, Firefox 1002 to 2037 MB) until the
 visual was stopped, then fell back. The page survived. With Chrome's JavaScript heap limited to 256 MB, filling it
@@ -226,8 +230,10 @@ To repeat it, you need Tailscale on the computer and the phone; the page stays o
    under 1000 ms. The page's buttons still respond.
 8. Tap **Run orbit** again: it runs. Then **Message flood** (required: `failed (tooManyMessages ...)`) and
    **Allocation loop** (required: `failed (noResponse ...)`, and the page is not reloaded by iOS). Run orbit once more.
-9. Note the iOS version and take a screenshot after steps 5 to 8.
-10. Clean up: `tailscale serve --https=10443 off`, then stop the server with Ctrl+C.
+9. Tap **Run D3**, **Run Chart.js** and **Run Three.js** in turn. Required for each: `Visual: running`, and
+   respectively a rising line, three bars and a turning cube. No library has been tried on a device yet.
+10. Note the iOS version and take a screenshot after steps 5 to 9.
+11. Clean up: `tailscale serve --https=10443 off`, then stop the server with Ctrl+C.
 
 ### Check touch and proposals on the iPhone (by hand)
 
