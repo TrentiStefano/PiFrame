@@ -4,9 +4,10 @@ final class SurfaceIndex {
   const SurfaceIndex(this.surfaces, {this.truncated = false});
 
   factory SurfaceIndex.fromJson(Map<String, dynamic> json) => SurfaceIndex([
-    for (final surface in json['surfaces'] as List)
-      if (surface case {'title': final String title, 'revisions': final List revisions} when revisions.isNotEmpty)
-        ListedSurface(surface['surfaceId'] as String?, title, [
+    for (final surface in json['surfaces'] as List<dynamic>)
+      if (surface case {'title': final String title, 'revisions': final List<dynamic> revisions}
+          when revisions.isNotEmpty)
+        ListedSurface((surface as Map<String, dynamic>)['surfaceId'] as String?, title, [
           for (final revision in revisions)
             if (revision case {
               'revision': final int number,

@@ -60,7 +60,7 @@ typedef _Publication = ({String call, String surfaceId, int revision, Map<String
 
 _Publication _publication(String call, int revision, Map<String, dynamic> definition) => (
   call: call,
-  surfaceId: (definition['message'] as Map)['createSurface']['surfaceId'] as String,
+  surfaceId: ((definition['message'] as Map)['createSurface'] as Map)['surfaceId'] as String,
   revision: revision,
   definition: definition,
 );
