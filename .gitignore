@@ -181,3 +181,6 @@ apps/pi_frame/test/failures/
 
 # Libraries of custom visuals, built from the pinned npm packages by tools/scripts/build-visual-libraries.mjs
 apps/pi_frame/assets/visual_libraries/*.js
+apps/pi_frame/assets/visual_libraries/*.LICENSE.txt
+apps/pi_frame/assets/visual_export/*
+!apps/pi_frame/assets/visual_export/README.md

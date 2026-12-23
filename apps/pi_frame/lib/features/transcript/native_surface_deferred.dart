@@ -26,6 +26,19 @@ final deferredSurfaceProvider = FutureProvider.autoDispose.family<GeneratedSurfa
   return surface;
 });
 
+/// Fetches a named revision for something that is not showing it, such as an export. Null when it cannot be fetched.
+Future<GeneratedSurface?> readDeferredSurface(ProviderContainer container, SurfaceRevisionKey key) async {
+  final provider = deferredSurfaceProvider(key);
+  if (container.read(provider).hasValue && container.read(provider).value == null) container.invalidate(provider);
+  final held = container.listen(provider, (_, _) {});
+  try {
+    final loaded = await container.read(provider.future);
+    return loaded == null || loaded.deferred ? null : loaded;
+  } finally {
+    held.close();
+  }
+}
+
 /// A revision the history only named: it is fetched when something shows it, and drawn by [builder].
 class DeferredSurface extends ConsumerWidget {
   const DeferredSurface({

@@ -21,6 +21,7 @@ import 'native_surface_source.dart';
 import 'native_surface_view_state.dart';
 import 'surface_visual_picture.dart';
 import 'visual_canvas_input.dart';
+import 'visual_theme.dart';
 
 /// The height a running visual draws in.
 const customVisualHeight = FrameSpace.x12 * 6;
@@ -261,7 +262,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     final limit = ref.watch(surfaceDeviceSettingsProvider.select((settings) => settings.maxActiveRenderers));
     // A released place lets a waiting visual start.
     ref.watch(visualRendererPoolProvider);
-    _theme = _themeOf(tokens);
+    _theme = visualThemeOf(tokens);
     _schedule();
 
     Widget status(String value) => Padding(
@@ -415,16 +416,3 @@ String _failureText(AppStrings strings, VisualFailure failure) => switch (failur
   VisualFailure.reportedError => strings.surfaceVisualReportedError,
   VisualFailure.exited => strings.surfaceVisualExited,
 };
-
-/// The theme colors a visual is given, as CSS colors. Its own data colors stay its own.
-Map<String, Object> _themeOf(FrameTokens tokens) {
-  String css(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
-  return {
-    'dark': tokens.background.computeLuminance() < 0.5,
-    'background': css(tokens.surface),
-    'text': css(tokens.textPrimary),
-    'muted': css(tokens.textMuted),
-    'accent': css(tokens.accent),
-    'border': css(tokens.border),
-  };
-}

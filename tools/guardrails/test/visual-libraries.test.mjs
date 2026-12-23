@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createContext, runInContext } from 'node:vm';
-import { buildVisualLibraries, libraryNames } from '../../scripts/build-visual-libraries.mjs';
+import { buildVisualLibraries, hostFiles, libraryNames } from '../../scripts/build-visual-libraries.mjs';
+import { licenceSections } from '../../scripts/package-licences.mjs';
 
 const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const built = await buildVisualLibraries();
@@ -55,4 +56,18 @@ test('Mermaid comes without its copyleft ELK layout', () => {
 
 test('pnpm install builds them, so no path to a release can miss the step', () => {
   assert.equal(JSON.parse(read('package.json')).scripts.postinstall, 'node tools/scripts/build-visual-libraries.mjs');
+});
+
+test('each library comes with the licence notices of what it holds, for the standalone HTML export', () => {
+  for (const name of libraryNames) {
+    const found = [...built[name].packages].map(([dir, packageName]) => [packageName, dir]);
+    assert.match(licenceSections(found).join('\n'), /License: /, name);
+  }
+});
+
+test('the scripts the export writes around a program are the Windows helper ones, unable to end their tag', () => {
+  for (const file of hostFiles) {
+    const text = read(`apps/surface_host_windows/web/${file}`);
+    assert.doesNotMatch(text, /<\/script|<!--/i, file);
+  }
 });

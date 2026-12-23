@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -20,12 +19,12 @@ import '../../domain/session/surface_flow_layout.dart';
 import '../../domain/session/surface_mermaid.dart';
 import '../../ui/frame_dialog.dart';
 import '../../ui/frame_focus.dart';
-import '../../ui/frame_snack_bar.dart';
 import 'native_surface_deferred.dart';
 import 'native_surface_diagram.dart';
 import 'native_surface_table.dart';
 import 'native_surface_view_state.dart';
 import 'surface_actions.dart';
+import 'surface_export_feedback.dart';
 import 'surface_export_drawing.dart';
 import 'surface_visual_picture.dart';
 
@@ -72,19 +71,6 @@ List<SurfaceAction> surfaceExportActions(WidgetRef ref, SurfaceActionTarget targ
   if (surface.deferred) {
     // Only its source is known to apply before it is here.
     if (revision == null) return const [];
-    Future<GeneratedSurface?> load(ScaffoldMessengerState? messenger, ProviderContainer container) async {
-      _tell(messenger, strings.surfaceExportLoading);
-      final provider = deferredSurfaceProvider(revision);
-      if (container.read(provider).hasValue && container.read(provider).value == null) container.invalidate(provider);
-      final held = container.listen(provider, (_, _) {});
-      try {
-        final loaded = await container.read(provider.future);
-        return loaded == null || loaded.deferred ? null : loaded;
-      } finally {
-        held.close();
-      }
-    }
-
     SurfaceAction deferred(String id, String label, FrameIcon icon, {required bool copy}) => SurfaceAction(
       id: id,
       label: label,
@@ -92,11 +78,12 @@ List<SurfaceAction> surfaceExportActions(WidgetRef ref, SurfaceActionTarget targ
       run: (context, ref) async {
         final messenger = ScaffoldMessenger.maybeOf(context);
         final service = copy ? null : ref.read(fileSaveServiceProvider);
-        final loaded = await load(messenger, ProviderScope.containerOf(context, listen: false));
+        tellExport(messenger, strings.surfaceExportLoading);
+        final loaded = await readDeferredSurface(ProviderScope.containerOf(context, listen: false), revision);
         final definition = loaded?.definition;
         if (definition == null) {
           final reason = strings.surfaceExportNotLoaded;
-          return _tell(
+          return tellExport(
             messenger,
             copy
                 ? strings.surfaceExportCopyFailed(reason)
@@ -105,7 +92,7 @@ List<SurfaceAction> surfaceExportActions(WidgetRef ref, SurfaceActionTarget targ
           );
         }
         if (service == null) return _copyText(messenger, clipboard, strings, _sourceOf(loaded!)!);
-        await _save(messenger, service, strings, exportFileName(surface.title, 'json'), 'json', _json, () async {
+        await saveExport(messenger, service, strings, exportFileName(surface.title, 'json'), 'json', _json, () async {
           return utf8.encode(definitionJson(definition));
         });
       },
@@ -156,7 +143,7 @@ List<SurfaceAction> surfaceExportActions(WidgetRef ref, SurfaceActionTarget targ
     String extension,
     String mimeType,
     Future<Uint8List> Function() make,
-  ) => _save(
+  ) => saveExport(
     ScaffoldMessenger.maybeOf(context),
     ref.read(fileSaveServiceProvider),
     strings,
@@ -175,9 +162,9 @@ List<SurfaceAction> surfaceExportActions(WidgetRef ref, SurfaceActionTarget targ
         final messenger = ScaffoldMessenger.maybeOf(context);
         try {
           await clipboard.copyImage(part.make(style)());
-          _tell(messenger, strings.surfaceExportImageCopied);
+          tellExport(messenger, strings.surfaceExportImageCopied);
         } catch (error) {
-          _tell(messenger, strings.surfaceExportCopyFailed('$error'), isError: true);
+          tellExport(messenger, strings.surfaceExportCopyFailed('$error'), isError: true);
         }
       }),
     if (source != null)
@@ -401,12 +388,6 @@ class _Failure implements Exception {
   String toString() => message;
 }
 
-/// Feedback that outlives the card the menu was opened on.
-void _tell(ScaffoldMessengerState? messenger, String message, {bool isError = false, SnackBarAction? action}) {
-  if (messenger == null || !messenger.mounted) return;
-  FrameSnackBar.show(messenger.context, messenger: messenger, message: message, isError: isError, action: action);
-}
-
 Future<void> _copyText(
   ScaffoldMessengerState? messenger,
   ExportClipboard clipboard,
@@ -415,50 +396,8 @@ Future<void> _copyText(
 ) async {
   try {
     await clipboard.copyText(text);
-    _tell(messenger, strings.surfaceExportSourceCopied);
+    tellExport(messenger, strings.surfaceExportSourceCopied);
   } catch (error) {
-    _tell(messenger, strings.surfaceExportCopyFailed('$error'), isError: true);
-  }
-}
-
-/// Makes a file and hands it over. A cancel says nothing and a failure says why.
-Future<void> _save(
-  ScaffoldMessengerState? messenger,
-  FileSaveService service,
-  AppStrings strings,
-  String name,
-  String extension,
-  String mimeType,
-  Future<Uint8List> Function() make,
-) async {
-  try {
-    final bytes = await make();
-    Future<FileSaveResult> hand() =>
-        service.save(fileName: name, extension: extension, mimeType: mimeType, bytes: bytes);
-    Future<void> report(FileSaveResult result) async {
-      switch (result) {
-        case FileSaveResult.saved:
-          _tell(messenger, strings.surfaceExportSaved(name));
-        case FileSaveResult.cancelled:
-          break;
-        case FileSaveResult.needsGesture:
-          _tell(
-            messenger,
-            strings.surfaceExportReady(name),
-            action: SnackBarAction(
-              label: strings.surfaceExportSaveFile,
-              onPressed: () => unawaited(
-                hand().then(report).catchError((Object error) {
-                  _tell(messenger, strings.surfaceExportSaveFailed(name, '$error'), isError: true);
-                }),
-              ),
-            ),
-          );
-      }
-    }
-
-    await report(await hand());
-  } catch (error) {
-    _tell(messenger, strings.surfaceExportSaveFailed(name, '$error'), isError: true);
+    tellExport(messenger, strings.surfaceExportCopyFailed('$error'), isError: true);
   }
 }

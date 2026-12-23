@@ -337,6 +337,37 @@ custom visual. Neither holds anything about the session.
 Saving opens a save dialog on the desktop, downloads in a browser, and opens the share sheet in the iPhone home-screen
 app; if it asks for one more tap, press **Save file**. File names come from the view's title.
 
+#### Saving a visual as HTML
+
+A custom visual's menu also has **Save as HTML (runs a program)…**, set apart from the pictures and data above. The
+file is not a picture: it holds the program the model wrote, its values, the libraries it names and the current theme,
+and **the program runs when you open the file**, in your browser, outside PiFrame's sandbox. PiFrame says so before it
+writes anything; **Cancel** writes nothing. Saving runs nothing, so it also works with custom scripts off, in a
+read-only session and on a view-only device.
+
+The file opens from disk without PiFrame or a network. Clicks, dragging, the wheel, keys, animation and resizing work;
+the visual fills the window. What PiFrame did around it is gone: suggestions to Pi, theme changes and **Ask Pi to fix
+it**. The file holds nothing about your session.
+
+| | Canvas drawing | Web page (HTML or SVG) |
+| :--- | :--- | :--- |
+| Requests to web addresses (`fetch`, images, scripts, style sheets, fonts, frames, forms, popups) | blocked | blocked |
+| Your storage, cookies, the page around it and the path of the file | out of reach | out of reach |
+| WebRTC and connections a page prepares in advance (`preconnect`) | a canvas program has neither | **not blocked**: a browser has no setting for them |
+
+So save a web page visual only if you trust it. These protections are your browser's, checked in Chrome and Firefox on
+Windows; PiFrame's own isolation also limits memory and stops a runaway program, a file does not.
+
+A canvas drawing needs a browser with `OffscreenCanvas` (Chrome, Edge, Firefox and, by their documentation, Safari 16.4
+or later); in another the file says it cannot run. Safari itself was not tested. A canvas drawing that names Mermaid or
+KaTeX cannot run on its own and PiFrame says so instead of saving it.
+
+The libraries make the file larger: about 0.2 MB for Chart.js, 0.3 MB for D3, 0.6 MB for KaTeX, 0.75 MB for Three.js
+and 4 MB for Mermaid, plus the program and its data. Their licence notices are inside.
+
+A name typed without an extension gets `.html` (the same for the other formats); if a file of that name exists, the save
+dialog asks first.
+
 ### Asking about an earlier view
 
 Refer to a view in your own words, for example "what did the latency table say for checkout?". Pi can list the

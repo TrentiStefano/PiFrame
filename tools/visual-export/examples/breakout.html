@@ -1,0 +1,13 @@
+<!doctype html>
+<div id="out"></div>
+<script>
+addEventListener('message', ({ data }) => {
+  if (data.type !== 'start') return;
+  // The text a file could break on, in the program itself and in its data.
+  const written = ['<\/script>', '<!--', '<script>', '\u2028\u2029', '-->'];
+  const inSource = "</scr" + "ipt><!--<scr" + "ipt>";
+  console.log('pf:' + JSON.stringify({ data: data.data.hostile, same: data.data.hostile.join('') === written.join(''), inSource }));
+  document.getElementById('out').textContent = data.data.hostile.join(' ');
+});
+</script>
+<!-- <script> </p>

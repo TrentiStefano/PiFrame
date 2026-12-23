@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/session/surface_submission.dart';
+import '../../domain/session/surface_visual.dart';
 import 'language_settings.dart';
 
 /// Extension on [AppStrings] providing localized strings for the transcript and tool timeline features.
@@ -38,6 +39,47 @@ extension TranscriptStrings on AppStrings {
   String get surfaceExportLoading => isItalian ? 'Caricamento della superficie…' : 'Loading the surface…';
   String surfaceExportReady(String name) => isItalian ? '$name è pronto.' : '$name is ready.';
   String get surfaceExportSaveFile => isItalian ? 'Salva il file' : 'Save file';
+  String get surfaceSaveHtml => isItalian ? 'Salva come HTML (esegue un programma)…' : 'Save as HTML (runs a program)…';
+  String get surfaceHtmlTitle => isItalian ? 'Salvare un programma come HTML?' : 'Save a program as HTML?';
+  String get surfaceHtmlSave => isItalian ? 'Salva HTML' : 'Save HTML';
+  String get surfaceHtmlCancel => isItalian ? 'Annulla' : 'Cancel';
+  String surfaceHtmlWarning(VisualKind kind, List<String> libraries) {
+    final warning = isItalian
+        ? 'Il file contiene un programma scritto dal modello, che viene eseguito quando apri il file, fuori dalla '
+              'sandbox di PiFrame. Nel file non ci sono più le proposte di PiFrame, i cambi di tema e la riparazione.'
+        : 'The file holds a program written by the model, which runs when the file is opened, outside PiFrame\'s '
+              'sandbox. In the file there are no PiFrame proposals, theme changes or repair any more.';
+    final network = switch (kind) {
+      VisualKind.canvas =>
+        isItalian
+            ? 'Il file blocca le richieste di rete del programma.'
+            : 'The file blocks the program\'s network requests.',
+      VisualKind.document =>
+        isItalian
+            ? 'Il file blocca le richieste di rete, ma un browser non può bloccare tutto ciò che una pagina web può '
+                  'aprire: WebRTC e le connessioni preparate in anticipo restano possibili. Salva solo programmi di cui '
+                  'ti fidi.'
+            : 'The file blocks network requests, but a browser cannot block everything a web page can open: WebRTC '
+                  'and early connections stay possible. Save only programs you trust.',
+    };
+    final included = libraries.isEmpty
+        ? ''
+        : (isItalian ? '\n\nLibrerie incluse: ' : '\n\nIncluded libraries: ') + libraries.join(', ');
+    return '$warning\n\n$network$included';
+  }
+
+  String get surfaceHtmlUnsupportedBrowser => isItalian
+      ? 'Questo browser non può eseguire il programma: serve OffscreenCanvas.'
+      : 'This browser cannot run this program: it needs OffscreenCanvas.';
+  String get surfaceHtmlFailed => isItalian ? 'Il programma si è fermato:' : 'The program stopped:';
+  String get surfaceHtmlBlockedTitle =>
+      isItalian ? 'Non si può salvare come HTML' : 'This visual cannot be saved as HTML';
+  String surfaceHtmlBlocked(List<String> libraries) => isItalian
+      ? '${libraries.join(', ')}: serve un documento, e un programma canvas non ne ha. Il file non funzionerebbe.'
+      : '${libraries.join(', ')}: it needs a document, and a canvas program has none. The file would not work.';
+  String get surfaceHtmlNoProgram => isItalian
+      ? 'Questa versione di PiFrame non può eseguire la vista, quindi non la esporta.'
+      : 'This version of PiFrame cannot run this view, so it does not export it.';
   String surfaceActions(String title) => isItalian ? 'Azioni di $title' : 'Actions for $title';
   String surfaceExpand(String title) => isItalian ? 'Espandi $title' : 'Expand $title';
   String get surfaceViewerName => isItalian ? 'Vista espansa' : 'Expanded view';
