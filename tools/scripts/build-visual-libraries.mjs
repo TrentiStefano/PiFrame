@@ -59,6 +59,22 @@ function katexStyle() {
 `;
 }
 
+/**
+ * Mermaid's optional ELK layout is left out: it is a quarter of the script, under a copyleft license (EPL or GPL). The
+ * default layouts do not use it; a diagram that asks for it fails with this message.
+ */
+const withoutElk = {
+  name: 'without-elk',
+  setup({ onResolve, onLoad }) {
+    onResolve({ filter: /^elkjs(\/|$)/ }, () => ({ path: 'elkjs', namespace: 'left-out' }));
+    onLoad({ filter: /.*/, namespace: 'left-out' }, () => ({
+      contents: `export default class { constructor() {
+        throw new Error('The ELK layout is not included in PiFrame. Use the default layout.');
+      } }`
+    }));
+  }
+};
+
 export async function buildVisualLibraries() {
   // esbuild is a devDependency of apps/agentd, so resolve it from there.
   const { build } = createRequire(join(repoRoot, 'apps', 'agentd', 'package.json'))('esbuild');
@@ -76,6 +92,7 @@ export async function buildVisualLibraries() {
       legalComments: 'inline',
       write: false,
       metafile: true,
+      plugins: [withoutElk],
       logLevel: 'error'
     });
     const packages = new Map();

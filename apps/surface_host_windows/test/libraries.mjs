@@ -141,6 +141,31 @@ local.close();
   await host.close();
 }
 
+// Mermaid ships without its ELK layout: the common diagrams do not need it, and one that asks for it is told.
+{
+  const diagrams = {
+    flowchart: 'flowchart LR\n  A --> B --> C\n  subgraph S\n  B\n  end',
+    sequence: 'sequenceDiagram\n  A->>B: hi',
+    class: 'classDiagram\n  A <|-- B',
+    state: 'stateDiagram-v2\n  [*] --> A\n  A --> [*]',
+    entity: 'erDiagram\n  A ||--o{ B : has',
+    gantt: 'gantt\n  dateFormat YYYY-MM-DD\n  section S\n  Task :a, 2026-01-01, 3d',
+    pie: 'pie\n  "a" : 1\n  "b" : 2',
+    mindmap: 'mindmap\n  root\n    A\n    B',
+    elk: '---\nconfig:\n  layout: elk\n---\nflowchart LR\n  A --> B'
+  };
+  const source = page(`mermaid.initialize({ startOnLoad: false }); const result = {};
+    for (const [name, text] of Object.entries(${JSON.stringify(diagrams)})) {
+      try { result[name] = (await mermaid.render('d-' + name, text)).svg.length > 500; } catch (error) { result[name] = error.message; }
+    }
+    postMessage(result);`);
+  const { host, said } = await run('document', source, ['mermaid']);
+  const { elk, ...drawn } = said ?? {};
+  check('mermaid.diagrams', Object.values(drawn).length === 8 && Object.values(drawn).every((ok) => ok === true), JSON.stringify(drawn));
+  check('mermaid.no-elk', /ELK layout is not included/.test(elk), String(elk));
+  await host.close();
+}
+
 // WebGL, Chart.js and D3 in a canvas worker.
 {
   const source = worker(`const gl = new THREE.WebGLRenderer({ canvas: data.canvas }); gl.render(new THREE.Scene(), new THREE.PerspectiveCamera());

@@ -45,6 +45,14 @@ test('each build names the packages it holds, for the notices', () => {
   assert.ok(holds('chartjs', '@kurkle/color'));
 });
 
+test('Mermaid comes without its copyleft ELK layout, and says so when asked for it', () => {
+  assert.deepEqual(
+    [...built.mermaid.packages.values()].filter((name) => /elk/.test(name)),
+    []
+  );
+  assert.ok(built.mermaid.code.includes('The ELK layout is not included in PiFrame.'));
+});
+
 test('pnpm install builds them, so no path to a release can miss the step', () => {
   assert.equal(JSON.parse(read('package.json')).scripts.postinstall, 'node tools/scripts/build-visual-libraries.mjs');
 });
