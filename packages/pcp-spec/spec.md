@@ -562,6 +562,16 @@ numbered revision; otherwise it shows progress and then the ordinary tool output
 message exceed 4 MiB travels in `connection.chunk` frames on the same connection, after the same authorization; a
 client without `chunks.v1` gets the message without the definition.
 
+#### Standalone export
+
+A client may save a visual as one HTML document for use outside PiFrame, on the user's confirmation that it holds a
+program that runs when the file is opened. It holds the title, summary, kind, source, data, theme and named libraries
+with their licence notices, and no session, call or surface ID. The program runs in a frame that may only run script,
+behind the Windows helper's own scripts, so it receives `start` and `resize` and, for a `canvas`, the
+[Canvas input](#canvas-input) messages; what it sends is dropped. A content security policy lets the file load nothing.
+It cannot stop WebRTC or preconnect from a `document`. A `canvas` that names a library which needs a document is not
+exported.
+
 #### Large custom visuals
 
 A client may send the `surfaces.deferred.v1` capability in its hello. In every message to it, a numbered `toolCall`

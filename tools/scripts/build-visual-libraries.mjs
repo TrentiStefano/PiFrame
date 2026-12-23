@@ -2,15 +2,22 @@
 // Builds the libraries a custom visual may name (visual.libraries) into assets of the app, one classic script each,
 // from the exactly pinned npm packages of the root package.json. The app hands their text to the isolated renderer:
 // nothing is ever downloaded at run time. Runs after every `pnpm install`; the output is not committed.
+// The standalone HTML export of a custom visual writes a file from these, so each script gets its licence notices
+// beside it, and the scripts the Windows helper puts around a program are copied for the same file.
 //
 // Usage: node tools/scripts/build-visual-libraries.mjs
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { licenceSections } from './package-licences.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const libraryFolder = join(repoRoot, 'apps', 'pi_frame', 'assets', 'visual_libraries');
+
+export const hostFolder = join(repoRoot, 'apps', 'pi_frame', 'assets', 'visual_export');
+/** What runs around a program, in PiFrame's Windows helper and in an exported file. */
+export const hostFiles = ['canvas.html', 'canvas.js', 'document.js'];
 
 /** What each script defines, as the global of the same library on the web. */
 const entries = {
@@ -115,8 +122,14 @@ export async function buildVisualLibraries() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   mkdirSync(libraryFolder, { recursive: true });
-  for (const [name, { code }] of Object.entries(await buildVisualLibraries())) {
+  for (const [name, { code, packages }] of Object.entries(await buildVisualLibraries())) {
     writeFileSync(join(libraryFolder, `${name}.js`), code);
+    const found = [...packages].map(([dir, packageName]) => [packageName, dir]);
+    writeFileSync(join(libraryFolder, `${name}.LICENSE.txt`), `${licenceSections(found).join('\n\n')}\n`);
     console.log(`visual library ${name}: ${(Buffer.byteLength(code) / 1024).toFixed(0)} KiB`);
+  }
+  mkdirSync(hostFolder, { recursive: true });
+  for (const file of hostFiles) {
+    copyFileSync(join(repoRoot, 'apps', 'surface_host_windows', 'web', file), join(hostFolder, file));
   }
 }

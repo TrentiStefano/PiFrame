@@ -386,7 +386,7 @@ void main() {
     final folder = await Directory.systemTemp.createTemp('piframe-export');
     addTearDown(() => folder.delete(recursive: true));
     Future<FileSaveResult> save(String? path) =>
-        IoFileSaveService(pickPath: (_, _) async => path)
+        IoFileSaveService(pickPath: (_, _, {folder}) async => path)
             .save(fileName: 'a.csv', extension: 'csv', mimeType: 'text/csv', bytes: Uint8List.fromList([1, 2]));
     List<String> names() => [for (final entry in folder.listSync()) entry.uri.pathSegments.lastWhere((s) => s != '')];
 

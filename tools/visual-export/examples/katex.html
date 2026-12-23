@@ -1,0 +1,21 @@
+<!doctype html>
+<div id="formula" style="font-size: 32px; padding: 20px"></div>
+<p><a href="#end" style="color: inherit">to the end</a></p>
+<div style="height: 1200px"></div>
+<p id="end">end</p>
+<script>
+const formula = document.getElementById('formula');
+let power = 2;
+const draw = () => katex.render(`\\int_0^1 x^{${power}}\\,dx = \\frac{1}{${power + 1}}`, formula);
+formula.onclick = () => {
+  power += 1;
+  draw();
+};
+addEventListener('message', async ({ data }) => {
+  if (data.type !== 'start') return;
+  draw();
+  await document.fonts.ready;
+  console.log('pf:fonts:' + [...document.fonts].filter((font) => font.status === 'loaded').length);
+  window.postMessage({ type: 'ready' });
+});
+</script>

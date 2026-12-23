@@ -10,6 +10,7 @@ import '../../domain/session/generated_surface.dart';
 import '../../ui/frame_icon_action.dart';
 import 'native_surface_view_state.dart';
 import 'surface_export_actions.dart';
+import 'surface_html_actions.dart';
 import 'surface_reference_actions.dart';
 import 'surface_source_actions.dart';
 
@@ -37,6 +38,7 @@ List<List<SurfaceAction>> surfaceActionGroups(WidgetRef ref, SurfaceActionTarget
   surfaceReferenceActions(ref, target),
   surfaceSourceActions(ref, target),
   surfaceExportActions(ref, target),
+  surfaceHtmlActions(ref, target),
 ];
 
 /// The overflow menu of a published surface. It is not there while no action applies.
