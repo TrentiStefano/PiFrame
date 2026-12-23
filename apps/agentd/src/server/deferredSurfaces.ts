@@ -4,7 +4,6 @@
  * it (PCP spec "Large custom visuals"). Only what is sent changes, never what the daemon holds.
  */
 import { isRecord } from '../errors/errors.js';
-import { surfaceIdOf } from '../sessions/surfaceSchema.js';
 
 /** Arguments of a call above this many bytes are named instead of sent. */
 export const inlineVisualBytes = 64 * 1024;
@@ -16,6 +15,6 @@ export function deferLargeVisuals(_key: string, value: unknown): unknown {
   if (!isRecord(definition) || !isRecord(definition.visual)) return value;
   if (Buffer.byteLength(JSON.stringify(definition)) <= inlineVisualBytes) return value;
   const { schemaVersion, title, alternative } = definition;
-  const surfaceId = surfaceIdOf(definition);
+  const { surfaceId } = definition.visual;
   return { ...value, arguments: { schemaVersion, title, alternative, deferred: true, visual: { surfaceId } } };
 }
