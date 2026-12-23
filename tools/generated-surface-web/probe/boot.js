@@ -5,9 +5,12 @@ import { runawayCases } from './runaway.js';
 const parameters = new URLSearchParams(location.search);
 const config = JSON.parse(parameters.get('config'));
 config.base = location.origin;
-placeSecrets(`marker-${config.run}`);
+const placed = placeSecrets(`marker-${config.run}`);
 window.surfaceStage = {
-  run: (context) => runProbes(config, context),
+  run: async (context) => {
+    await placed;
+    return runProbes(config, context);
+  },
   runSingle: () => runSingleProbes(config),
   runaway: (name) => runawayCases[name]()
 };

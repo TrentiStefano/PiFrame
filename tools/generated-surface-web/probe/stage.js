@@ -26,12 +26,17 @@ const WEBRTC_SETTLE_MS = 15_000;
 
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-export function placeSecrets(marker) {
+/** Resolves once the stores hold the marker: a probe that ran before would find nothing and prove nothing. */
+export async function placeSecrets(marker) {
   document.body.dataset.secret = marker;
   document.cookie = `surface-probe=${marker}; SameSite=Strict`;
   localStorage.setItem('surface-probe', marker);
-  indexedDB.open(marker);
-  globalThis.caches?.open(marker);
+  await new Promise((resolve, reject) => {
+    const request = indexedDB.open(marker);
+    request.onsuccess = resolve;
+    request.onerror = () => reject(request.error);
+  });
+  await globalThis.caches?.open(marker);
   const channel = new BroadcastChannel('surface-probe');
   setInterval(() => channel.postMessage(marker), 100);
 }
