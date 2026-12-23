@@ -69,6 +69,21 @@ void main() {
     for (final line in channel.sent) jsonDecode(line) as Map<String, dynamic>,
   ];
 
+  testWidgets('a visual hears nothing of a finger that was lifted', (tester) async {
+    final channel = await show(tester);
+    final at = tester.getTopLeft(renderer) + const Offset(10, 20);
+    await tester.tapAt(at);
+    // On the web Flutter reports a hover where the finger was.
+    tester.binding.handlePointerEvent(PointerHoverEvent(position: at));
+    await tester.pump();
+    expect(heard(channel).map((message) => message['phase']), ['down', 'up']);
+
+    // A mouse still hovers.
+    tester.binding.handlePointerEvent(PointerHoverEvent(position: at, kind: PointerDeviceKind.mouse));
+    await tester.pump();
+    expect(heard(channel).last['phase'], 'move');
+  });
+
   testWidgets('a drag is down, one move a frame and up, inside the canvas', (tester) async {
     final channel = await show(tester);
     final corner = tester.getTopLeft(renderer);

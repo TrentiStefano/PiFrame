@@ -210,8 +210,8 @@ maintainer ran it and reported the rows. Every step passed at the first try.
 
 So the web backend is registered in the iPhone home-screen app, behind the same run-time check as on a computer. A
 Safari tab on the iPhone and an iPad were not tried and show the fallback. The allocation step shows that the deadline
-held, not that a memory limit exists. Not checked on the device: input to a visual, a long run, several visuals at once,
-sending the app to the background, and a visual inside PiFrame itself (this was the probe page).
+held, not that a memory limit exists. Libraries and touch were checked later, see below. Not
+checked on the device: a long run, several visuals at once, sending the app to the background, and a visual inside PiFrame itself (this was the probe page).
 
 To repeat it, you need Tailscale on the computer and the phone; the page stays on your tailnet and reads nothing.
 
@@ -237,19 +237,26 @@ To repeat it, you need Tailscale on the computer and the phone; the page stays o
    **Allocation loop** (required: `failed (noResponse ...)`, and the page is not reloaded by iOS). Run orbit once more.
 9. Tap **Run D3**, **Run Chart.js** and **Run Three.js** in turn. Required for each: `Visual: running`, and
    respectively a rising line, three bars and a turning cube. Drag the cube sideways with a finger: it stops turning
-   by itself and follows the finger. No library has been tried on a device yet.
+   by itself and follows the finger.
 10. Note the iOS version and take a screenshot after steps 5 to 9.
 11. Clean up: `tailscale serve --https=10443 off`, then stop the server with Ctrl+C.
 
 ### Check touch and proposals on the iPhone (by hand)
 
-Not done yet: a finger on a canvas (#327) was only driven in desktop Chromium. Follow steps 1 to 5 above, then:
+Done once, on 2026-12-23, at commit `18bd8b58`: the same iPhone 12 with iOS 26.7.3, as a home-screen app, over
+Tailscale. The maintainer ran it and reported every step as passed: the browser check, the orbit, D3, Chart.js and
+Three.js with the cube turned by a finger, the touch steps below, and an endless loop (stopped after 3052 ms). The
+longest gap between page frames was 126 ms with a library and 341 ms in the touch run; the cause of the latter is not
+known. The canvas also heard a `move` after the finger was lifted. Desktop Chromium did the same: Flutter reports a
+hover there. It is fixed since, and `product-check.mjs` checks it; the fix was not repeated on the phone.
+
+To repeat it, follow steps 1 to 5 above, then:
 
 1. Tap **Run touch and proposal**. Required: `Visual: running` and a framed canvas with "Last: nothing yet".
 2. Tap inside the canvas once. Required: `down 1`, `up 1`, a square under the finger, and the line
    `Proposal: Tapped point {"x":...,"y":...}` with the tapped position. No keyboard opens.
 3. Start a drag inside the canvas and go up and down. Required: the page scrolls as it does outside the canvas, the
-   canvas counts a `cancel`, the page does not zoom and no text or picture is selected.
+   canvas counts a `cancel` and hears nothing after it, the page does not zoom and no text or picture is selected.
 4. Drag sideways inside the canvas. Required: `move` rises and the page does not navigate back.
 5. Hold a finger on the canvas. Required: no menu, selection or magnifier.
 6. Pinch and double-tap on the canvas. Required: the page does not zoom.

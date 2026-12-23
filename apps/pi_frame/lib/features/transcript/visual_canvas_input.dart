@@ -108,7 +108,11 @@ class _VisualCanvasInputState extends State<VisualCanvasInput> {
 
   void _moved(PointerEvent event) {
     if (event is PointerMoveEvent && (event.pointer != _pointer || _scrolledAway(event))) return;
-    if (event is PointerHoverEvent) _button = 0;
+    if (event is PointerHoverEvent) {
+      // On the web Flutter reports a hover where a finger was lifted. A finger does not hover.
+      if (event.kind == PointerDeviceKind.touch) return;
+      _button = 0;
+    }
     _queueMove(_pointerMessage('move', event));
   }
 

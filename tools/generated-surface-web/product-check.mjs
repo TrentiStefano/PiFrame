@@ -472,6 +472,7 @@ async function canvasInput(app) {
       await sleep(800);
       got = await heard();
       assert.ok(from - (await top()) > 0 && got.some((m) => m.startsWith('pointer cancel')), `${name}: touch ${got}`);
+      assert.ok(got.at(-1).startsWith('pointer cancel'), `${name}: after the finger was lifted ${got.at(-1)}`);
       const left = await page.evaluate('[window.visualViewport.scale, String(getSelection())]');
       assert.deepEqual(left, [1, ''], `${name}: after a drag ${left}`);
       console.log(
