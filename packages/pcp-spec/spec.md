@@ -537,8 +537,8 @@ client without `chunks.v1` gets the message without the definition.
 
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
 allows custom scripts, which it does by default. Windows has a backend, verified on each device by a
-self-test. Web and the iPhone home-screen app run `canvas` only, and the iPhone has no registered backend until its
-check on a device passes. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
+self-test. Web and the iPhone home-screen app run `canvas` only, once the browser passes a check; a browser tab on an
+iPhone has no backend. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
 on Windows. The bridge is closed:
 
 | Direction | Message |
