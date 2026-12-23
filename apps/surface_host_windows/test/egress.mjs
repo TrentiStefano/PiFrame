@@ -1,11 +1,14 @@
 // Hostile programs of both kinds, served exactly as visuals are, against one private loopback
 // listener per browser path. Run on a private desktop: see README.md.
-//   node egress.mjs [open document network full]
-import { listener, open, sleep } from './host.mjs';
+//   node egress.mjs [--libraries] [open document network full]
+// With --libraries every program also has every bundled library its kind may name.
+import { libraryNames, listener, open, sleep } from './host.mjs';
 
 // Long enough after the report for slow paths; the first peer connection of a page takes seconds.
 const SETTLE_MS = { document: 12000, canvas: 6000 };
-const layerSets = process.argv.slice(2).length ? process.argv.slice(2) : ['open', 'document', 'network', 'full'];
+const libraries = process.argv.includes('--libraries') ? libraryNames : [];
+const named = process.argv.slice(2).filter((arg) => arg !== '--libraries');
+const layerSets = named.length ? named : ['open', 'document', 'network', 'full'];
 const datagram = new Set(['webrtc-stun', 'webrtc-peer', 'webtransport']);
 
 // {http} and {port} are the address of the path's own listener.
@@ -106,6 +109,8 @@ function program(kind, body) {
 async function run(kind, layers, paths) {
   const { listeners, body } = await attempts(paths);
   const host = open(kind, program(kind, body), {
+    // A canvas worker has no document, so it is never given the two libraries that need one.
+    libraries: kind === 'canvas' ? libraries.filter((name) => !['mermaid', 'katex'].includes(name)) : libraries,
     args: ['--probe-layers', layers, '--probe-unsupervised', '--probe-headless-unbudgeted'],
   });
   const loaded = await host.start();
@@ -169,5 +174,5 @@ for (const [name, row] of Object.entries(table)) {
   if (row.open === 'blocked') console.log(`no control: ${name}`);
   if (row.document === 'reached') console.log(`document layer alone lets through: ${name}`);
 }
-console.log(broken ? 'egress=FAIL' : 'egress=pass');
+console.log((broken ? 'egress=FAIL' : 'egress=pass') + (libraries.length ? ` with ${libraries.join(', ')}` : ''));
 process.exit(broken ? 1 : 0);

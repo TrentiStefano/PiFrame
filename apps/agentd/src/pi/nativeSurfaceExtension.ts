@@ -41,6 +41,7 @@ export function nativeSurfaceExtension(
     maxItems?: number;
     maxLength?: number;
     pattern?: string;
+    required?: readonly string[];
   };
   const declared = declare(schema);
   /** Model text quoted back in an error, cut so a refusal stays short. */
@@ -90,8 +91,10 @@ export function nativeSurfaceExtension(
             `${path} has extra fields: ${extra.slice(0, 5).map(clip).join(', ')}. Allowed: ${fields.join(', ')}.`
           );
         for (const [key, child] of Object.entries(rule.properties)) {
-          if (!Object.hasOwn(value, key))
+          if (!Object.hasOwn(value, key)) {
+            if (rule.required && !rule.required.includes(key)) continue;
             throw new Error(`${path}.${key} is missing; expected ${declared.describe(child)}`);
+          }
           check(child, Reflect.get(value, key), path + '.' + key);
         }
       }
@@ -726,7 +729,7 @@ export function nativeSurfaceExtension(
     name: 'ui_examples',
     label: 'Show examples',
     description:
-      'Read complete ui_render examples for the PiFrame catalog when needed, or the exact JSON schema of up to 10 named components.',
+      'Read complete ui_render examples for the PiFrame catalog when needed, or the exact JSON schema of up to 10 named components; a ui_visualize library name gives its example.',
     parameters: {
       type: 'object',
       properties: { components: { type: 'array', items: { type: 'string' } } },
@@ -737,7 +740,10 @@ export function nativeSurfaceExtension(
       const options = schema.properties.message.properties.createSurface.properties.components.items.oneOf;
       const shapes = names.map((name) => {
         const option = options.find((o) => o.properties.component.const === name);
-        return option ? JSON.stringify(option) : `No component ${clip(name)}.`;
+        // A library of a custom visual is asked for by its name, like a component.
+        const example = visual?.libraryExamples.find((entry) => entry.library === name)?.example;
+        if (option || example) return JSON.stringify(option ?? example);
+        return `No component ${clip(name)}.`;
       });
       return {
         content: [

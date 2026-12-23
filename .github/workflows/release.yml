@@ -210,6 +210,17 @@ jobs:
         working-directory: apps/pi_frame
         run: flutter build web --release --no-web-resources-cdn --pwa-strategy=none --dart-define=PI_FRAME_VERSION=${{ needs.release-meta.outputs.version }}
 
+      # pnpm install builds the libraries of custom visuals (not committed): no build may ship without them.
+      - name: Check the libraries of custom visuals
+        shell: bash
+        run: |
+          [[ -f tools/scripts/build-visual-libraries.mjs ]] || exit 0
+          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/d3.js
+          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/chartjs.js
+          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/mermaid.js
+          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/three.js
+          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/katex.js
+
       - name: Build Windows installer
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -224,7 +235,7 @@ jobs:
           Copy-Item (Join-Path (Split-Path $nodePath -Parent) 'LICENSE') (Join-Path $bundle 'NODE-LICENSE.txt') -Force
           Copy-Item 'LICENSE' (Join-Path $bundle 'LICENSE.txt') -Force
           Copy-Item 'THIRD_PARTY_NOTICES.md' (Join-Path $bundle 'THIRD_PARTY_NOTICES.md') -Force
-          foreach ($file in 'surface_host/PiFrameSurfaceHost.exe', 'surface_host/Microsoft.Web.WebView2.Core.dll', 'surface_host/WebView2Loader.dll') {
+          foreach ($file in 'surface_host/PiFrameSurfaceHost.exe', 'surface_host/Microsoft.Web.WebView2.Core.dll', 'surface_host/WebView2Loader.dll', 'data/flutter_assets/assets/visual_libraries/d3.js', 'data/flutter_assets/assets/visual_libraries/chartjs.js', 'data/flutter_assets/assets/visual_libraries/mermaid.js', 'data/flutter_assets/assets/visual_libraries/three.js', 'data/flutter_assets/assets/visual_libraries/katex.js') {
             if (!(Test-Path (Join-Path $bundle $file))) { throw "Windows app bundle is missing $file." }
           }
           if (!(Test-Path (Join-Path $bundle 'PiFrame.exe')) -or !(Test-Path (Join-Path $bundle 'pi-agentd.cjs')) -or !(Test-Path (Join-Path $bundle 'node.exe')) -or !(Test-Path (Join-Path $bundle 'NODE-LICENSE.txt')) -or !(Test-Path (Join-Path $bundle 'web/index.html'))) {

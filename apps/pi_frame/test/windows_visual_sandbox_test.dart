@@ -143,6 +143,37 @@ void main() {
     });
   });
 
+  test('the text of the libraries it asked for goes over the pipe with the program', () async {
+    final asked = <List<VisualLibrary>>[];
+    final backend = WindowsVisualSandbox(
+      launch: helper.call,
+      runtime: '1.0',
+      parentPid: 1,
+      view: (port, label) => const SizedBox(),
+      onRuntimeChanged: () {},
+      loadLibraries: (libraries) async {
+        asked.add(libraries);
+        return [for (final library in libraries) '// ${library.name}'];
+      },
+    );
+    await backend.start(
+      const VisualStart(
+        kind: VisualKind.document,
+        source: '<p></p>',
+        data: {},
+        theme: {},
+        width: 1,
+        height: 1,
+        libraries: [VisualLibrary.katex, VisualLibrary.d3],
+      ),
+    );
+    final load = jsonDecode(helper.processes.single.sent.single.substring(5)) as Map<String, dynamic>;
+    expect(load['libraries'], ['// katex', '// d3']);
+    expect(asked, [
+      [VisualLibrary.katex, VisualLibrary.d3],
+    ]);
+  });
+
   test('it is registered on Windows only where custom scripts are allowed', () {
     final backend = WindowsVisualSandbox(
       launch: helper.call,

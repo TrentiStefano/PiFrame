@@ -53,6 +53,70 @@ setTimeout(() => {
 }, 500);''',
 };
 
+/// One visual per library a canvas may name, to check by hand that each loads and draws in a browser or on a phone.
+/// Each reports ready only after its first drawing, so "running" means the library worked.
+const _libraryVisuals = <String, (VisualLibrary, String)>{
+  'Run D3': (
+    VisualLibrary.d3,
+    """
+onmessage = ({ data: message }) => {
+  if (message.type !== 'start') return;
+  const context = message.canvas.getContext('2d');
+  const values = [3, 5, 9, 14, 22, 17, 26];
+  const x = d3.scaleLinear([0, values.length - 1], [20, message.width - 20]);
+  const y = d3.scaleLinear([0, d3.max(values)], [message.height - 20, 40]);
+  context.strokeStyle = message.theme.accent;
+  context.lineWidth = 3;
+  context.beginPath();
+  d3.line((value, i) => x(i), (value) => y(value)).context(context)(values);
+  context.stroke();
+  context.fillStyle = message.theme.text;
+  context.font = '16px system-ui';
+  context.fillText('a rising line drawn with D3', 8, 20);
+  postMessage({ type: 'ready' });
+};
+""",
+  ),
+  'Run Chart.js': (
+    VisualLibrary.chartjs,
+    """
+onmessage = ({ data: message }) => {
+  if (message.type !== 'start') return;
+  Chart.defaults.color = message.theme.text;
+  new Chart(message.canvas, {
+    type: 'bar',
+    data: { labels: ['Mon', 'Tue', 'Wed'], datasets: [{ label: 'Chart.js bars', data: [12, 19, 31],
+      backgroundColor: message.theme.accent }] },
+    options: { responsive: false, animation: false, devicePixelRatio: 1 }
+  });
+  postMessage({ type: 'ready' });
+};
+""",
+  ),
+  'Run Three.js': (
+    VisualLibrary.three,
+    """
+onmessage = ({ data: message }) => {
+  if (message.type !== 'start') return;
+  const renderer = new THREE.WebGLRenderer({ canvas: message.canvas, antialias: true });
+  renderer.setSize(message.width, message.height, false);
+  renderer.setClearColor(message.theme.background);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, message.width / message.height);
+  camera.position.z = 5;
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshNormalMaterial());
+  scene.add(cube);
+  renderer.setAnimationLoop((time) => {
+    cube.rotation.set(time / 1500, time / 1000, 0);
+    renderer.render(scene, camera);
+  });
+  renderer.render(scene, camera);
+  postMessage({ type: 'ready' });
+};
+""",
+  ),
+};
+
 const _theme = {
   false: {'dark': false, 'background': '#ffffff', 'text': '#111111', 'accent': '#14597a'},
   true: {'dark': true, 'background': '#111111', 'text': '#eeeeee', 'accent': '#8ed4f3'},
@@ -86,7 +150,10 @@ class _Recording implements VisualSandboxBackend, VisualSandboxChannel {
 }
 
 void main() => runApp(
-  const MaterialApp(debugShowCheckedModeBanner: false, home: Scaffold(body: SafeArea(child: _Probe()))),
+  const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(body: SafeArea(child: _Probe())),
+  ),
 );
 
 class _Probe extends StatefulWidget {
@@ -123,7 +190,10 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     final probe = JSObject()
-      ..['run'] = ((JSString source, JSString data) => _run(source.toDart, data.toDart)).toJS
+      ..['run'] = ((JSString source, JSString data, JSString libraries) {
+        final names = [for (final name in jsonDecode(libraries.toDart) as List) name as String];
+        _run(source.toDart, data.toDart, [for (final name in names) VisualLibrary.values.byName(name)]);
+      }).toJS
       ..['stop'] = (() => _stop()).toJS
       ..['status'] = (() => jsonEncode(_status()).toJS).toJS
       ..['inspect'] = (() => _inspect().then((found) => found.toJS).toJS).toJS;
@@ -163,7 +233,7 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
     });
   }
 
-  void _run(String source, String data) {
+  void _run(String source, String data, [List<VisualLibrary> libraries = const []]) {
     _stop();
     final recording = _Recording();
     final session = VisualSandboxSession(
@@ -175,6 +245,7 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
         theme: _theme[_dark]!,
         width: _width,
         height: _height,
+        libraries: libraries,
       ),
     );
     session.addListener(() {
@@ -220,6 +291,8 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
           children: [
             button('Check browser', () => unawaited(_inspect())),
             button('Run orbit', () => _run(_orbit, '{}')),
+            for (final MapEntry(:key, value: (library, source)) in _libraryVisuals.entries)
+              button(key, () => _run(source, '{}', [library])),
             button('Switch theme', () {
               setState(() => _dark = !_dark);
               _session?.updateTheme(_theme[_dark]!);
@@ -230,8 +303,7 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
           ],
         ),
         const SizedBox(height: 16),
-        if (session?.view case final view?)
-          SizedBox(height: _height, width: _width, child: view),
+        if (session?.view case final view?) SizedBox(height: _height, width: _width, child: view),
         const SizedBox(height: 16),
         if (_ticker.isActive) const LinearProgressIndicator(),
       ],

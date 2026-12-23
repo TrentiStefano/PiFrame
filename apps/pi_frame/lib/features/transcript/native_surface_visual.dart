@@ -155,6 +155,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         width: _width,
         height: _visualHeight,
         label: widget.surface.title,
+        libraries: widget.visual.libraries,
       ),
     )..addListener(_sessionChanged);
     setState(() {
@@ -227,7 +228,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
               ),
               if (unavailable != null)
                 status(switch (unavailable) {
-                  VisualUnavailable.canvasOnly => strings.surfaceVisualCanvasOnly,
+                  VisualUnavailable.canvasOnly => _canvasOnlyText(strings, widget.visual.libraries),
                   VisualUnavailable.notVerified => strings.surfaceVisualNotVerified,
                   VisualUnavailable.executionOff => strings.surfaceVisualExecutionOff,
                 })
@@ -315,6 +316,15 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
       ],
     ];
   }
+}
+
+/// Names the libraries that are why the visual needs a document, when it has any.
+String _canvasOnlyText(AppStrings strings, List<VisualLibrary> libraries) {
+  final names = [
+    for (final library in libraries)
+      if (library.needsDocument) library.label,
+  ];
+  return names.isEmpty ? strings.surfaceVisualCanvasOnly : strings.surfaceVisualLibraryCanvasOnly(names);
 }
 
 String _failureText(AppStrings strings, VisualFailure failure) => switch (failure) {

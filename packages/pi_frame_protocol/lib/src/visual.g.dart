@@ -25,16 +25,31 @@ final class SurfaceVisual {
   final String kind;
   final String source;
   final Map<String, dynamic> data;
+  final List<String> libraries;
 
-  const SurfaceVisual._(this.surfaceId, this.kind, this.source, this.data);
+  const SurfaceVisual._(this.surfaceId, this.kind, this.source, this.data, this.libraries);
 
   static SurfaceVisual parse(Object? value) {
-    final map = _object(value, 4);
+    final map = _object(value, 4 + _present(value, 'libraries'));
     return SurfaceVisual._(
       _string(map['surfaceId'], 1, 64, r'^[a-zA-Z][a-zA-Z0-9_-]*$'),
       _choice(map['kind'], [(value) => _literal(value, 'canvas'), (value) => _literal(value, 'document')]),
       _string(map['source'], 1, 1048576, r'\S'),
       _json(map['data']),
+      map.containsKey('libraries')
+          ? _list(
+              map['libraries'],
+              0,
+              5,
+              (item) => _choice(item, [
+                (value) => _literal(value, 'd3'),
+                (value) => _literal(value, 'chartjs'),
+                (value) => _literal(value, 'mermaid'),
+                (value) => _literal(value, 'three'),
+                (value) => _literal(value, 'katex'),
+              ]),
+            )
+          : const [],
     );
   }
 }

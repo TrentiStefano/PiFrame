@@ -8,6 +8,14 @@
     ]
   },
   {
+    "name": "native-visual-libraries",
+    "description": "One custom visual per bundled library: D3, Chart.js, a Three.js cube to drag, Mermaid and KaTeX formulas.",
+    "covers": [
+      "custom visuals",
+      "bundled libraries"
+    ]
+  },
+  {
     "name": "native-visual",
     "description": "A canvas and a document custom visual, placed in the answer. Neither is run.",
     "covers": [
