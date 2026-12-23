@@ -1,0 +1,287 @@
+{
+  "name": "surface-repair",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "orbit-1",
+              "name": "ui_visualize",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "One planet circles a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+                  "data": {}
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_visualize",
+        "toolCallId": "orbit-1",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Orbit",
+          "alternative": "One planet circles a star.",
+          "visual": {
+            "surfaceId": "orbit",
+            "kind": "canvas",
+            "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+            "data": {}
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_visualize",
+        "toolCallId": "orbit-1",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+                "data": {}
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star."
+            }
+          ],
+          "toolName": "ui_visualize",
+          "toolCallId": "orbit-1",
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+                "data": {}
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "awaitRepair": true
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "orbit-2",
+              "name": "ui_update",
+              "arguments": {
+                "surfaceId": "orbit",
+                "baseRevision": 1,
+                "edits": [
+                  {
+                    "oldText": "orbitRadius",
+                    "newText": "radius"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_update",
+        "toolCallId": "orbit-2",
+        "args": {
+          "surfaceId": "orbit",
+          "baseRevision": 1,
+          "edits": [
+            {
+              "oldText": "orbitRadius",
+              "newText": "radius"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_update",
+        "toolCallId": "orbit-2",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star."
+            }
+          ],
+          "details": {
+            "revision": 2,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  context.fillStyle = message.theme.accent;\n  context.fillRect(message.width / 2 + 60, message.height / 2, 12, 12);\n  context.fillRect(message.width / 2, message.height / 2, 24, 24);\n  postMessage({ type: 'ready' });\n};",
+                "data": {}
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star."
+            }
+          ],
+          "toolName": "ui_update",
+          "toolCallId": "orbit-2",
+          "details": {
+            "revision": 2,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  context.fillStyle = message.theme.accent;\n  context.fillRect(message.width / 2 + 60, message.height / 2, 12, 12);\n  context.fillRect(message.width / 2, message.height / 2, 24, 24);\n  postMessage({ type: 'ready' });\n};",
+                "data": {}
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is the orbit.\n\n[[surface:orbit]]\n\nThe first version did not run, so I fixed it."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": [],
+        "willRetry": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

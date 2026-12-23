@@ -1,0 +1,177 @@
+{
+  "name": "surface-repair-failed",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "orbit-1",
+              "name": "ui_visualize",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "One planet circles a star.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+                  "data": {}
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_visualize",
+        "toolCallId": "orbit-1",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Orbit",
+          "alternative": "One planet circles a star.",
+          "visual": {
+            "surfaceId": "orbit",
+            "kind": "canvas",
+            "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+            "data": {}
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_visualize",
+        "toolCallId": "orbit-1",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+                "data": {}
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "content": [
+            {
+              "type": "text",
+              "text": "Orbit\nOne planet circles a star."
+            }
+          ],
+          "toolName": "ui_visualize",
+          "toolCallId": "orbit-1",
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Orbit",
+              "alternative": "One planet circles a star.",
+              "visual": {
+                "surfaceId": "orbit",
+                "kind": "canvas",
+                "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  postMessage({ type: 'error', message: 'orbitRadius is not defined' });\n};",
+                "data": {}
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Here is the orbit.\n\n[[surface:orbit]]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": [],
+        "willRetry": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

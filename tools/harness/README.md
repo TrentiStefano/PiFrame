@@ -178,6 +178,12 @@ bar switches between dark and light.
 stops answering. `shot` cannot see a visual's own window (it is not part of Flutter's scene); capture the harness
 window with `PrintWindow` and `PW_RENDERFULLCONTENT` instead.
 
+For automatic repair, start with `--scenario surface-repair`, open **Workspace implementation** and send any prompt:
+the first revision of a canvas fails, the run waits for the app's report, and a fixed revision follows.
+`--scenario surface-repair-failed` ends its run with the broken revision, so nothing repairs it. Both need a
+platform that runs the visual. That the report is bounded and reaches only its own run is covered by
+`apps/agentd/src/commands/test/SurfaceRepair.test.ts` and `apps/agentd/src/pi/test/SurfaceRepair.test.ts`.
+
 For diagrams, start with `--scenario native-surface-diagrams`, open **Workspace implementation** and send any prompt:
 a flowchart, a Mermaid source, a timeline and a sequence diagram that is shown as source. Select a node with
 `tap key:surface-diagram-flow-node-cache`, zoom with `tap key:surface-diagram-flow-zoom-in` and pan with a drag on
