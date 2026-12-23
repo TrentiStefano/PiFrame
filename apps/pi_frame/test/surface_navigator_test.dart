@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -80,6 +81,9 @@ class _Daemon extends PcpClient {
   var listed = <_Publication>[_early, _future, _first, _second, _other];
   final fetched = <String>[];
 
+  /// Holds back the answer for a call until completed.
+  final held = <String, Completer<void>>{};
+
   @override
   Future<Map<String, dynamic>> listSurfaces(String sessionId) async {
     final surfaces = <String, Map<String, dynamic>>{};
@@ -101,6 +105,7 @@ class _Daemon extends PcpClient {
   @override
   Future<Map<String, dynamic>> getSurface(String sessionId, {required String toolCallId, required int revision}) async {
     fetched.add(toolCallId);
+    await held[toolCallId]?.future;
     final item = listed.firstWhere((item) => item.call == toolCallId);
     return {
       'data': {'toolName': 'ui_render', 'toolCallId': toolCallId, 'revision': revision, 'definition': item.definition},
@@ -316,6 +321,32 @@ void main() {
     await tester.tap(_next);
     await settle(tester);
     expect(find.text('Revision 2 of 2'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('a revision that arrives late does not replace what was chosen after it', (tester) async {
+    final (_, daemon, _) = await open(tester, expand: 'plan');
+    final late = daemon.held['call-first'] = Completer();
+    await tester.tap(_previous);
+    await settle(tester);
+    await browse(tester);
+    await tester.tap(_row('early'));
+    await settle(tester);
+    expect(_inPane(find.text('The early cache')), findsOneWidget);
+
+    late.complete();
+    await settle(tester);
+    expect(_inPane(find.text('The early cache')), findsOneWidget);
+    expect(_inPane(find.text('Four workers')), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('the list marks the surface that is open, in every theme', (tester) async {
+    await open(tester, expand: 'plan');
+    await browse(tester);
+    final mark = find.byKey(const ValueKey('surface-navigator-current'));
+    expect(mark, findsOneWidget);
+    expect(find.descendant(of: _row('plan'), matching: mark), findsOneWidget);
     await finish(tester);
   });
 

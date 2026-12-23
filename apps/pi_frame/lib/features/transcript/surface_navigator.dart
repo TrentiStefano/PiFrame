@@ -94,6 +94,15 @@ class _SurfaceNavigatorState extends ConsumerState<SurfaceNavigator> {
             name: surface.title,
             secondary: strings.surfaceListDetail(surface.surfaceId, surface.revisions.length),
             selected: surface.identity == widget.current,
+            // The background of a selected row does not show on the light theme's pane.
+            trailing: surface.identity == widget.current
+                ? Icon(
+                    FrameIcons.check.regular,
+                    key: const ValueKey('surface-navigator-current'),
+                    size: FrameSize.iconSm,
+                    color: context.tokens.accent,
+                  )
+                : null,
             minHeight: FrameSize.paneHeader,
             onTap: () => widget.onChosen(surface),
           ),

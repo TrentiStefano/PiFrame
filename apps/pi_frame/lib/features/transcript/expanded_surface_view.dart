@@ -48,6 +48,9 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
   /// The publication the list was last read again for.
   (String, int)? _refreshedFor;
 
+  /// Counts the reader's choices, so that a definition that arrives after a later one is dropped.
+  var _choice = 0;
+
   @override
   void initState() {
     super.initState();
@@ -102,8 +105,9 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
     _focus.requestFocus();
   }
 
-  /// Shows [surface], with [older] pinned over it, unless the view moved on while it was being fetched.
+  /// Shows [surface], with [older] pinned over it, unless another session's view took its place.
   void _show(ExpandedSurface from, GeneratedSurface surface, {GeneratedSurface? older}) {
+    _choice++;
     final expanded = ref.read(expandedSurfaceProvider);
     if (expanded == null || expanded.sessionId != from.sessionId) return;
     ref.read(expandedSurfaceProvider.notifier).state = expanded.showing(surface, older: older);
@@ -113,26 +117,28 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
 
   Future<void> _choose(ListedSurface listed) async {
     final from = widget.expanded;
+    final choice = ++_choice;
     _dismissList();
     final loaded = latestPublishedSurface(ref.read(sessionStateFamily(from.sessionId)), listed.identity);
     final (:revision, :toolCallId, entryId: _) = listed.latest;
     final surface = loaded != null && loaded.revision! >= revision
         ? loaded
         : await loadSurfaceRevision(ref, from.sessionId, toolCallId: toolCallId, revision: revision);
-    if (!mounted) return;
+    if (!mounted || choice != _choice) return;
     if (surface == null) return _openFailed();
     _show(from, surface);
   }
 
   Future<void> _inspect(GeneratedSurface latest, ListedRevision older) async {
     final from = widget.expanded;
+    final choice = ++_choice;
     final surface = await loadSurfaceRevision(
       ref,
       from.sessionId,
       toolCallId: older.toolCallId,
       revision: older.revision,
     );
-    if (!mounted) return;
+    if (!mounted || choice != _choice) return;
     if (surface == null) return _openFailed();
     _show(from, latest, older: surface);
   }
