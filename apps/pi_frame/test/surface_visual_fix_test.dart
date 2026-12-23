@@ -10,10 +10,7 @@ import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/surfaces/visual_failure_report.dart';
 import 'package:pi_frame/data/surfaces/visual_sandbox.dart';
 import 'package:pi_frame/data/surfaces/visual_sandbox_registry.dart';
-import 'package:pi_frame/domain/session/agent_status.dart';
-import 'package:pi_frame/domain/session/generated_surface.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
-import 'package:pi_frame/domain/session/snapshot_reducer.dart';
 import 'package:pi_frame/features/transcript/native_surface.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -238,7 +235,9 @@ void main() {
     await show(tester);
     final channel = backend.channels.single..ready();
     await tester.pump(visualProposalInterval);
-    channel.say(jsonEncode({'type': 'propose', 'label': 'Scale up', 'message': 'Run 4 workers.', 'values': {}}));
+    channel.say(
+      jsonEncode({'type': 'propose', 'label': 'Scale up', 'message': 'Run 4 workers.', 'values': <String, Object>{}}),
+    );
     await tester.pump();
     final below = tester.getTopLeft(find.text('below'));
     expect(find.text('“Scale up”'), findsOneWidget);
