@@ -18,6 +18,7 @@ import {
   DEFAULT_MAX_SNAPSHOT_CHARS,
   type SnapshotEntry
 } from './SideSnapshotRenderer.js';
+import { assertNoSurfaceReferences } from '../sessions/surfaceReferences.js';
 import { ensureSideSurfaceExtension, SIDE_SURFACE_TOOLS, SIDE_TOOLS_STATUS_KEY } from './sideSurfaceExtension.js';
 import { createCodedError, errorMessage, readProperty } from '../errors/errors.js';
 
@@ -175,6 +176,8 @@ export class SideConversationManager {
       const err = createCodedError(`Parent session ${opts.parentSessionId} not found`, 'SESSION_NOT_FOUND');
       throw err;
     }
+
+    assertNoSurfaceReferences(opts.question);
 
     // 1. One open side thread per parent session: return existing if active
     const existing = this.threadsByParent.get(opts.parentSessionId);
@@ -372,6 +375,7 @@ export class SideConversationManager {
       throw err;
     }
 
+    assertNoSurfaceReferences(text);
     this.touch(sideId);
     await thread.worker.send({ command: 'prompt', arguments: { message: text } });
     return { prompted: true };

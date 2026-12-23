@@ -718,6 +718,37 @@ goes ahead, sends a new `submissionId` with the numbers it showed. To send older
 Every client derives what was sent from the `PiFrame data` lines of the session's user messages and queue, so
 it shows the same after a reconnect, a restart or in a fork.
 
+### References
+
+A message may name published views, or what the reader selected in them. It stays an ordinary `agent.prompt` (or
+`agent.steer`, `agent.followUp`): PiFrame's section follows the user's text, quotes every word of the view as the
+view's content with control and direction-changing characters escaped, and ends with one last line:
+
+`PiFrame references: { "lines": n, "references": [ { "surfaceId", "revision", "toolCallId", "title", "type", "selection"? } ] }`
+
+`lines` is how many lines of PiFrame's section precede it; a client hides them and shows the references. `type` is
+`visual` for a custom visual and `native` otherwise. `surfaceId` is left out for a view saved before IDs. Without `selection` the whole
+view is meant and no definition is sent: Pi reads it with `ui_inspect`. `selection` is
+`[ { "component": id, <kind>: [items] } ]`, with each item exactly as the revision records it:
+
+| Component | Kind | Item |
+| :--- | :--- | :--- |
+| `Table` | `rows` | `{ "id", "cells" }` |
+| `Chart`, `PieChart`, `ScatterChart` | `points` | `{ "series", "at", "value" }`; a slice has `series: null`, a scatter point its x and y |
+| `Flowchart` | `nodes` | `{ "id", "label" }` |
+| `FileTree` | `files` | `{ "path", "status" }` |
+| `Diff` | `hunks` | `{ "header", "lines" }` |
+
+Nothing else can be selected; a custom visual is only referenced whole. A message carries 1 to 4 references, and the
+encoded `selection` of one holds at most 8 KiB.
+
+The daemon checks the last line of every such message, whoever composed it: the session is not read-only, `text` does
+not start with `/`, each call published that revision on the session's active branch with that `surfaceId`, `title`
+and `type`, and the recorded revision holds every selected item with those values. A revision the reader saved (`toolCallId` starting `edit_`) is checked in the same way. Anything else is refused with
+`COMMAND_REJECTED` and nothing reaches Pi. To retry a send whose answer was lost, `agent.prompt` also takes
+`referenceSubmissionId` (up to 64 letters, digits, `_` or `-`), which is accepted once exactly as a form's
+`submissionId` is (see [Form submission](#form-submission)).
+
 ### Surface revisions
 
 A surface's identity is its `surfaceId` within a session, on the active branch. Each successful `ui_render`

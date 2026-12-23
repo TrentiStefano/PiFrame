@@ -139,6 +139,28 @@ test("a subagent's transcript refuses to save or send, tells Pi of no failure an
   assert.deepEqual(reached, []);
 });
 
+/** A message that names the recorded view, as the composer writes it. */
+const referencing = `Look.\n\nPiFrame references: ${JSON.stringify({
+  references: [{ surfaceId: 'plan', revision: 1, toolCallId: 'call-1', title: 'Plan', type: 'native' }]
+})}`;
+
+for (const [name, kind, accepted] of [
+  ['a session that may be written to accepts', 'writable', true],
+  ['a session a terminal owns refuses', 'terminal', false],
+  ["a subagent's transcript refuses", 'subagent', false]
+] as const) {
+  test(`${name} a reference to a view`, async () => {
+    const { run, reached } = fixture(kind);
+    for (const type of ['agent.prompt', 'agent.steer', 'agent.followUp'] as const)
+      assert.equal((await run(type, { text: referencing })).failed, !accepted, type);
+    assert.equal(
+      (await run('agent.prompt', { text: referencing, referenceSubmissionId: 'r1' })).failed,
+      !accepted
+    );
+    assert.equal(reached.length, accepted ? 4 : 0);
+  });
+}
+
 test('a view-only device reads saved views and is refused every change', async () => {
   const { run, reached } = fixture('viewOnly');
   for (const [type, payload] of changes) assert.equal((await run(type, payload)).code, 'REMOTE_FORBIDDEN', type);

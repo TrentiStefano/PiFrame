@@ -813,7 +813,7 @@
         "message": {
           "role": "toolResult",
           "toolName": "ui_render",
-          "toolCallId": "layout_demo",
+          "toolCallId": "chart_demo",
           "content": [
             {
               "type": "text",

@@ -503,7 +503,22 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   Future<void> submitSurface(String text, Map<String, Object> surface, {String? streamingBehavior}) =>
       _sendPrompt(text, streamingBehavior: streamingBehavior, surface: surface);
 
-  Future<void> _sendPrompt(String text, {String? streamingBehavior, Map<String, Object>? surface}) async {
+  /// Sends a message with view references. A refused or unanswered one leaves no failed message behind: the
+  /// composer keeps the text and the references. [retry] marks a repeat of an unanswered send, which may have
+  /// arrived meanwhile.
+  Future<void> sendReferences(
+    String text, {
+    required String submissionId,
+    required bool retry,
+    String? streamingBehavior,
+  }) => _sendPrompt(text, streamingBehavior: streamingBehavior, references: (id: submissionId, retry: retry));
+
+  Future<void> _sendPrompt(
+    String text, {
+    String? streamingBehavior,
+    Map<String, Object>? surface,
+    ({String id, bool retry})? references,
+  }) async {
     final promptClient = client;
 
     if (streamingBehavior != null && promptClient == null) {
@@ -511,7 +526,8 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     }
 
     final prevStatus = state.agentStatus;
-    final optimisticId = streamingBehavior == null ? _newPromptEntryId() : null;
+    final arrived = (references?.retry ?? false) && state.entries.any((e) => e.role == 'user' && e.text == text);
+    final optimisticId = streamingBehavior == null && !arrived ? _newPromptEntryId() : null;
     if (optimisticId != null) {
       final userEntry = SessionEntry(
         id: optimisticId,
@@ -523,13 +539,20 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     }
     try {
       if (promptClient == null) throw StateError('Daemon not connected');
-      if (surface == null) {
+      if (references != null) {
+        await promptClient.sendReferences(
+          sessionId,
+          text,
+          submissionId: references.id,
+          streamingBehavior: streamingBehavior,
+        );
+      } else if (surface == null) {
         await promptClient.sendPrompt(sessionId, text, streamingBehavior: streamingBehavior);
       } else {
         await promptClient.submitSurface(sessionId, text, surface, streamingBehavior: streamingBehavior);
       }
     } catch (error) {
-      if (mounted && optimisticId != null && surface != null) {
+      if (mounted && optimisticId != null && (surface != null || references != null)) {
         state = state.copyWith(
           entries: [...state.entries.where((entry) => entry.id != optimisticId)],
           agentStatus: prevStatus,

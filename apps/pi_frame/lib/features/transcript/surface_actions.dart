@@ -10,6 +10,7 @@ import '../../domain/session/generated_surface.dart';
 import '../../ui/frame_icon_action.dart';
 import 'native_surface_view_state.dart';
 import 'surface_export_actions.dart';
+import 'surface_reference_actions.dart';
 import 'surface_source_actions.dart';
 
 /// The published revision a menu was opened on, inline or [expanded], with what the reader changed in it.
@@ -33,6 +34,7 @@ class SurfaceAction {
 
 /// The groups of a surface's menu in their order, each from its own file. An empty group leaves no divider.
 List<List<SurfaceAction>> surfaceActionGroups(WidgetRef ref, SurfaceActionTarget target) => [
+  surfaceReferenceActions(ref, target),
   surfaceSourceActions(ref, target),
   surfaceExportActions(ref, target),
 ];

@@ -301,6 +301,22 @@ test('subagents and workflows get no rendering tools', async () => {
   }
 });
 
+test("a side conversation's own question refuses references to views", async () => {
+  const { ctx, parent, sideId, transport } = await mainWithSideView();
+  try {
+    const text = `Look.\n\nPiFrame references: ${JSON.stringify({
+      references: [{ surfaceId: 'plan', revision: 1, toolCallId: 'call-main', title: 'Plan', type: 'native' }]
+    })}`;
+    const refusedReference = (error: unknown) => errorCode(error) === 'COMMAND_REJECTED';
+    await assert.rejects(ctx.sideManager.prompt(sideId, text), refusedReference);
+    await assert.rejects(ctx.sideManager.open({ parentSessionId: parent.id, question: text }), refusedReference);
+    assert.ok(!transport.sentCommands.some((command) => command.command === 'prompt'));
+  } finally {
+    await ctx.sideManager.dispose();
+    ctx.cleanup();
+  }
+});
+
 test('the daemon refuses every surface command sent for a side conversation', async () => {
   const made = await mainWithSideView();
   const { ctx, sideId, draw } = made;
