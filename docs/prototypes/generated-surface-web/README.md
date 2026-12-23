@@ -231,7 +231,8 @@ To repeat it, you need Tailscale on the computer and the phone; the page stays o
 8. Tap **Run orbit** again: it runs. Then **Message flood** (required: `failed (tooManyMessages ...)`) and
    **Allocation loop** (required: `failed (noResponse ...)`, and the page is not reloaded by iOS). Run orbit once more.
 9. Tap **Run D3**, **Run Chart.js** and **Run Three.js** in turn. Required for each: `Visual: running`, and
-   respectively a rising line, three bars and a turning cube. No library has been tried on a device yet.
+   respectively a rising line, three bars and a turning cube. Drag the cube sideways with a finger: it stops turning
+   by itself and follows the finger. No library has been tried on a device yet.
 10. Note the iOS version and take a screenshot after steps 5 to 9.
 11. Clean up: `tailscale serve --https=10443 off`, then stop the server with Ctrl+C.
 

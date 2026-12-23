@@ -154,7 +154,7 @@ export function visualTool(schema: typeof visualSchema) {
         '</script>'
       ]
     ),
-    example('three', 'canvas', 'Cube', 'A cube turns in three dimensions.', {}, [
+    example('three', 'canvas', 'Cube', 'A cube in three dimensions that a drag turns.', {}, [
       ...onStart([
         '  const { canvas, width, height, pixelRatio, theme } = message;',
         '  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });',
@@ -165,11 +165,20 @@ export function visualTool(schema: typeof visualSchema) {
         '  const camera = new THREE.PerspectiveCamera(50, width / height);',
         '  camera.position.z = 4;',
         '  const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshNormalMaterial());',
+        '  cube.rotation.set(0.5, 0.7, 0);',
         '  scene.add(cube);',
-        '  renderer.setAnimationLoop((time) => {',
-        '    cube.rotation.set(time / 3000, time / 2000, 0);',
-        '    renderer.render(scene, camera);',
-        '  });'
+        '  renderer.setAnimationLoop(() => renderer.render(scene, camera));',
+        '  let last = null;',
+        '  onmessage = ({ data: input }) => {',
+        "    if (input.type !== 'pointer') return;",
+        "    if (input.phase === 'down') last = input;",
+        "    else if (input.phase !== 'move') last = null;",
+        '    else if (last) {',
+        '      cube.rotation.x += (input.y - last.y) / 100;',
+        '      cube.rotation.y += (input.x - last.x) / 100;',
+        '      last = input;',
+        '    }',
+        '  };'
       ])
     ]),
     example(

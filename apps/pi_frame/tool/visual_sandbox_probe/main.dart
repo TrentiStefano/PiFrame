@@ -143,8 +143,22 @@ onmessage = ({ data: message }) => {
   camera.position.z = 5;
   const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshNormalMaterial());
   scene.add(cube);
+  // It turns by itself until a drag takes over.
+  let held = false;
+  let last = null;
+  onmessage = ({ data: input }) => {
+    if (input.type !== 'pointer') return;
+    if (input.phase === 'down') last = input;
+    else if (input.phase !== 'move') last = null;
+    else if (last) {
+      held = true;
+      cube.rotation.x += (input.y - last.y) / 100;
+      cube.rotation.y += (input.x - last.x) / 100;
+      last = input;
+    }
+  };
   renderer.setAnimationLoop((time) => {
-    cube.rotation.set(time / 1500, time / 1000, 0);
+    if (!held) cube.rotation.set(time / 1500, time / 1000, 0);
     renderer.render(scene, camera);
   });
   renderer.render(scene, camera);

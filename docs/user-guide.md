@@ -283,8 +283,8 @@ the ones it names.
 | Mermaid | diagrams | web pages | not available |
 | KaTeX | mathematical notation | web pages | not available |
 
-Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A 3D view that you
-turn by dragging is a web page too, and works in the Windows app; a canvas 3D view may only move by itself.
+Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A canvas 3D view can be
+turned by dragging; with a finger, drag it sideways, since an up-and-down drag scrolls the chat.
 
 ### Asking about an earlier view
 
