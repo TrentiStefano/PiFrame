@@ -547,6 +547,9 @@ class AppStrings {
   String get sideCloseConfirmContent => isItalian
       ? 'Nessun dato andrà perso nella conversazione principale.'
       : 'Nothing is lost from the main conversation.';
+  String sideViewGone(String title) => isItalian
+      ? '“$title” si è chiusa insieme a questa conversazione laterale.'
+      : '“$title” closed with this side conversation.';
   String get sideClosedNoticeIdle =>
       isItalian ? 'Conversazione laterale chiusa per inattività.' : 'Side conversation closed due to inactivity.';
   String get sideClosedNoticeParentClosed => isItalian

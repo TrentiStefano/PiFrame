@@ -11,6 +11,7 @@ import 'native_surface_chart.dart';
 import 'native_surface_diagram.dart';
 import 'native_surface_drafts.dart';
 import 'native_surface_form.dart';
+import 'native_surface_submit.dart' show submitIntent;
 import 'native_surface_metric.dart';
 import 'native_surface_review.dart';
 import 'native_surface_table.dart';
@@ -26,6 +27,7 @@ class NativeSurfaceContent extends StatefulWidget {
     required this.view,
     required this.onOpenFile,
     this.onSubmit,
+    this.offersSubmit = true,
     this.expanded = false,
   });
 
@@ -34,6 +36,9 @@ class NativeSurfaceContent extends StatefulWidget {
   final Map<String, SurfaceComponent> components;
   final NativeSurfaceViewState view;
   final ValueChanged<String>? onSubmit;
+
+  /// False where nothing can ever be sent: submit buttons are left out.
+  final bool offersSubmit;
 
   /// Asks to see a workspace file. Only a reader's own action calls it.
   final ValueChanged<String> onOpenFile;
@@ -157,13 +162,16 @@ class _NativeSurfaceContentState extends State<NativeSurfaceContent> {
     };
   }
 
-  Widget _formControl(SurfaceComponent node) => NativeSurfaceFormControl(
-    key: ValueKey(node.id),
-    component: node,
-    draft: _draft,
-    onChange: widget.view.change,
-    onSubmit: widget.onSubmit,
-  );
+  Widget _formControl(SurfaceComponent node) {
+    if (!widget.offersSubmit && submitIntent(node) != null) return const SizedBox.shrink();
+    return NativeSurfaceFormControl(
+      key: ValueKey(node.id),
+      component: node,
+      draft: _draft,
+      onChange: widget.view.change,
+      onSubmit: widget.onSubmit,
+    );
+  }
 
   Widget _grid(List<String> children) => LayoutBuilder(
     builder: (context, constraints) {

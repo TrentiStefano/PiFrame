@@ -58,6 +58,14 @@
     ]
   },
   {
+    "name": "surface-source",
+    "description": "One prompt each: a form to edit and save, two custom visuals to edit, then a stale update of the form.",
+    "covers": [
+      "generated surfaces",
+      "editing source"
+    ]
+  },
+  {
     "name": "surface-revisions",
     "description": "One surface per prompt: render, update in a later answer, then a rejected stale update.",
     "covers": [
@@ -434,5 +442,10 @@
       "tool timeline",
       "streamed tool arguments"
     ]
+  },
+  {
+    "name": "side-surface",
+    "description": "A side conversation's answer with a native view: chart, table, a local field and a submit button it cannot use.",
+    "covers": ["generated surfaces", "side conversations"]
   }
 ]

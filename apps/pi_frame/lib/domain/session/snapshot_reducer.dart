@@ -1,6 +1,7 @@
 import 'agent_status.dart';
 import 'attachment_model.dart';
 import 'session_state.dart';
+import 'surface_edit.dart';
 
 String _contentText(dynamic content, String type) {
   if (content is String && type == 'text') return content;
@@ -339,6 +340,7 @@ SessionState applySessionSnapshot(String sessionId, int seq, Map<String, dynamic
     agentStatus: status,
     runStartedAt: (runtime['runStartedAt'] as num?)?.toInt(),
     entries: entries,
+    surfaceEdits: SurfaceEditRef.listFromJson(payload['surfaceEdits']),
     streamingTextBlocks: text.isEmpty ? {} : {0: text},
     streamingThinkingBlocks: thinking.isEmpty ? {} : {0: thinking},
     activeToolCalls: tools,

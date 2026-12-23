@@ -43,6 +43,8 @@ Offer a removable surface reference in the composer for the whole surface or a s
 
 Provide Preview and Source views for custom code and native JSON. Keep edits local until explicitly saved as a revision or submitted to Pi. Support reset and run previews under the same isolation rules as generated visuals. Read-only contexts cannot save revisions or submit to the main session.
 
+A saved edit is a revision of the daemon's, not of Pi's: nothing is added to the session file or the transcript. It is anchored to the last recorded entry of the branch, which gives forks, branches and deletion the same rules as recorded revisions. Saving is refused while Pi runs and against a base that is no longer the latest, so the daemon is the one place that numbers revisions. The Pi worker learns of saved edits by reading the daemon's store whenever it reads the branch, which needs no message to a running worker; it has to have inspected a user's revision before it may change it (see the [specification](../../packages/pcp-spec/spec.md#saving-an-edited-surface)). Unsent and unsaved edits live only in the client's memory.
+
 Offer applicable actions in the overflow menu. Copy an image or source, save PNG or SVG, export tabular data as CSV, export definitions and data as JSON, or save an interactive HTML visual. Identify executable HTML clearly. Exclude credentials, private session metadata and privileged integrations.
 
 ## Preferences and lifecycle

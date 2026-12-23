@@ -4,10 +4,18 @@
  * that later ones replaced out of model requests. Pi's recorded history is only read. A definition is handled as
  * data with a title; a custom visual only names its surface under `visual`.
  */
-export function surfaceContextExtension(pi: {
-  registerTool?: (definition: object) => void;
-  on?: (event: 'context_with_system', handler: (event: { messages: unknown[] }) => object | undefined) => void;
-}): void {
+export function surfaceContextExtension(
+  pi: {
+    registerTool?: (definition: object) => void;
+    on?: (
+      event: 'context_with_system',
+      handler: (event: { messages: unknown[] }, ctx?: object) => object | undefined
+    ) => void;
+  },
+  /** Pi's branch with the revisions the reader saved (surfaceEditBranch.ts). */
+  branchOf: (ctx: { sessionManager?: { getBranch?: () => unknown[] } } | undefined) => unknown[] = (ctx) =>
+    ctx?.sessionManager?.getBranch?.() ?? []
+): void {
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   /** Characters of one `ui_inspect` answer, so reading a surface back stays smaller than a large definition. */
   const INSPECT_CHARS = 24_000;
@@ -26,6 +34,7 @@ export function surfaceContextExtension(pi: {
     surfaceId?: string;
     revision?: number;
     definition?: Json;
+    byUser?: boolean;
   };
   function record(value: unknown): Json | undefined {
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : undefined;
@@ -68,6 +77,7 @@ export function surfaceContextExtension(pi: {
         const revision = details?.revision;
         call.definition = definition;
         call.surfaceId = surfaceId;
+        call.byUser = details?.editedByUser === true;
         call.revision = typeof revision === 'number' ? revision : (latest.get(surfaceId) ?? 0) + 1;
         latest.set(surfaceId, call.revision);
       }
@@ -113,16 +123,22 @@ export function surfaceContextExtension(pi: {
     return `${header}\n${body.slice(offset, end)}${rest}`;
   }
   type Query = { surfaceId?: string; revision?: number; componentIds?: string[]; offset?: number };
-  function inspect(messages: unknown[], { surfaceId, revision, componentIds, offset = 0 }: Query): string {
+  const byUser = (call: Call) => (call.byUser ? ', edited by the user' : '');
+  /** The answer, and the revision of the user's it read, which lets Pi replace it. */
+  function inspect(
+    messages: unknown[],
+    { surfaceId, revision, componentIds, offset = 0 }: Query
+  ): { text: string; seenUserRevision?: number } {
     const published = publications(messages).filter((call) => call.definition);
     if (surfaceId === undefined) {
       const latest = new Map(published.map((call) => [call.surfaceId, call]));
-      if (!latest.size) return 'There are no surfaces in this conversation.';
+      if (!latest.size) return { text: 'There are no surfaces in this conversation.' };
       const lines = [...latest.values()].map((call) => {
         const definition = call.definition!;
-        return `${call.surfaceId}: ${JSON.stringify(definition.title)}, ${kind(definition)}, revision ${call.revision}`;
+        const about = `${JSON.stringify(definition.title)}, ${kind(definition)}, revision ${call.revision}`;
+        return `${call.surfaceId}: ${about}${byUser(call)}`;
       });
-      return bounded('Surfaces in this conversation:', lines.join('\n'), offset);
+      return { text: bounded('Surfaces in this conversation:', lines.join('\n'), offset) };
     }
     const revisions = published.filter((call) => call.surfaceId === surfaceId);
     const last = revisions.at(-1);
@@ -133,19 +149,21 @@ export function surfaceContextExtension(pi: {
     const definition = call.definition!;
     const header =
       `Surface ${surfaceId} ${JSON.stringify(definition.title)}, ${kind(definition)}, ` +
-      `revision ${call.revision} of ${last.revision}.`;
+      `revision ${call.revision} of ${last.revision}${byUser(call)}.`;
+    const seen = call.byUser ? { seenUserRevision: call.revision } : {};
     const visual = record(definition.visual);
     if (visual) {
       // The source as written, not as a JSON string, so that ui_update can quote it; first, as data can be long.
       const { source, data, ...rest } = visual;
       const sent = submissions(messages, call);
       const about = { title: definition.title, alternative: definition.alternative, visual: rest };
-      return bounded(
+      const text = bounded(
         `${header} To change it, call ui_update with baseRevision ${last.revision}.`,
         `${JSON.stringify(sent.length ? { ...about, submitted: sent } : about)}\nsource:\n${String(source)}` +
           `\ndata:\n${JSON.stringify(data)}`,
         offset
       );
+      return { text, ...seen };
     }
     const body: Json = {};
     const sent = submissions(messages, call);
@@ -156,7 +174,7 @@ export function surfaceContextExtension(pi: {
       const missing = componentIds.filter((id) => !known.has(id));
       if (missing.length) body.notFound = `No component ${missing.join(', ')} in this revision.`;
     } else body.definition = definition;
-    return bounded(header, JSON.stringify(body), offset);
+    return { text: bounded(header, JSON.stringify(body), offset), ...seen };
   }
 
   /** The text of a tool result, or undefined when it holds something else. */
@@ -180,7 +198,7 @@ export function surfaceContextExtension(pi: {
    * The messages of one request, or undefined to send them as they are. A replacement depends only on the history
    * up to the last user message, so requests keep the same prefix, and the running turn is never touched.
    */
-  function summarize(messages: unknown[]): unknown[] | undefined {
+  function summarize(messages: unknown[], edits: { surfaceId: string; revision: number }[]): unknown[] | undefined {
     let turn = messages.length - 1;
     while (turn >= 0 && record(messages[turn])?.role !== 'user') turn -= 1;
     let bound = messages.length - 1;
@@ -202,6 +220,10 @@ export function surfaceContextExtension(pi: {
     for (const [index, call] of calls.entries()) {
       if (!editable(call.at) || call.surfaceId === undefined) continue;
       if (JSON.stringify(call.block.arguments).length <= KEEP_CHARS) continue;
+      // A revision the user saved after this one; it is not among the messages.
+      const edited = edits
+        .filter((edit) => edit.surfaceId === call.surfaceId && edit.revision > (call.revision ?? 0))
+        .at(-1);
       // A patch needs the definition it changes, so only a later complete one replaces this call.
       const replaced = calls
         .slice(index + 1)
@@ -211,13 +233,16 @@ export function surfaceContextExtension(pi: {
             later.definition &&
             (call.failed || later.name !== 'ui_update' || record(later.block.arguments)?.definition !== undefined)
         );
-      if (!replaced) continue;
+      if (!replaced && !edited) continue;
       const definition = call.definition;
       omit(call.at, call.block, {
         surfaceId: call.surfaceId,
         summary: definition
           ? `Left out to save context. This call published ${kind(definition)} surface ` +
-            `${JSON.stringify(definition.title)}, revision ${call.revision}, which a later call replaced. ` +
+            `${JSON.stringify(definition.title)}, revision ${call.revision}, ` +
+            (edited
+              ? `which the user then edited: revision ${edited.revision}, edited by the user, is the latest. `
+              : 'which a later call replaced. ') +
             'ui_inspect can read it.'
           : 'Left out to save context. This call failed; a later call published this surface.'
       });
@@ -275,16 +300,25 @@ export function surfaceContextExtension(pi: {
       _update?: unknown,
       ctx?: { sessionManager?: { getBranch?: () => unknown[] } }
     ) {
-      const messages = (ctx?.sessionManager?.getBranch?.() ?? []).map((entry) => record(entry)?.message);
+      const messages = branchOf(ctx).map((entry) => record(entry)?.message);
+      const { text, seenUserRevision } = inspect(messages, args);
       return {
-        content: [{ type: 'text', text: inspect(messages, args) }],
-        details: { surfaceId: args.surfaceId }
+        content: [{ type: 'text', text }],
+        details: { surfaceId: args.surfaceId, ...(seenUserRevision !== undefined && { seenUserRevision }) }
       };
     }
   });
-  pi.on?.('context_with_system', (event) => {
+  /** The revisions the user saved on this branch: the messages of a request do not hold them. */
+  function userEdits(ctx: Parameters<typeof branchOf>[0]) {
+    return branchOf(ctx).flatMap((entry) => {
+      const details = record(record(record(entry)?.message)?.details);
+      const surfaceId = surfaceIdOf(details?.definition);
+      return details?.editedByUser === true && surfaceId ? [{ surfaceId, revision: Number(details.revision) }] : [];
+    });
+  }
+  pi.on?.('context_with_system', (event, ctx) => {
     try {
-      const messages = summarize(event.messages);
+      const messages = summarize(event.messages, userEdits(ctx));
       return messages && { messages };
     } catch (error) {
       // The full context goes out.

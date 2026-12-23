@@ -33,6 +33,7 @@ import '../features/sessions_sidebar/session_actions.dart';
 import '../features/sessions_sidebar/sessions_sidebar.dart';
 import '../features/sessions_sidebar/unread_sessions_provider.dart';
 import '../features/workspace/workspace_pane_header.dart';
+import '../features/transcript/surface_discard_dialog.dart';
 import '../features/transcript/transcript_view.dart';
 import '../features/transcript/expanded_surface.dart';
 import '../features/transcript/expanded_surface_view.dart';
@@ -672,7 +673,7 @@ class _AppShellState extends ConsumerState<AppShell>
     try {
       unawaited(WindowStateService.instance.recordCurrentWindowState());
       final allowClose = await resolveDirtyRepository(context, ref, ref.read(activeSessionIdProvider));
-      if (!mounted || !allowClose) return;
+      if (!mounted || !allowClose || !await resolveDirtySurfaceEdits(context, ref) || !mounted) return;
       await windowManager.setPreventClose(false);
       await windowManager.close();
     } finally {
@@ -1305,7 +1306,10 @@ class _AppShellState extends ConsumerState<AppShell>
                                     color: tokens.borderStrong,
                                   ),
                                   DesktopCaptionButtons(
-                                    onCloseRequested: () => resolveDirtyRepository(context, ref, activeId),
+                                    onCloseRequested: () async =>
+                                        await resolveDirtyRepository(context, ref, activeId) &&
+                                        context.mounted &&
+                                        await resolveDirtySurfaceEdits(context, ref),
                                   ),
                                 ] else
                                   const SizedBox(width: 6),

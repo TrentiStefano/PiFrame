@@ -9,10 +9,13 @@ import '../../domain/session/generated_surface.dart';
 import '../../ui/frame_linear_progress.dart';
 import 'surface_revisions.dart';
 
-typedef _Revision = ({String sessionId, String toolCallId, int revision});
+typedef SurfaceRevisionKey = ({String sessionId, String toolCallId, int revision});
 
 /// A fetched revision is kept, as one that came with the history would be; a failed fetch is forgotten.
-final _deferredSurfaceProvider = FutureProvider.autoDispose.family<GeneratedSurface?, _Revision>((ref, key) async {
+final deferredSurfaceProvider = FutureProvider.autoDispose.family<GeneratedSurface?, SurfaceRevisionKey>((
+  ref,
+  key,
+) async {
   final surface = await loadSurfaceRevision(
     ref.watch(pcpClientProvider),
     key.sessionId,
@@ -22,6 +25,19 @@ final _deferredSurfaceProvider = FutureProvider.autoDispose.family<GeneratedSurf
   if (surface != null && !surface.deferred) ref.keepAlive();
   return surface;
 });
+
+/// Fetches a named revision for something that is not showing it, such as an export. Null when it cannot be fetched.
+Future<GeneratedSurface?> readDeferredSurface(ProviderContainer container, SurfaceRevisionKey key) async {
+  final provider = deferredSurfaceProvider(key);
+  if (container.read(provider).hasValue && container.read(provider).value == null) container.invalidate(provider);
+  final held = container.listen(provider, (_, _) {});
+  try {
+    final loaded = await container.read(provider.future);
+    return loaded == null || loaded.deferred ? null : loaded;
+  } finally {
+    held.close();
+  }
+}
 
 /// A revision the history only named: it is fetched when something shows it, and drawn by [builder].
 class DeferredSurface extends ConsumerWidget {
@@ -43,7 +59,7 @@ class DeferredSurface extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final key = (sessionId: sessionId, toolCallId: surface.toolCallId!, revision: surface.revision!);
-    final fetched = ref.watch(_deferredSurfaceProvider(key));
+    final fetched = ref.watch(deferredSurfaceProvider(key));
     final loaded = fetched.valueOrNull;
     if (loaded != null && !loaded.deferred) return builder(loaded);
     final strings = ref.watch(appStringsProvider);
@@ -61,7 +77,7 @@ class DeferredSurface extends ConsumerWidget {
             : [
                 Text(strings.surfaceVisualLoadFailed, style: style),
                 TextButton(
-                  onPressed: () => ref.invalidate(_deferredSurfaceProvider(key)),
+                  onPressed: () => ref.invalidate(deferredSurfaceProvider(key)),
                   child: Text(strings.surfaceVisualRetry),
                 ),
               ],

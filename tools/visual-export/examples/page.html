@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<style>
+body { margin: 0; height: 100vh; overflow: hidden; }
+#block { width: 200px; height: 200px; }
+#edge { position: fixed; top: 0; right: 0; width: 20px; height: 200px; background: #ff00ff; }
+#mover { position: fixed; top: 220px; width: 20px; height: 20px; }
+#width { position: fixed; top: 260px; }
+</style>
+</head>
+<body>
+<div id="block" tabindex="0"></div>
+<div id="edge"></div>
+<div id="mover"></div>
+<div id="width"></div>
+<script>
+const block = document.getElementById('block');
+const mover = document.getElementById('mover');
+let step = 0;
+const move = () => {
+  step += 7;
+  mover.style.left = step % innerWidth + 'px';
+  requestAnimationFrame(move);
+};
+block.onclick = () => (block.style.background = '#00ff00');
+addEventListener('keydown', (event) => event.key === 'b' && (block.style.background = '#0000ff'));
+addEventListener('wheel', () => (block.style.background = '#ffff00'));
+addEventListener('resize', () => (document.getElementById('width').textContent = innerWidth));
+addEventListener('message', ({ data }) => {
+  if (data.type !== 'start') return;
+  block.style.background = data.data.colour;
+  mover.style.background = data.theme.accent;
+  move();
+  window.postMessage({ type: 'ready' });
+});
+</script>
+</body>
+</html>

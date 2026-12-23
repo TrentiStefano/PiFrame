@@ -1,0 +1,22 @@
+<!doctype html>
+<div id="graph"></div>
+<script>
+let reversed = false;
+let theme;
+const draw = async () => {
+  mermaid.initialize({ startOnLoad: false, theme: theme.dark ? 'dark' : 'default' });
+  const source = reversed ? 'flowchart LR\n  c[Store] --> b{Gateway} --> a[Client]' : 'flowchart LR\n  a[Client] --> b{Gateway} --> c[Store]';
+  const { svg } = await mermaid.render('drawn' + Number(reversed), source);
+  document.getElementById('graph').innerHTML = svg;
+};
+addEventListener('click', () => {
+  reversed = !reversed;
+  draw();
+});
+addEventListener('message', async ({ data }) => {
+  if (data.type !== 'start') return;
+  theme = data.theme;
+  await draw();
+  window.postMessage({ type: 'ready' });
+});
+</script>
