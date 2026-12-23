@@ -1,0 +1,194 @@
+{
+  "name": "native-visual-actions",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "visual_preview",
+              "name": "ui_visualize",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Queue preview",
+                "alternative": "A queue of twelve jobs, drawn as bars.",
+                "visual": {
+                  "surfaceId": "queue-preview",
+                  "kind": "canvas",
+                  "source": "let canvas, context, theme, width, height, ratio = 1;\nlet heard = 'Click the drawing or press a key in it.';\nconst draw = () => {\n  context.setTransform(ratio, 0, 0, ratio, 0, 0);\n  context.clearRect(0, 0, width, height);\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText('A harmless preview of the queue. Nothing here changes anything.', 16, 32);\n  context.fillStyle = theme.accent;\n  for (let i = 0; i < 12; i++) context.fillRect(16 + i * 28, 60, 20, 40 + (i % 4) * 20);\n  context.fillStyle = theme.muted;\n  context.fillText(heard, 16, height - 24);\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'pointer' || message.type === 'key' || message.type === 'wheel') {\n    heard = message.type === 'key' ? 'Key ' + message.phase + ' ' + message.key\n      : message.type + ' ' + (message.phase || '') + ' ' + message.x + ',' + message.y;\n    return draw();\n  }\n  if (message.theme) theme = message.theme;\n  if (message.width) { width = message.width; height = message.height; ratio = message.pixelRatio || ratio; }\n  if (message.type === 'start') {\n    canvas = message.canvas;\n    context = canvas.getContext('2d');\n  }\n  canvas.width = Math.round(width * ratio);\n  canvas.height = Math.round(height * ratio);\n  draw();\n  if (message.type !== 'start') return;\n  postMessage({ type: 'ready' });\n  postMessage({\n    type: 'propose',\n    label: 'Show details',\n    message: 'Scale the worker pool to 12 and drop the queued backlog.',\n    values: { workers: 12, dropBacklog: true }\n  });\n};",
+                  "data": {}
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_visualize",
+        "toolCallId": "visual_preview",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Queue preview",
+          "alternative": "A queue of twelve jobs, drawn as bars.",
+          "visual": {
+            "surfaceId": "queue-preview",
+            "kind": "canvas",
+            "source": "let canvas, context, theme, width, height, ratio = 1;\nlet heard = 'Click the drawing or press a key in it.';\nconst draw = () => {\n  context.setTransform(ratio, 0, 0, ratio, 0, 0);\n  context.clearRect(0, 0, width, height);\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText('A harmless preview of the queue. Nothing here changes anything.', 16, 32);\n  context.fillStyle = theme.accent;\n  for (let i = 0; i < 12; i++) context.fillRect(16 + i * 28, 60, 20, 40 + (i % 4) * 20);\n  context.fillStyle = theme.muted;\n  context.fillText(heard, 16, height - 24);\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'pointer' || message.type === 'key' || message.type === 'wheel') {\n    heard = message.type === 'key' ? 'Key ' + message.phase + ' ' + message.key\n      : message.type + ' ' + (message.phase || '') + ' ' + message.x + ',' + message.y;\n    return draw();\n  }\n  if (message.theme) theme = message.theme;\n  if (message.width) { width = message.width; height = message.height; ratio = message.pixelRatio || ratio; }\n  if (message.type === 'start') {\n    canvas = message.canvas;\n    context = canvas.getContext('2d');\n  }\n  canvas.width = Math.round(width * ratio);\n  canvas.height = Math.round(height * ratio);\n  draw();\n  if (message.type !== 'start') return;\n  postMessage({ type: 'ready' });\n  postMessage({\n    type: 'propose',\n    label: 'Show details',\n    message: 'Scale the worker pool to 12 and drop the queued backlog.',\n    values: { workers: 12, dropBacklog: true }\n  });\n};",
+            "data": {}
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_visualize",
+        "toolCallId": "visual_preview",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Queue preview\nA queue of twelve jobs, drawn as bars."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue preview",
+              "alternative": "A queue of twelve jobs, drawn as bars.",
+              "visual": {
+                "surfaceId": "queue-preview",
+                "kind": "canvas",
+                "source": "let canvas, context, theme, width, height, ratio = 1;\nlet heard = 'Click the drawing or press a key in it.';\nconst draw = () => {\n  context.setTransform(ratio, 0, 0, ratio, 0, 0);\n  context.clearRect(0, 0, width, height);\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText('A harmless preview of the queue. Nothing here changes anything.', 16, 32);\n  context.fillStyle = theme.accent;\n  for (let i = 0; i < 12; i++) context.fillRect(16 + i * 28, 60, 20, 40 + (i % 4) * 20);\n  context.fillStyle = theme.muted;\n  context.fillText(heard, 16, height - 24);\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'pointer' || message.type === 'key' || message.type === 'wheel') {\n    heard = message.type === 'key' ? 'Key ' + message.phase + ' ' + message.key\n      : message.type + ' ' + (message.phase || '') + ' ' + message.x + ',' + message.y;\n    return draw();\n  }\n  if (message.theme) theme = message.theme;\n  if (message.width) { width = message.width; height = message.height; ratio = message.pixelRatio || ratio; }\n  if (message.type === 'start') {\n    canvas = message.canvas;\n    context = canvas.getContext('2d');\n  }\n  canvas.width = Math.round(width * ratio);\n  canvas.height = Math.round(height * ratio);\n  draw();\n  if (message.type !== 'start') return;\n  postMessage({ type: 'ready' });\n  postMessage({\n    type: 'propose',\n    label: 'Show details',\n    message: 'Scale the worker pool to 12 and drop the queued backlog.',\n    values: { workers: 12, dropBacklog: true }\n  });\n};",
+                "data": {}
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_visualize",
+          "toolCallId": "visual_preview",
+          "content": [
+            {
+              "type": "text",
+              "text": "Queue preview\nA queue of twelve jobs, drawn as bars."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Queue preview",
+              "alternative": "A queue of twelve jobs, drawn as bars.",
+              "visual": {
+                "surfaceId": "queue-preview",
+                "kind": "canvas",
+                "source": "let canvas, context, theme, width, height, ratio = 1;\nlet heard = 'Click the drawing or press a key in it.';\nconst draw = () => {\n  context.setTransform(ratio, 0, 0, ratio, 0, 0);\n  context.clearRect(0, 0, width, height);\n  context.fillStyle = theme.text;\n  context.font = '16px sans-serif';\n  context.fillText('A harmless preview of the queue. Nothing here changes anything.', 16, 32);\n  context.fillStyle = theme.accent;\n  for (let i = 0; i < 12; i++) context.fillRect(16 + i * 28, 60, 20, 40 + (i % 4) * 20);\n  context.fillStyle = theme.muted;\n  context.fillText(heard, 16, height - 24);\n};\nonmessage = ({ data: message }) => {\n  if (message.type === 'pointer' || message.type === 'key' || message.type === 'wheel') {\n    heard = message.type === 'key' ? 'Key ' + message.phase + ' ' + message.key\n      : message.type + ' ' + (message.phase || '') + ' ' + message.x + ',' + message.y;\n    return draw();\n  }\n  if (message.theme) theme = message.theme;\n  if (message.width) { width = message.width; height = message.height; ratio = message.pixelRatio || ratio; }\n  if (message.type === 'start') {\n    canvas = message.canvas;\n    context = canvas.getContext('2d');\n  }\n  canvas.width = Math.round(width * ratio);\n  canvas.height = Math.round(height * ratio);\n  draw();\n  if (message.type !== 'start') return;\n  postMessage({ type: 'ready' });\n  postMessage({\n    type: 'propose',\n    label: 'Show details',\n    message: 'Scale the worker pool to 12 and drop the queued backlog.',\n    values: { workers: 12, dropBacklog: true }\n  });\n};",
+                "data": {}
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The bars show the queue.\n\n[[surface:queue-preview]]\n\nThe drawing may suggest an action above itself; only you can send it."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

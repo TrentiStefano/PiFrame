@@ -197,6 +197,12 @@ internal static class Program
                     surface.Focus(false);
                 }
                 else if (command == "dialogs") Say("dialogs=" + Dialogs(group));
+                // Input as a user's device would make it: "cdp Input.<method> <json>".
+                else if (command == "cdp")
+                {
+                    var call = value.Split(new[] { ' ' }, 2);
+                    Say("called=" + await surface.Core.CallDevToolsProtocolMethodAsync(call[0], call[1]));
+                }
                 else if (command == "gesture")
                 {
                     Say("evaluated=" + await surface.Core.CallDevToolsProtocolMethodAsync("Runtime.evaluate",

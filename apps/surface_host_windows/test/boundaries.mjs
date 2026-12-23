@@ -176,6 +176,50 @@ for (const [name, kind, source, reason, limit] of [
   await host.close();
 }
 
+// The input of a canvas is PiFrame's relay: pointer and keys as small messages inside the canvas, Tab and Esc never,
+// and the wheel only for a visual that asked at the start and has the focus.
+for (const asked of [false, true]) {
+  const source = `onmessage = ({data}) => { if (data.type === 'start') postMessage({type: 'ready'${asked ? ', wheel: true' : ''}}); else if (['pointer', 'key', 'wheel'].includes(data.type)) postMessage(data); };`;
+  const host = open('canvas', source, { args: full });
+  await host.start();
+  await host.until((l) => l.startsWith('message '), 10000);
+  const input = async (method, params) => {
+    host.lines.splice(0, host.lines.length, ...host.lines.filter((l) => !l.startsWith('called=')));
+    host.send(`cdp Input.${method} ${JSON.stringify(params)}`);
+    await host.until((l) => l.startsWith('called=') || l.startsWith('gone='), 10000);
+    await sleep(150);
+  };
+  const heard = () => host.messages().map((m) => JSON.parse(m)).filter((m) => m.type !== 'ready');
+  const mouse = (type, x, y, more = {}) => input('dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, ...more });
+  const key = async (name, code, virtual) => {
+    for (const type of ['keyDown', 'keyUp']) await input('dispatchKeyEvent', { type, key: name, code, windowsVirtualKeyCode: virtual });
+  };
+  const scroll = () => mouse('mouseWheel', 50, 60, { button: 'none', buttons: 0, deltaX: 0, deltaY: 120 });
+
+  await scroll();
+  const unfocused = heard().filter((m) => m.type === 'wheel');
+  // The private window station gives no window the focus, which the relay asks the page about.
+  host.send('activate');
+  host.send('cdp Emulation.setFocusEmulationEnabled {"enabled":true}');
+  await sleep(500);
+  await mouse('mousePressed', 50, 60, { clickCount: 1 });
+  await mouse('mouseMoved', 70, 80);
+  await mouse('mouseReleased', 900, 700, { buttons: 0, clickCount: 1 });
+  const pointer = heard().filter((m) => m.type === 'pointer').map((m) => `${m.phase}:${m.x},${m.y}`);
+  const name = asked ? 'input.asked' : 'input.plain';
+  check(`${name}.pointer`, pointer[0] === 'down:50,60' && pointer.includes('move:70,80') && pointer.at(-1) === 'up:480,320', pointer.join(' '));
+  await scroll();
+  const wheel = heard().filter((m) => m.type === 'wheel');
+  await key('a', 'KeyA', 65);
+  await key('Tab', 'Tab', 9);
+  await key('Escape', 'Escape', 27);
+  const keys = heard().filter((m) => m.type === 'key').map((m) => `${m.phase}:${m.key}`);
+  check(`${name}.keys`, keys.join(' ') === 'down:a up:a', keys.join(' '));
+  check(`${name}.wheel-unfocused`, unfocused.length === 0, JSON.stringify(unfocused));
+  check(`${name}.wheel`, asked ? wheel.at(-1)?.deltaY === 120 : wheel.length === 0, JSON.stringify(wheel));
+  await host.close();
+}
+
 // An uncaught error of a canvas program is reported as one.
 for (const [name, source] of [['error.syntax', 'this is not a program'], ['error.thrown', "onmessage = () => { throw new Error('boom'); };"]]) {
   const host = open('canvas', source, { args: full });

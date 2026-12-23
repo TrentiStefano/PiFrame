@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 import 'session_state.dart';
+import 'visual_proposal.dart';
 
 /// PiFrame's own words in a submission, in the app's language.
 typedef SubmissionWording = ({
@@ -106,6 +107,51 @@ SurfaceSubmission composeSurfaceSubmission({
     lines.add('- ${_quote(label)}: $shown');
   }
 
+  return _compose(
+    title: title,
+    surfaceId: surfaceId,
+    revision: revision,
+    toolCallId: toolCallId,
+    intent: intent,
+    values: values,
+    lines: lines,
+    wording: wording,
+    latestRevision: latestRevision,
+  );
+}
+
+/// Builds the message of a custom visual's [proposal]: its words are quoted as the visual's, never as PiFrame's.
+SurfaceSubmission composeProposalSubmission({
+  required String title,
+  required String surfaceId,
+  required int revision,
+  required String toolCallId,
+  required VisualProposal proposal,
+  required SubmissionWording wording,
+  int? latestRevision,
+}) => _compose(
+  title: title,
+  surfaceId: surfaceId,
+  revision: revision,
+  toolCallId: toolCallId,
+  intent: proposal.message,
+  values: proposal.values,
+  lines: [for (final MapEntry(:key, :value) in proposal.values.entries) '- ${_quote(key)}: ${_quote(value)}'],
+  wording: wording,
+  latestRevision: latestRevision,
+);
+
+SurfaceSubmission _compose({
+  required String title,
+  required String surfaceId,
+  required int revision,
+  required String toolCallId,
+  required String intent,
+  required Map<String, Object> values,
+  required List<String> lines,
+  required SubmissionWording wording,
+  required int? latestRevision,
+}) {
   final data = <String, Object>{
     'surfaceId': surfaceId,
     'revision': revision,

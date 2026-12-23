@@ -313,6 +313,86 @@ async function heapExhaustion(app) {
   }
 }
 
+/**
+ * The input of a canvas in a real browser: the frame takes no events, so PiFrame must get the mouse, keys, wheel and a
+ * finger over it, relay them to the worker, keep Esc and leave scrolling to the page.
+ */
+async function canvasInput(app) {
+  // Each event comes back as a proposal, the one message that carries values, and the page records it.
+  const echo = `onmessage = ({ data: m }) => {
+    if (m.type === 'start') return void postMessage({ type: 'ready', wheel: m.data.wheel });
+    if (!['pointer', 'key', 'wheel'].includes(m.type)) return;
+    postMessage({ type: 'propose', label: 'echo', message: [m.type, m.phase ?? '', m.key ?? '', m.x ?? '', m.y ?? ''].join(' '), values: {} });
+  };`;
+  const browser = await chrome();
+  try {
+    for (const wheel of [false, true]) {
+      const context = await browser.newContext({ viewport: { width: 900, height: 720 }, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(`${app.url}/`);
+      await page.waitForFunction('typeof window.pfProbe === "object"', undefined, { timeout: APP_TIMEOUT_MS });
+      await run(page, echo, { wheel });
+      await until(
+        () => status(page),
+        (s) => s.phase === 'running',
+        FAILURE_TIMEOUT_MS
+      );
+      await sleep(500);
+      const box = await page.locator('iframe').boundingBox();
+      const heard = async () =>
+        (await status(page)).said
+          .map((text) => JSON.parse(text))
+          .filter((m) => m.type === 'propose')
+          .map((m) => m.message.replace(/\s+/g, ' ').trim());
+      const top = async () => Math.round((await page.locator('iframe').boundingBox()).y);
+      const name = `canvas input${wheel ? ' with wheel' : ''}`;
+
+      await page.mouse.move(box.x + 30, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.up();
+      await sleep(200);
+      let got = await heard();
+      assert.ok(got.includes('pointer down 30 40') && got.includes('pointer up 30 40'), `${name}: ${got}`);
+      await page.keyboard.press('a');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('b');
+      await sleep(200);
+      got = await heard();
+      assert.ok(got.includes('key down a') && got.includes('key up a'), `${name}: ${got}`);
+      assert.ok(!got.some((m) => / (Escape|b)\b/.test(m)), `${name}: keys after Esc: ${got}`);
+
+      await page.mouse.click(box.x + 30, box.y + 40);
+      const before = await top();
+      await page.mouse.wheel(0, 120);
+      await sleep(500);
+      got = await heard();
+      const scrolled = before - (await top());
+      const relayed = got.some((m) => m.startsWith('wheel'));
+      assert.deepEqual([scrolled > 0, relayed], [!wheel, wheel], `${name}: wheel ${scrolled} ${got}`);
+
+      // A finger dragged up over the canvas scrolls the page.
+      const touch = await context.newCDPSession(page);
+      const at = await page.locator('iframe').boundingBox();
+      const finger = (type, y) =>
+        touch.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: at.x + 100, y }]
+        });
+      const from = await top();
+      await finger('touchStart', at.y + 180);
+      for (let step = 1; step <= 10; step++) await finger('touchMove', at.y + 180 - step * 15);
+      await finger('touchEnd');
+      await sleep(800);
+      got = await heard();
+      assert.ok(from - (await top()) > 0 && got.some((m) => m.startsWith('pointer cancel')), `${name}: touch ${got}`);
+      console.log(`chromium | ${name} | pointer and keys relayed, Esc kept, wheel ${wheel ? 'the visual' : 'the page'}, finger scrolls`);
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
 const observed = {};
 const app = await startProductServer();
 const listeners = await startProbeServer();
@@ -340,6 +420,7 @@ try {
     }
   }
   observed.chromium.heapExhaustion = await heapExhaustion(app);
+  await canvasInput(app);
 } finally {
   await app.close();
   await listeners.close();

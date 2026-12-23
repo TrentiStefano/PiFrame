@@ -50,6 +50,40 @@ extension TranscriptStrings on AppStrings {
         : 'These values are from revision $revision, which is older than revision $latest.',
   );
 
+  SubmissionWording get surfaceProposalWording {
+    final form = surfaceSubmissionWording;
+    return (
+      heading: (title, surfaceId, revision) => isItalian
+          ? 'Azione proposta dalla visualizzazione personalizzata $title ($surfaceId, revisione $revision).'
+          : 'Action proposed by the custom visual $title ($surfaceId, revision $revision).',
+      intent: isItalian
+          ? 'Richiesta scritta dal programma della visualizzazione:'
+          : 'Request written by the program of the visual:',
+      values: isItalian ? 'Valori scritti dal programma:' : 'Values written by the program:',
+      yes: form.yes,
+      no: form.no,
+      none: form.none,
+      older: form.older,
+    );
+  }
+
+  String get surfaceProposalSuggested => isItalian ? 'Suggerito dalla visualizzazione' : 'Suggested by the visual';
+  String get surfaceProposalReview => isItalian ? 'Esamina…' : 'Review…';
+  String get surfaceProposalTrust => isItalian
+      ? 'Questa richiesta è scritta dal programma della visualizzazione e può non corrispondere a ciò che disegna. '
+            'Leggila prima di inviarla.'
+      : 'The program of the visual wrote this request. It may not match what the visual draws. Read it before sending.';
+  String surfaceProposalRepeated(int times) => isItalian
+      ? 'Hai già inviato una richiesta di questa visualizzazione${times > 1 ? ' $times volte' : ''}. '
+            'Inviando ora, Pi ne riceve un\'altra.'
+      : 'You already sent a request from this visual${times > 1 ? ' $times times' : ''}. '
+            'Sending now gives Pi another one.';
+  String surfaceProposalLatestUnavailable(int latest) => isItalian
+      ? 'La revisione $latest è un altro programma e non propone questa richiesta.'
+      : 'Revision $latest is another program and did not propose this request.';
+  String get surfaceSubmissionViewOnly => isItalian
+      ? 'Accesso in sola visualizzazione: da questo dispositivo non si può inviare.'
+      : 'View-only access: this device cannot send.';
   String surfaceSubmitted(int times) => switch (times) {
     1 => isItalian ? 'Inviato a Pi' : 'Sent to Pi',
     _ => isItalian ? 'Inviato a Pi $times volte' : 'Sent to Pi $times times',

@@ -457,3 +457,56 @@ test('a fork takes what was sent from its own history, not the parent records', 
   const earlier = fixture({ id: `${id}_earlier` });
   assert.equal(state(await earlier.prompt({ text: message(), surface })), 'completed');
 });
+
+const visual = {
+  schemaVersion: 1,
+  title: 'Queue',
+  alternative: 'A queue fills up.',
+  visual: { surfaceId: 'queue', kind: 'canvas', source: 'postMessage({type: "ready"});', data: {} }
+};
+
+function visualCall(id: string, revision: number) {
+  const block = { type: 'toolCall', id, name: 'ui_visualize', arguments: visual, surfaceRevision: revision };
+  return { id: `v${revision}`, role: 'assistant', content: [block] };
+}
+
+const proposed = { submissionId: 'sub_v', surfaceId: 'queue', revision: 1, toolCallId: 'seen' };
+
+function proposalPayload(sent: Record<string, unknown>, more: Record<string, unknown> = {}) {
+  const fields = { surfaceId: 'queue', revision: 1, toolCallId: 'seen', values: sent };
+  return {
+    text: `Action proposed by the custom visual "Queue".\n\nPiFrame data: ${JSON.stringify(fields)}`,
+    surface: { ...proposed, values: sent, ...more }
+  };
+}
+
+test("a custom visual's proposal is sent with bounded structured values only", async () => {
+  const { prompt, sent } = fixture({ entries: [visualCall('seen', 1)] });
+  for (const bad of [
+    { nested: { a: 1 } },
+    { list: [1] },
+    { none: null },
+    { 'bad key': 1 },
+    { long: 'a'.repeat(501) },
+    { huge: 1e300 },
+    Object.fromEntries(Array.from({ length: 17 }, (_, index) => [`k${index}`, index])),
+    Object.fromEntries(Array.from({ length: 16 }, (_, index) => [`k${index}`, 'x'.repeat(200)]))
+  ]) {
+    const result = await prompt(proposalPayload(bad));
+    assert.equal(at(result, 'payload', 'state'), 'rejected', JSON.stringify(bad).slice(0, 100));
+  }
+  assert.deepEqual(sent, []);
+
+  const payload = proposalPayload({ workers: 4, ratio: 0.5, drain: true, zone: 'eu', queues: ['a'] });
+  assert.equal(at(await prompt(payload), 'payload', 'state'), 'completed');
+  assert.deepEqual(sent, [{ message: payload.text, images: undefined }]);
+});
+
+test("a newer revision of a visual is a conflict for an older one's proposal", async () => {
+  const { prompt, sent } = fixture({ entries: [visualCall('seen', 1), visualCall('next', 2)] });
+  const refused = await prompt(proposalPayload({}));
+  assert.equal(at(refused, 'payload', 'details', 'surfaceConflict', 'latestRevision'), 2);
+  assert.deepEqual(sent, []);
+  const known = await prompt(proposalPayload({}, { knownRevision: 2 }));
+  assert.equal(at(known, 'payload', 'state'), 'completed');
+});

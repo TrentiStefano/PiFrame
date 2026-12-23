@@ -184,7 +184,7 @@ class NativeSurfaceBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (surface.visual case final visual?) {
-      return CustomVisual(surface: surface, visual: visual, view: view);
+      return CustomVisual(sessionId: sessionId, surface: surface, visual: visual, view: view);
     }
     if (surface.components.isEmpty) {
       return Text(

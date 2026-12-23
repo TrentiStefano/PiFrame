@@ -9,6 +9,9 @@
     "addEventListener('message',(e)=>{if(e.data&&e.data.__piframePing!==undefined){" +
     "e.stopImmediatePropagation();postMessage({__piframePong:e.data.__piframePing});}});\n";
   let worker = null;
+  let ready = false;
+  // Only the first ready counts: whether the wheel over a focused canvas is the visual's.
+  let wantsWheel = false;
   let sent = 0;
   let answered = 0;
   const report = (value) => {
@@ -36,7 +39,13 @@
       worker = new Worker(URL.createObjectURL(new Blob([prelude, data.source], { type: 'text/javascript' })));
       worker.onmessage = ({ data: message }) => {
         if (message && message.__piframePong !== undefined) answered = message.__piframePong;
-        else report(message);
+        else {
+          if (!ready && message && message.type === 'ready') {
+            ready = true;
+            wantsWheel = message.wheel === true;
+          }
+          report(message);
+        }
       };
       worker.onerror = (event) => {
         event.preventDefault();
@@ -58,7 +67,61 @@
       worker.postMessage(data.type === 'resize' ? { ...data, pixelRatio: devicePixelRatio } : data);
     }
   });
+
+  // Input of the canvas goes to the worker as small messages of PiFrame's own making, with coordinates inside it.
+  // Nothing comes back: the host never acts on them.
+  const tell = (message) => {
+    if (worker && ready) worker.postMessage(message);
+  };
+  const within = (value, size) => Math.round(Math.min(Math.max(value, 0), size));
+  const at = (event) => {
+    const box = document.querySelector('canvas').getBoundingClientRect();
+    return { x: within(event.clientX - box.left, box.width), y: within(event.clientY - box.top, box.height) };
+  };
+  // Moves are sent once a frame, the newest one, and before whatever follows them.
+  let move = null;
+  const flush = () => {
+    if (move) tell(move);
+    move = null;
+  };
+  const pointer = (phase) => (event) => {
+    if (!event.isPrimary || !document.querySelector('canvas')) return;
+    const message = { type: 'pointer', phase, ...at(event), button: Math.max(event.button, 0), buttons: event.buttons & 7 };
+    if (phase === 'move') {
+      if (!move) requestAnimationFrame(flush);
+      move = message;
+      return;
+    }
+    flush();
+    // A press keeps its release, also when it ends outside.
+    if (phase === 'down' && event.pointerId !== undefined) {
+      try {
+        document.documentElement.setPointerCapture(event.pointerId);
+      } catch (error) {
+        // No pointer to capture.
+      }
+    }
+    tell(message);
+  };
+  for (const phase of ['down', 'move', 'up', 'cancel']) window.addEventListener('pointer' + phase, pointer(phase));
+  // Esc and Tab stay PiFrame's, and so do shortcuts.
+  const key = (phase) => (event) => {
+    const name = event.key;
+    if (name === 'Tab' || name === 'Escape' || event.ctrlKey || event.metaKey || !name || name.length > 16) return;
+    event.preventDefault();
+    tell({ type: 'key', phase, key: name, shift: event.shiftKey, alt: event.altKey, repeat: event.repeat });
+  };
+  window.addEventListener('keydown', key('down'));
+  window.addEventListener('keyup', key('up'));
   window.addEventListener('wheel', (event) => {
-    if (!event.ctrlKey) host.postMessage('wheel:' + Math.round(event.deltaY));
-  }, { passive: true });
+    if (event.ctrlKey) return;
+    // The wheel is the visual's only if it asked at the start and the user put the focus in it.
+    if (wantsWheel && document.hasFocus() && document.querySelector('canvas')) {
+      event.preventDefault();
+      const limit = (value) => Math.max(-1000, Math.min(1000, Math.round(value)));
+      tell({ type: 'wheel', ...at(event), deltaX: limit(event.deltaX), deltaY: limit(event.deltaY) });
+      return;
+    }
+    host.postMessage('wheel:' + Math.round(event.deltaY));
+  }, { passive: false });
 })();

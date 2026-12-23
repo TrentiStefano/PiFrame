@@ -11,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/data/surfaces/visual_sandbox.dart';
 import 'package:pi_frame/data/surfaces/web_visual_sandbox_html.dart';
 import 'package:pi_frame/domain/session/surface_visual.dart';
+import 'package:pi_frame/features/transcript/visual_canvas_input.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 const _settle = Duration(seconds: 1);
 const _height = 240.0;
@@ -59,7 +61,7 @@ const _theme = {
 };
 
 /// Keeps what the frame said, which the session does not.
-class _Recording implements VisualSandboxBackend, VisualSandboxChannel {
+class _Recording implements VisualSandboxBackend, VisualSandboxChannel, InputFromPiFrame {
   final said = <String>[];
   late VisualSandboxChannel _channel;
 
@@ -86,7 +88,11 @@ class _Recording implements VisualSandboxBackend, VisualSandboxChannel {
 }
 
 void main() => runApp(
-  const MaterialApp(debugShowCheckedModeBanner: false, home: Scaffold(body: SafeArea(child: _Probe()))),
+  MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(extensions: [FrameTokens.light]),
+    home: const Scaffold(body: SafeArea(child: _Probe())),
+  ),
 );
 
 class _Probe extends StatefulWidget {
@@ -231,9 +237,17 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
         ),
         const SizedBox(height: 16),
         if (session?.view case final view?)
-          SizedBox(height: _height, width: _width, child: view),
+          SizedBox(
+            height: _height,
+            width: _width,
+            // As the card does: PiFrame relays the input of the canvas. The view must not move in the tree, or the
+            // frame loads again.
+            child: VisualCanvasInput(session: session!, label: 'probe', child: view),
+          ),
         const SizedBox(height: 16),
         if (_ticker.isActive) const LinearProgressIndicator(),
+        // Room to scroll, to see where the wheel and a finger go.
+        const SizedBox(height: 1000),
       ],
     );
   }
