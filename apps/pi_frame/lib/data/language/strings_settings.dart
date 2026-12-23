@@ -40,9 +40,9 @@ extension SettingsStrings on AppStrings {
           : 'Pi cannot draw any. Existing views stay visible.',
   };
   String get surfaceRepairTitle => isItalian ? 'Riparazione automatica' : 'Automatic repair';
-  String get surfaceRepairUnavailable => isItalian
-      ? 'Non ancora disponibile: PiFrame non ripara le viste. La preferenza predefinita, attiva, varrà quando lo farà.'
-      : 'Not available yet: PiFrame does not repair views. The default, on, will apply once it does.';
+  String get surfaceRepairDescription => isItalian
+      ? 'Se una vista viene rifiutata o non si avvia, Pi può provare a correggerla al massimo due volte.'
+      : 'When a view is refused or fails to run, Pi may try to fix it, at most twice.';
   String get surfaceDeviceTitle => isItalian ? 'Questo dispositivo' : 'This device';
   String get surfaceDeviceDescription => isItalian
       ? 'Resta su questo dispositivo. Riduci animazioni si trova in Aspetto.'

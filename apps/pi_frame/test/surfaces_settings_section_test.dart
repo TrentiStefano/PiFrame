@@ -79,15 +79,29 @@ void main() {
     ]);
   });
 
-  testWidgets('without a verified backend, repair and custom scripts cannot be switched', (tester) async {
+  testWidgets('automatic repair is on, and switching it changes it for every client', (tester) async {
+    final client = await _pump(tester);
+    expect(_switch(tester, 'settings-surface-repair').value, isTrue);
+    expect(find.textContaining('at most twice'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('settings-surface-repair')));
+    await tester.pumpAndSettle();
+    expect(client.changes, [
+      {'automaticRepair': false},
+    ]);
+    expect(_switch(tester, 'settings-surface-repair').value, isFalse);
+  });
+
+  testWidgets('a view-only device cannot switch automatic repair, and it reads in Italian', (tester) async {
+    await _pump(tester, viewOnly: true, italian: true);
+    expect(_switch(tester, 'settings-surface-repair').onChanged, isNull);
+    expect(find.textContaining('al massimo due volte'), findsOneWidget);
+  });
+
+  testWidgets('without a verified backend, custom scripts cannot be switched', (tester) async {
     await _pump(tester);
-    final repair = _switch(tester, 'settings-surface-repair');
-    expect(repair.value, isTrue);
-    expect(repair.onChanged, isNull);
     final scripts = _switch(tester, 'settings-surface-scripts');
     expect(scripts.value, isFalse);
     expect(scripts.onChanged, isNull);
-    expect(find.textContaining('Not available yet'), findsOneWidget);
     expect(find.textContaining('isolation is not verified'), findsOneWidget);
   });
 
@@ -133,7 +147,7 @@ void main() {
   testWidgets('the section reads in Italian', (tester) async {
     await _pump(tester, italian: true);
     expect(find.text('Su richiesta'), findsOneWidget);
-    expect(find.textContaining('Non ancora disponibile'), findsOneWidget);
+    expect(find.textContaining('al massimo due volte'), findsOneWidget);
     expect(find.textContaining('non è verificato su questo dispositivo'), findsOneWidget);
   });
 }
