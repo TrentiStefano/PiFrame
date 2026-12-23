@@ -184,7 +184,7 @@ test('read-only sessions, view-only devices, subagents and side conversations ca
   assert.equal(main.sent.length + readOnly.sent.length + viewer.sent.length + child.sent.length, 0);
 });
 
-test('the visual\'s error text is clipped and cleaned before Pi reads it', async () => {
+test("the visual's error text is clipped and cleaned before Pi reads it", async () => {
   const { report, publish, notes } = fixture();
   publish();
   const hostile =

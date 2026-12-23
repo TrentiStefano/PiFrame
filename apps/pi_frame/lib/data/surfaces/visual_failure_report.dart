@@ -52,8 +52,6 @@ final visualFailureReporterProvider = Provider<VisualFailureReporter>((ref) {
   final client = ref.watch(pcpClientProvider);
   return (sessionId, report) {
     if (client == null) return;
-    unawaited(
-      client.reportSurfaceFailure(sessionId, report.toPayload()).then<void>((_) {}).catchError((Object _) {}),
-    );
+    unawaited(client.reportSurfaceFailure(sessionId, report.toPayload()).then<void>((_) {}).catchError((Object _) {}));
   };
 });
