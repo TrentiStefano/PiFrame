@@ -151,7 +151,7 @@
               "surfaceId": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$" },
               "revision": { "type": "integer", "minimum": 1 },
               "toolCallId": { "type": "string", "minLength": 1, "maxLength": 256 },
-              "reason": { "enum": ["error", "notReady", "exited", "memory", "badMessage"] },
+              "reason": { "enum": ["error", "notReady", "unresponsive", "exited", "badMessage"] },
               "message": { "type": "string", "maxLength": 4096 }
             },
             "additionalProperties": false

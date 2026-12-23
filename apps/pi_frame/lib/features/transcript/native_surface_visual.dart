@@ -8,6 +8,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../data/surfaces/surface_device_settings.dart';
+import '../../data/surfaces/visual_failure_report.dart';
 import '../../data/surfaces/visual_sandbox.dart';
 import '../../data/surfaces/visual_sandbox_registry.dart';
 import '../../domain/session/generated_surface.dart';
@@ -34,7 +35,15 @@ class _VisualState extends SurfaceComponentState {
 /// The card body of a custom visual. It is framed and labelled apart from PiFrame's own controls, and shows either a
 /// renderer of a verified backend or why none runs. The source is only ever displayed as text otherwise.
 class CustomVisual extends ConsumerStatefulWidget {
-  const CustomVisual({super.key, required this.surface, required this.visual, required this.view});
+  const CustomVisual({
+    super.key,
+    required this.sessionId,
+    required this.surface,
+    required this.visual,
+    required this.view,
+  });
+
+  final String sessionId;
 
   final GeneratedSurface surface;
   final SurfaceVisualPayload visual;
@@ -162,9 +171,26 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     unawaited(next.open());
   }
 
+  void _report(VisualSandboxSession session) {
+    final surface = widget.surface;
+    final (reason, id, revision) = (session.diagnosis, surface.surfaceId, surface.revision);
+    if (reason == null || id == null || revision == null || surface.toolCallId == null) return;
+    ref.read(visualFailureReporterProvider)(
+      widget.sessionId,
+      VisualFailureReport(
+        surfaceId: id,
+        revision: revision,
+        toolCallId: surface.toolCallId!,
+        reason: reason,
+        message: session.errorText,
+      ),
+    );
+  }
+
   void _sessionChanged() {
     final failure = _session?.failure;
     if (failure != null) {
+      _report(_session!);
       _release();
       widget.view.change(() => _run.failure = failure);
     }

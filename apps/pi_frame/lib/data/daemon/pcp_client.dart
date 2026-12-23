@@ -417,6 +417,19 @@ class PcpClient {
         ),
       );
 
+  /// Tells the daemon that a custom visual failed to run here (PCP spec, "Repair").
+  Future<Map<String, dynamic>> reportSurfaceFailure(String sessionId, Map<String, dynamic> failure) => sendCommand(
+    PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: sessionId,
+      commandId: newCommandId('failure'),
+      type: 'surface.reportFailure',
+      payload: failure,
+    ),
+  );
+
   /// The pin rail of the session's current branch (PCP spec 4.7).
   Future<Map<String, dynamic>> getPins(String sessionId) => sendCommand(
     PcpCommand(

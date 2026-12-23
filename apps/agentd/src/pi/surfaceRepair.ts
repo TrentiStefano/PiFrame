@@ -22,8 +22,8 @@ export function surfaceRepair(
   const REASONS: Record<string, string> = {
     error: 'its program reported a script error',
     notReady: 'it did not report ready within 5 seconds',
-    exited: 'its renderer stopped',
-    memory: 'it used too much memory',
+    unresponsive: 'it stopped answering',
+    exited: 'its renderer stopped, which also happens when a program uses too much memory',
     badMessage: 'it sent a message the bridge does not allow'
   };
   const TEXT_HINT = 'Explain in text what it was meant to show.';

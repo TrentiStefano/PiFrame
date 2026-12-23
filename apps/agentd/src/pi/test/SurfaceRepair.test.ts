@@ -211,10 +211,10 @@ test('rendering failures stop at two attempts and share them with refused calls'
   await report({ surfaceId: 'orbit', revision: 2, reason: 'exited' });
   assert.match((await boundary())!.entries[0]!.content, /repair attempt 2 of 2/i);
   await call('ui_visualize', orbit('orbit'));
-  await report({ surfaceId: 'orbit', revision: 3, reason: 'memory' });
+  await report({ surfaceId: 'orbit', revision: 3, reason: 'unresponsive' });
   assert.match((await boundary())!.entries[0]!.content, /do not call.*in text/is);
   assert.match(await refused('ui_visualize', orbit('orbit')), /^PiFrame refused this call/);
-  await report({ surfaceId: 'orbit', revision: 3, reason: 'memory' });
+  await report({ surfaceId: 'orbit', revision: 3, reason: 'unresponsive' });
   assert.equal(await boundary(), undefined);
 });
 

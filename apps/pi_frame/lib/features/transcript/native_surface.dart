@@ -199,7 +199,7 @@ class NativeSurfaceBody extends ConsumerWidget {
       );
     }
     if (surface.visual case final visual?) {
-      return CustomVisual(surface: surface, visual: visual, view: view);
+      return CustomVisual(sessionId: sessionId, surface: surface, visual: visual, view: view);
     }
     if (surface.components.isEmpty) {
       final notice = Text(

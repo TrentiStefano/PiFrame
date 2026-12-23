@@ -43,7 +43,7 @@ export class RunVisuals {
   }
 }
 
-const reasons = ['error', 'notReady', 'exited', 'memory', 'badMessage'];
+const reasons = ['error', 'notReady', 'unresponsive', 'exited', 'badMessage'];
 const fields = ['surfaceId', 'revision', 'toolCallId', 'reason', 'message'];
 const maxMessage = 300;
 
