@@ -5,11 +5,12 @@
 //
 // Usage: node tools/scripts/generate-third-party-notices.mjs [--check]
 //   --check  exit 1 if the committed file is out of date (for CI).
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildVisualLibraries } from './build-visual-libraries.mjs';
+import { licenceSections } from './package-licences.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const agentdDir = join(repoRoot, 'apps', 'agentd');
@@ -42,29 +43,7 @@ for (const input of Object.keys(result.metafile.inputs)) {
   packages.set(name, packageDir);
 }
 
-function licenseText(packageDir) {
-  const file = readdirSync(packageDir).find((entry) => /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(entry));
-  return file ? readFileSync(join(packageDir, file), 'utf8').replace(/\r\n/g, '\n').trim() : null;
-}
-
-function sectionsOf(found) {
-  const sections = [...found]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, dir]) => {
-      const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-      const text = licenseText(dir);
-      if (!text) throw new Error(`No license file found for ${name} in ${dir}`);
-      const homepage = manifest.homepage ? ` (${manifest.homepage})` : '';
-      // The Eclipse license asks a distributor to say where the source is.
-      const repository = manifest.repository?.url ?? manifest.repository;
-      const source = /^EPL/.test(manifest.license) ? `\nSource of this version: ${repository}` : '';
-      return `### ${name} ${manifest.version}\n\nLicense: ${manifest.license ?? 'see the text below'}${homepage}${source}\n\n\`\`\`text\n${text}\n\`\`\``;
-    });
-  // Two copies of one version read the same.
-  return [...new Set(sections)];
-}
-
-const sections = sectionsOf(packages);
+const sections = licenceSections(packages);
 const visualPackages = [];
 for (const { packages: found } of Object.values(await buildVisualLibraries()))
   for (const [dir, name] of found) visualPackages.push([name, dir]);
@@ -102,7 +81,7 @@ ${sections.join('\n\n')}
 D3, Chart.js, Mermaid, Three.js and KaTeX, with what they are built from, ship as scripts inside the app
 (\`flutter_assets/assets/visual_libraries\`). The KaTeX fonts are part of the KaTeX script.
 
-${sectionsOf(visualPackages).join('\n\n')}
+${licenceSections(visualPackages).join('\n\n')}
 `;
 
 if (process.argv.includes('--check')) {
@@ -115,6 +94,6 @@ if (process.argv.includes('--check')) {
 } else {
   writeFileSync(outFile, content);
   console.log(
-    `Wrote ${outFile} (${packages.size} in pi-agentd, ${sectionsOf(visualPackages).length} for custom visuals).`
+    `Wrote ${outFile} (${packages.size} in pi-agentd, ${licenceSections(visualPackages).length} for custom visuals).`
   );
 }

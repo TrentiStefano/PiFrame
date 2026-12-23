@@ -119,6 +119,15 @@ A harness run shows no save dialog and leaves your clipboard alone: the surface 
 `key:surface-action-save-png`, `save-svg`, `save-csv`, `save-json`, `copy-image` or `copy-source`. Where a surface has
 several charts, `key:surface-export-part-0` picks one.
 
+`key:surface-action-save-html` on a custom visual opens its warning dialog; `key:frame-dialog-primary` writes the
+file to the same folder.
+
+The exported files are checked in real browsers, outside the gate, by `node tools/visual-export/check.mjs` (about two
+minutes: headless Chrome, the installed Firefox and Playwright WebKit, nothing on the desktop). It writes examples with
+the app's own export code (`apps/pi_frame/tool/visual_export/`) from the programs in `tools/visual-export/examples/`,
+opens them from disk, watches every request and aims hostile programs at loopback listeners. `--keep` leaves the files
+and screenshots, `--only chrome` picks a browser. Run it alone.
+
 ### Replay a native surface
 
 Start with `pnpm harness start --seed --scenario native-surface`, open **Workspace implementation** and wait for the

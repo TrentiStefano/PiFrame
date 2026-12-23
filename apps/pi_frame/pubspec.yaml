@@ -43,6 +43,7 @@ flutter:
     - assets/themes/
     - assets/branding/
     - assets/visual_libraries/
+    - assets/visual_export/
     - assets/CHANGELOG.md
     - assets/fonts/InterVariable-Italic.ttf
   fonts:
