@@ -297,6 +297,27 @@ the ones it names.
 Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A canvas 3D view can be
 turned by dragging; with a finger, drag it sideways, since an up-and-down drag scrolls the chat.
 
+### Editing a view's source
+
+A view's menu (**…**) has **Edit source**, which opens the expanded view with two sides. **Source** holds the view's
+definition as JSON, or a custom visual's program and data. **Preview** draws the last version that passed the checks.
+Shortly after you stop typing, PiFrame checks the text by the rules Pi's views have and names the problem, with the
+line and column for JSON that does not parse. A custom visual's preview runs under the same limits and device
+setting as any visual, and a preview never submits a form or sends anything.
+
+Your edit stays on this device until you choose what to do with it. **Reset** returns to the saved source.
+**Back to the view** keeps the edit: the card shows **Unsaved edit: continue**. PiFrame asks before an edit is
+discarded, including when you close the window; an edit does not survive closing the app, and in a browser closing
+the tab drops it without asking.
+
+- **Save as new revision** keeps it with the conversation, on all your devices. The original stays, and Pi reads your
+  revision as the latest one. You cannot save while Pi is working. If a newer revision appeared meanwhile, PiFrame
+  shows it and keeps your edit, and you choose to discard yours or to save it over the newer one.
+- **Send to Pi** shows the exact message first. It holds up to 32 KiB; save a larger edit instead, and ask Pi about
+  it.
+
+Read-only sessions, view-only devices and side conversations can edit and preview, but not save or send.
+
 ### Copying and exporting
 
 The menu (**…**) on a view, in the chat and in the expanded view, copies and saves what it holds. It works in
@@ -378,6 +399,25 @@ To keep requests small, PiFrame leaves a view's older definitions out of what Pi
 complete one replaces them, from your next message on; Pi reads them back if needed. Your saved session keeps
 everything. With a Claude model that thinks, the older definitions usually stay in the request, and Pi versions
 before 0.87 always send everything.
+
+### Referencing a view in your message
+
+To ask about a view, open its menu (next to the expand button, inline or expanded) and choose **Reference view in
+message**. A chip with the view's title and revision appears in this session's composer. Nothing is sent until you
+send the message; select the chip to read exactly what will go with it, or remove it.
+
+You can also reference only part of a view: tick table rows or files of a tree, tick hunks of a diff, select a point,
+slice or range of a chart, or a node of a flowchart, then choose **Reference selection in message**. Timelines,
+Mermaid diagrams and custom visuals can only be referenced whole. A whole view sends its name and revision, not its
+content: Pi reads it back itself. A message carries at most four references, and one selection at most 8 KiB.
+
+If Pi publishes a newer revision before you send, the chip says so. Choose whether to keep the revision you staged or
+move to the newest one, which is offered only when it still holds everything you selected. PiFrame checks every
+reference against the session before Pi gets it; a refused message stays in the composer with the reason.
+
+The sent message lists what it referenced, with a way back to the view. References work with a prompt, a follow-up,
+steering, attachments and `/visualize`, not with other slash commands. Read-only sessions and side conversations offer
+none.
 
 ### Choosing when Pi draws views
 

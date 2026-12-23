@@ -117,6 +117,8 @@ export type PcpCommandType =
   | 'session.getSubagentEntries'
   | 'session.listSurfaces'
   | 'session.getSurface'
+  | 'session.saveSurface'
+  | 'surface.validate'
   | 'agent.prompt'
   | 'agent.steer'
   | 'agent.followUp'
@@ -416,6 +418,7 @@ export type PcpEventType =
   | 'session.indexChanged'
   | 'session.pinsChanged'
   | 'surface.preferencesChanged'
+  | 'surface.edited'
   | 'daemon.configChanged'
   | 'remote.statusChanged'
   | 'remote.modeChanged'
@@ -455,6 +458,19 @@ export type SurfaceGenerationMode = 'automatic' | 'onRequest' | 'off';
 export interface SurfacePreferences {
   generation: SurfaceGenerationMode;
   automaticRepair: boolean;
+}
+
+/** A revision the reader saved from an edit (PCP spec "Saving an edited surface"), without its definition. */
+export interface SurfaceEditSummary {
+  surfaceId: string;
+  revision: number;
+  /** Stands where a tool call id names a published revision, as in `session.getSurface`. */
+  toolCallId: string;
+  /** The Pi entry it was saved after: it belongs to the branches that hold it. */
+  entryId: string;
+  title: string;
+  alternative: string;
+  custom: boolean;
 }
 
 export type PcpSystemMetricsEvent = PcpEvent<SystemMetricsPayload> & {
@@ -602,6 +618,8 @@ export interface RemoteStatusPayload {
 
 export interface PcpSnapshotPayload {
   session: SessionMeta;
+  /** The saved edits of the active branch, oldest first. */
+  surfaceEdits?: SurfaceEditSummary[];
   runtime: RuntimeMeta;
   transcript: TranscriptMeta;
   liveMessage?: Record<string, unknown> | null;

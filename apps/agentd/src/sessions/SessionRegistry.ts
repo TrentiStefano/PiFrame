@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import { deleteSurfaceHistory, inheritSurfaceHistory } from './surfaceHistory.js';
+import { inheritSurfaceEdits } from './surfaceEdits.js';
 import { awaitSubagentStopped, resolveSubagentStatus, type SubagentRuntime } from './liveSubagents.js';
 import * as path from 'node:path';
 import { ulid } from 'ulid';
@@ -591,6 +592,7 @@ export class SessionRegistry {
         }
       }
       inheritSurfaceHistory(source.id, clone.id, clone.entries);
+      inheritSurfaceEdits(source.id, clone.id, clone.entries);
       this.announceSession(clone);
       return clone;
     } catch (error) {

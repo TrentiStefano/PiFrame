@@ -59,6 +59,7 @@
         "session.indexChanged",
         "session.pinsChanged",
         "surface.preferencesChanged",
+        "surface.edited",
         "daemon.configChanged",
         "remote.statusChanged",
         "remote.modeChanged",
@@ -183,6 +184,27 @@
                   "additionalProperties": false
                 }
               }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "surface.edited" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["surfaceId", "revision", "toolCallId", "entryId", "title", "alternative", "custom"],
+            "properties": {
+              "surfaceId": { "type": "string" },
+              "revision": { "type": "integer", "minimum": 2 },
+              "toolCallId": { "type": "string" },
+              "entryId": { "type": "string" },
+              "title": { "type": "string" },
+              "alternative": { "type": "string" },
+              "custom": { "type": "boolean" }
             },
             "additionalProperties": false
           }

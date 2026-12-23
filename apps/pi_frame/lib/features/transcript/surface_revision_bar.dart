@@ -16,7 +16,11 @@ class SurfaceRevisionBar extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onLatest,
+    this.edited = false,
   });
+
+  /// The shown revision was saved from a reader's edit.
+  final bool edited;
 
   final AppStrings strings;
   final int revision;
@@ -54,7 +58,10 @@ class SurfaceRevisionBar extends StatelessWidget {
               container: true,
               liveRegion: true,
               child: Text(
-                older ? strings.surfaceRevisionOlder(revision, latest) : strings.surfaceRevisionOf(revision, latest),
+                [
+                  older ? strings.surfaceRevisionOlder(revision, latest) : strings.surfaceRevisionOf(revision, latest),
+                  if (edited) strings.surfaceRevisionEdited,
+                ].join(' '),
                 style: text.label.copyWith(color: older ? tokens.warning : tokens.textMuted),
               ),
             ),

@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import '../errors/user_facing_error_mapping.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_submission.dart';
 import '../../domain/session/surface_visual.dart';
 import 'language_settings.dart';
@@ -103,6 +106,95 @@ extension TranscriptStrings on AppStrings {
     return id == null ? count : '$id · $count';
   }
 
+  String get surfaceSourceOpen => isItalian ? 'Modifica il sorgente' : 'Edit source';
+  String get surfaceSourceTab => isItalian ? 'Sorgente' : 'Source';
+  String get surfacePreviewTab => isItalian ? 'Anteprima' : 'Preview';
+  String get surfaceSourceDone => isItalian ? 'Torna alla vista' : 'Back to the view';
+  String surfaceSourceBase(int revision, bool edited) => isItalian
+      ? (edited
+            ? 'Modifica non salvata della revisione $revision. Resta su questo dispositivo.'
+            : 'Sorgente della revisione $revision.')
+      : (edited ? 'Unsaved edit of revision $revision. It stays on this device.' : 'Source of revision $revision.');
+  String get surfaceSourceDefinition => isItalian ? 'Definizione (JSON)' : 'Definition (JSON)';
+  String get surfaceSourceProgram => isItalian ? 'Programma' : 'Program';
+  String get surfaceSourceData => isItalian ? 'Dati (JSON)' : 'Data (JSON)';
+  String get surfaceSourceReset => isItalian ? 'Ripristina' : 'Reset';
+  String get surfaceSourceSave => isItalian ? 'Salva come nuova revisione' : 'Save as new revision';
+  String get surfaceSourceSend => isItalian ? 'Invia a Pi' : 'Send to Pi';
+  String surfaceSourceSendLimit(int kib) => isItalian
+      ? 'Pi la riceve come un tuo messaggio, fino a $kib KiB.'
+      : 'Pi receives it as your message, up to $kib KiB.';
+  String surfaceSourceSendTooLarge(int kib) => isItalian
+      ? 'Troppo grande da inviare a Pi (limite $kib KiB). Salvala come revisione: Pi la può leggere.'
+      : 'Too large to send to Pi (limit $kib KiB). Save it as a revision instead: Pi can read that.';
+  String surfaceSourceSaved(int revision) =>
+      isItalian ? 'Salvata come revisione $revision.' : 'Saved as revision $revision.';
+  String surfaceSourceSaveFailed(Object error) =>
+      failureText(this, isItalian ? 'Vista non salvata' : 'The view was not saved', error);
+  String surfaceSourceSendFailed(Object error) =>
+      failureText(this, isItalian ? 'Modifica non inviata' : 'The edit was not sent', error);
+  String surfaceSourceConflict(int latest, int base) => isItalian
+      ? 'È stata pubblicata la revisione $latest. La tua modifica parte dalla revisione $base ed è conservata.'
+      : 'Revision $latest has been published. Your edit is based on revision $base and is kept.';
+  String surfaceSourceViewLatest(int latest) => isItalian ? 'Vedi la revisione $latest' : 'View revision $latest';
+  String get surfaceSourceDiscardMine => isItalian ? 'Scarta la mia modifica' : 'Discard my edit';
+  String surfaceSourceSaveOver(int latest) =>
+      isItalian ? 'Salva sopra la revisione $latest' : 'Save over revision $latest';
+  String get surfaceSourceReadOnly => isItalian
+      ? 'Sola lettura: puoi vedere l\'anteprima, ma non salvare né inviare.'
+      : 'Read-only: you can preview an edit, but not save or send it.';
+  String get surfaceSourceViewOnly => isItalian
+      ? 'Accesso in sola visualizzazione: questo dispositivo non può salvare né inviare.'
+      : 'View-only access: this device cannot save or send.';
+  String get surfaceSourceBusy => isItalian
+      ? 'Pi sta lavorando: potrai salvare quando avrà finito.'
+      : 'Pi is working: you can save when it has finished.';
+  String get surfacePreviewLastValid =>
+      isItalian ? 'È mostrata l\'ultima modifica valida.' : 'This shows the last valid edit.';
+  String get surfaceSourceUncheckable => isItalian
+      ? 'Impossibile controllare la modifica: il daemon non risponde.'
+      : 'The edit could not be checked: the daemon does not answer.';
+  String get surfaceSourceUnsaved => isItalian ? 'Modifica non salvata: continua' : 'Unsaved edit: continue';
+  String get surfaceSourceDiscardTitle => isItalian ? 'Scartare la modifica?' : 'Discard your edit?';
+  String get surfaceSourceDiscardBody =>
+      isItalian ? 'La modifica non salvata andrà persa.' : 'The unsaved edit will be lost.';
+  String get surfaceSourceDiscardOnClose => isItalian
+      ? 'Le modifiche non salvate alle viste andranno perse chiudendo PiFrame.'
+      : 'Unsaved edits of views are lost when PiFrame closes.';
+  String surfaceSourceDiscardOther(int edited, int wanted) => isItalian
+      ? 'Hai una modifica non salvata della revisione $edited. Per modificare la revisione $wanted va scartata.'
+      : 'You have an unsaved edit of revision $edited. Editing revision $wanted discards it.';
+  String get surfaceSourceKeep => isItalian ? 'Conserva' : 'Keep editing';
+  String get surfaceSourceDiscard => isItalian ? 'Scarta' : 'Discard';
+  String surfaceSourceMessageHeading(String title, String surfaceId, int revision) => isItalian
+      ? 'Ho modificato la vista ${jsonEncode(title)} (id $surfaceId, revisione $revision). Parti da questa versione.'
+      : 'I edited the view ${jsonEncode(title)} (id $surfaceId, revision $revision). Work from this version.';
+  String surfaceSourceProblem(SurfaceSourceProblem problem) {
+    String name(SurfaceSourceField field) => switch (field) {
+      SurfaceSourceField.definition => surfaceSourceDefinition,
+      SurfaceSourceField.program => surfaceSourceProgram,
+      SurfaceSourceField.data => surfaceSourceData,
+    };
+    return switch (problem) {
+      SurfaceSyntaxProblem(:final field, :final line, :final column, :final reason) =>
+        isItalian
+            ? '${name(field)}, riga $line, colonna $column: $reason'
+            : '${name(field)}, line $line, column $column: $reason',
+      SurfaceNotAnObject(:final field) =>
+        isItalian ? '${name(field)}: deve essere un oggetto JSON.' : '${name(field)}: a JSON object is needed.',
+      SurfaceTooLarge(:final field, :final limitBytes) =>
+        isItalian
+            ? '${name(field)}: oltre il limite di ${limitBytes ~/ 1024} KiB.'
+            : '${name(field)}: over the limit of ${limitBytes ~/ 1024} KiB.',
+      SurfaceRuleProblem(:final message) => message,
+      SurfaceUndrawable() =>
+        isItalian
+            ? 'Questa versione di PiFrame non può disegnare la definizione.'
+            : 'This version of PiFrame cannot draw the definition.',
+    };
+  }
+
+  String get surfaceRevisionEdited => isItalian ? '(salvata da una modifica)' : '(saved from an edit)';
   String get surfaceOpenFailed => isItalian ? 'Impossibile aprire la superficie.' : 'Could not open that surface.';
   String surfaceRevisionOf(int revision, int latest) =>
       isItalian ? 'Revisione $revision di $latest' : 'Revision $revision of $latest';
@@ -534,6 +626,8 @@ extension TranscriptStrings on AppStrings {
   String get transcriptNoFolderOpened => isItalian ? 'Nessuna cartella aperta' : 'No folder opened';
   String get transcriptContext => isItalian ? 'Contesto' : 'Context';
   String get transcriptCost => isItalian ? 'Costo' : 'Cost';
+  String get surfaceSupersededByEdit =>
+      isItalian ? 'Versione più recente salvata da una modifica' : 'Newer version saved from an edit';
   String get transcriptSurfaceSuperseded =>
       isItalian ? 'Versione più recente più avanti in questa chat' : 'Newer version later in this chat';
 
