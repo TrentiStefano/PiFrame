@@ -18,6 +18,7 @@ import '../../ui/frame_snack_bar.dart';
 import 'expanded_surface.dart';
 import 'native_surface.dart';
 import 'native_surface_view_state.dart';
+import 'surface_actions.dart';
 import 'surface_navigator.dart';
 import 'surface_revision_bar.dart';
 import 'surface_revisions.dart';
@@ -268,6 +269,8 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
                   ),
                 ),
                 actions: [
+                  if (!browsing)
+                    SurfaceActionsMenu(target: (sessionId: sessionId, surface: surface, view: view, expanded: true)),
                   FrameIconAction(
                     key: const ValueKey('expanded-surface-answer'),
                     icon: FrameIcons.chat,

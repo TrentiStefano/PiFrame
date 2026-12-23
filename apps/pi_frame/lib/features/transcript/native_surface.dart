@@ -23,6 +23,7 @@ import 'expanded_surface.dart';
 import 'native_surface_view_state.dart';
 import 'native_surface_visual.dart';
 import 'native_surface_submit.dart';
+import 'surface_actions.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
   final GeneratedSurface surface;
@@ -107,11 +108,24 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
                         key: const ValueKey('surface-controls'),
                         opacity: revealed ? 1 : 0,
                         alwaysIncludeSemantics: true,
-                        child: FrameIconAction(
-                          key: ValueKey('surface-expand-${surface.identity}'),
-                          icon: FrameIcons.fullscreen,
-                          tooltip: strings.surfaceExpand(surface.title),
-                          onPressed: () => openExpandedSurface(ref, widget.scope.sessionId, surface),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SurfaceActionsMenu(
+                              target: (
+                                sessionId: widget.scope.sessionId,
+                                surface: surface,
+                                view: view,
+                                expanded: false,
+                              ),
+                            ),
+                            FrameIconAction(
+                              key: ValueKey('surface-expand-${surface.identity}'),
+                              icon: FrameIcons.fullscreen,
+                              tooltip: strings.surfaceExpand(surface.title),
+                              onPressed: () => openExpandedSurface(ref, widget.scope.sessionId, surface),
+                            ),
+                          ],
                         ),
                       ),
                   ],

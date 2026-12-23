@@ -8,6 +8,7 @@ import 'language_settings.dart';
 
 /// Extension on [AppStrings] providing localized strings for the transcript and tool timeline features.
 extension TranscriptStrings on AppStrings {
+  String surfaceActions(String title) => isItalian ? 'Azioni di $title' : 'Actions for $title';
   String surfaceExpand(String title) => isItalian ? 'Espandi $title' : 'Expand $title';
   String get surfaceViewerName => isItalian ? 'Vista espansa' : 'Expanded view';
   String get surfaceViewerFullscreen => isItalian ? 'Schermo intero' : 'Fullscreen';

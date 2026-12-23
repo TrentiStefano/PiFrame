@@ -28,6 +28,10 @@ final class GeneratedSurface {
   /// The program of a visual this version cannot run, to read.
   final String? unsupportedSource;
 
+  /// The saved definition as the daemon sent it, for a published revision that is here in full: what a copy or an
+  /// export holds and an edit starts from. Never changed.
+  final Map<String, dynamic>? definition;
+
   /// The immutable revision and the call that published it, to name them in a request.
   /// Both are null while the call is still being written.
   final int? revision;
@@ -46,6 +50,7 @@ final class GeneratedSurface {
     this.visual,
     this.deferred = false,
     this.unsupportedSource,
+    this.definition,
   });
 
   /// The tools whose successful results publish a surface revision.
@@ -124,6 +129,7 @@ final class GeneratedSurface {
     visual: visual,
     deferred: deferred,
     unsupportedSource: unsupportedSource,
+    definition: components.isEmpty && visual == null ? null : tool.args,
   );
 
   /// Display complete components from the tool arguments while Pi is writing the rest.
