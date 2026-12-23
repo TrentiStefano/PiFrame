@@ -178,6 +178,11 @@ bar switches between dark and light.
 stops answering. `shot` cannot see a visual's own window (it is not part of Flutter's scene); capture the harness
 window with `PrintWindow` and `PW_RENDERFULLCONTENT` instead.
 
+For proposals and canvas input, start with `--scenario native-visual-actions`, open **Workspace implementation** and
+send any prompt: the drawing calls itself a harmless preview while the row above it suggests another action. Tap
+`key:surface-proposal-review` to read it, then `key:surface-submission-send` or **Cancel**. The harness cannot click
+into a visual's own window on Windows; `apps/surface_host_windows/test/boundaries.mjs` covers its input there.
+
 For diagrams, start with `--scenario native-surface-diagrams`, open **Workspace implementation** and send any prompt:
 a flowchart, a Mermaid source, a timeline and a sequence diagram that is shown as source. Select a node with
 `tap key:surface-diagram-flow-node-cache`, zoom with `tap key:surface-diagram-flow-zoom-in` and pan with a drag on

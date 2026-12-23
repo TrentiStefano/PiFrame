@@ -255,9 +255,17 @@ They are on by default. **Settings → General → Generated visuals → Custom 
 PiFrame stops a visual that hangs. On Windows it also limits its memory; a browser cannot, so a visual can use a lot of
 it there.
 
-A canvas drawing only draws: clicks, touch and keys go to PiFrame, not to it. On Windows a visual that is a web page can
-be clicked and typed into; `Esc` returns to PiFrame. If such a page writes to the clipboard, PiFrame empties the
+A canvas drawing can be clicked, dragged and, once clicked, typed into; `Esc` and `Tab` return to PiFrame. The mouse
+wheel scrolls the chat, unless the drawing asked for it and you have clicked into it. On the web, dragging with a finger
+scrolls the chat. On Windows a visual that is a web page can also be clicked and typed into. If such a page writes to the clipboard, PiFrame empties the
 clipboard and stops the visual, so what you had copied before is lost.
+
+A visual cannot send anything to Pi. It can suggest an action, shown by PiFrame above the visual as **Suggested by the
+visual** with a short name. **Review…** opens PiFrame's confirmation with the exact message and values that would be
+sent; nothing goes to Pi until you press **Send** there, and **Cancel** drops it. The visual's program wrote that text,
+so read it: it may not match what the visual draws. While Pi works you can queue it or steer, as with a form. Read-only
+sessions and view-only devices can read it but not send it. The visual is not told what you did, and a suggestion is
+gone when the visual stops.
 
 While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
 program or 2 MiB of data is never shown as a visual.
@@ -286,8 +294,8 @@ the ones it names.
 | Mermaid | diagrams | web pages | not available |
 | KaTeX | mathematical notation | web pages | not available |
 
-Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A 3D view that you
-turn by dragging is a web page too, and works in the Windows app; a canvas 3D view may only move by itself.
+Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A canvas 3D view can be
+turned by dragging; with a finger, drag it sideways, since an up-and-down drag scrolls the chat.
 
 ### Asking about an earlier view
 

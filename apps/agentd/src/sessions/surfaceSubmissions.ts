@@ -97,10 +97,10 @@ function latestRevision(entries: JsonRecord[], surfaceId: unknown) {
     if (entry.role !== 'assistant' || !Array.isArray(entry.content)) continue;
     for (const block of entry.content) {
       if (!isRecord(block) || !isSurfaceTool(block.name) || typeof block.surfaceRevision !== 'number') continue;
-      if (
-        readProperty(readProperty(readProperty(block.arguments, 'message'), 'createSurface'), 'surfaceId') === surfaceId
-      )
-        latest = Math.max(latest, block.surfaceRevision);
+      const published =
+        readProperty(readProperty(readProperty(block.arguments, 'message'), 'createSurface'), 'surfaceId') ??
+        readProperty(readProperty(block.arguments, 'visual'), 'surfaceId');
+      if (published === surfaceId) latest = Math.max(latest, block.surfaceRevision);
     }
   }
   return latest;

@@ -14,8 +14,10 @@ import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_component_state.dart';
 import '../../domain/session/surface_visual.dart';
 import '../../ui/frame_linear_progress.dart';
+import 'native_surface_proposal.dart';
 import 'native_surface_source.dart';
 import 'native_surface_view_state.dart';
+import 'visual_canvas_input.dart';
 
 /// The height a running visual draws in.
 const customVisualHeight = FrameSpace.x12 * 6;
@@ -23,6 +25,9 @@ const customVisualHeight = FrameSpace.x12 * 6;
 /// What one revision of a visual keeps between its views: a failed one is never started again.
 class _VisualState extends SurfaceComponentState {
   VisualFailure? failure;
+
+  /// The revision has proposed before: its row keeps its place.
+  var proposed = false;
 
   @override
   bool get isPristine => failure == null;
@@ -34,8 +39,19 @@ class _VisualState extends SurfaceComponentState {
 /// The card body of a custom visual. It is framed and labelled apart from PiFrame's own controls, and shows either a
 /// renderer of a verified backend or why none runs. The source is only ever displayed as text otherwise.
 class CustomVisual extends ConsumerStatefulWidget {
-  const CustomVisual({super.key, required this.surface, required this.visual, required this.view});
+  const CustomVisual({
+    super.key,
+    required this.sessionId,
+    required this.surface,
+    required this.visual,
+    required this.view,
+    this.newest,
+  });
 
+  /// The newest revision, where the loaded chat may not hold it.
+  final GeneratedSurface? newest;
+
+  final String sessionId;
   final GeneratedSurface surface;
   final SurfaceVisualPayload visual;
   final NativeSurfaceViewState view;
@@ -125,7 +141,10 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   void _sync() {
     final backend = ref.read(visualSandboxRegistryProvider).resolve(widget.visual.kind).backend;
     if (backend == null || _run.failure != null || !_onScreen()) {
+      final shown = _session?.proposal != null;
       _release();
+      // Its proposal went with it.
+      if (shown && mounted) setState(() {});
       return;
     }
     final session = _session;
@@ -163,6 +182,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   }
 
   void _sessionChanged() {
+    if (_session?.proposal != null) _run.proposed = true;
     final failure = _session?.failure;
     if (failure != null) {
       _release();
@@ -205,7 +225,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         final run = _run;
         final unavailable = registry.resolve(widget.visual.kind).unavailable;
         final session = _session;
-        return Container(
+        final card = Container(
           padding: const EdgeInsets.all(FrameSpace.x3),
           decoration: BoxDecoration(
             border: Border.all(color: tokens.warning),
@@ -247,6 +267,24 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
             ],
           ),
         );
+        // PiFrame's own row, above the frame. Its place is kept from the start for a program that names the message,
+        // so that a proposal moves nothing.
+        final row =
+            unavailable == null && run.failure == null && (run.proposed || widget.visual.source.contains('propose'));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (row)
+              NativeSurfaceProposal(
+                sessionId: widget.sessionId,
+                surface: widget.surface,
+                view: widget.view,
+                proposal: session?.proposal,
+                newest: widget.newest,
+              ),
+            card,
+          ],
+        );
       },
     );
   }
@@ -276,7 +314,11 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                 }
                 return SizedBox(
                   height: customVisualHeight,
-                  child: ClipRect(child: view),
+                  child: ClipRect(
+                    child: session.takesInput && widget.visual.kind == VisualKind.canvas
+                        ? VisualCanvasInput(session: session, label: widget.surface.title, child: view)
+                        : view,
+                  ),
                 );
               },
             ),

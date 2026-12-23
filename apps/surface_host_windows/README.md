@@ -54,7 +54,9 @@ clipboard while the workstation is locked, so unlock it first) ends in
 `boundaries=pass`: local files, storage and cookies refused; no file picker, permission, dialog or credential
 prompt; no DNS lookup or reputation request in the net log; non-string messages emptied and long ones cut to be
 refused; endless loops, memory and message floods stopped; a killed helper or parent leaves no process; its profile
-goes with the next helper.
+goes with the next helper. It also gives a canvas mouse and keys through the browser's input protocol (the probe
+build's `devtools` command): the page's relay (`web/canvas.js`) passes them to the worker as small messages, never `Tab`
+or `Escape`, and the wheel only to a visual that asked for it and has the focus. The relay sends nothing to the app.
 
 `test/libraries.mjs` ends in `libraries=pass`: every fixture of `native-visual-libraries` draws, only the named
 libraries are there, no library address loads anything, and the 3D cube turns when dragged.
@@ -72,5 +74,5 @@ slider page and 2000 particles about 185 MiB; with their libraries, Chart.js 200
   program could read it in that moment; what the user had on the clipboard is lost.
 - A native window is above everything Flutter draws, so the app hides it unless its own pixels there are untouched,
   showing a still image or a pattern.
-- Not checked on a visible desktop: real keyboard Tab and Esc, a screen reader, a real mouse wheel, and display
+- Not checked on a visible desktop: a real click and typing in a canvas, real keyboard Tab and Esc, a screen reader, a real mouse wheel, and display
   scales other than 100% (covered by widget tests only).

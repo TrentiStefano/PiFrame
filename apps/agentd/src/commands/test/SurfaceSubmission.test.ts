@@ -7,7 +7,13 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import type { PcpCommandType } from '@piframe/pcp-ts';
 import { Dispatcher } from '../Dispatcher.js';
-import { deleteSurfaceHistory, inheritSurfaceHistory, surfaceDirectory } from '../../sessions/surfaceHistory.js';
+import { deferLargeVisuals, inlineVisualBytes } from '../../server/deferredSurfaces.js';
+import {
+  deleteSurfaceHistory,
+  inheritSurfaceHistory,
+  restoreSurfaces,
+  surfaceDirectory
+} from '../../sessions/surfaceHistory.js';
 import { keptSubmissions } from '../../sessions/surfaceSubmissions.js';
 import {
   at,
@@ -456,4 +462,103 @@ test('a fork takes what was sent from its own history, not the parent records', 
   // A fork from before the message has sent nothing.
   const earlier = fixture({ id: `${id}_earlier` });
   assert.equal(state(await earlier.prompt({ text: message(), surface })), 'completed');
+});
+
+const visual = {
+  schemaVersion: 1,
+  title: 'Queue',
+  alternative: 'A queue fills up.',
+  visual: { surfaceId: 'queue', kind: 'canvas', source: 'postMessage({type: "ready"});', data: {} }
+};
+
+function visualCall(id: string, revision: number) {
+  const block = { type: 'toolCall', id, name: 'ui_visualize', arguments: visual, surfaceRevision: revision };
+  return { id: `v${revision}`, role: 'assistant', content: [block] };
+}
+
+const proposed = { submissionId: 'sub_v', surfaceId: 'queue', revision: 1, toolCallId: 'seen' };
+
+function proposalPayload(sent: Record<string, unknown>, more: Record<string, unknown> = {}) {
+  const fields = { surfaceId: 'queue', revision: 1, toolCallId: 'seen', values: sent };
+  return {
+    text: `Action proposed by the custom visual "Queue".\n\nPiFrame data: ${JSON.stringify(fields)}`,
+    surface: { ...proposed, values: sent, ...more }
+  };
+}
+
+test("a custom visual's proposal is sent with bounded structured values only", async () => {
+  const { prompt, sent } = fixture({ entries: [visualCall('seen', 1)] });
+  for (const bad of [
+    { nested: { a: 1 } },
+    { list: [1] },
+    { none: null },
+    { 'bad key': 1 },
+    { long: 'a'.repeat(501) },
+    { huge: 1e300 },
+    Object.fromEntries(Array.from({ length: 17 }, (_, index) => [`k${index}`, index])),
+    Object.fromEntries(Array.from({ length: 16 }, (_, index) => [`k${index}`, 'x'.repeat(200)]))
+  ]) {
+    const result = await prompt(proposalPayload(bad));
+    assert.equal(at(result, 'payload', 'state'), 'rejected', JSON.stringify(bad).slice(0, 100));
+  }
+  assert.deepEqual(sent, []);
+
+  const payload = proposalPayload({ workers: 4, ratio: 0.5, drain: true, zone: 'eu', queues: ['a'] });
+  assert.equal(at(await prompt(payload), 'payload', 'state'), 'completed');
+  assert.deepEqual(sent, [{ message: payload.text, images: undefined }]);
+});
+
+test("a newer revision of a visual is a conflict for an older one's proposal", async () => {
+  const { prompt, sent } = fixture({ entries: [visualCall('seen', 1), visualCall('next', 2)] });
+  const refused = await prompt(proposalPayload({}));
+  assert.equal(at(refused, 'payload', 'details', 'surfaceConflict', 'latestRevision'), 2);
+  assert.deepEqual(sent, []);
+  const known = await prompt(proposalPayload({}, { knownRevision: 2 }));
+  assert.equal(at(known, 'payload', 'state'), 'completed');
+});
+
+test('a visual of another schema version accepts no submission', async () => {
+  const block = visualCall('seen', 1);
+  // What readSurface keeps of it: the program as text, under its own version.
+  block.content[0]!.arguments = { ...visual, schemaVersion: 2, visual: { surfaceId: 'queue', source: 'x' } } as never;
+  const { prompt, sent } = fixture({ entries: [block] });
+  assert.equal(at(await prompt(proposalPayload({})), 'payload', 'state'), 'rejected');
+  assert.deepEqual(sent, []);
+});
+
+/** Pi's record of a call that published [definition] as [revision], restored as a session restores it. */
+function published(sessionId: string, name: string, id: string, revision: number, args: object, definition: object) {
+  const entries: Record<string, unknown>[] = [
+    { id: `a-${id}`, role: 'assistant', content: [{ type: 'toolCall', id, name, arguments: args }] },
+    { id: `r-${id}`, role: 'toolResult', toolCallId: id, toolName: name, details: { revision, definition } }
+  ];
+  restoreSurfaces(sessionId, entries);
+  return entries;
+}
+
+test('a visual revised by ui_update is a newer revision for a proposal from the older one', async () => {
+  const id = 's_revised';
+  const source = 'postMessage({type: "ready"}); // again';
+  const revised = { ...visual, visual: { ...visual.visual, source } };
+  const edits = { surfaceId: 'queue', edits: [{ oldText: 'x', newText: 'y' }] };
+  const { prompt, sent } = fixture({
+    id,
+    entries: [
+      ...published(id, 'ui_visualize', 'seen', 1, visual, visual),
+      ...published(id, 'ui_update', 'next', 2, edits, revised)
+    ]
+  });
+  const refused = await prompt(proposalPayload({}));
+  assert.equal(at(refused, 'payload', 'details', 'surfaceConflict', 'latestRevision'), 2);
+  assert.deepEqual(sent, []);
+});
+
+test('a proposal from a large visual, sent to clients by name only, is accepted', async () => {
+  const id = 's_large';
+  const large = { ...visual, visual: { ...visual.visual, data: { rows: 'r'.repeat(inlineVisualBytes) } } };
+  const entries = published(id, 'ui_visualize', 'seen', 1, large, large);
+  assert.match(JSON.stringify(entries, deferLargeVisuals), /"deferred":true/);
+  const { prompt, sent } = fixture({ id, entries });
+  assert.equal(at(await prompt(proposalPayload({ workers: 2 })), 'payload', 'state'), 'completed');
+  assert.equal(sent.length, 1);
 });

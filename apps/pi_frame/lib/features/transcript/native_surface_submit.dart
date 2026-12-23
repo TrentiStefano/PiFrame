@@ -7,12 +7,14 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/daemon/daemon_providers.dart';
 import '../../data/daemon/pcp_client.dart';
+import '../../data/daemon/remote_mode_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../domain/session/agent_status.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_placement.dart';
 import '../../domain/session/surface_submission.dart';
+import '../../domain/session/visual_proposal.dart';
 import '../../ui/frame_dialog.dart';
 import '../../ui/frame_snack_bar.dart';
 import 'native_surface_drafts.dart';
@@ -81,15 +83,44 @@ Future<void> submitSurfaceForm(
   }
 }
 
-/// Shows the message a generated form asks to send and sends it only when the user says so there.
-/// The surface only supplies [intent]: it cannot draw over this dialog or activate it.
+/// Asks to send what a custom visual proposed, frozen as it was when the user pressed PiFrame's row.
+Future<void> submitVisualProposal(
+  BuildContext context,
+  WidgetRef ref, {
+  required String sessionId,
+  required GeneratedSurface surface,
+  required NativeSurfaceViewState view,
+  required VisualProposal proposal,
+  GeneratedSurface? newest,
+}) async {
+  if (view.submitting) return;
+  view.submitting = true;
+  try {
+    await submitNativeSurface(
+      context,
+      ref,
+      sessionId: sessionId,
+      surface: surface,
+      view: view,
+      proposal: proposal,
+      newest: newest,
+    );
+  } finally {
+    view.submitting = false;
+  }
+}
+
+/// Shows the message a generated form or visual asks to send and sends it only when the user says so there.
+/// The surface only supplies a form's [intent] or a visual's [proposal]: it cannot draw over this dialog or
+/// activate it.
 Future<void> submitNativeSurface(
   BuildContext context,
   WidgetRef ref, {
   required String sessionId,
   required GeneratedSurface surface,
   required NativeSurfaceViewState view,
-  required String intent,
+  String intent = '',
+  VisualProposal? proposal,
   GeneratedSurface? newest,
 }) async {
   if (surface.surfaceId == null || surface.revision == null || surface.toolCallId == null) return;
@@ -114,6 +145,7 @@ Future<void> submitNativeSurface(
         view: view,
         viewOf: viewOf,
         intent: intent,
+        proposal: proposal,
         newest: newest,
         chosen: chosen,
         told: told,
@@ -202,6 +234,7 @@ class _Confirmation extends ConsumerWidget {
     required this.view,
     required this.viewOf,
     required this.intent,
+    required this.proposal,
     required this.newest,
     required this.chosen,
     required this.told,
@@ -214,6 +247,7 @@ class _Confirmation extends ConsumerWidget {
   final NativeSurfaceViewState view;
   final NativeSurfaceViewState Function(GeneratedSurface) viewOf;
   final String intent;
+  final VisualProposal? proposal;
   final GeneratedSurface? newest;
   final _Chose? chosen;
   final _Told? told;
@@ -233,7 +267,8 @@ class _Confirmation extends ConsumerWidget {
     final choice = chosen?.latestRevision == latestRevision ? chosen : null;
 
     if (outdated && choice == null) {
-      final usable = latest.revision == latestRevision && _latestIntent(latest, intent) != null;
+      // A later revision of a visual is another program, which did not propose this.
+      final usable = proposal == null && latest.revision == latestRevision && _latestIntent(latest, intent) != null;
       return FrameDialog<_Answer>(
         title: strings.surfaceSubmissionNewerTitle,
         maxWidth: _confirmationWidth,
@@ -242,7 +277,12 @@ class _Confirmation extends ConsumerWidget {
           spacing: FrameSpace.x3,
           children: [
             Text(strings.surfaceSubmissionNewer(surface.revision!, latestRevision)),
-            if (!usable) Text(strings.surfaceSubmissionLatestUnavailable(latestRevision)),
+            if (!usable)
+              Text(
+                proposal == null
+                    ? strings.surfaceSubmissionLatestUnavailable(latestRevision)
+                    : strings.surfaceProposalLatestUnavailable(latestRevision),
+              ),
           ],
         ),
         actions: [
@@ -272,17 +312,27 @@ class _Confirmation extends ConsumerWidget {
       (:draft, :dropped) = _carriedTo(latest, viewOf(latest).draft, from: surface, draft: view.draft);
     }
     final incomplete = useLatest && target.components.values.whereType<SurfaceTextField>().any(draft.isInvalid);
-    final submission = composeSurfaceSubmission(
-      title: target.title,
-      surfaceId: target.surfaceId!,
-      revision: target.revision!,
-      toolCallId: target.toolCallId!,
-      components: target.components.values,
-      intent: useLatest ? _latestIntent(latest, intent)! : intent,
-      valueOf: draft.value,
-      wording: strings.surfaceSubmissionWording,
-      latestRevision: latestRevision,
-    );
+    final submission = proposal == null
+        ? composeSurfaceSubmission(
+            title: target.title,
+            surfaceId: target.surfaceId!,
+            revision: target.revision!,
+            toolCallId: target.toolCallId!,
+            components: target.components.values,
+            intent: useLatest ? _latestIntent(latest, intent)! : intent,
+            valueOf: draft.value,
+            wording: strings.surfaceSubmissionWording,
+            latestRevision: latestRevision,
+          )
+        : composeProposalSubmission(
+            title: target.title,
+            surfaceId: target.surfaceId!,
+            revision: target.revision!,
+            toolCallId: target.toolCallId!,
+            proposal: proposal!,
+            wording: strings.surfaceProposalWording,
+            latestRevision: latestRevision,
+          );
     final refused = told?.toolCallId == target.toolCallId ? told : null;
     final sent = max(
       surfaceSubmissionCount(state, surfaceId: target.surfaceId, toolCallId: target.toolCallId),
@@ -291,8 +341,10 @@ class _Confirmation extends ConsumerWidget {
 
     final busy = state.isRunActive;
     final waiting = state.agentStatus == AgentStatus.awaitingUser;
-    final readOnly = state.readOnly;
+    final viewOnly = !ref.watch(remoteModeProvider).canControl;
+    final readOnly = state.readOnly || viewOnly;
     final note = switch (null) {
+      _ when viewOnly => strings.surfaceSubmissionViewOnly,
       _ when readOnly => strings.surfaceSubmissionReadOnly,
       _ when incomplete => strings.surfaceSubmissionIncomplete(latestRevision),
       _ when waiting => strings.surfaceSubmissionAnswerFirst,
@@ -322,12 +374,15 @@ class _Confirmation extends ConsumerWidget {
               Expanded(child: Text(strings.surfaceSubmissionTrust)),
             ],
           ),
+          if (proposal != null) Text(strings.surfaceProposalTrust),
           if (sent > 0)
             Semantics(
               liveRegion: true,
               child: Text(
                 refused?.unconfirmed ?? false
                     ? strings.surfaceSubmissionUnconfirmed
+                    : proposal != null
+                    ? strings.surfaceProposalRepeated(sent)
                     : strings.surfaceSubmissionRepeated(sent),
                 key: const ValueKey('surface-submission-warning'),
                 style: text.bodyLarge.copyWith(color: tokens.warning),

@@ -11,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/data/surfaces/visual_sandbox.dart';
 import 'package:pi_frame/data/surfaces/web_visual_sandbox_html.dart';
 import 'package:pi_frame/domain/session/surface_visual.dart';
+import 'package:pi_frame/features/transcript/visual_canvas_input.dart';
+import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 const _settle = Duration(seconds: 1);
 const _height = 240.0;
@@ -37,6 +39,41 @@ onmessage = ({ data: message }) => {
     requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);
+  postMessage({ type: 'ready' });
+};
+''';
+
+/// Draws where the finger or mouse was, names what arrived, and suggests an action on a tap: the check of a canvas's
+/// input by hand (README of the web prototype).
+const _touch = '''
+onmessage = ({ data: message }) => {
+  if (message.type !== 'start') return;
+  const context = message.canvas.getContext('2d');
+  const count = { down: 0, move: 0, up: 0, cancel: 0 };
+  let at = null;
+  const draw = (last) => {
+    context.clearRect(0, 0, message.width, message.height);
+    context.fillStyle = message.theme.text;
+    context.font = '16px system-ui';
+    context.fillText('Tap or drag here. Last: ' + last, 8, 20);
+    context.fillText(Object.entries(count).map(([k, v]) => k + ' ' + v).join(', '), 8, 44);
+    context.strokeStyle = message.theme.accent;
+    context.strokeRect(1, 1, message.width - 2, message.height - 2);
+    if (at) {
+      context.fillStyle = message.theme.accent;
+      context.fillRect(at.x - 5, at.y - 5, 10, 10);
+    }
+  };
+  onmessage = ({ data: input }) => {
+    if (input.type === 'key') return draw('key ' + input.key);
+    if (input.type !== 'pointer') return;
+    count[input.phase]++;
+    at = input;
+    draw(input.phase + ' ' + input.x + ',' + input.y);
+    if (input.phase === 'up')
+      postMessage({ type: 'propose', label: 'Tapped point', message: 'Look at this point.', values: { x: input.x, y: input.y } });
+  };
+  draw('nothing yet');
   postMessage({ type: 'ready' });
 };
 ''';
@@ -106,8 +143,22 @@ onmessage = ({ data: message }) => {
   camera.position.z = 5;
   const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshNormalMaterial());
   scene.add(cube);
+  // It turns by itself until a drag takes over.
+  let held = false;
+  let last = null;
+  onmessage = ({ data: input }) => {
+    if (input.type !== 'pointer') return;
+    if (input.phase === 'down') last = input;
+    else if (input.phase !== 'move') last = null;
+    else if (last) {
+      held = true;
+      cube.rotation.x += (input.y - last.y) / 100;
+      cube.rotation.y += (input.x - last.x) / 100;
+      last = input;
+    }
+  };
   renderer.setAnimationLoop((time) => {
-    cube.rotation.set(time / 1500, time / 1000, 0);
+    if (!held) cube.rotation.set(time / 1500, time / 1000, 0);
     renderer.render(scene, camera);
   });
   renderer.render(scene, camera);
@@ -123,7 +174,7 @@ const _theme = {
 };
 
 /// Keeps what the frame said, which the session does not.
-class _Recording implements VisualSandboxBackend, VisualSandboxChannel {
+class _Recording implements VisualSandboxBackend, VisualSandboxChannel, InputFromPiFrame {
   final said = <String>[];
   late VisualSandboxChannel _channel;
 
@@ -150,9 +201,10 @@ class _Recording implements VisualSandboxBackend, VisualSandboxChannel {
 }
 
 void main() => runApp(
-  const MaterialApp(
+  MaterialApp(
     debugShowCheckedModeBanner: false,
-    home: Scaffold(body: SafeArea(child: _Probe())),
+    theme: ThemeData(extensions: [FrameTokens.light]),
+    home: const Scaffold(body: SafeArea(child: _Probe())),
   ),
 );
 
@@ -285,12 +337,20 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
           '${session?.failure == null ? '' : ' (${session!.failure!.name} after $_failedAfter ms)'}',
         ),
         Text('Longest gap between page frames: $_longestGap ms'),
+        // PiFrame shows a proposal in its own row and only its confirmation sends; this page only shows it arrived.
+        Text(
+          'Proposal: ${switch (session?.proposal) {
+            null => 'none',
+            final p => '${p.label} ${jsonEncode(p.values)}',
+          }}',
+        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             button('Check browser', () => unawaited(_inspect())),
             button('Run orbit', () => _run(_orbit, '{}')),
+            button('Run touch and proposal', () => _run(_touch, '{}')),
             for (final MapEntry(:key, value: (library, source)) in _libraryVisuals.entries)
               button(key, () => _run(source, '{}', [library])),
             button('Switch theme', () {
@@ -303,9 +363,18 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
           ],
         ),
         const SizedBox(height: 16),
-        if (session?.view case final view?) SizedBox(height: _height, width: _width, child: view),
+        if (session?.view case final view?)
+          SizedBox(
+            height: _height,
+            width: _width,
+            // As the card does: PiFrame relays the input of the canvas. The view must not move in the tree, or the
+            // frame loads again.
+            child: VisualCanvasInput(session: session!, label: 'probe', child: view),
+          ),
         const SizedBox(height: 16),
         if (_ticker.isActive) const LinearProgressIndicator(),
+        // Room to scroll, to see where the wheel and a finger go.
+        const SizedBox(height: 1000),
       ],
     );
   }

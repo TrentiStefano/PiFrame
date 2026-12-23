@@ -2,11 +2,18 @@ import { isDeepStrictEqual } from 'node:util';
 import type { SurfaceDefinition } from '@piframe/pcp-ts';
 import { createCodedError, isRecord, type JsonRecord } from '../errors/errors.js';
 import { isSurfaceTool } from './surfaceHistory.js';
+import { surfaceSchemaVersion } from './surfaceSchema.js';
 
 // Bounds on a submission as a whole. Each value is also checked against the field it belongs to.
 const maxTextBytes = 128 * 1024;
 const maxValuesBytes = 64 * 1024;
 const dataMarker = 'PiFrame data: ';
+// What a custom visual may propose, as the client bounds it (PCP spec, "Custom visuals").
+const maxProposalBytes = 2 * 1024;
+const maxProposalValues = 16;
+const maxProposalText = 500;
+const maxProposalItem = 64;
+const maxProposalNumber = 1e15;
 
 type Component = SurfaceDefinition['message']['createSurface']['components'][number];
 type Field = Exclude<Extract<Component, { disabled: boolean }>, { component: 'Button' }>;
@@ -15,8 +22,8 @@ function refuse(reason: string): never {
   throw createCodedError(`The form was not sent: ${reason}`, 'COMMAND_REJECTED');
 }
 
-/** The components of the revision the daemon recorded for this call. */
-function recorded(entries: JsonRecord[], surface: JsonRecord): Component[] {
+/** The components of the revision the daemon recorded for this call, or null for a custom visual. */
+function recorded(entries: JsonRecord[], surface: JsonRecord): Component[] | null {
   for (const entry of entries) {
     if (entry.role !== 'assistant' || !Array.isArray(entry.content)) continue;
     for (const block of entry.content) {
@@ -24,9 +31,15 @@ function recorded(entries: JsonRecord[], surface: JsonRecord): Component[] {
       // Only a successful call carries a revision.
       if (block.id !== surface.toolCallId || block.surfaceRevision !== surface.revision) continue;
       // restoreSurfaces put the published definition here when it numbered the call.
-      // A custom visual has no form, and a view kept only as its summary has nothing to send.
+      // A view kept only as its summary has nothing to send.
       const created = (block.arguments as Partial<SurfaceDefinition>).message?.createSurface;
       if (created && created.surfaceId === surface.surfaceId && created.components?.length) return created.components;
+      // A visual of another schema version keeps its program to read; no client runs it, so it submits nothing.
+      const { visual, schemaVersion } = block.arguments as {
+        visual?: { surfaceId?: unknown };
+        schemaVersion?: unknown;
+      };
+      if (schemaVersion === surfaceSchemaVersion && visual?.surfaceId === surface.surfaceId) return null;
     }
   }
   return refuse('this session has no such view revision.');
@@ -78,6 +91,28 @@ function checkValues(components: Component[], values: JsonRecord) {
   if (Object.keys(values).length !== fields) refuse('it has values for fields that cannot be edited.');
 }
 
+function fitsProposal(value: unknown): boolean {
+  if (typeof value === 'boolean') return true;
+  if (typeof value === 'number') return Math.abs(value) <= maxProposalNumber;
+  if (typeof value === 'string') return Array.from(value).length <= maxProposalText;
+  return (
+    Array.isArray(value) &&
+    value.length <= maxProposalValues &&
+    value.every((item) => typeof item === 'string' && Array.from(item).length <= maxProposalItem)
+  );
+}
+
+/** A visual declares no fields: its values are only held to their shapes and sizes. */
+function checkProposal(values: JsonRecord) {
+  const entries = Object.entries(values);
+  if (
+    entries.length > maxProposalValues ||
+    Buffer.byteLength(JSON.stringify(values)) > maxProposalBytes ||
+    !entries.every(([key, value]) => /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) && fitsProposal(value))
+  )
+    refuse('the values of the visual are out of bounds.');
+}
+
 /** The last line of the message carries the same values Pi reads, so the two cannot differ. */
 export function dataLine(text: string): unknown {
   const line = text.slice(text.lastIndexOf('\n') + 1);
@@ -119,5 +154,7 @@ export function assertSurfaceSubmission(session: { readOnly: boolean; entries: J
   if (Buffer.byteLength(text) > maxTextBytes || Buffer.byteLength(JSON.stringify(values)) > maxValuesBytes)
     refuse('it is too large.');
   if (!isDeepStrictEqual(dataLine(text), data)) refuse('its message does not show these values.');
-  checkValues(recorded(session.entries, data), values);
+  const components = recorded(session.entries, data);
+  if (components) checkValues(components, values);
+  else checkProposal(values);
 }

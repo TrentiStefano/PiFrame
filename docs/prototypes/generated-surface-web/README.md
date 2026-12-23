@@ -231,9 +231,24 @@ To repeat it, you need Tailscale on the computer and the phone; the page stays o
 8. Tap **Run orbit** again: it runs. Then **Message flood** (required: `failed (tooManyMessages ...)`) and
    **Allocation loop** (required: `failed (noResponse ...)`, and the page is not reloaded by iOS). Run orbit once more.
 9. Tap **Run D3**, **Run Chart.js** and **Run Three.js** in turn. Required for each: `Visual: running`, and
-   respectively a rising line, three bars and a turning cube. No library has been tried on a device yet.
+   respectively a rising line, three bars and a turning cube. Drag the cube sideways with a finger: it stops turning
+   by itself and follows the finger. No library has been tried on a device yet.
 10. Note the iOS version and take a screenshot after steps 5 to 9.
 11. Clean up: `tailscale serve --https=10443 off`, then stop the server with Ctrl+C.
+
+### Check touch and proposals on the iPhone (by hand)
+
+Not done yet: a finger on a canvas (#327) was only driven in desktop Chromium. Follow steps 1 to 5 above, then:
+
+1. Tap **Run touch and proposal**. Required: `Visual: running` and a framed canvas with "Last: nothing yet".
+2. Tap inside the canvas once. Required: `down 1`, `up 1`, a square under the finger, and the line
+   `Proposal: Tapped point {"x":...,"y":...}` with the tapped position. No keyboard opens.
+3. Start a drag inside the canvas and go up and down. Required: the page scrolls as it does outside the canvas, the
+   canvas counts a `cancel`, the page does not zoom and no text or picture is selected.
+4. Drag sideways inside the canvas. Required: `move` rises and the page does not navigate back.
+5. Hold a finger on the canvas. Required: no menu, selection or magnifier.
+6. Pinch and double-tap on the canvas. Required: the page does not zoom.
+7. Note the iOS version and what differed.
 
 ## What #324 must do to rely on this
 
