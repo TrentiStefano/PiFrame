@@ -103,6 +103,17 @@ class VisualSandboxSession extends ChangeNotifier {
   VisualFailure? _failure;
   VisualFailure? get failure => _failure;
 
+  String? _diagnosis;
+
+  /// What the program did wrong, as the daemon names it. Null when nothing failed, or when the device failed to
+  /// start a renderer, which the program cannot repair.
+  String? get diagnosis => _diagnosis;
+
+  String? _errorText;
+
+  /// The visual's own words with [diagnosis] `error`. Untrusted.
+  String? get errorText => _errorText;
+
   /// Null before the backend has started and after the renderer is gone.
   Widget? get view => _channel?.view;
 
@@ -210,6 +221,7 @@ class VisualSandboxSession extends ChangeNotifier {
         _offer(proposal);
       case {'type': 'error', 'message': final String text}
           when (decoded as Map).length == 2 && text.length <= _maxErrorLength:
+        _errorText = text;
         _fail(VisualFailure.reportedError);
       default:
         _fail(VisualFailure.badMessage);
@@ -245,6 +257,15 @@ class VisualSandboxSession extends ChangeNotifier {
 
   void _fail(VisualFailure failure) {
     if (isOver) return;
+    _diagnosis = switch (failure) {
+      VisualFailure.startFailed => null,
+      // Without a renderer the program never ran.
+      VisualFailure.noResponse when _channel == null => null,
+      VisualFailure.noResponse => _phase == VisualSandboxPhase.running ? 'unresponsive' : 'notReady',
+      VisualFailure.reportedError => 'error',
+      VisualFailure.exited => 'exited',
+      VisualFailure.badMessage || VisualFailure.messageTooLarge || VisualFailure.tooManyMessages => 'badMessage',
+    };
     _phase = VisualSandboxPhase.failed;
     _failure = failure;
     _end();

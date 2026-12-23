@@ -327,8 +327,29 @@ Type `/visualize`, then say what to show, for example `/visualize how a request 
 command becomes a chip, and `Enter` sends your request to Pi as a normal message. It works in **Automatic** and
 **On request**. In **Off** PiFrame sends nothing and tells you where to change the mode.
 
-**Automatic repair** is on by default and shared too, but PiFrame does not repair views yet, so the switch cannot
-be changed.
+#### When a view fails
+
+**Automatic repair** is on by default and shared by all your devices. With it on, Pi gets a chance to fix a view
+during the answer that made it, at most twice after the first failure:
+
+- A view PiFrame refuses (malformed, too large, a broken change) is returned to Pi with the reason.
+- A custom visual that Pi published in the answer still being written, and that fails on your screen (a script
+  error, no sign of starting, a renderer that stops, a message PiFrame does not allow), is reported to Pi. Pi gets
+  PiFrame's description of the failure and the visual's own error text, cut short and marked as untrusted. It does
+  not appear in the conversation as a message of yours. This needs Pi 0.87 or later.
+
+After that Pi is told to explain in words. A version that could not be published changes nothing: the one before it
+stays. With the switch off, Pi is told not to try again; switching it off during an answer counts at once.
+
+Nothing is repaired once the answer has ended or you stopped it, when you reopen or scroll back through a
+conversation, from a side conversation, from a read-only session or from a paired device in view mode. A visual that
+cannot run on a device, or that you or PiFrame stopped, has not failed.
+
+A custom visual whose program failed also offers **Ask Pi to fix it**, whether or not automatic repair is on. It opens
+PiFrame's confirmation with the exact message: PiFrame's request, what happened, and the visual's own error quoted.
+Nothing is sent until you press **Send**, and the failed program is not started again. The button is not shown in a
+read-only session, on a device in view mode, or once Pi has published a newer version. A view that Pi never managed to
+publish has no button: ask Pi in your own words.
 
 Under **This device** each device keeps its own choices:
 

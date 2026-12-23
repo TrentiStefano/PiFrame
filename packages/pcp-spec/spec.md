@@ -287,7 +287,8 @@ After a change the daemon sends `surface.preferencesChanged` with the preference
 
 Main workers read the stored mode before each run and each surface tool call. `off` registers or activates no
 tool that draws and refuses such a call (`ui_inspect` only reads and stays). `onRequest` adds a system prompt section asking the model to generate only on an
-explicit request, which is guidance. `automaticRepair` has no effect yet.
+explicit request, which is guidance. `automaticRepair` governs [Repair](#repair); workers read it before every
+decision, so switching it off stops the attempts of a run already going.
 
 ## 5. Normalized Event Types
 
@@ -577,7 +578,8 @@ bridge is closed:
 
 `theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
 is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
-stopped visual is not started again for that revision. No message submits, prompts or repairs.
+stopped visual is not started again for that revision. No message submits or prompts; a failure is only reported
+as [Repair](#repair) describes.
 
 #### Canvas input
 
@@ -619,6 +621,38 @@ the script, and WebRTC does not exist in a worker. No browser limits the memory 
 The daemon serves the client with `frame-src 'none'`. The backend counts as verified only in a desktop Chromium or
 Firefox whose run-time check passes: the page refuses to load a frame, and a worker in the frame can draw on an
 `OffscreenCanvas` and has no WebRTC, origin or network. Anything else shows the fallback.
+
+### Repair
+
+A run is what Pi does from one prompt until it settles; a new message of the user starts the counts afresh.
+
+**Refused calls.** A `ui_render`, `ui_update` or `ui_visualize` call that fails answers Pi with the reason, followed by
+whether it may try again. With `automaticRepair` on, a surface gets two repair attempts after its first failure;
+further calls for it in the run are refused. With it off, the first failure ends them. All surfaceIds that have never
+published share one count, so naming a surface anew does not renew it; publishing under an ID takes that ID's failures
+out of the shared count. One run also stops after six failures in all. A call naming a stale `baseRevision` is a
+conflict, not a repair: after three for one surface, `ui_update` is refused for it in that run. Calls whose arguments
+Pi itself rejects count too; Pi is told to stop with a hidden entry at the next turn boundary.
+
+**Rendering failures.** A client reports a custom visual that failed with `surface.reportFailure`:
+`{"surfaceId", "revision", "toolCallId", "reason", "message"?}`, where `reason` is `error` (the visual's `error`
+message, whose text is `message`), `notReady`, `unresponsive`, `exited` or `badMessage`. A renderer that could not be
+started, one that was stopped and a visual that is unavailable on the device are not reported. The result is
+`{"forwarded": boolean}`. The daemon forwards a report only when all of this holds: the session is not read-only or a
+side conversation, `automaticRepair` is on, the run that published that `toolCallId` as the latest revision of the
+surface has not settled or been aborted or interrupted, and no report of that revision was forwarded before. What a
+restored or replayed transcript holds was published by no run. Remote connections need control mode.
+
+`message` is untrusted. The daemon removes control, format and direction characters, replaces paths, addresses and
+long tokens, and keeps 300 characters. It hands the report to the worker's extension, which counts it against the same
+attempts and appends a hidden custom entry (`piframe-surface-repair`, `display: false`) that quotes the text as the
+visual's own words, at the next turn boundary of that run. An aborted or ended run gets nothing. Pi before 0.87 has no
+such boundary, so rendering failures are not returned to it.
+
+**Explicit retry.** A client may offer the user a request to fix a failed custom visual where the user may send. It is
+a [Form submission](#form-submission) of that revision, confirmed by the user, with the client's own wording and
+`values` of `{"problem", "error"?}` within the bounds of a [proposal](#proposals): `problem` is the report's `reason`
+and `error` the visual's cleaned text. It is a new user message, so it starts the repair counts afresh.
 
 ### Saved revisions, forks and versions
 

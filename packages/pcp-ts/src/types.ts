@@ -107,6 +107,7 @@ export type PcpCommandType =
   | 'session.getPins'
   | 'surface.getPreferences'
   | 'surface.setPreferences'
+  | 'surface.reportFailure'
   | 'session.pin'
   | 'session.unpin'
   | 'session.getStats'

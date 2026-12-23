@@ -2,6 +2,7 @@ import { surfaceSchema, visualSchema } from '@piframe/pcp-ts';
 import { nativeSurfaceExtension } from './nativeSurfaceExtension.js';
 import { visualTool } from './visualTool.js';
 import { surfaceContextExtension } from './surfaceContextExtension.js';
+import { surfaceRepair } from './surfaceRepair.js';
 import { surfaceDeclaration } from './surfaceDeclaration.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -274,12 +275,15 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
     ...(isSubsession ? [] : [`const piframeVisualTool = ${visualTool.toString()};`]),
     ...(isSubsession ? [] : [`const piframeSurfaceDeclaration = ${surfaceDeclaration.toString()};`]),
     ...(isSubsession ? [] : [`const piframeSurfaceContext = ${surfaceContextExtension.toString()};`]),
+    ...(isSubsession ? [] : [`const piframeSurfaceRepair = ${surfaceRepair.toString()};`]),
     ...(isSubsession
       ? []
       : [
-          'const piframeGenerationMode = () => {',
-          `  try { return JSON.parse(readFileSync(${preferences}, 'utf8')).generation; } catch { return undefined; }`,
-          '};'
+          'const piframePreferences = () => {',
+          `  try { return JSON.parse(readFileSync(${preferences}, 'utf8')); } catch { return {}; }`,
+          '};',
+          'const piframeGenerationMode = () => piframePreferences().generation;',
+          'const piframeAutomaticRepair = () => piframePreferences().automaticRepair !== false;'
         ]),
     'export default function piframeExtensions(pi) {',
     '  piframeContextLimit(pi);',
@@ -287,7 +291,8 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
       ? []
       : [
           `  const piframeVisual = piframeVisualTool(${JSON.stringify(visualSchema)});`,
-          `  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)}, piframeSurfaceDeclaration, piframeGenerationMode, piframeVisual);`
+          '  const piframeRepair = piframeSurfaceRepair(pi, piframeAutomaticRepair);',
+          `  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)}, piframeSurfaceDeclaration, piframeGenerationMode, piframeVisual, piframeRepair);`
         ]),
     ...(isSubsession ? [] : ['  piframeSurfaceContext(pi);']),
     '  // The bridge must never take the context limit down with it.',

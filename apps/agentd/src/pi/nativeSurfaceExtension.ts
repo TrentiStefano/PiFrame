@@ -11,6 +11,7 @@ import type {
   surfaceSchema
 } from '@piframe/pcp-ts';
 import type { VisualTool } from './visualTool.js';
+import type { SurfaceRepair } from './surfaceRepair.js';
 import type { surfaceDeclaration } from './surfaceDeclaration.js';
 
 /** Emitted with the main worker extension. Keep this function self-contained. */
@@ -24,7 +25,8 @@ export function nativeSurfaceExtension(
   schema: typeof surfaceSchema,
   declare: typeof surfaceDeclaration,
   storedMode: () => unknown = () => undefined,
-  visual?: VisualTool
+  visual?: VisualTool,
+  repair?: SurfaceRepair
 ): void {
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   type Rule = {
@@ -723,12 +725,13 @@ export function nativeSurfaceExtension(
         throw new Error('Put title and alternative inside definition.');
     }
     if (change.baseRevision !== revision) {
-      throw new Error(
+      const conflict = new Error(
         `Surface ${clip(change.surfaceId)} is at revision ${revision}, not ${clip(change.baseRevision)}. ` +
           `Apply your change to revision ${revision} and send baseRevision ${revision}.`
       );
+      throw Object.assign(conflict, { staleRevision: true });
     }
-    // Where a change that fails its checks is reported; nothing is published and nothing retries (#329).
+    // A change that fails its checks publishes nothing: the revision before it stays current.
     try {
       let next: Published;
       if ('message' in base) {
@@ -844,9 +847,15 @@ export function nativeSurfaceExtension(
       pi.registerTool?.({
         ...tool,
         async execute(...args: never[]) {
-          if (storedMode() === 'off')
-            throw new Error('Generated visuals are turned off in PiFrame settings. Answer in prose.');
-          return tool.execute(...args);
+          const run = async () => {
+            if (storedMode() !== 'off') return tool.execute(...args);
+            const off = new Error('Generated visuals are turned off in PiFrame settings. Answer in prose.');
+            throw Object.assign(off, { notRepair: true });
+          };
+          if (!repair || !['ui_render', 'ui_update', 'ui_visualize'].includes(tool.name)) return run();
+          const given: unknown[] = args;
+          const published = (id: string) => latest(given[4] as Context | undefined, id) !== undefined;
+          return repair.run(tool.name, String(given[0]), given[1], published, run);
         }
       });
     }

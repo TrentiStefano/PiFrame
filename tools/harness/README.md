@@ -178,6 +178,13 @@ bar switches between dark and light.
 stops answering. `shot` cannot see a visual's own window (it is not part of Flutter's scene); capture the harness
 window with `PrintWindow` and `PW_RENDERFULLCONTENT` instead.
 
+For automatic repair, start with `--scenario surface-repair`, open **Workspace implementation** and send any prompt:
+the first revision of a canvas fails, the run waits for the app's report, and a fixed revision follows.
+`--scenario surface-repair-failed` ends its run with the broken revision, so nothing repairs it: its card offers
+`key:surface-repair-ask`. Both need a
+platform that runs the visual. That the report is bounded and reaches only its own run is covered by
+`apps/agentd/src/commands/test/SurfaceRepair.test.ts` and `apps/agentd/src/pi/test/SurfaceRepair.test.ts`.
+
 For proposals and canvas input, start with `--scenario native-visual-actions`, open **Workspace implementation** and
 send any prompt: the drawing calls itself a harmless preview while the row above it suggests another action. Tap
 `key:surface-proposal-review` to read it, then `key:surface-submission-send` or **Cancel**. The harness cannot click

@@ -8,6 +8,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../data/surfaces/surface_device_settings.dart';
+import '../../data/surfaces/visual_failure_report.dart';
 import '../../data/surfaces/visual_sandbox.dart';
 import '../../data/surfaces/visual_sandbox_registry.dart';
 import '../../domain/session/generated_surface.dart';
@@ -15,6 +16,7 @@ import '../../domain/session/surface_component_state.dart';
 import '../../domain/session/surface_visual.dart';
 import '../../ui/frame_linear_progress.dart';
 import 'native_surface_proposal.dart';
+import 'native_surface_repair.dart';
 import 'native_surface_source.dart';
 import 'native_surface_view_state.dart';
 import 'visual_canvas_input.dart';
@@ -25,6 +27,10 @@ const customVisualHeight = FrameSpace.x12 * 6;
 /// What one revision of a visual keeps between its views: a failed one is never started again.
 class _VisualState extends SurfaceComponentState {
   VisualFailure? failure;
+
+  /// Set with [failure] when the program is what failed (see [VisualSandboxSession.diagnosis]).
+  String? diagnosis;
+  String? errorText;
 
   /// The revision has proposed before: its row keeps its place.
   var proposed = false;
@@ -181,15 +187,40 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     unawaited(next.open());
   }
 
+  void _report(VisualSandboxSession session) {
+    final surface = widget.surface;
+    final (reason, id, revision) = (session.diagnosis, surface.surfaceId, surface.revision);
+    if (reason == null || id == null || revision == null || surface.toolCallId == null) return;
+    ref.read(visualFailureReporterProvider)(
+      widget.sessionId,
+      VisualFailureReport(
+        surfaceId: id,
+        revision: revision,
+        toolCallId: surface.toolCallId!,
+        reason: reason,
+        message: session.errorText,
+      ),
+    );
+  }
+
   void _sessionChanged() {
     if (_session?.proposal != null) _run.proposed = true;
     final failure = _session?.failure;
     if (failure != null) {
+      final (diagnosis, errorText) = (_session!.diagnosis, _session!.errorText);
+      _report(_session!);
       _release();
-      widget.view.change(() => _run.failure = failure);
+      widget.view.change(
+        () => _run
+          ..failure = failure
+          ..diagnosis = diagnosis
+          ..errorText = errorText,
+      );
     }
     if (mounted) setState(() {});
   }
+
+  bool _hasRow(_VisualState run) => run.proposed || widget.visual.source.contains('propose');
 
   void _release() {
     final session = _session;
@@ -225,6 +256,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         final run = _run;
         final unavailable = registry.resolve(widget.visual.kind).unavailable;
         final session = _session;
+        final rowHeight = MediaQuery.textScalerOf(context).scale(FrameSize.rowForm);
         final card = Container(
           padding: const EdgeInsets.all(FrameSpace.x3),
           decoration: BoxDecoration(
@@ -250,7 +282,26 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                   VisualUnavailable.executionOff => strings.surfaceVisualExecutionOff,
                 })
               else if (run.failure case final failure?)
-                status(_failureText(strings, failure))
+                if (run.diagnosis case final problem?)
+                  // The room the renderer and the row had, so that nothing around the card moves.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: customVisualHeight + (_hasRow(run) ? rowHeight : 0)),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        status(_failureText(strings, failure)),
+                        NativeSurfaceRepair(
+                          sessionId: widget.sessionId,
+                          surface: widget.surface,
+                          view: widget.view,
+                          fix: (problem: problem, failure: _failureText(strings, failure), error: run.errorText),
+                          newest: widget.newest,
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  status(_failureText(strings, failure))
               else ...[
                 if (_waiting && session == null) status(strings.surfaceVisualLimit(limit)),
                 if (session != null)
@@ -269,8 +320,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         );
         // PiFrame's own row, above the frame. Its place is kept from the start for a program that names the message,
         // so that a proposal moves nothing.
-        final row =
-            unavailable == null && run.failure == null && (run.proposed || widget.visual.source.contains('propose'));
+        final row = unavailable == null && run.failure == null && _hasRow(run);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

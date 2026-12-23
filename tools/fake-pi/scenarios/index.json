@@ -1,5 +1,21 @@
 [
   {
+    "name": "surface-repair",
+    "description": "A custom visual that fails to run; the run waits for the report and publishes a fix.",
+    "covers": [
+      "custom visuals",
+      "repair"
+    ]
+  },
+  {
+    "name": "surface-repair-failed",
+    "description": "A custom visual that fails to run after its answer ended, so the reader may ask Pi to fix it.",
+    "covers": [
+      "custom visuals",
+      "repair"
+    ]
+  },
+  {
     "name": "native-visual-runaway",
     "description": "native-visual whose canvas program stops answering after four seconds.",
     "covers": [

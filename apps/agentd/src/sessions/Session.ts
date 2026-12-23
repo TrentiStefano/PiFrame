@@ -6,6 +6,7 @@ import { SnapshotBuilder, type SnapshotContext } from '../journal/SnapshotBuilde
 import { adaptPiEvent, PROVISIONAL_KEY, type SessionContext } from '../pi/PiEventAdapter.js';
 import { identifyMessages, lastStoredId } from './messageIdentity.js';
 import { isSurfaceTool, restoreSurfaces } from './surfaceHistory.js';
+import { RunVisuals } from './surfaceRepairReports.js';
 import type { StdioPiTransport } from '../pi/StdioPiTransport.js';
 import type { PcpEvent, PcpEventType, PcpSnapshotPayload, SessionMeta } from '@piframe/pcp-ts';
 import { isKnownPiEvent, type PiEvent, type PiModelInfo } from '../pi/piCommands.js';
@@ -93,6 +94,8 @@ export class Session {
   /** When PiFrame's worker for this session last went away (stopped or crashed). */
   public workerGoneAt: number | null = null;
   public attachedClientIds = new Set<string>();
+  /** Custom visuals the run still going published, for reports of their failures. */
+  public readonly runVisuals = new RunVisuals();
   public uiBroker: UiRequestBroker;
 
   private onBroadcast?: (event: PcpEvent) => void;
@@ -266,6 +269,11 @@ export class Session {
     return event;
   }
 
+  /** The user stopped the run, if one is going: its visuals are not repaired any more. */
+  public cancelRunVisuals(): void {
+    if (this.runStartedAt !== null) this.runVisuals.cancel();
+  }
+
   private settleRun(): void {
     this.finishActiveTools();
     this.status = 'settled';
@@ -273,6 +281,7 @@ export class Session {
     this.isStreaming = false;
     this.liveMessage = null;
     this.activeTools.clear();
+    this.runVisuals.settle();
   }
 
   private recordToolTiming(tool: JsonRecord): void {
@@ -434,6 +443,7 @@ export class Session {
           const timestamp = conversationMessageTimestamp(message, Date.now());
           if (timestamp !== undefined) this.lastActivityAt = Math.max(this.lastActivityAt, timestamp);
           this.entries.push(message);
+          this.runVisuals.record(message);
           if (message.id) {
             this.leafId = String(message.id);
           }
@@ -446,6 +456,7 @@ export class Session {
 
       case 'worker.crashed':
         this.finishActiveTools();
+        this.runVisuals.settle();
         this.runStartedAt = null;
         this.uiBroker.cancelAll('worker_crashed');
         this.status = 'worker_error';

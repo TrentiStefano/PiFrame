@@ -110,6 +110,10 @@ Future<void> submitVisualProposal(
   }
 }
 
+/// What PiFrame saw of a visual that failed: [problem] as the daemon names it, [failure] as the card says it, and
+/// the visual's own [error] text.
+typedef VisualFix = ({String problem, String failure, String? error});
+
 /// Shows the message a generated form or visual asks to send and sends it only when the user says so there.
 /// The surface only supplies a form's [intent] or a visual's [proposal]: it cannot draw over this dialog or
 /// activate it.
@@ -121,6 +125,7 @@ Future<void> submitNativeSurface(
   required NativeSurfaceViewState view,
   String intent = '',
   VisualProposal? proposal,
+  VisualFix? fix,
   GeneratedSurface? newest,
 }) async {
   if (surface.surfaceId == null || surface.revision == null || surface.toolCallId == null) return;
@@ -146,6 +151,7 @@ Future<void> submitNativeSurface(
         viewOf: viewOf,
         intent: intent,
         proposal: proposal,
+        fix: fix,
         newest: newest,
         chosen: chosen,
         told: told,
@@ -235,6 +241,7 @@ class _Confirmation extends ConsumerWidget {
     required this.viewOf,
     required this.intent,
     required this.proposal,
+    required this.fix,
     required this.newest,
     required this.chosen,
     required this.told,
@@ -248,6 +255,7 @@ class _Confirmation extends ConsumerWidget {
   final NativeSurfaceViewState Function(GeneratedSurface) viewOf;
   final String intent;
   final VisualProposal? proposal;
+  final VisualFix? fix;
   final GeneratedSurface? newest;
   final _Chose? chosen;
   final _Told? told;
@@ -265,6 +273,16 @@ class _Confirmation extends ConsumerWidget {
     final latestRevision = max(latest.revision!, told?.latestRevision ?? 0);
     final outdated = latestRevision > surface.revision!;
     final choice = chosen?.latestRevision == latestRevision ? chosen : null;
+
+    // A revision Pi replaced meanwhile has nothing left to fix.
+    if (outdated && fix != null) {
+      return FrameDialog<_Answer>(
+        title: strings.surfaceSubmissionNewerTitle,
+        maxWidth: _confirmationWidth,
+        body: Text(strings.surfaceRepairReplaced(latestRevision)),
+        actions: [FrameDialogAction(label: strings.cancel, role: FrameDialogActionRole.cancel)],
+      );
+    }
 
     if (outdated && choice == null) {
       // A later revision of a visual is another program, which did not propose this.
@@ -312,7 +330,20 @@ class _Confirmation extends ConsumerWidget {
       (:draft, :dropped) = _carriedTo(latest, viewOf(latest).draft, from: surface, draft: view.draft);
     }
     final incomplete = useLatest && target.components.values.whereType<SurfaceTextField>().any(draft.isInvalid);
-    final submission = proposal == null
+    final submission = fix != null
+        ? composeFixSubmission(
+            title: target.title,
+            surfaceId: target.surfaceId!,
+            revision: target.revision!,
+            toolCallId: target.toolCallId!,
+            problem: fix!.problem,
+            failure: fix!.failure,
+            error: fix!.error,
+            request: strings.surfaceRepairRequest,
+            quoted: strings.surfaceRepairQuoted,
+            wording: strings.surfaceRepairWording,
+          )
+        : proposal == null
         ? composeSurfaceSubmission(
             title: target.title,
             surfaceId: target.surfaceId!,
@@ -375,12 +406,15 @@ class _Confirmation extends ConsumerWidget {
             ],
           ),
           if (proposal != null) Text(strings.surfaceProposalTrust),
+          if (fix?.error != null) Text(strings.surfaceRepairTrust),
           if (sent > 0)
             Semantics(
               liveRegion: true,
               child: Text(
                 refused?.unconfirmed ?? false
                     ? strings.surfaceSubmissionUnconfirmed
+                    : fix != null
+                    ? strings.surfaceRepairRepeated(sent)
                     : proposal != null
                     ? strings.surfaceProposalRepeated(sent)
                     : strings.surfaceSubmissionRepeated(sent),

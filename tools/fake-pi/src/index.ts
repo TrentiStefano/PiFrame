@@ -33,7 +33,12 @@ interface ScenarioStep {
   writeFile?: FileSpec;
   appendFile?: FileSpec;
   event?: unknown;
+  /** Waits for PiFrame's report of a failed custom visual, as a run that goes on to repair it would. */
+  awaitRepair?: boolean;
 }
+
+/** How long a scenario waits for that report before it goes on without it. */
+const REPAIR_WAIT_MS = 120_000;
 
 /** A scenario file (scenarios/*.json). Each section is optional and falls back to a built-in default. */
 interface Scenario {
@@ -442,6 +447,8 @@ async function main() {
   let isStreaming = false;
   let promptCount = 0;
   let abortRequested = false;
+  /** Ends the wait of an `awaitRepair` step. */
+  let repairReported = () => {};
   // Like Pi, every message of a prompt is written as a session entry with its own id; get_entries reads them back.
   const liveEntries: Array<Record<string, unknown>> = [];
   const recordMessage = (message: unknown, parentId: unknown): void => {
@@ -749,6 +756,7 @@ async function main() {
     }
 
     if (type === 'abort') {
+      repairReported();
       abortRequested = true;
       isStreaming = false;
       send({ id, type: 'response', command: 'abort', success: true });
@@ -779,6 +787,12 @@ async function main() {
       // Like Pi, a prompt needs its text: accepting an empty one hid a daemon that sent none (#106, #113).
       if (typeof cmd.message !== 'string') {
         send({ id, type: 'response', command: 'prompt', success: false, error: 'prompt requires a text message' });
+        return;
+      }
+      // Like Pi, an extension command runs at once, also during a run, and records no message.
+      if (cmd.message.startsWith('/piframe-surface-repair ')) {
+        send({ id, type: 'response', command: 'prompt', success: true, data: { disposition: 'handled' } });
+        repairReported();
         return;
       }
       if (isStreaming && !cmd.streamingBehavior) {
@@ -877,6 +891,16 @@ async function main() {
         if (step.malformed) {
           sendRaw('{ malformed json line ...');
           continue;
+        }
+        if (step.awaitRepair) {
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, REPAIR_WAIT_MS);
+            repairReported = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+          });
+          if (abortRequested) break;
         }
         if (step.writeFile) writeScenarioFile('writeFile', step.writeFile);
         if (step.appendFile) writeScenarioFile('appendFile', step.appendFile);

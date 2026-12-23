@@ -23,9 +23,9 @@ class SurfacesSection extends ConsumerWidget {
 
   final AppStrings strings;
 
-  Future<void> _setMode(BuildContext context, WidgetRef ref, SurfaceGenerationMode mode) async {
+  Future<void> _set(BuildContext context, WidgetRef ref, {SurfaceGenerationMode? mode, bool? repair}) async {
     try {
-      await ref.read(surfacePreferencesProvider.notifier).set(generation: mode);
+      await ref.read(surfacePreferencesProvider.notifier).set(generation: mode, automaticRepair: repair);
     } catch (error) {
       if (context.mounted) {
         FrameSnackBar.show(context, message: strings.surfaceSettingSaveFailed(error), isError: true);
@@ -48,15 +48,6 @@ class SurfacesSection extends ConsumerWidget {
     final titleStyle = text.body.copyWith(color: tokens.textPrimary);
     final subtitleStyle = text.caption.copyWith(color: tokens.textMuted);
 
-    Widget unavailable(String key, String title, String subtitle, {required bool value}) => SwitchListTile(
-      key: ValueKey(key),
-      contentPadding: EdgeInsets.zero,
-      title: Text(title, style: titleStyle),
-      subtitle: Text(subtitle, style: subtitleStyle),
-      value: value,
-      onChanged: null,
-    );
-
     return ListView(
       padding: const EdgeInsets.all(FrameSpace.x6),
       children: [
@@ -70,7 +61,7 @@ class SurfacesSection extends ConsumerWidget {
                 RadioGroup<SurfaceGenerationMode>(
                   groupValue: shared.generation,
                   onChanged: (mode) {
-                    if (mode != null && canChange) unawaited(_setMode(context, ref, mode));
+                    if (mode != null && canChange) unawaited(_set(context, ref, mode: mode));
                   },
                   child: Column(
                     children: [
@@ -87,11 +78,14 @@ class SurfacesSection extends ConsumerWidget {
                   ),
                 ),
                 Divider(color: tokens.border, height: 1),
-                unavailable(
-                  'settings-surface-repair',
-                  strings.surfaceRepairTitle,
-                  strings.surfaceRepairUnavailable,
+                SwitchListTile(
+                  key: const ValueKey('settings-surface-repair'),
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: tokens.accent,
+                  title: Text(strings.surfaceRepairTitle, style: titleStyle),
+                  subtitle: Text(strings.surfaceRepairDescription, style: subtitleStyle),
                   value: shared.automaticRepair,
+                  onChanged: canChange ? (value) => unawaited(_set(context, ref, repair: value)) : null,
                 ),
               ],
             ),
