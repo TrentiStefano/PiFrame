@@ -21,12 +21,15 @@ internal sealed class ProcessGroup
         Math.Min(WholeMachineRate / 2, WholeMachineRate * ProcessorBudget / Environment.ProcessorCount);
     private readonly SafeFileHandle handle;
 
-    private ProcessGroup(SafeFileHandle handle)
+    internal readonly bool Budgeted;
+
+    private ProcessGroup(SafeFileHandle handle, bool budgeted)
     {
         this.handle = handle;
+        Budgeted = budgeted;
     }
 
-    // The egress probes hold many surfaces in one helper, so they alone run without the budgets.
+    // The probes and the self-test hold many surfaces in one helper, so they alone run without the budgets.
     internal static ProcessGroup AttachCurrentProcess(bool budgeted)
     {
         var handle = CreateJobObject(IntPtr.Zero, null);
@@ -50,7 +53,7 @@ internal sealed class ProcessGroup
             }
             // Keep the handle alive until this helper exits. A forced exit closes the
             // handle in the kernel and terminates any remaining child processes.
-            return new ProcessGroup(handle);
+            return new ProcessGroup(handle, budgeted);
         }
         catch
         {

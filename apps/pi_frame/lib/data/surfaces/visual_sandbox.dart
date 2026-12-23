@@ -21,6 +21,7 @@ class VisualStart {
     required this.theme,
     required this.width,
     required this.height,
+    this.label = '',
   });
 
   final VisualKind kind;
@@ -29,6 +30,9 @@ class VisualStart {
   final Map<String, Object> theme;
   final double width;
   final double height;
+
+  /// The visual's title, which names it to assistive technology. The visual is not given it.
+  final String label;
 }
 
 /// One running renderer. It owns isolation, resource limits and termination; [VisualSandboxSession] owns the bridge.

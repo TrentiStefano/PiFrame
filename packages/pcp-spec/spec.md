@@ -536,12 +536,14 @@ message exceed 4 MiB travels in `connection.chunk` frames on the same connection
 client without `chunks.v1` gets the message without the definition.
 
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
-allows custom scripts, which no released client does yet. Web and the iPhone home-screen app run `canvas` only, and
-the iPhone has no registered backend until its check on a device passes. The bridge is closed:
+allows custom scripts, which no released client does yet. Windows has a backend, verified on each device by a
+self-test. Web and the iPhone home-screen app run `canvas` only, and the iPhone has no registered backend until its
+check on a device passes. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
+on Windows. The bridge is closed:
 
 | Direction | Message |
 | --- | --- |
-| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels |
+| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels; for `canvas`, `start` and `resize` also carry `pixelRatio` |
 | From the visual | `{"type":"ready"}` within 5 seconds, or `{"type":"error","message"}` of at most 500 characters |
 
 `theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
@@ -553,8 +555,8 @@ pointer or keyboard input.
 
 The script of a `canvas` visual runs only in a worker inside an `iframe` with `sandbox="allow-scripts"`, an opaque
 origin and `default-src 'none'`; the frame holds a fixed relay that draws nothing itself and evaluates nothing the
-worker sends. The page and the relay talk over a private message port. The canvas is `width` by `height` pixels; `start`
-and `resize` also carry `pixelRatio`, and a script that wants a sharp drawing sizes the canvas by it. The page pings
+worker sends. The page and the relay talk over a private message port. The canvas is `width` by `height` pixels, and a script
+that wants a sharp drawing sizes it by `pixelRatio`. The page pings
 the worker and terminates one that does not answer within 2 seconds. `Worker` and `SharedWorker` are not available to
 the script, and WebRTC does not exist in a worker. No browser limits the memory a worker allocates.
 

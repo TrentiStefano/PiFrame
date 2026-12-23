@@ -24,6 +24,9 @@ enum SurfaceInlineHeight {
 /// How many custom renderers one client keeps active by default (ADR 0032).
 const defaultMaxActiveRenderers = 3;
 
+/// Whether this version runs custom scripts where a backend is verified. Off until the Windows evidence is reviewed.
+const visualExecutionReleased = false;
+
 /// How this device shows generated surfaces. It never leaves the device. Reduced motion is its own device setting
 /// (`reducedMotionSettingsProvider`).
 @immutable
@@ -34,14 +37,14 @@ class SurfaceDeviceSettings {
   final int maxActiveRenderers;
 
   const SurfaceDeviceSettings({
-    this.scriptExecution = false,
+    this.scriptExecution = true,
     this.inlineHeight = SurfaceInlineHeight.full,
     this.maxActiveRenderers = defaultMaxActiveRenderers,
   });
 
-  /// Local safety policy wins over any preference: no platform has verified isolation yet (ADR 0032), so no custom
-  /// script runs anywhere.
-  bool get scriptExecutionAllowed => false;
+  /// Local safety policy wins over any preference. It is not enough to run a script: the platform also needs a
+  /// verified backend (ADR 0032).
+  bool get scriptExecutionAllowed => scriptExecution && visualExecutionReleased;
 
   SurfaceDeviceSettings copyWith({bool? scriptExecution, SurfaceInlineHeight? inlineHeight}) => SurfaceDeviceSettings(
     scriptExecution: scriptExecution ?? this.scriptExecution,
@@ -50,7 +53,7 @@ class SurfaceDeviceSettings {
   );
 
   Map<String, dynamic> toJson() => {
-    'scriptExecution': scriptExecution,
+    'customScripts': scriptExecution,
     'inlineHeight': inlineHeight.name,
     'maxActiveRenderers': maxActiveRenderers,
   };
@@ -58,7 +61,8 @@ class SurfaceDeviceSettings {
   factory SurfaceDeviceSettings.fromJson(Map<String, dynamic> json) {
     final renderers = json['maxActiveRenderers'];
     return SurfaceDeviceSettings(
-      scriptExecution: json['scriptExecution'] == true,
+      // On unless switched off here: earlier versions saved `scriptExecution: false` without anyone choosing it.
+      scriptExecution: json['customScripts'] != false,
       inlineHeight:
           SurfaceInlineHeight.values.where((height) => height.name == json['inlineHeight']).firstOrNull ??
           SurfaceInlineHeight.full,

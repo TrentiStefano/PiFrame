@@ -100,6 +100,20 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# The helper that runs custom visuals, in a folder of its own (apps/surface_host_windows). It needs no Visual Studio
+# project: build.ps1 uses the .NET Framework compiler and a WebView2 SDK pinned by version and hash. PSModulePath is
+# unset because Windows PowerShell cannot load its modules from the one PowerShell 7 exports.
+set(SURFACE_HOST_OUT "${CMAKE_BINARY_DIR}/surface_host")
+add_custom_target(surface_host ALL
+  COMMAND ${CMAKE_COMMAND} -E env --unset=PSModulePath powershell -NoProfile -ExecutionPolicy Bypass
+    -File "${CMAKE_CURRENT_SOURCE_DIR}/../../surface_host_windows/build.ps1"
+    -OutDir "${SURFACE_HOST_OUT}" -WorkDir "${CMAKE_BINARY_DIR}/surface_host_sdk"
+  VERBATIM)
+add_dependencies(${BINARY_NAME} surface_host)
+install(DIRECTORY "${SURFACE_HOST_OUT}/"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/surface_host"
+  COMPONENT Runtime)
+
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

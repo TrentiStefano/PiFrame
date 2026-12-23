@@ -1,5 +1,13 @@
 [
   {
+    "name": "native-visual-runaway",
+    "description": "native-visual whose canvas program stops answering after four seconds.",
+    "covers": [
+      "custom visuals",
+      "runaway script"
+    ]
+  },
+  {
     "name": "native-visual",
     "description": "A canvas and a document custom visual, placed in the answer. Neither is run.",
     "covers": [

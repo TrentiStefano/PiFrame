@@ -9,6 +9,8 @@ import 'package:pi_frame/data/daemon/remote_mode_provider.dart';
 import 'package:pi_frame/data/language/language_settings.dart';
 import 'package:pi_frame/data/surfaces/surface_device_settings.dart';
 import 'package:pi_frame/data/surfaces/surface_preferences.dart';
+import 'package:pi_frame/data/surfaces/windows_visual_host.dart';
+import 'package:pi_frame/data/surfaces/windows_visual_providers.dart';
 import 'package:pi_frame/features/settings/sections/surfaces_section.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
@@ -20,7 +22,12 @@ class _ViewOnly extends RemoteModeNotifier {
   }
 }
 
-Future<FakeSurfaceClient> _pump(WidgetTester tester, {bool viewOnly = false, bool italian = false}) async {
+Future<FakeSurfaceClient> _pump(
+  WidgetTester tester, {
+  bool viewOnly = false,
+  bool italian = false,
+  VisualHostStatus? check,
+}) async {
   tester.view.physicalSize = const Size(900, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -35,6 +42,7 @@ Future<FakeSurfaceClient> _pump(WidgetTester tester, {bool viewOnly = false, boo
           (ref) => SurfaceDeviceSettingsNotifier(webStorage: (read: () => stored, write: (value) => stored = value)),
         ),
         if (viewOnly) remoteModeProvider.overrideWith((ref) => _ViewOnly()),
+        if (check != null) windowsVisualStatusProvider.overrideWithValue(check),
       ],
       child: MaterialApp(
         theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
@@ -70,6 +78,22 @@ void main() {
     expect(scripts.value, isFalse);
     expect(scripts.onChanged, isNull);
     expect(find.textContaining('Not available yet'), findsNWidgets(2));
+  });
+
+  testWidgets('the isolation check of this device is shown, with why it failed', (tester) async {
+    await _pump(tester);
+    expect(find.text('Isolation check'), findsNothing);
+    // A new scope, with its own overrides.
+    await tester.pumpWidget(const SizedBox());
+    await _pump(
+      tester,
+      check: const VisualHostStatus(VisualHostState.failed, reason: 'the document stun probe got through'),
+    );
+    expect(find.text('Isolation check'), findsOneWidget);
+    expect(find.text('Failed: the document stun probe got through'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, check: const VisualHostStatus(VisualHostState.verified, runtime: '159.0'));
+    expect(find.text('Passed with WebView2 Runtime 159.0'), findsOneWidget);
   });
 
   testWidgets('a view-only device cannot change the shared mode', (tester) async {
