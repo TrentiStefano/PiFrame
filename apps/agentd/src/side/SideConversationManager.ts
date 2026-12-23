@@ -18,9 +18,13 @@ import {
   DEFAULT_MAX_SNAPSHOT_CHARS,
   type SnapshotEntry
 } from './SideSnapshotRenderer.js';
-import { createCodedError, errorCode, errorMessage, readProperty } from '../errors/errors.js';
+import { ensureSideSurfaceExtension, SIDE_SURFACE_TOOLS, SIDE_TOOLS_STATUS_KEY } from './sideSurfaceExtension.js';
+import { createCodedError, errorMessage, readProperty } from '../errors/errors.js';
 
-export const ALLOWED_SIDE_TOOLS = new Set(['read', 'grep', 'find', 'ls']);
+/** Every tool a side worker may have, in the order of its `--tools` allowlist (ADR 0021). */
+export const ALLOWED_SIDE_TOOLS = new Set(['read', 'grep', 'find', 'ls', ...SIDE_SURFACE_TOOLS]);
+/** How long a started worker has to name its tools before it is refused. */
+export const SIDE_TOOL_REPORT_TIMEOUT_MS = 5_000;
 export const DEFAULT_SIDE_IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 export const MAX_CONCURRENT_SIDE_THREADS = 4;
 export const MAX_SIDE_EVENTS_BUFFER = 1000;
@@ -34,6 +38,7 @@ export interface SideConversationManagerOptions {
   baseDir?: string;
   maxConversations?: number;
   maxSnapshotChars?: number;
+  toolReportTimeoutMs?: number;
   transportFactory?: (opts: { executablePath: string; capabilities?: PiCapabilities }) => PiTransport;
 }
 
@@ -58,6 +63,37 @@ export interface SideThread {
   pumpPromise?: Promise<void>;
 }
 
+function assertSideTools(tools: unknown): void {
+  if (!Array.isArray(tools)) return;
+  for (const tool of tools) {
+    const name = typeof tool === 'string' ? tool : readProperty(tool, 'name');
+    if (typeof name !== 'string' || !ALLOWED_SIDE_TOOLS.has(name)) {
+      throw createCodedError(`Unsafe tool "${String(name)}" exposed to side conversation`, 'SIDE_UNSAFE_TOOLS');
+    }
+  }
+}
+
+/** The tool names the side extension reported at session start, or nothing if the worker stays silent. */
+async function reportedTools(worker: PiTransport, timeoutMs: number): Promise<unknown[] | undefined> {
+  // Pi writes the report before it answers its first command, so it is already queued after `get_state`.
+  const events = worker.events()[Symbol.asyncIterator]();
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), timeoutMs);
+  });
+  try {
+    for (;;) {
+      const next = await Promise.race([events.next(), late]);
+      if (!next || next.done) return undefined;
+      if (readProperty(next.value, 'statusKey') !== SIDE_TOOLS_STATUS_KEY) continue;
+      const names: unknown = JSON.parse(String(readProperty(next.value, 'statusText')));
+      return Array.isArray(names) ? names : undefined;
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export class SideConversationManager {
   private piExecutablePath: string;
   private capabilities: PiCapabilities;
@@ -67,6 +103,7 @@ export class SideConversationManager {
   private baseDir: string;
   private maxConversations: number;
   private maxSnapshotChars: number;
+  private toolReportTimeoutMs: number;
   private transportFactory?: (opts: { executablePath: string; capabilities?: PiCapabilities }) => PiTransport;
 
   private threads = new Map<string, SideThread>(); // sideId -> SideThread
@@ -90,6 +127,7 @@ export class SideConversationManager {
     cleanStaleSideDirs(this.baseDir);
     this.maxConversations = opts.maxConversations ?? MAX_CONCURRENT_SIDE_THREADS;
     this.maxSnapshotChars = opts.maxSnapshotChars ?? DEFAULT_MAX_SNAPSHOT_CHARS;
+    this.toolReportTimeoutMs = opts.toolReportTimeoutMs ?? SIDE_TOOL_REPORT_TIMEOUT_MS;
     this.transportFactory = opts.transportFactory;
 
     if (typeof this.sessionRegistry?.setSessionClosedCallback === 'function') {
@@ -197,16 +235,19 @@ export class SideConversationManager {
     const contextDir = path.dirname(contextFilePath);
 
     // 5. Build worker spawn args
-    // Flags: ['--mode','rpc','--no-session','--tools','read,grep,find,ls','--no-mcp','--no-extensions','--no-skills','--append-system-prompt', <tempfile>, '--model', <model>, '--thinking', <thinking>]
+    // `--no-extensions` stops discovery, packages included; `--extension` still loads the one file it names, and
+    // `--tools` is an exact allowlist over built-in and extension tools alike.
     const args = [
       '--mode',
       'rpc',
       '--no-session',
       '--tools',
-      'read,grep,find,ls',
+      [...ALLOWED_SIDE_TOOLS].join(','),
       '--no-mcp',
       '--no-extensions',
       '--no-skills',
+      '--extension',
+      ensureSideSurfaceExtension(this.baseDir),
       '--append-system-prompt',
       contextFilePath
     ];
@@ -238,28 +279,18 @@ export class SideConversationManager {
 
     const worker = new SideTransport(rawWorker);
 
-    // 7. Verify active tools if exposed via get_state
+    // 7. Verify the tools: those `get_state` exposes, if it does, and those the side extension reports.
     let stateData: { tools?: unknown; activeTools?: unknown; model?: unknown } | undefined;
     try {
       const stateRes = await worker.send({ command: 'get_state' });
       stateData = stateRes?.data;
-      const exposedTools = stateData?.tools || stateData?.activeTools;
-      if (Array.isArray(exposedTools)) {
-        for (const t of exposedTools) {
-          const name = typeof t === 'string' ? t : readProperty(t, 'name');
-          if (name && (typeof name !== 'string' || !ALLOWED_SIDE_TOOLS.has(name))) {
-            await rawWorker.stop({ graceMs: 500 });
-            cleanupSideContextDir(this.baseDir, sideId);
-            const err = createCodedError(`Unsafe tool "${name}" exposed to side conversation`, 'SIDE_UNSAFE_TOOLS');
-            throw err;
-          }
-        }
+      assertSideTools(stateData?.tools || stateData?.activeTools);
+      const reported = await reportedTools(worker, this.toolReportTimeoutMs);
+      if (!reported) {
+        throw createCodedError('The side conversation worker did not report its tools', 'SIDE_UNSAFE_TOOLS');
       }
+      assertSideTools(reported);
     } catch (checkErr: unknown) {
-      if (errorCode(checkErr) === 'SIDE_UNSAFE_TOOLS') {
-        throw checkErr;
-      }
-      // If get_state failed for other reasons, abort
       await rawWorker.stop({ graceMs: 500 });
       cleanupSideContextDir(this.baseDir, sideId);
       throw checkErr;

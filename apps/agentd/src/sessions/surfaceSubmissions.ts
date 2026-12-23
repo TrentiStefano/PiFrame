@@ -30,6 +30,8 @@ type Submission = {
 export type SubmittingSession = {
   id: string;
   readOnly: boolean;
+  /** A subagent's or workflow's transcript, which is only read. */
+  isSubsession?: boolean;
   entries: JsonRecord[];
   queue: { steering: string[]; followUp: string[] };
 };
@@ -180,7 +182,10 @@ export async function submitSurfaceOnce(
 
   // Nothing is awaited from here to `running.set`, so two clients cannot both pass the checks.
   assertSurfaceSubmission(
-    { readOnly: session.readOnly, entries: withSurfaceEdits(session.id, session.entries) },
+    {
+      readOnly: session.readOnly || Boolean(session.isSubsession),
+      entries: withSurfaceEdits(session.id, session.entries)
+    },
     payload
   );
   const form = formOf(surface);

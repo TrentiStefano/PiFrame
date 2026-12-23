@@ -13,6 +13,7 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../data/surfaces/surface_source_drafts.dart';
 import '../../domain/session/generated_surface.dart';
+import '../../domain/session/side_session.dart';
 import '../../domain/session/surface_edit.dart';
 import '../../ui/code/code_editor_controller.dart';
 import '../../ui/frame_snack_bar.dart';
@@ -231,7 +232,7 @@ class _SurfaceSourceViewState extends ConsumerState<SurfaceSourceView> {
     );
     final viewOnly = !ref.watch(remoteModeProvider).canControl;
     // A side conversation reads the session and changes nothing of it.
-    final writable = !readOnly && !viewOnly && !widget.sessionId.startsWith('side_');
+    final writable = !readOnly && !viewOnly && !isSideSession(widget.sessionId);
     final latest = max(widget.latest.revision!, _draft.conflict ?? 0);
     final outdated = latest > _draft.baseRevision;
     final checked = _draft.checked == _draft.texts;

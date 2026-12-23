@@ -199,6 +199,7 @@ class SideThreadNotifier extends StateNotifier<SideThreadState> {
   final Ref ref;
   StreamSubscription<PcpEvent>? _streamEventSub;
   StreamSubscription<PcpEvent>? _parentEventSub;
+  StreamSubscription<String>? _lostSub;
 
   SideThreadNotifier(this.parentSessionId, this.ref) : super(SideThreadState(parentSessionId: parentSessionId));
 
@@ -338,6 +339,25 @@ class SideThreadNotifier extends StateNotifier<SideThreadState> {
     _parentEventSub = client.events(parentSessionId).listen((event) {
       _handleSideEvent(event, sideId);
     });
+
+    // A daemon that restarted no longer has the conversation: attaching to it again is refused.
+    unawaited(_lostSub?.cancel());
+    _lostSub = client.attachFailures.listen((lost) {
+      if (lost == streamId && state.sideId == sideId && state.status == 'active') _closed(sideId, 'error');
+    });
+  }
+
+  void _closed(String sideId, String? reason) {
+    final currentEntries = ref.read(sideSessionFamily(parentSessionId)).entries;
+    final updatedList = state.conversations.map((c) {
+      if (c.id != sideId) return c;
+      return c.copyWith(
+        status: 'closed',
+        closeReason: reason,
+        entries: currentEntries.isNotEmpty ? currentEntries : c.entries,
+      );
+    }).toList();
+    state = state.copyWith(status: 'closed', closeReason: reason, conversations: updatedList);
   }
 
   void _handleSideEvent(PcpEvent event, String sideId) {
@@ -353,20 +373,7 @@ class SideThreadNotifier extends StateNotifier<SideThreadState> {
         state = state.copyWith(model: newModel, status: 'active', conversations: updatedList);
       }
     } else if (event is SideClosedEvent) {
-      if (event.sideId == sideId || event.sideId.isEmpty) {
-        final currentEntries = ref.read(sideSessionFamily(parentSessionId)).entries;
-        final updatedList = state.conversations.map((c) {
-          if (c.id == sideId) {
-            return c.copyWith(
-              status: 'closed',
-              closeReason: event.reason,
-              entries: currentEntries.isNotEmpty ? currentEntries : c.entries,
-            );
-          }
-          return c;
-        }).toList();
-        state = state.copyWith(status: 'closed', closeReason: event.reason, conversations: updatedList);
-      }
+      if (event.sideId == sideId || event.sideId.isEmpty) _closed(sideId, event.reason);
     }
   }
 
@@ -432,6 +439,7 @@ class SideThreadNotifier extends StateNotifier<SideThreadState> {
   void dispose() {
     unawaited(_streamEventSub?.cancel());
     unawaited(_parentEventSub?.cancel());
+    unawaited(_lostSub?.cancel());
     super.dispose();
   }
 }

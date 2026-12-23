@@ -7,6 +7,7 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../data/surfaces/surface_source_drafts.dart';
 import '../../domain/session/generated_surface.dart';
+import '../../domain/session/side_session.dart';
 import '../../ui/frame_snack_bar.dart';
 import 'expanded_surface.dart';
 import 'surface_actions.dart';
@@ -16,6 +17,8 @@ import 'surface_revisions.dart';
 /// The menu entry that opens a published revision's Preview and Source.
 List<SurfaceAction> surfaceSourceActions(WidgetRef ref, SurfaceActionTarget target) {
   final surface = target.surface;
+  // A side conversation's view has no expanded view to show its source in; the source can still be copied.
+  if (isSideSession(target.sessionId)) return const [];
   if (surface.revision == null || surface.surfaceId == null || surface.toolCallId == null) return const [];
   if (!surface.deferred && surface.definition == null) return const [];
   return [
