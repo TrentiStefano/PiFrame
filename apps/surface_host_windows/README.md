@@ -59,9 +59,9 @@ goes with the next helper.
 `test/libraries.mjs` ends in `libraries=pass`: every fixture of `native-visual-libraries` draws, only the named
 libraries are there, no library address loads anything, and the 3D cube turns when dragged.
 
-`test/memory.mjs`: three ordinary visuals (a small canvas, a slider page, 2000 particles at 1200x640) each took 7
-processes and about 180 MiB of private memory, so 512 MiB each leaves room for them. No chart or 3D library was
-measured (#326 should).
+`test/memory.mjs`, private memory of the helper with its browser at 1200x640, 7 processes each: a small canvas, a
+slider page and 2000 particles about 185 MiB; with their libraries, Chart.js 200 MiB, Three.js 207 MiB and Mermaid
+304 MiB. The limit of 512 MiB per visual stays. A larger diagram or scene than the fixtures' takes more.
 
 ## Limits
 

@@ -267,7 +267,7 @@ program or 2 MiB of data is never shown as a visual.
 A visual can use the libraries PiFrame ships with the app. Pi picks them; nothing is downloaded, and a visual gets only
 the ones it names.
 
-| Library | For | Windows app | Web |
+| Library | For | Windows app | Web and iPhone app |
 | :--- | :--- | :--- | :--- |
 | D3 | scales, shapes and layouts | canvas drawings and web pages | canvas drawings |
 | Chart.js | charts | canvas drawings and web pages | canvas drawings |
@@ -275,7 +275,7 @@ the ones it names.
 | Mermaid | diagrams | web pages | not available |
 | KaTeX | mathematical notation | web pages | not available |
 
-Mermaid and KaTeX need a web page, so on the web the card says so and shows the summary and source. A 3D view that you
+Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A 3D view that you
 turn by dragging is a web page too, and works in the Windows app; a canvas 3D view may only move by itself.
 
 ### Asking about an earlier view
