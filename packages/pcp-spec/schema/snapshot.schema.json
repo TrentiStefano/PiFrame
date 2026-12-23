@@ -76,6 +76,7 @@
         "activeTools": { "type": "array" },
         "pendingUiRequests": { "type": "array" },
         "usage": { "type": "object" },
+        "surfaceEdits": { "type": "array" },
         "workspace": { "type": "object" }
       }
     }

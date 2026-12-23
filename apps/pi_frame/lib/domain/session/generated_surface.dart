@@ -53,6 +53,38 @@ final class GeneratedSurface {
     this.definition,
   });
 
+  /// A revision named without its definition, which the daemon is asked for when it is shown.
+  factory GeneratedSurface.saved({
+    required String surfaceId,
+    required String title,
+    required String alternative,
+    required int revision,
+    required String toolCallId,
+  }) => GeneratedSurface._(
+    surfaceId,
+    title,
+    alternative,
+    const {},
+    revision: revision,
+    toolCallId: toolCallId,
+    deferred: true,
+  );
+
+  /// A complete definition decoded as a published revision is, under [toolCallId].
+  static GeneratedSurface? ofDefinition(
+    Map<String, dynamic> definition, {
+    required int revision,
+    required String toolCallId,
+  }) => fromTool(
+    ToolExecutionState(
+      toolCallId: toolCallId,
+      toolName: definition['visual'] is Map ? _visualTool : 'ui_render',
+      args: definition,
+      output: '${definition['title']}',
+      surfaceRevision: revision,
+    ),
+  );
+
   /// The tools whose successful results publish a surface revision.
   static bool isSurfaceTool(String name) => name == 'ui_render' || name == 'ui_update' || name == _visualTool;
 
