@@ -164,6 +164,22 @@ void main() {
     expect(backend.running, isEmpty);
   });
 
+  testWidgets('a visual keeps its room before it runs, so a jump past it stays put', (tester) async {
+    final backend = FakeVisualSandbox();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final column = Column(children: [const SizedBox(height: 3000), _surface(_call()), const SizedBox(height: 3000)]);
+    await tester.pumpWidget(_app(column, backend: backend, scroll: scroll));
+    await _settle(tester);
+    expect(backend.channels, isEmpty);
+    final before = tester.getSize(find.byType(NativeSurface)).height;
+    scroll.jumpTo(3000);
+    await _settle(tester);
+    backend.channels.single.ready();
+    await tester.pump();
+    expect(tester.getSize(find.byType(NativeSurface)).height, before);
+  });
+
   testWidgets('at most three visuals run at once', (tester) async {
     tester.view.physicalSize = const Size(1200, 4000);
     tester.view.devicePixelRatio = 1;

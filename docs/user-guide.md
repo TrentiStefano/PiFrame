@@ -219,6 +219,21 @@ confirmation. Close it with the close button, `Esc` or the back gesture (in the 
 left edge); keyboard focus and the chat return to where they were. Switching to another session, deleting it, or
 opening Settings or Review changes closes the view.
 
+#### Finding an earlier view
+
+The title of the expanded view opens the list of every view in this conversation, including those far back in the
+history. Type to search by title; two views with the same title are told apart by their ID. Choosing one opens its
+latest version. Only the current branch of the current session is listed: views from other branches, other
+sessions, side conversations and subagents are not. A very long session lists its 200 newest views.
+
+A view with more than one version shows **Revision 3 of 3** with arrows to the earlier ones. An earlier version is
+marked **Older revision**, and **Show latest** returns to the newest. Looking at it changes nothing for you in the
+chat or on your other devices; a form sent from it asks whether to use the latest version or send the older values.
+A view that this version of PiFrame cannot draw is listed too and shows its summary.
+
+**Go to answer**, the speech bubble in the header, scrolls the chat to the answer that version came from, loading
+older history if needed. When the view covers the chat (fullscreen or a narrow window) it closes first.
+
 ### Custom visuals
 
 Pi can also write its own simulation or graphic. Such a visual is a program written by a model, so it is framed and
