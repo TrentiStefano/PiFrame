@@ -5,6 +5,7 @@ import { createCodedError, isRecord, readProperty, type JsonRecord } from '../er
 import { isSurfaceTool, surfaceDirectory } from './surfaceHistory.js';
 import { assertSurfaceReferences, refuseReference } from './surfaceReferences.js';
 import { assertSurfaceSubmission, dataLine } from './surfaceSubmission.js';
+import { withSurfaceEdits } from './surfaceEdits.js';
 
 /**
  * Accepts each form submission once and tells a client that has not caught up about conflicting ones
@@ -92,9 +93,10 @@ function sentTexts(session: SubmittingSession) {
   ];
 }
 
-function latestRevision(entries: JsonRecord[], surfaceId: unknown) {
+/** A saved edit is a revision as any other. */
+function latestRevision(session: SubmittingSession, surfaceId: unknown) {
   let latest = 0;
-  for (const entry of entries) {
+  for (const entry of withSurfaceEdits(session.id, session.entries)) {
     if (entry.role !== 'assistant' || !Array.isArray(entry.content)) continue;
     for (const block of entry.content) {
       if (!isRecord(block) || !isSurfaceTool(block.name) || typeof block.surfaceRevision !== 'number') continue;
@@ -127,7 +129,7 @@ function conflict(session: SubmittingSession, surface: unknown, reason: string, 
     details: {
       surfaceConflict: {
         submissions: submissionsOf(session, formOf(surface)),
-        latestRevision: latestRevision(session.entries, readProperty(surface, 'surfaceId')),
+        latestRevision: latestRevision(session, readProperty(surface, 'surfaceId')),
         ...(unconfirmed && { unconfirmed })
       }
     }
@@ -225,9 +227,12 @@ export function submitSurfaceOnce(
       textHash: sha(text),
       form,
       check: () => {
-        assertSurfaceSubmission(session, payload);
+        assertSurfaceSubmission(
+          { readOnly: session.readOnly, entries: withSurfaceEdits(session.id, session.entries) },
+          payload
+        );
         const revision = Number(readProperty(surface, 'revision'));
-        const latest = latestRevision(session.entries, readProperty(surface, 'surfaceId'));
+        const latest = latestRevision(session, readProperty(surface, 'surfaceId'));
         if (latest > Number(readProperty(surface, 'knownRevision') ?? revision))
           conflict(session, surface, 'a newer version of this view was published.');
         if (submissionsOf(session, form) > Number(readProperty(surface, 'knownSubmissions') ?? 0))

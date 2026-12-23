@@ -13,12 +13,14 @@ import '../../data/surfaces/visual_sandbox.dart';
 import '../../data/surfaces/visual_sandbox_registry.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_component_state.dart';
+import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_visual.dart';
 import '../../ui/frame_linear_progress.dart';
 import 'native_surface_proposal.dart';
 import 'native_surface_repair.dart';
 import 'native_surface_source.dart';
 import 'native_surface_view_state.dart';
+import 'surface_visual_picture.dart';
 import 'visual_canvas_input.dart';
 
 /// The height a running visual draws in.
@@ -52,7 +54,12 @@ class CustomVisual extends ConsumerStatefulWidget {
     required this.visual,
     required this.view,
     this.newest,
+    this.preview = false,
   });
+
+  /// An edit that is not published: it runs under the same sandbox and limits, and nothing it does is reported,
+  /// proposed or sent.
+  final bool preview;
 
   /// The newest revision, where the loaded chat may not hold it.
   final GeneratedSurface? newest;
@@ -77,6 +84,21 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   var _width = 0.0;
 
   _VisualState get _run => widget.view.component('_visual', _VisualState.new);
+
+  /// What this card lets an export take a picture with.
+  Future<Uint8List?> Function()? _still;
+
+  void _offerStill(Future<Uint8List?> Function()? still) {
+    final view = widget.view;
+    final pictures = view.component('_picture', VisualPictureState.new).takers;
+    final before = _still;
+    if ((before == null) == (still == null)) return;
+    if (before != null) pictures.remove(before);
+    if (still != null) pictures.add(still);
+    _still = still;
+    // A card can be released while the tree is building.
+    scheduleMicrotask(view.change);
+  }
 
   @override
   void initState() {
@@ -189,6 +211,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
 
   void _report(VisualSandboxSession session) {
     final surface = widget.surface;
+    // Neither a preview nor what a reader wrote is Pi's to repair.
+    if (widget.preview || isSavedSurfaceEdit(surface.toolCallId)) return;
     final (reason, id, revision) = (session.diagnosis, surface.surfaceId, surface.revision);
     if (reason == null || id == null || revision == null || surface.toolCallId == null) return;
     ref.read(visualFailureReporterProvider)(
@@ -205,6 +229,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
 
   void _sessionChanged() {
     if (_session?.proposal != null) _run.proposed = true;
+    // A picture holds what the frame shows: a canvas fills it, while a document can be longer than its frame.
+    if (widget.visual.kind == VisualKind.canvas) _offerStill(_session?.stillPicture);
     final failure = _session?.failure;
     if (failure != null) {
       final (diagnosis, errorText) = (_session!.diagnosis, _session!.errorText);
@@ -225,6 +251,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   void _release() {
     final session = _session;
     _session = null;
+    _offerStill(null);
     if (session != null) {
       session
         ..removeListener(_sessionChanged)
@@ -282,7 +309,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                   VisualUnavailable.executionOff => strings.surfaceVisualExecutionOff,
                 })
               else if (run.failure case final failure?)
-                if (run.diagnosis case final problem?)
+                if (run.diagnosis case final problem?
+                    when !widget.preview && !isSavedSurfaceEdit(widget.surface.toolCallId))
                   // The room the renderer and the row had, so that nothing around the card moves.
                   ConstrainedBox(
                     constraints: BoxConstraints(minHeight: customVisualHeight + (_hasRow(run) ? rowHeight : 0)),
@@ -320,7 +348,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         );
         // PiFrame's own row, above the frame. Its place is kept from the start for a program that names the message,
         // so that a proposal moves nothing.
-        final row = unavailable == null && run.failure == null && _hasRow(run);
+        final row = !widget.preview && unavailable == null && run.failure == null && _hasRow(run);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

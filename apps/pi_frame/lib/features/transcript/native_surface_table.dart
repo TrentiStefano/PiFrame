@@ -6,6 +6,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import '../../domain/session/surface_component_state.dart';
+import '../../domain/session/surface_export.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_search_field.dart';
 import 'native_surface_view_state.dart';
@@ -32,6 +33,15 @@ class SurfaceTableViewState extends SurfaceComponentState {
     ..scrollOffset = scrollOffset;
 }
 
+/// A table value as the table writes it.
+String formatSurfaceCell(Object? value, AppStrings strings, MaterialLocalizations localizations) => switch (value) {
+  null => '—',
+  true => strings.surfaceTableYes,
+  false => strings.surfaceTableNo,
+  num() when value == value.roundToDouble() => localizations.formatDecimal(value.toInt()),
+  _ => value.toString(),
+};
+
 class NativeSurfaceTable extends ConsumerStatefulWidget {
   const NativeSurfaceTable({super.key, required this.table, required this.view});
 
@@ -57,42 +67,8 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
     super.dispose();
   }
 
-  Object? _cell(SurfaceTableRow row, int column) => column < row.cells.length ? row.cells[column] : null;
-
-  String _format(Object? value, AppStrings strings) => switch (value) {
-    null => '—',
-    true => strings.surfaceTableYes,
-    false => strings.surfaceTableNo,
-    num() when value == value.roundToDouble() => MaterialLocalizations.of(context).formatDecimal(value.toInt()),
-    _ => value.toString(),
-  };
-
-  List<SurfaceTableRow> _visibleRows(AppStrings strings) {
-    final query = _state.query.trim().toLowerCase();
-    final rows = [
-      for (final (index, row) in widget.table.rows.indexed)
-        if (query.isEmpty ||
-            row.cells.whereType<Object>().any((value) => _format(value, strings).toLowerCase().contains(query)))
-          (index, row),
-    ];
-    if (_state.sortColumn case final column?) {
-      rows.sort((a, b) {
-        final left = _cell(a.$2, column);
-        final right = _cell(b.$2, column);
-        // Missing cells stay last in either direction. Ties keep their source order.
-        if (left == null && right != null) return 1;
-        if (left != null && right == null) return -1;
-        final order = switch ((left, right)) {
-          (num x, num y) => x.compareTo(y),
-          (bool x, bool y) => (x ? 1 : 0).compareTo(y ? 1 : 0),
-          (String x, String y) => x.toLowerCase().compareTo(y.toLowerCase()),
-          _ => 0,
-        };
-        return order == 0 ? a.$1.compareTo(b.$1) : (_state.ascending ? order : -order);
-      });
-    }
-    return [for (final (_, row) in rows) row];
-  }
+  String _format(Object? value, AppStrings strings) =>
+      formatSurfaceCell(value, strings, MaterialLocalizations.of(context));
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +82,13 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
     if ((state.sortColumn ?? -1) >= widget.table.columns.length) state.sortColumn = null;
     // Another view of this revision may have changed the filter.
     if (_filter.text != state.query) _filter.text = state.query;
-    final rows = _visibleRows(strings);
+    final rows = tableSelection(
+      widget.table,
+      query: state.query,
+      sortColumn: state.sortColumn,
+      ascending: state.ascending,
+      format: (value) => _format(value, strings),
+    ).rows;
     final pages = (rows.length / _pageSize).ceil();
     final page = pages == 0 ? 0 : state.page.clamp(0, pages - 1);
     final pageRows = rows.skip(page * _pageSize).take(_pageSize);
@@ -115,7 +97,7 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
         if (column.total)
           strings.surfaceTableTotal(
             column.label,
-            _format(rows.map((row) => _cell(row, index)).whereType<num>().fold<num>(0, (a, b) => a + b), strings),
+            _format(rows.map((row) => tableCell(row, index)).whereType<num>().fold<num>(0, (a, b) => a + b), strings),
           ),
     ];
     final hasData = widget.table.rows.isNotEmpty;
@@ -273,7 +255,7 @@ class _NativeSurfaceTableState extends ConsumerState<NativeSurfaceTable> {
                             DataCell(
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: FrameSpace.x1),
-                                child: Text(_format(_cell(row, index), strings)),
+                                child: Text(_format(tableCell(row, index), strings)),
                               ),
                             ),
                         ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/daemon/daemon_providers.dart';
+import '../../data/surfaces/surface_source_drafts.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/session_state.dart';
 import '../../domain/session/surface_submission.dart';
@@ -24,12 +27,22 @@ import 'native_surface_view_state.dart';
 import 'native_surface_visual.dart';
 import 'native_surface_submit.dart';
 import 'surface_actions.dart';
+import 'surface_source_actions.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
   final GeneratedSurface surface;
   final ChatSearchScope scope;
   final bool superseded;
-  const NativeSurface({required super.key, required this.surface, required this.scope, this.superseded = false});
+
+  /// The newer revision is one a reader saved, which no part of the chat shows.
+  final bool edited;
+  const NativeSurface({
+    required super.key,
+    required this.surface,
+    required this.scope,
+    this.superseded = false,
+    this.edited = false,
+  });
 
   static NativeSurface? fromTool(ToolExecutionState tool, String sessionId) {
     final surface = GeneratedSurface.fromTool(tool);
@@ -73,6 +86,13 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
         _touched ||
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
+    // An edit of this revision that is only in this client is never out of sight.
+    final edited = ref.watch(
+      surfaceSourceDraftsProvider.select((drafts) {
+        final draft = drafts.of(widget.scope.sessionId, surface.identity ?? '');
+        return draft != null && draft.dirty && draft.base.toolCallId == surface.toolCallId;
+      }),
+    );
     // A surface still being written has no revision to expand.
     final expandable = surface.revision != null && surface.identity != null;
 
@@ -144,9 +164,18 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
                     child: Semantics(
                       container: true,
                       child: Text(
-                        strings.transcriptSurfaceSuperseded,
+                        widget.edited ? strings.surfaceSupersededByEdit : strings.transcriptSurfaceSuperseded,
                         style: text.label.copyWith(color: tokens.textMuted),
                       ),
+                    ),
+                  ),
+                if (edited)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: ValueKey('surface-unsaved-${surface.identity}'),
+                      onPressed: () => unawaited(openSurfaceSource(context, ref, widget.scope.sessionId, surface)),
+                      child: Text(strings.surfaceSourceUnsaved),
                     ),
                   ),
                 const SizedBox(height: FrameSpace.x2),

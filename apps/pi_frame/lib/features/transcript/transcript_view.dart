@@ -1867,7 +1867,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       live: liveState,
       showIntermediateAnswers: stepGroupingSettings.showIntermediateAnswers,
     );
-    _surfacePlacement = placeSurfaceAnswers(blocks, liveState);
+    _surfacePlacement = placeSurfaceAnswers(blocks, liveState, edits: sessionState.surfaceEdits);
     _surfaceKeys.removeWhere((identity, _) => !_surfacePlacement.rows.containsKey(identity.$2));
     final hasLiveSurface = _surfacePlacement.answers.containsKey(chatSearchLiveKey);
     if (isGroupedMode && hasLiveSurface && blocks.lastOrNull is! LiveTailBlock) {
@@ -2804,7 +2804,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                 : (content) =>
                       ref.read(transcriptSelectedTextProvider.notifier).state = singleLineSelection(content?.plainText),
           ),
-          PlacedSurface(:final id, :final surface, :final pending, :final superseded) => Column(
+          PlacedSurface(:final id, :final surface, :final pending, :final superseded, :final edited) => Column(
             key: ValueKey(id),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -2813,6 +2813,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                   key: _surfaceKeys.putIfAbsent((widget.sessionId, id), GlobalKey.new),
                   surface: surface,
                   superseded: superseded,
+                  edited: edited,
                   scope: ChatSearchScope(sessionId: widget.sessionId, entryId: id),
                 ),
               if (pending)

@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { PcpCommandType } from '@piframe/pcp-ts';
+import { saveSurfaceEdit } from '../../sessions/surfaceEdits.js';
 import { Dispatcher } from '../Dispatcher.js';
 import {
   commandEnvelope,
@@ -182,7 +183,7 @@ function fixture({
     const result = results.find((sent) => sent.commandId === commandId && sent.kind === 'result');
     return JSON.stringify(result?.payload);
   };
-  return { send, sent };
+  return { send, sent, session };
 }
 
 const accepted = /"state":"completed"/;
@@ -271,4 +272,19 @@ test('a send repeated because its answer was lost reaches Pi once', async () => 
     /not sent/
   );
   assert.equal(sent.length, 1);
+});
+
+test('a revision the reader saved is referenced like a published one, beside the one it replaced', async () => {
+  const { send, sent, session } = fixture();
+  const saved = await saveSurfaceEdit(
+    { ...session, isSubsession: false, isStreaming: false, runStartedAt: null },
+    { surfaceId: 'latency', baseRevision: 1, definition: { ...definition, title: 'My latency' } }
+  );
+  assert.ok(saved.toolCallId.startsWith('edit_'));
+  const edited = { ...reference, revision: 2, toolCallId: saved.toolCallId, title: 'My latency', selection };
+  assert.match(await send('agent.prompt', { text: message([edited]) }), accepted);
+  // The reader may keep the revision they staged.
+  assert.match(await send('agent.followUp', { text: message([reference]) }), accepted);
+  assert.match(await send('agent.prompt', { text: message([{ ...edited, revision: 3 }]) }), /"state":"rejected"/);
+  assert.equal(sent.length, 2);
 });

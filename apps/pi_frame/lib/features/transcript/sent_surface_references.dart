@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
+import '../../data/daemon/daemon_providers.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_surface_reference.dart';
+import '../../domain/session/surface_edit.dart';
+import '../../domain/session/surface_placement.dart';
 import '../../domain/session/surface_reference.dart';
 import '../../domain/session/surface_submission.dart';
 import '../../ui/frame_focus.dart';
@@ -22,6 +25,15 @@ class SentSurfaceReferences extends ConsumerStatefulWidget {
 
 class _SentSurfaceReferencesState extends ConsumerState<SentSurfaceReferences> {
   final _open = <int>{};
+
+  /// The call whose answer shows [reference]. A revision the reader saved belongs to no answer, so it is the newest
+  /// published one of its view.
+  String _answerOf(SentReference reference) {
+    final surfaceId = reference.surfaceId;
+    if (!isSavedSurfaceEdit(reference.toolCallId) || surfaceId == null) return reference.toolCallId;
+    final published = ref.read(sessionStateFamily(widget.sessionId)).copyWith(surfaceEdits: const []);
+    return latestPublishedSurface(published, surfaceId)?.toolCallId ?? reference.toolCallId;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +103,7 @@ class _SentSurfaceReferencesState extends ConsumerState<SentSurfaceReferences> {
                       key: ValueKey('sent-reference-$index-go'),
                       onPressed: () => ref.read(surfaceAnswerProvider.notifier).state = (
                         sessionId: widget.sessionId,
-                        toolCallId: reference.toolCallId,
+                        toolCallId: _answerOf(reference),
                         entryId: null,
                       ),
                       child: Text(strings.surfaceReferenceGoTo),

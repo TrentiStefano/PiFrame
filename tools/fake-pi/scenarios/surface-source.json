@@ -1,0 +1,987 @@
+{
+  "name": "surface-source",
+  "turns": [
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "queue-render",
+                "name": "ui_render",
+                "arguments": {
+                  "schemaVersion": 1,
+                  "title": "Queue plan",
+                  "alternative": "Two workers share a queue of eight requests.",
+                  "message": {
+                    "version": "1.0",
+                    "createSurface": {
+                      "surfaceId": "queue",
+                      "catalogId": "piframe:1",
+                      "components": [
+                        {
+                          "id": "root",
+                          "component": "Column",
+                          "children": [
+                            "summary",
+                            "owner",
+                            "limit"
+                          ]
+                        },
+                        {
+                          "id": "summary",
+                          "component": "Text",
+                          "text": "Two workers share the queue."
+                        },
+                        {
+                          "id": "owner",
+                          "component": "TextField",
+                          "label": "Owner",
+                          "value": "Unassigned",
+                          "required": true,
+                          "maxLength": 40,
+                          "disabled": false
+                        },
+                        {
+                          "id": "limit",
+                          "component": "Slider",
+                          "label": "Queue limit",
+                          "min": 1,
+                          "max": 20,
+                          "value": 8,
+                          "disabled": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "queue-render",
+          "toolName": "ui_render",
+          "args": {
+            "schemaVersion": 1,
+            "title": "Queue plan",
+            "alternative": "Two workers share a queue of eight requests.",
+            "message": {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "queue",
+                "catalogId": "piframe:1",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Column",
+                    "children": [
+                      "summary",
+                      "owner",
+                      "limit"
+                    ]
+                  },
+                  {
+                    "id": "summary",
+                    "component": "Text",
+                    "text": "Two workers share the queue."
+                  },
+                  {
+                    "id": "owner",
+                    "component": "TextField",
+                    "label": "Owner",
+                    "value": "Unassigned",
+                    "required": true,
+                    "maxLength": 40,
+                    "disabled": false
+                  },
+                  {
+                    "id": "limit",
+                    "component": "Slider",
+                    "label": "Queue limit",
+                    "min": 1,
+                    "max": 20,
+                    "value": 8,
+                    "disabled": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "queue-render",
+          "toolName": "ui_render",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Two workers share a queue of eight requests."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Two workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Two workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 8,
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-render",
+            "toolName": "ui_render",
+            "content": [
+              {
+                "type": "text",
+                "text": "Two workers share a queue of eight requests."
+              }
+            ],
+            "isError": false,
+            "timestamp": "{{now}}",
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Two workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Two workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 8,
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-render",
+            "toolName": "ui_render",
+            "content": [
+              {
+                "type": "text",
+                "text": "Two workers share a queue of eight requests."
+              }
+            ],
+            "isError": false,
+            "timestamp": "{{now}}",
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue plan",
+                "alternative": "Two workers share a queue of eight requests.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "queue",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "summary",
+                          "owner",
+                          "limit"
+                        ]
+                      },
+                      {
+                        "id": "summary",
+                        "component": "Text",
+                        "text": "Two workers share the queue."
+                      },
+                      {
+                        "id": "owner",
+                        "component": "TextField",
+                        "label": "Owner",
+                        "value": "Unassigned",
+                        "required": true,
+                        "maxLength": 40,
+                        "disabled": false
+                      },
+                      {
+                        "id": "limit",
+                        "component": "Slider",
+                        "label": "Queue limit",
+                        "min": 1,
+                        "max": 20,
+                        "value": 8,
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_update",
+          "assistantMessageEvent": {
+            "type": "text_delta",
+            "contentIndex": 0,
+            "delta": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "This is the current plan.\n\n[[surface:queue]]\n\nSet an owner before changing it."
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ],
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "visual_orbit",
+                "name": "ui_visualize",
+                "arguments": {
+                  "schemaVersion": 1,
+                  "title": "Orbit",
+                  "alternative": "One planet circles a star once every four seconds.",
+                  "visual": {
+                    "surfaceId": "orbit",
+                    "kind": "canvas",
+                    "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+                    "data": {
+                      "period": 4
+                    }
+                  }
+                }
+              },
+              {
+                "type": "toolCall",
+                "id": "visual_queue",
+                "name": "ui_visualize",
+                "arguments": {
+                  "schemaVersion": 1,
+                  "title": "Queue limit",
+                  "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+                  "visual": {
+                    "surfaceId": "queue-limit",
+                    "kind": "document",
+                    "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+                    "data": {
+                      "limit": 10
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolName": "ui_visualize",
+          "toolCallId": "visual_orbit",
+          "args": {
+            "schemaVersion": 1,
+            "title": "Orbit",
+            "alternative": "One planet circles a star once every four seconds.",
+            "visual": {
+              "surfaceId": "orbit",
+              "kind": "canvas",
+              "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+              "data": {
+                "period": 4
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolName": "ui_visualize",
+          "toolCallId": "visual_orbit",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nOne planet circles a star once every four seconds."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "One planet circles a star once every four seconds.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "period": 4
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolName": "ui_visualize",
+            "toolCallId": "visual_orbit",
+            "content": [
+              {
+                "type": "text",
+                "text": "Orbit\nOne planet circles a star once every four seconds."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Orbit",
+                "alternative": "One planet circles a star once every four seconds.",
+                "visual": {
+                  "surfaceId": "orbit",
+                  "kind": "canvas",
+                  "source": "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const draw = (time) => {\n    const angle = (time / 1000 / message.data.period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+                  "data": {
+                    "period": 4
+                  }
+                }
+              }
+            },
+            "isError": false
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolName": "ui_visualize",
+          "toolCallId": "visual_queue",
+          "args": {
+            "schemaVersion": 1,
+            "title": "Queue limit",
+            "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+            "visual": {
+              "surfaceId": "queue-limit",
+              "kind": "document",
+              "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+              "data": {
+                "limit": 10
+              }
+            }
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolName": "ui_visualize",
+          "toolCallId": "visual_queue",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Queue limit\nA slider sets how many tasks the queue accepts before it rejects new ones."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue limit",
+                "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+                "visual": {
+                  "surfaceId": "queue-limit",
+                  "kind": "document",
+                  "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+                  "data": {
+                    "limit": 10
+                  }
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolName": "ui_visualize",
+            "toolCallId": "visual_queue",
+            "content": [
+              {
+                "type": "text",
+                "text": "Queue limit\nA slider sets how many tasks the queue accepts before it rejects new ones."
+              }
+            ],
+            "details": {
+              "revision": 1,
+              "definition": {
+                "schemaVersion": 1,
+                "title": "Queue limit",
+                "alternative": "A slider sets how many tasks the queue accepts before it rejects new ones.",
+                "visual": {
+                  "surfaceId": "queue-limit",
+                  "kind": "document",
+                  "source": "<!doctype html>\n<label>Limit <input id=\"limit\" type=\"range\" min=\"1\" max=\"50\"></label>\n<output id=\"shown\"></output>\n<script>\n  limit.oninput = () => (shown.textContent = limit.value);\n  onmessage = ({ data: message }) => {\n    if (message.type !== 'start') return;\n    limit.value = shown.textContent = message.data.limit;\n    postMessage({ type: 'ready' });\n  };\n</script>",
+                  "data": {
+                    "limit": 10
+                  }
+                }
+              }
+            },
+            "isError": false
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "The planet keeps a steady period.\n\n[[surface:orbit]]\n\nThe queue rejects what arrives above its limit.\n\n[[surface:queue-limit]]"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ],
+    [
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_start"
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "user",
+            "content": "{{prompt}}",
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "queue-stale",
+                "name": "ui_update",
+                "arguments": {
+                  "surfaceId": "queue",
+                  "baseRevision": 1,
+                  "data": [
+                    {
+                      "id": "limit",
+                      "fields": {
+                        "value": 40
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_start",
+          "toolCallId": "queue-stale",
+          "toolName": "ui_update",
+          "args": {
+            "surfaceId": "queue",
+            "baseRevision": 1,
+            "data": [
+              {
+                "id": "limit",
+                "fields": {
+                  "value": 40
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "tool_execution_end",
+          "toolCallId": "queue-stale",
+          "toolName": "ui_update",
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Surface queue is at revision 2, not 1. Apply your change to revision 2 and send baseRevision 2."
+              }
+            ]
+          },
+          "isError": true
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-stale",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Surface queue is at revision 2, not 1. Apply your change to revision 2 and send baseRevision 2."
+              }
+            ],
+            "isError": true,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "toolResult",
+            "toolCallId": "queue-stale",
+            "toolName": "ui_update",
+            "content": [
+              {
+                "type": "text",
+                "text": "Surface queue is at revision 2, not 1. Apply your change to revision 2 and send baseRevision 2."
+              }
+            ],
+            "isError": true,
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "role": "assistant",
+            "content": [],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_update",
+          "assistantMessageEvent": {
+            "type": "text_delta",
+            "contentIndex": 0,
+            "delta": "That change did not apply, so revision 2 still stands."
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "message_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "That change did not apply, so revision 2 still stands."
+              }
+            ],
+            "timestamp": "{{now}}"
+          }
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "turn_end",
+          "message": {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "That change did not apply, so revision 2 still stands."
+              }
+            ],
+            "timestamp": "{{now}}"
+          },
+          "toolResults": []
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_end",
+          "messages": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "That change did not apply, so revision 2 still stands."
+                }
+              ],
+              "timestamp": "{{now}}"
+            }
+          ],
+          "willRetry": false
+        }
+      },
+      {
+        "delayMs": 10,
+        "event": {
+          "type": "agent_settled"
+        }
+      }
+    ]
+  ]
+}

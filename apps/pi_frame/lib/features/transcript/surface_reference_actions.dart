@@ -8,9 +8,11 @@ import '../../data/language/language_settings.dart';
 import '../../data/language/strings_surface_reference.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_chart.dart';
+import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_reference.dart';
 import '../../ui/frame_snack_bar.dart';
 import '../composer/composer_references.dart';
+import 'native_surface_deferred.dart';
 import 'native_surface_diagram.dart';
 import 'native_surface_review.dart';
 import 'native_surface_table.dart';
@@ -20,8 +22,19 @@ import 'surface_actions.dart';
 /// The menu entries that stage a reference in the composer of the surface's session. A custom visual can only be
 /// referenced whole: what it shows is drawn by its own script, which no recorded revision could confirm.
 List<SurfaceAction> surfaceReferenceActions(WidgetRef ref, SurfaceActionTarget target) {
-  final (:sessionId, :surface, :view, expanded: _) = target;
+  final (:sessionId, surface: opened, :view, expanded: _) = target;
   if (ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly))) return const [];
+  var surface = opened;
+  if (opened case GeneratedSurface(deferred: true, :final toolCallId?, :final revision?)) {
+    final key = (sessionId: sessionId, toolCallId: toolCallId, revision: revision);
+    final loaded = ref.watch(deferredSurfaceProvider(key)).valueOrNull;
+    if (loaded != null && !loaded.deferred) {
+      surface = loaded;
+    } else if (isSavedSurfaceEdit(toolCallId)) {
+      // A saved revision may be native: naming its type before it is here would be a guess.
+      return const [];
+    }
+  }
   final strings = ref.read(appStringsProvider);
   SurfaceAction action(String id, String label, SurfacePicks picks) => SurfaceAction(
     id: id,

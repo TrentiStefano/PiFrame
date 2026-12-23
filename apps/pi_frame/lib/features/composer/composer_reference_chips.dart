@@ -5,11 +5,14 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/daemon/daemon_providers.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_surface_reference.dart';
+import '../../domain/session/generated_surface.dart';
+import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_placement.dart';
 import '../../domain/session/surface_reference.dart';
 import '../../domain/session/surface_submission.dart';
 import '../../ui/frame_dialog.dart';
 import '../../ui/frame_icon_action.dart';
+import '../transcript/native_surface_deferred.dart';
 import 'composer_references.dart';
 
 const _previewWidth = 640.0;
@@ -82,12 +85,21 @@ class _Chip extends ConsumerWidget {
     final tokens = context.tokens;
     final text = FrameText.of(context);
     final newer = ref.watch(sessionStateFamily(sessionId).select((state) => newerRevision(state, reference)));
-    final moved = newer == null
+    var latest = newer == null
         ? null
-        : switch (latestPublishedSurface(ref.read(sessionStateFamily(sessionId)), reference.identity)) {
-            final latest? => reference.movedTo(latest),
-            null => null,
-          };
+        : latestPublishedSurface(ref.read(sessionStateFamily(sessionId)), reference.identity);
+    // A revision the reader saved, or a large one, is only named until it is fetched.
+    var unread = false;
+    if (latest case GeneratedSurface(deferred: true, :final toolCallId?, :final revision?)) {
+      final key = (sessionId: sessionId, toolCallId: toolCallId, revision: revision);
+      final loaded = ref.watch(deferredSurfaceProvider(key)).valueOrNull;
+      if (loaded != null && !loaded.deferred) {
+        latest = loaded;
+      } else if (isSavedSurfaceEdit(toolCallId)) {
+        unread = true;
+      }
+    }
+    final moved = latest == null || unread ? null : reference.movedTo(latest);
     final notifier = ref.read(composerReferencesProvider(sessionId).notifier);
     final title = plainSurfaceText(reference.title);
     final label = strings.surfaceReferenceChip(title, reference.revision, reference.selectedCount);
@@ -152,7 +164,9 @@ class _Chip extends ConsumerWidget {
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          moved == null ? strings.surfaceReferenceGone(newer) : strings.surfaceReferenceNewer(newer),
+                          moved != null || unread
+                              ? strings.surfaceReferenceNewer(newer)
+                              : strings.surfaceReferenceGone(newer),
                           style: text.label.copyWith(color: tokens.warning),
                         ),
                       ),

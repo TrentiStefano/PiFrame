@@ -28,10 +28,13 @@ dependencies:
   webview_win_floating: ^3.0.3
   web: ^1.1.2
   material_ui: 1.12.0
+  pasteboard: 0.6.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # The export tests read the SVG they wrote with a real XML parser.
+  xml: 7.1.0
   pi_frame_lints:
     path: ../../packages/pi_frame_lints
 flutter:

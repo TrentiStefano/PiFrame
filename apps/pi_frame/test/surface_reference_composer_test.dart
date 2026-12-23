@@ -6,6 +6,7 @@ import 'package:pi_frame/data/composer/composer_settings.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
+import 'package:pi_frame/domain/session/surface_edit.dart';
 import 'package:pi_frame/features/composer/composer.dart';
 import 'package:pi_frame/features/transcript/expanded_surface.dart';
 import 'package:pi_frame/features/transcript/transcript_view.dart';
@@ -19,6 +20,14 @@ class _Client extends PcpClient {
 
   /// Set to fail the next send.
   String? refusal;
+
+  /// What the daemon answers for a revision the reader saved, whose definition no history holds.
+  @override
+  Future<Map<String, dynamic>> getSurface(
+    String sessionId, {
+    required String toolCallId,
+    required int revision,
+  }) async => {'toolName': 'ui_render', 'definition': _render(revision, _rows).args};
 
   @override
   Stream<PcpEvent> events(String sessionId) => const Stream.empty();
@@ -118,7 +127,7 @@ SessionStateNotifier _session(String id, _Client client, {bool readOnly = false}
 
 final _shown = StateProvider<String>((ref) => 'one');
 
-Future<ProviderContainer> _pump(WidgetTester tester, List<SessionStateNotifier> sessions) async {
+Future<ProviderContainer> _pump(WidgetTester tester, List<SessionStateNotifier> sessions, {PcpClient? daemon}) async {
   tester.view.physicalSize = const Size(1000, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -126,6 +135,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, List<SessionStateNotifier> 
     ProviderScope(
       overrides: [
         daemonEndpointProvider.overrideWith((ref) async => null),
+        if (daemon != null) pcpClientProvider.overrideWithValue(daemon),
         composerSettingsProvider.overrideWith((ref) => ComposerSettingsNotifier()..setSendWithEnter(true)),
         for (final session in sessions) sessionStateFamily(session.sessionId).overrideWith((ref) => session),
       ],
@@ -327,13 +337,43 @@ void main() {
     expect(find.text('Latency report · rev. 2 · 1 selected'), findsOneWidget);
   });
 
+  testWidgets('a revision the reader saved counts as newer and can be moved to', (tester) async {
+    final session = _session('one', client);
+    await _pump(tester, [session], daemon: client);
+    await _selectRow(tester, 'r2');
+    await _menu(tester, 'reference-selection');
+    session.state = session.state.copyWith(
+      surfaceEdits: const [
+        SurfaceEditRef(
+          surfaceId: 'latency',
+          revision: 2,
+          toolCallId: 'edit_1',
+          title: 'Latency report',
+          alternative: 'Latency by service.',
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Revision 2 is newer.'), findsOneWidget);
+    await tester.tap(_key('composer-reference-0-move'));
+    await tester.pumpAndSettle();
+    await _send(tester, 'Why?');
+    expect(client.sent.single.text, contains('"revision":2,"toolCallId":"edit_1"'));
+    expect(client.sent.single.text, contains('"type":"native"'));
+  });
+
   testWidgets('each session keeps its own references, and a read-only one offers none', (tester) async {
     final container = await _pump(tester, [_session('one', client), _session('two', client, readOnly: true)]);
     await _menu(tester, 'reference');
     container.read(_shown.notifier).state = 'two';
     await tester.pumpAndSettle();
     expect(_key('composer-reference-0'), findsNothing);
-    expect(_key('surface-actions-latency'), findsNothing);
+    // Its menu still copies and exports, and offers no reference.
+    await tester.tap(_key('surface-actions-latency'));
+    await tester.pumpAndSettle();
+    expect(_key('surface-action-reference'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
     container.read(_shown.notifier).state = 'one';
     await tester.pumpAndSettle();
     expect(_key('composer-reference-0'), findsOneWidget);

@@ -4,6 +4,7 @@
  */
 import { isDeepStrictEqual } from 'node:util';
 import { createCodedError, isRecord, type JsonRecord } from '../errors/errors.js';
+import { withSurfaceEdits } from './surfaceEdits.js';
 import { findSurface } from './surfaceIndex.js';
 import { surfaceIdOf } from './surfaceSchema.js';
 
@@ -110,7 +111,7 @@ function checkReference(entries: JsonRecord[], reference: unknown) {
 
 /** Refuses a message whose references this session cannot vouch for. A message without any passes. */
 export function assertSurfaceReferences(
-  session: { readOnly: boolean; entries: JsonRecord[] } | undefined,
+  session: { id: string; readOnly: boolean; entries: JsonRecord[] } | undefined,
   text: unknown
 ) {
   const line = referenceLine(text);
@@ -128,5 +129,7 @@ export function assertSurfaceReferences(
   const references = isRecord(data) ? data.references : undefined;
   if (!Array.isArray(references) || references.length === 0 || references.length > maxReferences)
     refuseReference(`a message carries 1 to ${maxReferences} references.`);
-  for (const reference of references) checkReference(session.entries, reference);
+  // A revision the reader saved is in no recorded entry.
+  const entries = withSurfaceEdits(session.id, session.entries);
+  for (const reference of references) checkReference(entries, reference);
 }

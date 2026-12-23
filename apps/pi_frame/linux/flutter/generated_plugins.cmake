@@ -7,6 +7,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_linux
   fullscreen_window
   local_notifier
+  pasteboard
   screen_retriever_linux
   url_launcher_linux
   webview_win_floating

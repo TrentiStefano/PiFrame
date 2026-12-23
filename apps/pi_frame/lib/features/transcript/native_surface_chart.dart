@@ -13,6 +13,13 @@ import '../../ui/frame_focus.dart';
 import 'native_surface_chart_painter.dart';
 import 'native_surface_view_state.dart';
 
+/// A pie's legend entry: its label, value and, while shown, its share.
+String chartSliceText(SurfacePieChart pie, int index, num total, Set<int> hidden) {
+  final slice = pie.slices[index];
+  final share = hidden.contains(index) || total == 0 ? '' : ' (${(slice.value / total * 100).round()}%)';
+  return '${slice.label}: ${formatChartValue(slice.value)}$share';
+}
+
 /// Any of the chart components. Reading, selecting and hiding series stay in this client.
 class NativeSurfaceChart extends ConsumerStatefulWidget {
   const NativeSurfaceChart({super.key, required this.chart, required this.view});
@@ -73,10 +80,8 @@ class _NativeSurfaceChartState extends ConsumerState<NativeSurfaceChart> {
 
   String _share(num value, num total) => total == 0 ? '' : ' (${(value / total * 100).round()}%)';
 
-  String _slice(SurfacePieChart pie, int index, num total, AppStrings strings) {
-    final slice = pie.slices[index];
-    return '${slice.label}: ${_value(slice.value, strings)}${_view.hidden.contains(index) ? '' : _share(slice.value, total)}';
-  }
+  String _slice(SurfacePieChart pie, int index, num total, AppStrings strings) =>
+      chartSliceText(pie, index, total, _view.hidden);
 
   String _axis(String label, String fallback) => label.isEmpty ? fallback : label;
 
