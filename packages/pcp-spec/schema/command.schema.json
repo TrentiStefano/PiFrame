@@ -46,6 +46,7 @@
         "session.getSurface",
         "surface.getPreferences",
         "surface.setPreferences",
+        "surface.reportFailure",
         "agent.prompt",
         "agent.steer",
         "agent.followUp",
@@ -133,6 +134,25 @@
             "properties": {
               "toolCallId": { "type": "string", "minLength": 1, "maxLength": 256 },
               "revision": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "surface.reportFailure" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["surfaceId", "revision", "toolCallId", "reason"],
+            "properties": {
+              "surfaceId": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$" },
+              "revision": { "type": "integer", "minimum": 1 },
+              "toolCallId": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "reason": { "enum": ["error", "notReady", "exited", "memory", "badMessage"] },
+              "message": { "type": "string", "maxLength": 4096 }
             },
             "additionalProperties": false
           }

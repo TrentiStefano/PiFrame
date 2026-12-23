@@ -8,6 +8,7 @@ import type { Connection } from '../server/connection.js';
 import type { Session } from '../sessions/Session.js';
 import type { SessionRegistry } from '../sessions/SessionRegistry.js';
 import { forgetDroppedSubmissions, submitSurfaceOnce } from '../sessions/surfaceSubmissions.js';
+import { reportVisualFailure } from '../sessions/surfaceRepairReports.js';
 import type { ConnectionManager } from '../server/wsServer.js';
 import { CommandDeduplicator } from './CommandRecord.js';
 import { getPiFrameBaseDir, loadConfig, patchConfig } from '../config/config.js';
@@ -650,6 +651,8 @@ export class Dispatcher {
         'ui.respond',
         'session.create',
         'surface.setPreferences',
+        // It reaches the running agent, so a view-only device may not send it.
+        'surface.reportFailure',
         'session.rename',
         'session.fork',
         'session.clone',
@@ -1219,6 +1222,7 @@ export class Dispatcher {
           } catch {}
         }
 
+        session?.runVisuals.cancel();
         const dropped = session ? [...session.queue.steering, ...session.queue.followUp] : [];
         if (worker) {
           try {
@@ -1241,6 +1245,7 @@ export class Dispatcher {
       case 'agent.abort': {
         if (!sessionId) throw new Error('sessionId required');
         const worker = await this.registry.ensureWorkerForSession(sessionId);
+        this.registry.getSession(sessionId)?.runVisuals.cancel();
         const res = await worker.send({ command: 'abort' });
         return res.data;
       }
@@ -1491,6 +1496,11 @@ export class Dispatcher {
       }
 
       // Shared by every client (PCP spec 4.8). Workers read the file, so a change needs no worker command.
+      case 'surface.reportFailure': {
+        if (!sessionId) throw new Error('sessionId required');
+        return reportVisualFailure(this.registry.getSession(sessionId), payload);
+      }
+
       case 'surface.getPreferences':
         return readSurfacePreferences();
 
