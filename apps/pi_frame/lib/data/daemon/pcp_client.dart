@@ -390,6 +390,33 @@ class PcpClient {
     return sendCommand(cmd);
   }
 
+  /// Every surface of the session's current branch, without definitions.
+  Future<Map<String, dynamic>> listSurfaces(String sessionId) => sendCommand(
+    PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: sessionId,
+      commandId: newCommandId('surfaces'),
+      type: 'session.listSurfaces',
+      payload: const {},
+    ),
+  );
+
+  /// The definition one listed revision published.
+  Future<Map<String, dynamic>> getSurface(String sessionId, {required String toolCallId, required int revision}) =>
+      sendCommand(
+        PcpCommand(
+          protocol: 1,
+          id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+          ts: DateTime.now().millisecondsSinceEpoch,
+          sessionId: sessionId,
+          commandId: newCommandId('surface'),
+          type: 'session.getSurface',
+          payload: {'toolCallId': toolCallId, 'revision': revision},
+        ),
+      );
+
   /// The pin rail of the session's current branch (PCP spec 4.7).
   Future<Map<String, dynamic>> getPins(String sessionId) => sendCommand(
     PcpCommand(

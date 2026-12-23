@@ -4,12 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/session/surface_visual.dart';
+import '../platform/home_screen_app.dart';
 import 'surface_device_settings.dart';
 import 'visual_sandbox.dart';
 import 'web_visual_sandbox_stub.dart' if (dart.library.js_interop) 'web_visual_sandbox_html.dart';
 import 'windows_visual_providers.dart';
 
-/// Where a client runs. `iphone` is the home-screen web app, which has its own evidence.
+/// Where a client runs. `iphone` is the web app on an iPhone, which has its own evidence.
 enum VisualPlatform { windows, macos, linux, web, iphone, other }
 
 /// Why no renderer runs a visual here.
@@ -86,14 +87,15 @@ final visualPlatformProvider = Provider<VisualPlatform>((ref) {
 final webVisualBackendProvider = FutureProvider<VisualSandboxBackend?>((ref) => verifiedWebVisualSandbox());
 
 /// The verified backends, registered only where custom scripts are allowed: web once the browser passed its check, and
-/// Windows once its self-test passed on this device (ADR 0032). The iPhone home-screen app has none until its check on
-/// a device passes, although the web backend is built to run there.
+/// Windows once its self-test passed on this device (ADR 0032). On an iPhone only the home-screen app was tested, so a
+/// browser tab has none.
 final verifiedVisualBackendsProvider = Provider<Map<VisualPlatform, VisualSandboxBackend>>((ref) {
   if (!ref.watch(visualExecutionAllowedProvider)) return const {};
   final platform = ref.watch(visualPlatformProvider);
   final backend = switch (platform) {
     VisualPlatform.windows => ref.watch(windowsVisualSandboxProvider),
     VisualPlatform.web => ref.watch(webVisualBackendProvider).value,
+    VisualPlatform.iphone when ref.watch(homeScreenAppProvider) => ref.watch(webVisualBackendProvider).value,
     _ => null,
   };
   return backend == null ? const {} : {platform: backend};

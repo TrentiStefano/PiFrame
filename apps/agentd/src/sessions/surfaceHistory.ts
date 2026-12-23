@@ -73,7 +73,7 @@ const recordedArguments = new WeakMap<object, unknown>();
 type SurfaceCall = { entryId: string; provisional: boolean; block: JsonRecord };
 
 /** Each successful surface call of the branch with its result, in order. */
-function* successfulCalls(entries: JsonRecord[]) {
+export function* successfulCalls(entries: JsonRecord[]) {
   const calls = new Map<string, SurfaceCall>();
   for (const entry of entries) {
     if (entry.role === 'user') calls.clear();
