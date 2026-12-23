@@ -215,7 +215,15 @@ sending the app to the background, and a visual inside PiFrame itself (this was 
 
 To repeat it, you need Tailscale on the computer and the phone; the page stays on your tailnet and reads nothing.
 
-1. Run the three build commands above.
+1. Build the daemon and the page:
+
+   ```sh
+   pnpm --filter @piframe/agentd run build
+   cd apps/pi_frame
+   flutter build web --target tool/visual_sandbox_probe/main.dart --release --no-web-resources-cdn --pwa-strategy=none --output build/visual-sandbox-probe
+   cd ../..
+   ```
+
 2. `node tools/generated-surface-web/product-serve.mjs --port 8765`
 3. In a second terminal: `tailscale serve --bg --https=10443 http://127.0.0.1:8765`
 4. On the iPhone open `https://<computer>.<tailnet>.ts.net:10443/` in Safari, choose Share, then **Add to Home
