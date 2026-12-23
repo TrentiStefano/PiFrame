@@ -123,7 +123,12 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
     final (:revision, :toolCallId, entryId: _) = listed.latest;
     final surface = loaded != null && loaded.revision! >= revision
         ? loaded
-        : await loadSurfaceRevision(ref, from.sessionId, toolCallId: toolCallId, revision: revision);
+        : await loadSurfaceRevision(
+            ref.read(pcpClientProvider),
+            from.sessionId,
+            toolCallId: toolCallId,
+            revision: revision,
+          );
     if (!mounted || choice != _choice) return;
     if (surface == null) return _openFailed();
     _show(from, surface);
@@ -133,7 +138,7 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
     final from = widget.expanded;
     final choice = ++_choice;
     final surface = await loadSurfaceRevision(
-      ref,
+      ref.read(pcpClientProvider),
       from.sessionId,
       toolCallId: older.toolCallId,
       revision: older.revision,

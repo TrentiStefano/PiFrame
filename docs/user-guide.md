@@ -270,6 +270,17 @@ gone when the visual stops.
 While Pi writes a visual you see only a progress line. One that was cut off, is malformed or is larger than 1 MiB of
 program or 2 MiB of data is never shown as a visual.
 
+#### Changing and reopening a visual
+
+Ask Pi to change a visual and it publishes the next version, either whole or by changing only some lines of the program
+or its values. A change that does not fit, for example one that makes the program too large, is not published: the
+version you had stays. Earlier versions are kept with their program and values, after a restart, in a fork and on your
+other devices, and you can step through them in the expanded view.
+
+Opening an old conversation sends nothing and starts no run of Pi. A visual in it runs only while it is on screen,
+under the same checks and limits as a new one. A large one is fetched when you come to it; if that fails, **Try again**
+asks once more. A visual made by a newer PiFrame shows its title, summary and program.
+
 #### Libraries
 
 A visual can use the libraries PiFrame ships with the app. Pi picks them; nothing is downloaded, and a visual gets only

@@ -42,6 +42,57 @@ export function visualTool(schema: typeof visualSchema) {
     checkLibraries(visual);
   }
 
+  type Edits = { oldText: string; newText: string }[];
+  type Change = { title?: string; alternative?: string; edits?: unknown; visualData?: unknown };
+  const maxEdits = 50;
+
+  function checkEdits(edits: unknown): Edits {
+    const entry = (item: unknown) =>
+      !!item &&
+      typeof item === 'object' &&
+      Object.keys(item).length === 2 &&
+      typeof Reflect.get(item, 'oldText') === 'string' &&
+      Reflect.get(item, 'oldText') !== '' &&
+      typeof Reflect.get(item, 'newText') === 'string';
+    if (!Array.isArray(edits) || !edits.length || edits.length > maxEdits || !edits.every(entry))
+      throw new Error(
+        `ui_update.edits needs 1 to ${maxEdits} entries of exactly {oldText, newText}, oldText not empty.`
+      );
+    return edits as Edits;
+  }
+
+  /**
+   * The complete definition a change of [base] gives. Each edit replaces the one place its oldText occurs in the
+   * source as the edits before it left it. The result is checked by the caller as a new visual is.
+   */
+  function edit(base: SurfaceVisualDefinition, change: Change): SurfaceVisualDefinition {
+    let { source, data } = base.visual;
+    for (const [index, { oldText, newText }] of (change.edits === undefined
+      ? []
+      : checkEdits(change.edits)
+    ).entries()) {
+      const at = source.indexOf(oldText);
+      if (at < 0)
+        throw new Error(`edits[${index}].oldText is not in the source. Copy it exactly as ui_inspect shows it.`);
+      if (at !== source.lastIndexOf(oldText))
+        throw new Error(`edits[${index}].oldText occurs more than once. Include more of the text around it.`);
+      source = source.slice(0, at) + newText + source.slice(at + oldText.length);
+      // Stops a chain of edits from growing text without bound before the result is checked.
+      if (source.length > maxSourceBytes) break;
+    }
+    if (change.visualData !== undefined) {
+      if (!change.visualData || typeof change.visualData !== 'object' || Array.isArray(change.visualData))
+        throw new Error('ui_update.visualData must be an object: the complete new visual.data.');
+      data = change.visualData as SurfaceVisualDefinition['visual']['data'];
+    }
+    return {
+      ...base,
+      title: change.title ?? base.title,
+      alternative: change.alternative ?? base.alternative,
+      visual: { ...base.visual, source, data }
+    };
+  }
+
   const examples: SurfaceVisualDefinition[] = [
     {
       schemaVersion: 1,
@@ -221,10 +272,11 @@ export function visualTool(schema: typeof visualSchema) {
     name: 'ui_visualize',
     label: 'Show custom visual',
     description:
-      'Draw a bespoke simulation or graphic that ui_render cannot. Send the complete program in visual.source (1 MiB) and its values in visual.data (2 MiB), with a title and a plain text alternative. kind canvas: a worker script drawing on an OffscreenCanvas, no DOM or network. kind document: one self-contained HTML document. To use a bundled library, list it in visual.libraries: d3, chartjs or three (either kind), mermaid or katex (document only); it is then the global d3, Chart, THREE, mermaid or katex. A canvas also gets {type:"pointer",phase:"down"|"move"|"up"|"cancel",x,y,button,buttons} and, once clicked, {type:"key",phase,key}; send wheel:true with ready to get {type:"wheel",x,y,deltaX,deltaY} too. Esc and Tab stay PiFrame\'s. A document takes input itself on Windows; web and iPhone show only its fallback, so prefer canvas. Through onmessage it gets {type:"start", width, height, theme, data} (for canvas, plus canvas and pixelRatio: size the canvas by it for sharpness), then theme and resize; it must postMessage({type:"ready"}) within 5 s. To suggest an action it may postMessage({type:"propose",label,message,values}): label 60, message 500 characters in 8 lines, values flat (16 texts, numbers, booleans or text lists); PiFrame shows it and only the reader can send it to you. It can send nothing else and load nothing, and may not run on the reader\'s device, so say in the answer what it shows. Change one by calling again with its surfaceId and the complete source. ui_examples shows both protocols, and an example of each library when asked for its name.',
+      'Draw a bespoke simulation or graphic that ui_render cannot. Send the complete program in visual.source (1 MiB) and its values in visual.data (2 MiB), with a title and a plain text alternative. kind canvas: a worker script drawing on an OffscreenCanvas, no DOM or network. kind document: one self-contained HTML document. To use a bundled library, list it in visual.libraries: d3, chartjs or three (either kind), mermaid or katex (document only); it is then the global d3, Chart, THREE, mermaid or katex. A canvas also gets {type:"pointer",phase:"down"|"move"|"up"|"cancel",x,y,button,buttons} and, once clicked, {type:"key",phase,key}; send wheel:true with ready to get {type:"wheel",x,y,deltaX,deltaY} too. Esc and Tab stay PiFrame\'s. A document takes input itself on Windows; web and iPhone show only its fallback, so prefer canvas. Through onmessage it gets {type:"start", width, height, theme, data} (for canvas, plus canvas and pixelRatio: size the canvas by it for sharpness), then theme and resize; it must postMessage({type:"ready"}) within 5 s. To suggest an action it may postMessage({type:"propose",label,message,values}): label 60, message 500 characters in 8 lines, values flat (16 texts, numbers, booleans or text lists); PiFrame shows it and only the reader can send it to you. It can send nothing else and load nothing, and may not run on the reader\'s device, so say in the answer what it shows. Change one with ui_update edits or visualData, or call again with its surfaceId and the complete source. ui_examples shows both protocols, and an example of each library when asked for its name.',
     parameters,
     schema,
     validate,
+    edit,
     examples,
     libraryExamples
   };

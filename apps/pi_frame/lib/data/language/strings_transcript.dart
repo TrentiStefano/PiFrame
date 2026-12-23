@@ -477,6 +477,10 @@ extension TranscriptStrings on AppStrings {
       isItalian ? 'Arrestata: ha segnalato un errore.' : 'Stopped: it reported an error.';
   String get surfaceVisualExited =>
       isItalian ? 'Arrestata: il processo che la disegnava è terminato.' : 'Stopped: its renderer ended.';
+  String get surfaceVisualLoading => isItalian ? 'Caricamento della visualizzazione…' : 'Loading the visual…';
+  String get surfaceVisualLoadFailed =>
+      isItalian ? 'Non è stato possibile caricare la visualizzazione.' : 'This visual could not be loaded.';
+  String get surfaceVisualRetry => isItalian ? 'Riprova' : 'Try again';
   String get surfaceVisualShowSource => isItalian ? 'Mostra il sorgente' : 'Show source';
   String get surfaceVisualHideSource => isItalian ? 'Nascondi il sorgente' : 'Hide source';
   String surfaceVisualSourceTruncated(int shown, int total) => isItalian

@@ -15,6 +15,8 @@ import 'chat_search_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
 import 'native_surface_content.dart';
+import 'native_surface_deferred.dart';
+import 'native_surface_source.dart';
 import 'native_surface_height.dart';
 import 'native_surface_review.dart';
 import 'expanded_surface.dart';
@@ -187,13 +189,31 @@ class NativeSurfaceBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (surface.deferred) {
+      return DeferredSurface(
+        sessionId: sessionId,
+        surface: surface,
+        placeholderHeight: customVisualHeight,
+        builder: (loaded) =>
+            NativeSurfaceBody(sessionId: sessionId, surface: loaded, view: view, expanded: expanded, newest: newest),
+      );
+    }
     if (surface.visual case final visual?) {
       return CustomVisual(sessionId: sessionId, surface: surface, visual: visual, view: view, newest: newest);
     }
     if (surface.components.isEmpty) {
-      return Text(
+      final notice = Text(
         ref.watch(appStringsProvider).transcriptSurfaceUnsupported,
         style: FrameText.of(context).label.copyWith(color: context.tokens.textMuted),
+      );
+      final source = surface.unsupportedSource;
+      if (source == null) return notice;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          notice,
+          VisualSource(source: source, view: view),
+        ],
       );
     }
     // A surface still being written has no revision to name, so it cannot submit.

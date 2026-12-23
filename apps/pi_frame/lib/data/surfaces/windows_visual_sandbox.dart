@@ -108,6 +108,7 @@ class WindowsVisualSandbox implements VisualSandboxBackend {
   @override
   Future<VisualSandboxChannel> start(VisualStart start) async {
     final libraries = await loadLibraries(start.libraries);
+    if (start.abandoned?.call() ?? false) throw StateError('The visual was left before it started.');
     final process = await launch(['--flutter-parent', '$parentPid', '--expect-runtime', runtime]);
     return _WindowsVisualChannel(this, process, start, libraries);
   }

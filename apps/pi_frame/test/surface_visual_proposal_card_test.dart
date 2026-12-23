@@ -41,6 +41,13 @@ class _Client extends PcpClient {
   void attach(String sessionId, {int? lastSeq}) {}
 
   @override
+  Future<Map<String, dynamic>> getSurface(
+    String sessionId, {
+    required String toolCallId,
+    required int revision,
+  }) async => {'toolName': 'ui_visualize', 'definition': _call().args};
+
+  @override
   Future<Map<String, dynamic>> submitSurface(
     String sessionId,
     String text,
@@ -286,6 +293,59 @@ void main() {
     await press(tester, find.byKey(const ValueKey('surface-submission-older')));
     await press(tester, _confirm);
     expect(client.sent.single.surface['knownRevision'], 3);
+    await tester.pump(visualProposalInterval);
+  });
+
+  testWidgets('a revision made by ui_update counts as newer', (tester) async {
+    final channel = await show(tester);
+    await propose(tester, channel, _propose('Scale up', 'Run 4 workers.'));
+    await tester.pump(visualProposalArmDelay);
+    // As the daemon restores it: the call keeps its name, its arguments are the definition it published.
+    session.state = session.state.copyWith(
+      entries: parseSessionEntries([
+        {
+          'role': 'assistant',
+          'content': [
+            {'type': 'toolCall', 'id': 'call-2', 'name': 'ui_update', 'arguments': _call().args, 'surfaceRevision': 2},
+          ],
+        },
+        {'role': 'toolResult', 'toolCallId': 'call-2', 'content': 'Queue', 'isError': false},
+      ]),
+    );
+    await press(tester, _review);
+    expect(find.textContaining('did not propose this request'), findsOneWidget);
+    await tester.pump(visualProposalInterval);
+  });
+
+  testWidgets('a large visual fetched when shown proposes and sends as any other', (tester) async {
+    final named = GeneratedSurface.fromTool(
+      ToolExecutionState(
+        toolCallId: 'call-1',
+        toolName: 'ui_visualize',
+        output: 'Queue',
+        surfaceRevision: 1,
+        args: {
+          'schemaVersion': 1,
+          'title': 'Queue',
+          'alternative': 'A queue fills up.',
+          'deferred': true,
+          'visual': {'surfaceId': 'queue'},
+        },
+      ),
+    )!;
+    final channel = await show(
+      tester,
+      card: Consumer(
+        builder: (context, ref, _) =>
+            NativeSurfaceBody(sessionId: 's', surface: named, view: surfaceViewState(ref, 's', named)),
+      ),
+    );
+    await propose(tester, channel, _propose('Scale up', 'Run 4 workers.'));
+    await tester.pump(visualProposalArmDelay);
+    await press(tester, _review);
+    await press(tester, _confirm);
+    expect(client.sent.single.surface['toolCallId'], 'call-1');
+    expect(client.sent.single.surface['revision'], 1);
     await tester.pump(visualProposalInterval);
   });
 

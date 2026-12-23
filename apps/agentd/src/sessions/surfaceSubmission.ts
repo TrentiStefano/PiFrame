@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { SurfaceDefinition } from '@piframe/pcp-ts';
 import { createCodedError, isRecord, type JsonRecord } from '../errors/errors.js';
 import { isSurfaceTool } from './surfaceHistory.js';
+import { surfaceSchemaVersion } from './surfaceSchema.js';
 
 // Bounds on a submission as a whole. Each value is also checked against the field it belongs to.
 const maxTextBytes = 128 * 1024;
@@ -33,8 +34,12 @@ function recorded(entries: JsonRecord[], surface: JsonRecord): Component[] | nul
       // A view kept only as its summary has nothing to send.
       const created = (block.arguments as Partial<SurfaceDefinition>).message?.createSurface;
       if (created && created.surfaceId === surface.surfaceId && created.components?.length) return created.components;
-      const { visual } = block.arguments as { visual?: { surfaceId?: unknown } };
-      if (visual && visual.surfaceId === surface.surfaceId) return null;
+      // A visual of another schema version keeps its program to read; no client runs it, so it submits nothing.
+      const { visual, schemaVersion } = block.arguments as {
+        visual?: { surfaceId?: unknown };
+        schemaVersion?: unknown;
+      };
+      if (schemaVersion === surfaceSchemaVersion && visual?.surfaceId === surface.surfaceId) return null;
     }
   }
   return refuse('this session has no such view revision.');
