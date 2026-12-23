@@ -121,10 +121,15 @@ test('the installed Pi gives a side worker exactly the read and rendering tools'
     }
 
     const offered = readProperty(requests[0], 'tools') as unknown[];
-    assert.deepEqual(
-      offered.map((tool) => String(readProperty(readProperty(tool, 'function'), 'name'))).sort(),
-      ['find', 'grep', 'ls', 'read', 'ui_examples', 'ui_render', 'ui_update']
-    );
+    assert.deepEqual(offered.map((tool) => String(readProperty(readProperty(tool, 'function'), 'name'))).sort(), [
+      'find',
+      'grep',
+      'ls',
+      'read',
+      'ui_examples',
+      'ui_render',
+      'ui_update'
+    ]);
     const completed = events().find((event) => event.type === 'tool.completed');
     const result = readProperty(completed?.payload, 'result');
     assert.equal(readProperty(completed?.payload, 'isError'), false);

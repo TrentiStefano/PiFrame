@@ -67,7 +67,7 @@ export class FakePiTransport implements PiTransport {
         method: 'setStatus',
         statusKey: 'piframe-side-tools',
         statusText: JSON.stringify(this.reportedTools)
-      } as PiEvent);
+      });
   }
 
   public pushEvent(event: PiEvent): void {

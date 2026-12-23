@@ -11,6 +11,7 @@ import 'package:pi_frame/features/side/side_panel.dart';
 import 'package:pi_frame/features/side/side_provider.dart';
 import 'package:pi_frame/features/transcript/expanded_surface.dart';
 import 'package:pi_frame/features/transcript/native_surface.dart';
+import 'package:pi_frame/features/transcript/native_surface_view_state.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
@@ -171,6 +172,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField), 'Grace');
     await tester.pump();
     expect(find.text('Grace'), findsOneWidget);
+    // The main session's view under the same surface ID, even from a call of the same ID, is another view.
+    final states = container.read(nativeSurfaceViewStatesProvider);
+    expect(states.of((_stream, 'plan'), (1, 'call_1'), const {}).isPristine, isFalse);
+    expect(states.of((_parent, 'plan'), (1, 'call_1'), const {}).isPristine, isTrue);
   });
 
   testWidgets('it offers copy and export, but no submission, source or expanded view', (tester) async {

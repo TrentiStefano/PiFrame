@@ -1,0 +1,640 @@
+{
+  "name": "side-surface",
+  "events": [
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "{{prompt}}",
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "side_latency",
+              "name": "ui_render",
+              "arguments": {
+                "schemaVersion": 1,
+                "title": "Slow services",
+                "alternative": "api 120 ms, db 640 ms, cache 18 ms at p95.",
+                "message": {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "latency",
+                    "catalogId": "piframe:1",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "tabs",
+                          "send"
+                        ]
+                      },
+                      {
+                        "id": "tabs",
+                        "component": "Tabs",
+                        "tabs": [
+                          {
+                            "label": "Chart",
+                            "child": "chart"
+                          },
+                          {
+                            "label": "Services",
+                            "child": "services"
+                          },
+                          {
+                            "label": "Notes",
+                            "child": "note"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "chart",
+                        "component": "Chart",
+                        "kind": "bar",
+                        "stacked": false,
+                        "label": "p95 latency",
+                        "xLabel": "Service",
+                        "yLabel": "Milliseconds",
+                        "categories": [
+                          "api",
+                          "db",
+                          "cache"
+                        ],
+                        "series": [
+                          {
+                            "label": "Today",
+                            "values": [
+                              120,
+                              640,
+                              18
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "services",
+                        "component": "Table",
+                        "columns": [
+                          {
+                            "label": "Service",
+                            "kind": "text",
+                            "total": false
+                          },
+                          {
+                            "label": "p95 (ms)",
+                            "kind": "number",
+                            "total": false
+                          }
+                        ],
+                        "rows": [
+                          {
+                            "id": "r1",
+                            "cells": [
+                              "api",
+                              120
+                            ]
+                          },
+                          {
+                            "id": "r2",
+                            "cells": [
+                              "db",
+                              640
+                            ]
+                          },
+                          {
+                            "id": "r3",
+                            "cells": [
+                              "cache",
+                              18
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "note",
+                        "component": "TextField",
+                        "label": "Your note",
+                        "value": "",
+                        "required": false,
+                        "maxLength": 200,
+                        "disabled": false
+                      },
+                      {
+                        "id": "send",
+                        "component": "Button",
+                        "label": "Send to Pi",
+                        "action": {
+                          "type": "submit",
+                          "intent": "Look into the slow service."
+                        },
+                        "disabled": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_start",
+        "toolName": "ui_render",
+        "toolCallId": "side_latency",
+        "args": {
+          "schemaVersion": 1,
+          "title": "Slow services",
+          "alternative": "api 120 ms, db 640 ms, cache 18 ms at p95.",
+          "message": {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "latency",
+              "catalogId": "piframe:1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Column",
+                  "children": [
+                    "tabs",
+                    "send"
+                  ]
+                },
+                {
+                  "id": "tabs",
+                  "component": "Tabs",
+                  "tabs": [
+                    {
+                      "label": "Chart",
+                      "child": "chart"
+                    },
+                    {
+                      "label": "Services",
+                      "child": "services"
+                    },
+                    {
+                      "label": "Notes",
+                      "child": "note"
+                    }
+                  ]
+                },
+                {
+                  "id": "chart",
+                  "component": "Chart",
+                  "kind": "bar",
+                  "stacked": false,
+                  "label": "p95 latency",
+                  "xLabel": "Service",
+                  "yLabel": "Milliseconds",
+                  "categories": [
+                    "api",
+                    "db",
+                    "cache"
+                  ],
+                  "series": [
+                    {
+                      "label": "Today",
+                      "values": [
+                        120,
+                        640,
+                        18
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "services",
+                  "component": "Table",
+                  "columns": [
+                    {
+                      "label": "Service",
+                      "kind": "text",
+                      "total": false
+                    },
+                    {
+                      "label": "p95 (ms)",
+                      "kind": "number",
+                      "total": false
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "id": "r1",
+                      "cells": [
+                        "api",
+                        120
+                      ]
+                    },
+                    {
+                      "id": "r2",
+                      "cells": [
+                        "db",
+                        640
+                      ]
+                    },
+                    {
+                      "id": "r3",
+                      "cells": [
+                        "cache",
+                        18
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "note",
+                  "component": "TextField",
+                  "label": "Your note",
+                  "value": "",
+                  "required": false,
+                  "maxLength": 200,
+                  "disabled": false
+                },
+                {
+                  "id": "send",
+                  "component": "Button",
+                  "label": "Send to Pi",
+                  "action": {
+                    "type": "submit",
+                    "intent": "Look into the slow service."
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "tool_execution_end",
+        "toolName": "ui_render",
+        "toolCallId": "side_latency",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Slow services\napi 120 ms, db 640 ms, cache 18 ms at p95."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Slow services",
+              "alternative": "api 120 ms, db 640 ms, cache 18 ms at p95.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "latency",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "tabs",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "tabs",
+                      "component": "Tabs",
+                      "tabs": [
+                        {
+                          "label": "Chart",
+                          "child": "chart"
+                        },
+                        {
+                          "label": "Services",
+                          "child": "services"
+                        },
+                        {
+                          "label": "Notes",
+                          "child": "note"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "chart",
+                      "component": "Chart",
+                      "kind": "bar",
+                      "stacked": false,
+                      "label": "p95 latency",
+                      "xLabel": "Service",
+                      "yLabel": "Milliseconds",
+                      "categories": [
+                        "api",
+                        "db",
+                        "cache"
+                      ],
+                      "series": [
+                        {
+                          "label": "Today",
+                          "values": [
+                            120,
+                            640,
+                            18
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "services",
+                      "component": "Table",
+                      "columns": [
+                        {
+                          "label": "Service",
+                          "kind": "text",
+                          "total": false
+                        },
+                        {
+                          "label": "p95 (ms)",
+                          "kind": "number",
+                          "total": false
+                        }
+                      ],
+                      "rows": [
+                        {
+                          "id": "r1",
+                          "cells": [
+                            "api",
+                            120
+                          ]
+                        },
+                        {
+                          "id": "r2",
+                          "cells": [
+                            "db",
+                            640
+                          ]
+                        },
+                        {
+                          "id": "r3",
+                          "cells": [
+                            "cache",
+                            18
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "TextField",
+                      "label": "Your note",
+                      "value": "",
+                      "required": false,
+                      "maxLength": 200,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send to Pi",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Look into the slow service."
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "isError": false
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolName": "ui_render",
+          "toolCallId": "side_latency",
+          "content": [
+            {
+              "type": "text",
+              "text": "Slow services\napi 120 ms, db 640 ms, cache 18 ms at p95."
+            }
+          ],
+          "details": {
+            "revision": 1,
+            "definition": {
+              "schemaVersion": 1,
+              "title": "Slow services",
+              "alternative": "api 120 ms, db 640 ms, cache 18 ms at p95.",
+              "message": {
+                "version": "1.0",
+                "createSurface": {
+                  "surfaceId": "latency",
+                  "catalogId": "piframe:1",
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Column",
+                      "children": [
+                        "tabs",
+                        "send"
+                      ]
+                    },
+                    {
+                      "id": "tabs",
+                      "component": "Tabs",
+                      "tabs": [
+                        {
+                          "label": "Chart",
+                          "child": "chart"
+                        },
+                        {
+                          "label": "Services",
+                          "child": "services"
+                        },
+                        {
+                          "label": "Notes",
+                          "child": "note"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "chart",
+                      "component": "Chart",
+                      "kind": "bar",
+                      "stacked": false,
+                      "label": "p95 latency",
+                      "xLabel": "Service",
+                      "yLabel": "Milliseconds",
+                      "categories": [
+                        "api",
+                        "db",
+                        "cache"
+                      ],
+                      "series": [
+                        {
+                          "label": "Today",
+                          "values": [
+                            120,
+                            640,
+                            18
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "services",
+                      "component": "Table",
+                      "columns": [
+                        {
+                          "label": "Service",
+                          "kind": "text",
+                          "total": false
+                        },
+                        {
+                          "label": "p95 (ms)",
+                          "kind": "number",
+                          "total": false
+                        }
+                      ],
+                      "rows": [
+                        {
+                          "id": "r1",
+                          "cells": [
+                            "api",
+                            120
+                          ]
+                        },
+                        {
+                          "id": "r2",
+                          "cells": [
+                            "db",
+                            640
+                          ]
+                        },
+                        {
+                          "id": "r3",
+                          "cells": [
+                            "cache",
+                            18
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "note",
+                      "component": "TextField",
+                      "label": "Your note",
+                      "value": "",
+                      "required": false,
+                      "maxLength": 200,
+                      "disabled": false
+                    },
+                    {
+                      "id": "send",
+                      "component": "Button",
+                      "label": "Send to Pi",
+                      "action": {
+                        "type": "submit",
+                        "intent": "Look into the slow service."
+                      },
+                      "disabled": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "isError": false
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_start"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The database is the slow one.\n\n[[surface:latency]]\n\nIts p95 is five times that of the API."
+            }
+          ],
+          "timestamp": "{{now}}"
+        }
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "turn_end"
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_end",
+        "messages": []
+      }
+    },
+    {
+      "delayMs": 10,
+      "event": {
+        "type": "agent_settled"
+      }
+    }
+  ]
+}

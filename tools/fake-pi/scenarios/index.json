@@ -442,5 +442,10 @@
       "tool timeline",
       "streamed tool arguments"
     ]
+  },
+  {
+    "name": "side-surface",
+    "description": "A side conversation's answer with a native view: chart, table, a local field and a submit button it cannot use.",
+    "covers": ["generated surfaces", "side conversations"]
   }
 ]

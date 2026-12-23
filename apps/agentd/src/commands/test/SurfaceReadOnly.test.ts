@@ -8,7 +8,6 @@ import * as path from 'node:path';
 import type { PcpCommandType } from '@piframe/pcp-ts';
 import { Dispatcher } from '../Dispatcher.js';
 import { Session } from '../../sessions/Session.js';
-import type { StdioPiTransport } from '../../pi/StdioPiTransport.js';
 import {
   at,
   commandEnvelope,
@@ -18,6 +17,7 @@ import {
   fakePiPackages,
   fakeRegistry,
   fakeRemoteManager,
+  fakeWorker,
   parseSent,
   type SentMessage
 } from './fakes.js';
@@ -40,9 +40,7 @@ const definition = {
     createSurface: {
       surfaceId: 'plan',
       catalogId: 'piframe:1',
-      components: [
-        { id: 'root', component: 'Button', label: 'Send', action: { type: 'submit', intent: 'Build it.' } }
-      ]
+      components: [{ id: 'root', component: 'Button', label: 'Send', action: { type: 'submit', intent: 'Build it.' } }]
     }
   }
 };
@@ -81,8 +79,13 @@ function fixture(kind: 'writable' | 'terminal' | 'subagent' | 'viewOnly') {
   session.restoreTranscript(structuredClone(history));
   session.readOnly = kind === 'terminal';
   const reached: string[] = [];
-  const worker = { send: async (command: { command: string }) => (reached.push(command.command), { data: {} }) };
-  session.worker = worker as unknown as StdioPiTransport;
+  const worker = fakeWorker({
+    send: async (command) => {
+      reached.push(command.command);
+      return { type: 'response', success: true, data: {} };
+    }
+  });
+  session.worker = worker;
   const dispatcher = new Dispatcher(
     fakeRegistry({
       getSession: (wanted: string) => (wanted === session.id ? session : undefined),
@@ -91,7 +94,7 @@ function fixture(kind: 'writable' | 'terminal' | 'subagent' | 'viewOnly') {
       ensureWorkerForSession: async () => {
         // As the registry does: a session a terminal owns never gets a worker.
         if (session.readOnly) throw new Error('External session is read-only.');
-        return worker as unknown as StdioPiTransport;
+        return worker;
       }
     }),
     fakeConnectionManager({ broadcast() {}, broadcastLocal() {} }),
@@ -107,8 +110,16 @@ function fixture(kind: 'writable' | 'terminal' | 'subagent' | 'viewOnly') {
     const ids = { id: `m${counter}`, commandId: `cmd_${counter}`, sessionId: session.id };
     await dispatcher.handle(conn, commandEnvelope(type, payload, ids));
     return {
-      code: at(sent.find((message) => message.kind === 'error'), 'payload', 'code'),
-      data: at(sent.find((message) => message.kind === 'result'), 'payload', 'data'),
+      code: at(
+        sent.find((message) => message.kind === 'error'),
+        'payload',
+        'code'
+      ),
+      data: at(
+        sent.find((message) => message.kind === 'result'),
+        'payload',
+        'data'
+      ),
       failed: sent.some((message) => message.kind === 'error')
     };
   };
@@ -153,10 +164,7 @@ for (const [name, kind, accepted] of [
     const { run, reached } = fixture(kind);
     for (const type of ['agent.prompt', 'agent.steer', 'agent.followUp'] as const)
       assert.equal((await run(type, { text: referencing })).failed, !accepted, type);
-    assert.equal(
-      (await run('agent.prompt', { text: referencing, referenceSubmissionId: 'r1' })).failed,
-      !accepted
-    );
+    assert.equal((await run('agent.prompt', { text: referencing, referenceSubmissionId: 'r1' })).failed, !accepted);
     assert.equal(reached.length, accepted ? 4 : 0);
   });
 }

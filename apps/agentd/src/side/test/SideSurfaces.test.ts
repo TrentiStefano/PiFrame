@@ -14,13 +14,7 @@ import { listSurfaces } from '../../sessions/surfaceIndex.js';
 import { errorCode, errorMessage } from '../../errors/errors.js';
 import type { PiEvent } from '../../pi/piCommands.js';
 import type { PcpCommandType } from '@piframe/pcp-ts';
-import {
-  at,
-  commandEnvelope,
-  fakeConnection,
-  parseSent,
-  type SentMessage
-} from '../../commands/test/fakes.js';
+import { at, commandEnvelope, fakeConnection, parseSent, type SentMessage } from '../../commands/test/fakes.js';
 import { createSideTestContext } from './fakes.js';
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'piframe-side-surfaces-'));

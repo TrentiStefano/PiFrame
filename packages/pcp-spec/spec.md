@@ -238,9 +238,15 @@ These authenticated local-daemon commands discover, inspect, and update subagent
 Ephemeral, read-only side conversations allow the user to ask auxiliary questions against a snapshot of the active workspace session without altering session transcript, journals, or disk state.
 
 - `side.open` payload `{sessionId, question?}` → `{sideId, streamId}`. Opens an ephemeral read-only side conversation for the given parent session. Requires control mode when remote. At most 1 active side thread per parent session and max 4 overall.
-- `side.prompt` payload `{sideId, text}` → `{prompted: true}`. Submits a user question to an active side thread. Requires control mode when remote.
+- `side.prompt` payload `{sideId, text}` → `{prompted: true}`. Submits a user question to an active side thread. Requires control mode when remote. A text whose last line is a `PiFrame references:` line is refused with `COMMAND_REJECTED`, as is such a `question` of `side.open`.
 - `side.abort` payload `{sideId}` → `{aborted: true}`. Aborts any in-flight response generation in the side thread. Permitted in view and control modes.
 - `side.close` payload `{sideId}` → `{closed: true}`. Terminates the side thread, kills worker, and cleans up temporary runtime context files. Permitted in view and control modes.
+
+A side stream accepts `session.attach`, `session.detach` and these `side.*` commands; every other command for it is refused with `SIDE_STREAM_READ_ONLY`.
+
+#### Views in a side conversation
+
+A side worker has PiFrame's `ui_render`, `ui_update` and `ui_examples` beside `read`, `grep`, `find` and `ls`, and no other tool; a worker that reports another, or does not report, is stopped (`SIDE_UNSAFE_TOOLS`). Views are native only and follow the shared generation mode. They travel as ordinary tool events on the side stream and exist only in its buffer: no journal, snapshot, session file, `session.listSurfaces`, `session.getSurface`, saved edit, submission, reference or fork holds them, and `ui_update` reaches only views of its own conversation. A surface ID used there and in the main session names two unrelated views. A client draws them under the stream's ID, offers local exploration, copy and static export, and drops them when the conversation ends.
 
 ### 4.6 Client timing commands
 
@@ -687,7 +693,7 @@ A custom visual's proposal is sent the same way. Its message is quoted line by l
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
 adds `surface`: those four fields, `submissionId`, a client-generated ID of up to 64 letters, digits, `_` or `-`,
 and optionally `knownSubmissions` and `knownRevision`. Only `text` reaches Pi. The daemon rejects a new submission
-when the session is read-only, the call, surface and revision are not in its history, the values are not exactly the
+when the session is read-only or a subagent's transcript, the call, surface and revision are not in its history, the values are not exactly the
 enabled fields of that revision or do not fit them, images are attached, `text` starts with `/`, its last line
 disagrees with `surface`, or `text` exceeds 128 KiB or `values` 64 KiB.
 
@@ -742,7 +748,7 @@ view is meant and no definition is sent: Pi reads it with `ui_inspect`. `selecti
 Nothing else can be selected; a custom visual is only referenced whole. A message carries 1 to 4 references, and the
 encoded `selection` of one holds at most 8 KiB.
 
-The daemon checks the last line of every such message, whoever composed it: the session is not read-only, `text` does
+The daemon checks the last line of every such message, whoever composed it: the session is not read-only or a subagent's, `text` does
 not start with `/`, each call published that revision on the session's active branch with that `surfaceId`, `title`
 and `type`, and the recorded revision holds every selected item with those values. A revision the reader saved (`toolCallId` starting `edit_`) is checked in the same way. Anything else is refused with
 `COMMAND_REJECTED` and nothing reaches Pi. To retry a send whose answer was lost, `agent.prompt` also takes
