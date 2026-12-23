@@ -158,10 +158,7 @@ Firefox (`PF_FIREFOX` to override) and the Playwright WebKit of the remote phone
 
 ```sh
 pnpm --filter @piframe/agentd run build
-cd apps/pi_frame
-flutter build web --target tool/visual_sandbox_probe/main.dart --release --no-web-resources-cdn --pwa-strategy=none --output build/visual-sandbox-probe
-cd ../..
-node tools/generated-surface-web/product-check.mjs            # about 6 minutes, Windows only
+node tools/generated-surface-web/product-check.mjs            # builds the page, then about 6 minutes, Windows only
 ```
 
 Outcomes are recorded in [product-expected.json](../../../tools/generated-surface-web/product-expected.json)

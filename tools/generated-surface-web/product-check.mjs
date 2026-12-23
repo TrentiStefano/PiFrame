@@ -5,13 +5,14 @@
 //   node tools/generated-surface-web/product-check.mjs --record   write what was observed
 //
 // Egress is judged as in isolation-check.mjs: a path is blocked only when the control run, with no sandbox and no
-// policy, reached its listener. Windows only (it reads processes with PowerShell). See the README for the builds.
+// policy, reached its listener. Windows only (it reads processes with PowerShell). It builds the page itself.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { launchFirefox } from './firefox.mjs';
 import { startProbeServer } from './probe/server.mjs';
 import { surfaceProbe } from './probe/surface.js';
@@ -483,6 +484,11 @@ async function canvasInput(app) {
   }
 }
 
+// Always built here: a page left from before a change would be attacked instead of the change.
+execSync(
+  'flutter build web --target tool/visual_sandbox_probe/main.dart --release --no-web-resources-cdn --pwa-strategy=none --output build/visual-sandbox-probe',
+  { cwd: fileURLToPath(new URL('../../apps/pi_frame/', import.meta.url)), stdio: 'inherit' }
+);
 const observed = {};
 const app = await startProductServer();
 const listeners = await startProbeServer();
