@@ -1865,7 +1865,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       live: liveState,
       showIntermediateAnswers: stepGroupingSettings.showIntermediateAnswers,
     );
-    _surfacePlacement = placeSurfaceAnswers(blocks, liveState);
+    _surfacePlacement = placeSurfaceAnswers(blocks, liveState, edits: sessionState.surfaceEdits);
     _surfaceKeys.removeWhere((identity, _) => !_surfacePlacement.rows.containsKey(identity.$2));
     final hasLiveSurface = _surfacePlacement.answers.containsKey(chatSearchLiveKey);
     if (isGroupedMode && hasLiveSurface && blocks.lastOrNull is! LiveTailBlock) {

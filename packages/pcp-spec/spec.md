@@ -753,14 +753,47 @@ later answer gets its own. Earlier views keep their revision and are marked when
 form edits are client-local. They carry to a later revision when the component with the same ID keeps its
 type and still accepts the value.
 
+### Saving an edited surface
+
+A user can edit the definition of a published revision (for a custom visual, its program and data). The edit stays
+in the client until the user saves it or sends it to Pi. Sending is an ordinary `agent.prompt` that the client
+composes and the user confirms; PiFrame limits that message to 32 KiB of UTF-8.
+
+`surface.validate` (payload `{definition}`, no session) answers `{error}`: null, or why `ui_render` or
+`ui_visualize` would refuse the definition. It changes nothing and view-only devices may call it.
+
+`session.saveSurface` (payload `{surfaceId, baseRevision, definition}`) saves the definition as the revision after
+`baseRevision` and answers `{surfaceId, revision, toolCallId, entryId, title, alternative, custom}`. The daemon
+validates the definition again. It refuses a read-only session, a side conversation, a view-only device, a different
+surface ID or kind (native or custom), and any save while Pi's run is active. A base that is no longer the latest
+revision is refused with `details.surfaceConflict.latestRevision`; checking and writing are one synchronous step, so
+two clients get one revision each or a conflict and a number is never used twice. Repeating a save whose answer was
+lost returns the saved revision again.
+
+The daemon never edits Pi's session files. It keeps each edit in its own store, keyed by session ID and anchored to
+the last recorded entry of the branch at the time of the save. An edit is part of a branch only when that entry is:
+a fork from that entry or later copies it, an earlier fork does not, and deleting the session deletes it. `toolCallId`
+is an `edit_` identifier that stands where a tool call ID names a published revision, in `session.listSurfaces`
+(where the revision also carries `editedByUser: true`), `session.getSurface` and form submissions.
+
+Clients learn of edits from the `surface.edited` event, whose payload is the answer above, and from the snapshot's
+`surfaceEdits` array (absent when empty). No message is added to the transcript: the answer that published the
+surface keeps its own revision and marks that a newer one exists.
+
+Pi's worker reads the daemon's store on each use, so a worker that is already running sees a save without a restart.
+`ui_inspect` and the context summary return the user's revision as the latest and mark it as edited by the user, a
+system prompt section lists the surfaces whose latest revision is the user's (identifiers and numbers only), and
+`ui_update` or `ui_visualize` on one is refused as stale until `ui_inspect` has returned that revision.
+
 ### Reading surfaces back
 
-`ui_inspect` is a main-worker tool that reads Pi's active branch and nothing else. Its arguments are all optional.
+`ui_inspect` is a main-worker tool that reads Pi's active branch, with the revisions the user saved on it, and
+nothing else. Its arguments are all optional.
 Without `surfaceId` it lists each surface's ID, title, type (`native` or `custom`) and latest revision. With
 `surfaceId` it returns one revision (`revision`, by default the latest): the definition (for a custom visual with its
 source as written, then its data, and the `baseRevision` to change it with), or only the components
 named in `componentIds`, and any values the user submitted from that revision. It never returns unsent edits,
-another branch or session, or files of the daemon's store. One answer holds at most 24,000 characters of content;
+another branch or session, or anything else of the daemon's store. One answer holds at most 24,000 characters of content;
 a cut answer names the `offset` that continues it. It changes nothing, so it stays available when generation is
 `off`.
 

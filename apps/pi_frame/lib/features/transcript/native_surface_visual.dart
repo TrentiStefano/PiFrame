@@ -13,6 +13,7 @@ import '../../data/surfaces/visual_sandbox.dart';
 import '../../data/surfaces/visual_sandbox_registry.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_component_state.dart';
+import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_visual.dart';
 import '../../ui/frame_linear_progress.dart';
 import 'native_surface_proposal.dart';
@@ -52,7 +53,12 @@ class CustomVisual extends ConsumerStatefulWidget {
     required this.visual,
     required this.view,
     this.newest,
+    this.preview = false,
   });
+
+  /// An edit that is not published: it runs under the same sandbox and limits, and nothing it does is reported,
+  /// proposed or sent.
+  final bool preview;
 
   /// The newest revision, where the loaded chat may not hold it.
   final GeneratedSurface? newest;
@@ -189,6 +195,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
 
   void _report(VisualSandboxSession session) {
     final surface = widget.surface;
+    // Neither a preview nor what a reader wrote is Pi's to repair.
+    if (widget.preview || isSavedSurfaceEdit(surface.toolCallId)) return;
     final (reason, id, revision) = (session.diagnosis, surface.surfaceId, surface.revision);
     if (reason == null || id == null || revision == null || surface.toolCallId == null) return;
     ref.read(visualFailureReporterProvider)(
@@ -282,7 +290,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                   VisualUnavailable.executionOff => strings.surfaceVisualExecutionOff,
                 })
               else if (run.failure case final failure?)
-                if (run.diagnosis case final problem?)
+                if (run.diagnosis case final problem?
+                    when !widget.preview && !isSavedSurfaceEdit(widget.surface.toolCallId))
                   // The room the renderer and the row had, so that nothing around the card moves.
                   ConstrainedBox(
                     constraints: BoxConstraints(minHeight: customVisualHeight + (_hasRow(run) ? rowHeight : 0)),
@@ -320,7 +329,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
         );
         // PiFrame's own row, above the frame. Its place is kept from the start for a program that names the message,
         // so that a proposal moves nothing.
-        final row = unavailable == null && run.failure == null && _hasRow(run);
+        final row = !widget.preview && unavailable == null && run.failure == null && _hasRow(run);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

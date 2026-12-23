@@ -417,6 +417,40 @@ class PcpClient {
         ),
       );
 
+  /// Saves [definition] as the revision after [baseRevision] (PCP spec, "Saving an edited surface").
+  Future<Map<String, dynamic>> saveSurface(
+    String sessionId, {
+    required String surfaceId,
+    required int baseRevision,
+    required Map<String, dynamic> definition,
+  }) => sendCommand(
+    PcpCommand(
+      protocol: 1,
+      id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+      ts: DateTime.now().millisecondsSinceEpoch,
+      sessionId: sessionId,
+      commandId: newCommandId('save'),
+      type: 'session.saveSurface',
+      payload: {'surfaceId': surfaceId, 'baseRevision': baseRevision, 'definition': definition},
+    ),
+  );
+
+  /// What keeps [definition] from being published, or null. It changes nothing.
+  Future<String?> validateSurface(Map<String, dynamic> definition) async {
+    final response = await sendCommand(
+      PcpCommand(
+        protocol: 1,
+        id: 'cmd_${DateTime.now().millisecondsSinceEpoch}',
+        ts: DateTime.now().millisecondsSinceEpoch,
+        commandId: newCommandId('validate'),
+        type: 'surface.validate',
+        payload: {'definition': definition},
+      ),
+    );
+    final data = response['data'] as Map<String, dynamic>? ?? response;
+    return data['error'] as String?;
+  }
+
   /// Tells the daemon that a custom visual failed to run here (PCP spec, "Repair").
   Future<Map<String, dynamic>> reportSurfaceFailure(String sessionId, Map<String, dynamic> failure) => sendCommand(
     PcpCommand(

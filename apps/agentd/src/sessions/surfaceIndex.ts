@@ -19,6 +19,7 @@ type Publication = {
   revision: number;
   surfaceId?: string;
   definition: JsonRecord & { title: string };
+  editedByUser: boolean;
 };
 
 function* publications(entries: JsonRecord[]): Generator<Publication> {
@@ -33,6 +34,7 @@ function* publications(entries: JsonRecord[]): Generator<Publication> {
       toolName: String(result.toolName),
       revision,
       surfaceId: surfaceIdOf(definition),
+      editedByUser: block.editedByUser === true,
       definition: definition as JsonRecord & { title: string }
     };
   }
@@ -42,16 +44,16 @@ export function listSurfaces(entries: JsonRecord[]) {
   type Listed = {
     surfaceId?: string;
     title: string;
-    revisions: Array<{ revision: number; entryId: string; toolCallId: string }>;
+    revisions: Array<{ revision: number; entryId: string; toolCallId: string; editedByUser?: true }>;
   };
   const surfaces = new Map<string, Listed>();
   let truncated = false;
-  for (const { entryId, toolCallId, revision, surfaceId, definition } of publications(entries)) {
+  for (const { entryId, toolCallId, revision, surfaceId, definition, editedByUser } of publications(entries)) {
     // A view from before surface ids stands alone under its call.
     const identity = surfaceId ?? toolCallId;
     const listed = surfaces.get(identity) ?? { surfaceId, title: '', revisions: [] };
     listed.title = definition.title.slice(0, maxTitleCharacters);
-    listed.revisions.push({ revision, entryId, toolCallId });
+    listed.revisions.push({ revision, entryId, toolCallId, ...(editedByUser && { editedByUser }) });
     if (listed.revisions.length > maxListedRevisions) {
       listed.revisions.shift();
       truncated = true;

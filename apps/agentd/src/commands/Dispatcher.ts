@@ -17,6 +17,8 @@ import { WorkspaceWatcher, createWorkspaceWatchDeps } from '../workspace/Workspa
 import { SessionIndex } from '../sessions/SessionIndex.js';
 import { deletePins, isPinnable, pinRail, readPins, setPinned } from '../sessions/pinStore.js';
 import { findSurface, listSurfaces } from '../sessions/surfaceIndex.js';
+import { saveSurfaceEdit, withSurfaceEdits } from '../sessions/surfaceEdits.js';
+import { surfaceDefinitionError } from '../sessions/surfaceValidation.js';
 import { applyContextPolicy, physicalModel } from '../pi/contextLimitExtension.js';
 import {
   DEFAULT_COMPACTION_RESERVE_PERCENT,
@@ -610,6 +612,8 @@ export class Dispatcher {
         'session.getPins',
         'session.listSurfaces',
         'session.getSurface',
+        // Checks a definition for a preview and changes nothing.
+        'surface.validate',
         'session.subagents',
         'session.getSubagentEntries',
         'agent.getModels',
@@ -653,6 +657,7 @@ export class Dispatcher {
         'surface.setPreferences',
         // It reaches the running agent, so a view-only device may not send it.
         'surface.reportFailure',
+        'session.saveSurface',
         'session.rename',
         'session.fork',
         'session.clone',
@@ -1778,15 +1783,31 @@ export class Dispatcher {
       case 'session.listSurfaces': {
         const session = await this.requireWorkspaceSession(sessionId);
         // A subagent's session has no surfaces of its own.
-        return listSurfaces(session.isSubsession ? [] : session.entries);
+        return listSurfaces(session.isSubsession ? [] : withSurfaceEdits(session.id, session.entries));
       }
 
       case 'session.getSurface': {
         const session = await this.requireWorkspaceSession(sessionId);
-        const found = !session.isSubsession && findSurface(session.entries, payload.toolCallId, payload.revision);
+        const found =
+          !session.isSubsession &&
+          findSurface(withSurfaceEdits(session.id, session.entries), payload.toolCallId, payload.revision);
         if (!found) throw createCodedError('This session has no such surface revision.', 'COMMAND_REJECTED');
         return found;
       }
+
+      case 'session.saveSurface': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        const saved = await saveSurfaceEdit(session, payload);
+        // A repeated save returns the revision it already announced.
+        if (!session.announcedEdits.has(saved.toolCallId)) {
+          session.announcedEdits.add(saved.toolCallId);
+          session.emitCustomEvent('surface.edited', { ...saved });
+        }
+        return saved;
+      }
+
+      case 'surface.validate':
+        return { error: await surfaceDefinitionError(payload.definition) };
 
       // Not dispatched by this switch: they fall through to the rejection below.
       case 'agent.abortRetry':

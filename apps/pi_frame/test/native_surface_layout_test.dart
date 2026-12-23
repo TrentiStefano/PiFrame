@@ -78,7 +78,8 @@ void main() {
     await show(FrameTokens.dark, 620);
     expect(find.text('A worker handles each task.'), findsOneWidget);
     expect(tester.getTopLeft(find.text('Stable')).dx, greaterThan(tester.getTopLeft(details).dx));
-    // The surface's expand control comes first.
+    // The surface's menu and expand controls come first.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);

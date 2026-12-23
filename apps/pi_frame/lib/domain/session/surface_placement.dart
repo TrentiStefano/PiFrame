@@ -1,6 +1,7 @@
 import 'attachment_model.dart';
 import 'generated_surface.dart';
 import 'session_state.dart';
+import 'surface_edit.dart';
 import 'transcript_grouping.dart';
 
 final _placement = RegExp(r'^ {0,3}\[\[surface:([a-zA-Z][a-zA-Z0-9_-]{0,63})\]\][ \t]*$');
@@ -52,7 +53,11 @@ class SurfacePlacement {
 
 /// Surface calls and assistant prose share the order they have in the transcript. A call
 /// is displayed in a single row even when both the committed and active versions exist.
-SurfacePlacement placeSurfaceAnswers(List<TranscriptBlock> blocks, TranscriptLiveState live) {
+SurfacePlacement placeSurfaceAnswers(
+  List<TranscriptBlock> blocks,
+  TranscriptLiveState live, {
+  List<SurfaceEditRef> edits = const [],
+}) {
   final answers = <String, List<SurfaceAnswerPart>>{};
   final rows = <String, String>{};
   final calls = <String, ToolExecutionState>{};
@@ -152,7 +157,7 @@ SurfacePlacement placeSurfaceAnswers(List<TranscriptBlock> blocks, TranscriptLiv
     }
   }
   finish(running: live.isRunning);
-  _markSuperseded(answers);
+  _markSuperseded(answers, edits);
   return SurfacePlacement(answers, rows);
 }
 
@@ -169,26 +174,32 @@ GeneratedSurface? latestSurfaceRevision(SurfacePlacement placement, String ident
   return latest;
 }
 
-/// The newest published revision of a surface in the loaded chat of [state].
+/// The newest published revision of a surface in the loaded chat of [state], or one a reader saved after it.
 GeneratedSurface? latestPublishedSurface(SessionState state, String identity) {
   final live = TranscriptLiveState.fromSession(state);
-  return latestSurfaceRevision(
+  var latest = latestSurfaceRevision(
     placeSurfaceAnswers(
       TranscriptGrouper().group(entries: state.entries, mode: StepGroupingMode.full, live: live),
       live,
     ),
     identity,
   );
+  for (final edit in state.surfaceEdits) {
+    if (edit.surfaceId == identity && edit.revision > (latest?.revision ?? 0)) latest = edit.surface;
+  }
+  return latest;
 }
 
-void _markSuperseded(Map<String, List<SurfaceAnswerPart>> answers) {
+void _markSuperseded(Map<String, List<SurfaceAnswerPart>> answers, List<SurfaceEditRef> edits) {
   final newer = <String>{};
   for (final parts in answers.values.toList().reversed) {
     for (var index = parts.length - 1; index >= 0; index--) {
       final part = parts[index];
       if (part is! PlacedSurface || part.pending) continue;
       final surfaceId = part.surface?.surfaceId;
-      if (surfaceId != null && !newer.add(surfaceId)) {
+      if (surfaceId == null) continue;
+      final edited = edits.any((edit) => edit.surfaceId == surfaceId && edit.revision > (part.surface!.revision ?? 0));
+      if (!newer.add(surfaceId) || edited) {
         parts[index] = PlacedSurface(part.id, part.surface, superseded: true);
       }
     }

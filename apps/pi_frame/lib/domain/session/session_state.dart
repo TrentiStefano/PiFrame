@@ -1,3 +1,4 @@
+import 'surface_edit.dart';
 import 'agent_status.dart';
 
 class ToolExecutionState {
@@ -260,6 +261,9 @@ class SessionState {
 
   /// Untrusted ui_render fragments by call ID, discarded when the message completes.
   final Map<String, String> pendingSurfaces;
+
+  /// The revisions readers saved on the active branch, oldest first. No message of the transcript holds them.
+  final List<SurfaceEditRef> surfaceEdits;
   final Map<int, String> streamingThinkingBlocks;
   final Map<String, ToolExecutionState> activeToolCalls;
   final Map<String, String> toolOutputs;
@@ -298,6 +302,7 @@ class SessionState {
     this.entries = const [],
     this.streamingTextBlocks = const {},
     this.pendingSurfaces = const {},
+    this.surfaceEdits = const [],
     this.streamingThinkingBlocks = const {},
     this.activeToolCalls = const {},
     this.toolOutputs = const {},
@@ -353,6 +358,7 @@ class SessionState {
     List<SessionEntry>? entries,
     Map<int, String>? streamingTextBlocks,
     Map<String, String>? pendingSurfaces,
+    List<SurfaceEditRef>? surfaceEdits,
     Map<int, String>? streamingThinkingBlocks,
     Map<String, ToolExecutionState>? activeToolCalls,
     Map<String, String>? toolOutputs,
@@ -386,6 +392,7 @@ class SessionState {
       entries: entries ?? this.entries,
       streamingTextBlocks: streamingTextBlocks ?? this.streamingTextBlocks,
       pendingSurfaces: pendingSurfaces ?? this.pendingSurfaces,
+      surfaceEdits: surfaceEdits ?? this.surfaceEdits,
       streamingThinkingBlocks: streamingThinkingBlocks ?? this.streamingThinkingBlocks,
       activeToolCalls: activeToolCalls ?? this.activeToolCalls,
       toolOutputs: toolOutputs ?? this.toolOutputs,

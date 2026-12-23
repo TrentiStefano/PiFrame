@@ -58,6 +58,14 @@
     ]
   },
   {
+    "name": "surface-source",
+    "description": "One prompt each: a form to edit and save, two custom visuals to edit, then a stale update of the form.",
+    "covers": [
+      "generated surfaces",
+      "editing source"
+    ]
+  },
+  {
     "name": "surface-revisions",
     "description": "One surface per prompt: render, update in a later answer, then a rejected stale update.",
     "covers": [
