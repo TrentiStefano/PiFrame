@@ -72,13 +72,13 @@ extension TranscriptStrings on AppStrings {
   }
 
   String get surfaceHtmlUnsupportedBrowser => isItalian
-      ? 'Questo browser non può eseguire il programma: serve OffscreenCanvas.'
+      ? 'Questo browser non può eseguire il programma: richiede OffscreenCanvas.'
       : 'This browser cannot run this program: it needs OffscreenCanvas.';
   String get surfaceHtmlFailed => isItalian ? 'Il programma si è fermato:' : 'The program stopped:';
   String get surfaceHtmlBlockedTitle =>
       isItalian ? 'Non si può salvare come HTML' : 'This visual cannot be saved as HTML';
   String surfaceHtmlBlocked(List<String> libraries) => isItalian
-      ? '${libraries.join(', ')}: serve un documento, e un programma canvas non ne ha. Il file non funzionerebbe.'
+      ? '${libraries.join(', ')}: richiede un documento, e un programma canvas non ne ha. Il file non funzionerebbe.'
       : '${libraries.join(', ')}: it needs a document, and a canvas program has none. The file would not work.';
   String get surfaceHtmlNoProgram => isItalian
       ? 'Questa versione di PiFrame non può eseguire la vista, quindi non la esporta.'

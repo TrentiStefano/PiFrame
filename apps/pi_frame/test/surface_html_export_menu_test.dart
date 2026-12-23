@@ -157,7 +157,7 @@ void main() {
       await tester.pumpAndSettle();
       expect((save.files.single.$1, save.files.single.$2), ('Orbit a b.html', 'text/html'));
       final payload = _payload(save.text);
-      expect(payload['theme']['dark'], dark);
+      expect((payload['theme'] as Map)['dark'], dark);
       expect(payload['source'], _source);
       expect(payload['data'], {'period': 4});
       for (final private in [_session, 'call-private-91c2', 'numbers', 'surfaceId', 'toolCallId']) {
