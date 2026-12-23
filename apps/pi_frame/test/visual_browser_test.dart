@@ -78,10 +78,10 @@ void main() {
     });
   });
 
-  test('custom scripts stay off by default', () {
+  test('custom scripts are on by default', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    expect(container.read(visualExecutionAllowedProvider), isFalse);
+    expect(container.read(visualExecutionAllowedProvider), isTrue);
   });
 }

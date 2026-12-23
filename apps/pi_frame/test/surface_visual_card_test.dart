@@ -49,7 +49,7 @@ Widget _app(
   overrides: [
     visualPlatformProvider.overrideWithValue(platform),
     if (backend != null) verifiedVisualBackendsProvider.overrideWithValue({platform: backend}),
-    if (allowed) visualExecutionAllowedProvider.overrideWithValue(true),
+    visualExecutionAllowedProvider.overrideWithValue(allowed),
   ],
   child: MaterialApp(
     theme: ThemeData(extensions: [tokens]),
@@ -69,7 +69,7 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('with the production policy nothing runs: title, summary, reason and selectable source', (tester) async {
+  testWidgets('with custom scripts off nothing runs: title, summary, reason and selectable source', (tester) async {
     final backend = FakeVisualSandbox();
     await tester.pumpWidget(_app(_surface(_call()), backend: backend, allowed: false));
     await _settle(tester);
@@ -117,15 +117,6 @@ void main() {
     await _settle(tester);
     expect(find.text('fake renderer').hitTestable(), findsOneWidget);
     expect(find.text('Starting the visual…'), findsOneWidget);
-  });
-
-  testWidgets('a visual running in a browser says that its memory is not limited', (tester) async {
-    final backend = FakeVisualSandbox();
-    await tester.pumpWidget(_app(_surface(_call()), backend: backend, platform: VisualPlatform.web));
-    await _settle(tester);
-    backend.channels.single.ready();
-    await tester.pump();
-    expect(find.text('The browser does not limit the memory a custom visual can use.'), findsOneWidget);
   });
 
   testWidgets('a card removed before its first frame ends leaves nothing behind', (tester) async {

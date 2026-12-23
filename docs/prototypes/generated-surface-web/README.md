@@ -149,8 +149,8 @@ Android browsers, Firefox, Edge and Safari on macOS were not tried.
 
 `apps/pi_frame/lib/data/surfaces/web_visual_sandbox_html.dart` is this arrangement in PiFrame: the frame is the constant
 in `visual_frame_document.dart`, the page talks to it over a private message port, and the daemon sends
-`frame-src 'none'`. Custom scripts are still off (`SurfaceDeviceSettings.scriptExecutionAllowed`), and no iPhone
-backend is registered.
+`frame-src 'none'`. Custom scripts are on by default (`SurfaceDeviceSettings.scriptExecution`) in a browser that
+passes the check; no iPhone backend is registered.
 
 The checks below run the product code on a page of its own (`apps/pi_frame/tool/visual_sandbox_probe`), served by the
 daemon's static server. They start only headless browsers and loopback listeners, and need Google Chrome, the installed

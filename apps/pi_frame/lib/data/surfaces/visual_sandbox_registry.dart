@@ -37,9 +37,10 @@ class VisualSandboxRegistry {
 
   ({VisualSandboxBackend? backend, VisualUnavailable? unavailable}) resolve(VisualKind kind) {
     if (inBrowser && kind == VisualKind.document) return (backend: null, unavailable: VisualUnavailable.canvasOnly);
+    // First, because no backend is registered while scripts are off.
+    if (!executionAllowed) return (backend: null, unavailable: VisualUnavailable.executionOff);
     final backend = backends[platform];
     if (backend == null) return (backend: null, unavailable: VisualUnavailable.notVerified);
-    if (!executionAllowed) return (backend: null, unavailable: VisualUnavailable.executionOff);
     return (backend: backend, unavailable: null);
   }
 }
@@ -100,7 +101,7 @@ final verifiedVisualBackendsProvider = Provider<Map<VisualPlatform, VisualSandbo
 
 /// The local policy, which no shared preference can override.
 final visualExecutionAllowedProvider = Provider<bool>(
-  (ref) => ref.watch(surfaceDeviceSettingsProvider.select((settings) => settings.scriptExecutionAllowed)),
+  (ref) => ref.watch(surfaceDeviceSettingsProvider.select((settings) => settings.scriptExecution)),
 );
 
 final visualSandboxRegistryProvider = Provider<VisualSandboxRegistry>(

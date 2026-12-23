@@ -9,12 +9,14 @@ import 'package:pi_frame/data/daemon/remote_mode_provider.dart';
 import 'package:pi_frame/data/language/language_settings.dart';
 import 'package:pi_frame/data/surfaces/surface_device_settings.dart';
 import 'package:pi_frame/data/surfaces/surface_preferences.dart';
+import 'package:pi_frame/data/surfaces/visual_sandbox_registry.dart';
 import 'package:pi_frame/data/surfaces/windows_visual_host.dart';
 import 'package:pi_frame/data/surfaces/windows_visual_providers.dart';
 import 'package:pi_frame/features/settings/sections/surfaces_section.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import 'support/fake_surface_client.dart';
+import 'support/fake_visual_sandbox.dart';
 
 class _ViewOnly extends RemoteModeNotifier {
   _ViewOnly() : super(null) {
@@ -27,6 +29,7 @@ Future<FakeSurfaceClient> _pump(
   bool viewOnly = false,
   bool italian = false,
   VisualHostStatus? check,
+  VisualPlatform? verifiedOn,
 }) async {
   tester.view.physicalSize = const Size(900, 1600);
   tester.view.devicePixelRatio = 1;
@@ -43,6 +46,13 @@ Future<FakeSurfaceClient> _pump(
         ),
         if (viewOnly) remoteModeProvider.overrideWith((ref) => _ViewOnly()),
         if (check != null) windowsVisualStatusProvider.overrideWithValue(check),
+        if (verifiedOn != null) ...[
+          visualPlatformProvider.overrideWithValue(verifiedOn),
+          // As the product does: nothing is registered while scripts are off.
+          verifiedVisualBackendsProvider.overrideWith(
+            (ref) => ref.watch(visualExecutionAllowedProvider) ? {verifiedOn: FakeVisualSandbox()} : const {},
+          ),
+        ],
       ],
       child: MaterialApp(
         theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
@@ -69,7 +79,7 @@ void main() {
     ]);
   });
 
-  testWidgets('repair and custom scripts are shown as not available yet, and cannot be switched', (tester) async {
+  testWidgets('without a verified backend, repair and custom scripts cannot be switched', (tester) async {
     await _pump(tester);
     final repair = _switch(tester, 'settings-surface-repair');
     expect(repair.value, isTrue);
@@ -77,7 +87,24 @@ void main() {
     final scripts = _switch(tester, 'settings-surface-scripts');
     expect(scripts.value, isFalse);
     expect(scripts.onChanged, isNull);
-    expect(find.textContaining('Not available yet'), findsNWidgets(2));
+    expect(find.textContaining('Not available yet'), findsOneWidget);
+    expect(find.textContaining('isolation is not verified'), findsOneWidget);
+  });
+
+  testWidgets('custom scripts are on where verified, and can be switched off and on again', (tester) async {
+    await _pump(tester, verifiedOn: VisualPlatform.windows);
+    for (final value in [true, false, true]) {
+      expect(_switch(tester, 'settings-surface-scripts').value, value);
+      expect(find.textContaining('isolation is not verified'), findsNothing);
+      expect(find.textContaining('does not limit the memory'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('settings-surface-scripts')));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('in a browser the switch says that memory is not limited', (tester) async {
+    await _pump(tester, verifiedOn: VisualPlatform.web);
+    expect(find.textContaining('does not limit the memory'), findsOneWidget);
   });
 
   testWidgets('the isolation check of this device is shown, with why it failed', (tester) async {
@@ -106,6 +133,7 @@ void main() {
   testWidgets('the section reads in Italian', (tester) async {
     await _pump(tester, italian: true);
     expect(find.text('Su richiesta'), findsOneWidget);
-    expect(find.textContaining('Non ancora disponibile'), findsNWidgets(2));
+    expect(find.textContaining('Non ancora disponibile'), findsOneWidget);
+    expect(find.textContaining('non è verificato su questo dispositivo'), findsOneWidget);
   });
 }

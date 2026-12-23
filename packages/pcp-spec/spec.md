@@ -536,7 +536,7 @@ message exceed 4 MiB travels in `connection.chunk` frames on the same connection
 client without `chunks.v1` gets the message without the definition.
 
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
-allows custom scripts, which no released client does yet. Windows has a backend, verified on each device by a
+allows custom scripts, which it does by default. Windows has a backend, verified on each device by a
 self-test. Web and the iPhone home-screen app run `canvas` only, and the iPhone has no registered backend until its
 check on a device passes. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
 on Windows. The bridge is closed:

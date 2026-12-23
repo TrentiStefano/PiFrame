@@ -55,12 +55,12 @@ extension SettingsStrings on AppStrings {
     SurfaceInlineHeight.tall => isItalian ? 'Alta' : 'Tall',
   };
   String get surfaceScriptsTitle => isItalian ? 'Codice personalizzato' : 'Custom scripts';
-  String get surfaceScriptsUnavailable => isItalian
-      ? 'Non ancora disponibile su nessun dispositivo: PiFrame non esegue il codice delle viste generate.'
-      : 'Not available yet on any device: PiFrame runs no scripts from generated views.';
   String get surfaceScriptsDescription => isItalian
       ? 'Esegue il codice delle viste generate, isolato da file, rete e sessioni.'
       : 'Runs the code of generated views, isolated from files, the network and sessions.';
+  String get surfaceScriptsNoMemoryLimit => isItalian
+      ? 'Il browser non limita la memoria che possono usare.'
+      : 'The browser does not limit the memory they can use.';
   String get surfaceScriptsUnchecked => isItalian
       ? 'Non disponibile: l\'isolamento non è verificato su questo dispositivo.'
       : 'Not available: isolation is not verified on this device.';

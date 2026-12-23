@@ -170,12 +170,11 @@ To check the expanded view, start with `--scenario native-surface-dashboard`, se
 `key:expanded-surface-close`; `resize 390x844` shows the narrow fullscreen view.
 
 For custom visuals, start with `--scenario native-visual`, open **Workspace implementation** and send any prompt:
-a canvas and a document visual show their fallback. `tap text:Show source` opens a program; the theme button in the title
+on Windows a canvas and a document visual run once the isolation self-test has passed on this device, and show their
+fallback otherwise. `tap text:Show source` opens a program; the theme button in the title
 bar switches between dark and light.
 
-
-To run them on Windows while execution is not released, set `PIFRAME_HARNESS_VISUALS=1` before `start`: the run
-still needs the isolation self-test to pass on this device. `--scenario native-visual-runaway` adds a canvas that
+`--scenario native-visual-runaway` adds a canvas that
 stops answering. `shot` cannot see a visual's own window (it is not part of Flutter's scene); capture the harness
 window with `PrintWindow` and `PW_RENDERFULLCONTENT` instead.
 

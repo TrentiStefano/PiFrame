@@ -136,6 +136,11 @@ void main() {
       backend: null,
       unavailable: VisualUnavailable.executionOff,
     ));
+    // Nothing is registered while scripts are off, and that is still the reason given.
+    expect(
+      registry(VisualPlatform.windows, allowed: false, verified: false).resolve(VisualKind.canvas).unavailable,
+      VisualUnavailable.executionOff,
+    );
   });
 
   test('at most the device budget of renderers is active', () {

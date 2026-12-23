@@ -99,6 +99,9 @@ internal sealed class Surface : IDisposable
 
     internal string RuntimeVersion { get { return environment.BrowserVersionString; } }
 
+    // The WebView2 Runtime the self-test passed on, or null to accept any (probes and the self-test).
+    internal string ExpectedRuntime;
+
     // The window the focus returns to when it leaves the visual.
     internal IntPtr FocusOwner;
 
@@ -112,6 +115,11 @@ internal sealed class Surface : IDisposable
         var options = new CoreWebView2EnvironmentOptions(BrowserArguments());
         environment = await CoreWebView2Environment.CreateAsync(null, profile, options);
         CheckActive();
+        // The Runtime may have updated since that self-test: nothing of the visual's loads on another one.
+        if (ExpectedRuntime != null && RuntimeVersion != ExpectedRuntime)
+        {
+            throw new InvalidOperationException("runtime-changed");
+        }
         controller = await environment.CreateCoreWebView2ControllerAsync(window.Handle);
         CheckActive();
         var core = controller.CoreWebView2;

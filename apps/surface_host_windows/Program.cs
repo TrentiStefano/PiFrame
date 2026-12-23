@@ -124,7 +124,11 @@ internal static class Program
         }
         window.Show();
 
-        var surface = new Surface(group, window) { FocusOwner = focusOwner };
+        var surface = new Surface(group, window)
+        {
+            FocusOwner = focusOwner,
+            ExpectedRuntime = Value(args, "--expect-runtime")
+        };
 #if PROBE
         string layers = Value(args, "--probe-layers") ?? "full";
         surface.DocumentLayer = layers == "document" || layers == "full";
@@ -132,7 +136,6 @@ internal static class Program
         surface.Supervised = !Has(args, "--probe-unsupervised");
         surface.NetLog = Value(args, "--probe-net-log");
 #endif
-        string expected = Value(args, "--expect-runtime");
         int result = 0;
         surface.Message += message => Say("message " + Surface.Json(message));
         surface.Notice += Say;
@@ -163,11 +166,6 @@ internal static class Program
                     var load = (Dictionary<string, object>)new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
                         .DeserializeObject(value);
                     await surface.Start((string)load["kind"], (string)load["source"], (string)load["title"]);
-                    // The Runtime may have updated since the self-test that allowed this surface.
-                    if (expected != null && surface.RuntimeVersion != expected)
-                    {
-                        throw new InvalidOperationException("runtime-changed");
-                    }
                     Say("runtime=" + surface.RuntimeVersion);
                     Say("loaded");
                 }

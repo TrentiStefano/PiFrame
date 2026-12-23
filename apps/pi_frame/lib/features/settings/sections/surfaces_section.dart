@@ -41,8 +41,10 @@ class SurfacesSection extends ConsumerWidget {
     final device = ref.watch(surfaceDeviceSettingsProvider);
     // A paired device in view mode reads the shared preferences but cannot change them.
     final canChange = ref.watch(remoteModeProvider) != RemoteAccessMode.view;
-    final check = ref.watch(windowsVisualStatusProvider);
-    final verified = ref.watch(verifiedVisualBackendsProvider).containsKey(ref.watch(visualPlatformProvider));
+    final registry = ref.watch(visualSandboxRegistryProvider);
+    final verified = registry.backends.containsKey(registry.platform);
+    // Watching the check runs it, which a device with scripts off does not need.
+    final check = device.scriptExecution ? ref.watch(windowsVisualStatusProvider) : null;
     final titleStyle = text.body.copyWith(color: tokens.textPrimary);
     final subtitleStyle = text.caption.copyWith(color: tokens.textMuted);
 
@@ -123,15 +125,19 @@ class SurfacesSection extends ConsumerWidget {
                   activeThumbColor: tokens.accent,
                   title: Text(strings.surfaceScriptsTitle, style: titleStyle),
                   subtitle: Text(
-                    !visualExecutionReleased
-                        ? strings.surfaceScriptsUnavailable
-                        : verified
-                        ? strings.surfaceScriptsDescription
-                        : strings.surfaceScriptsUnchecked,
+                    [
+                      if (device.scriptExecution && !verified)
+                        strings.surfaceScriptsUnchecked
+                      else ...[
+                        strings.surfaceScriptsDescription,
+                        if (registry.inBrowser) strings.surfaceScriptsNoMemoryLimit,
+                      ],
+                    ].join(' '),
                     style: subtitleStyle,
                   ),
-                  value: device.scriptExecutionAllowed,
-                  onChanged: visualExecutionReleased && verified
+                  value: device.scriptExecution && verified,
+                  // No backend is registered while scripts are off, so switching them on is always possible.
+                  onChanged: verified || !device.scriptExecution
                       ? ref.read(surfaceDeviceSettingsProvider.notifier).setScriptExecution
                       : null,
                 ),

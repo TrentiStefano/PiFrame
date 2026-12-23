@@ -232,6 +232,14 @@ const alive = (pid) => {
   check('parent-crash.profile', profiles().length === 0, profiles().join(' '));
 }
 
+// A Runtime other than the one the self-test passed on runs nothing of the visual's.
+for (const [kind, source] of [['document', "<!doctype html><script>postMessage('ran');</script>"], ['canvas', "postMessage('ran');"]]) {
+  const host = open(kind, source, { args: [...full, '--expect-runtime', '0.0.0.0'] });
+  const started = await host.start();
+  await host.exited;
+  check(`runtime-changed.${kind}`, !started && host.lines.includes('gone=runtime-changed') && host.messages().length === 0, host.lines.join(' '));
+}
+
 // The shipped helper has no switch that lifts a protection, and runs nothing outside PiFrame.
 {
   const host = open('canvas', worker(''), { exe: shippedExe, args: ['--probe-layers', 'open', '--flutter-parent', String(process.pid)] });

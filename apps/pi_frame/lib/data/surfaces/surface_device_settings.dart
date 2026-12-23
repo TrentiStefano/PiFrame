@@ -24,14 +24,12 @@ enum SurfaceInlineHeight {
 /// How many custom renderers one client keeps active by default (ADR 0032).
 const defaultMaxActiveRenderers = 3;
 
-/// Whether this version runs custom scripts where a backend is verified. Off until the Windows evidence is reviewed.
-const visualExecutionReleased = false;
-
 /// How this device shows generated surfaces. It never leaves the device. Reduced motion is its own device setting
 /// (`reducedMotionSettingsProvider`).
 @immutable
 class SurfaceDeviceSettings {
-  /// What the user chose for custom scripts; [scriptExecutionAllowed] decides what happens.
+  /// Whether this device allows custom scripts. It is not enough to run one: the platform also needs a verified
+  /// backend (ADR 0032).
   final bool scriptExecution;
   final SurfaceInlineHeight inlineHeight;
   final int maxActiveRenderers;
@@ -41,10 +39,6 @@ class SurfaceDeviceSettings {
     this.inlineHeight = SurfaceInlineHeight.full,
     this.maxActiveRenderers = defaultMaxActiveRenderers,
   });
-
-  /// Local safety policy wins over any preference. It is not enough to run a script: the platform also needs a
-  /// verified backend (ADR 0032).
-  bool get scriptExecutionAllowed => scriptExecution && visualExecutionReleased;
 
   SurfaceDeviceSettings copyWith({bool? scriptExecution, SurfaceInlineHeight? inlineHeight}) => SurfaceDeviceSettings(
     scriptExecution: scriptExecution ?? this.scriptExecution,
@@ -94,10 +88,12 @@ class SurfaceDeviceSettingsNotifier extends StateNotifier<SurfaceDeviceSettings>
     try {
       final file = _webStorage == null ? _storageFile() : null;
       final stored = _webStorage?.read() ?? (file != null && file.existsSync() ? file.readAsStringSync() : null);
-      final map = jsonDecode(stored ?? '');
-      if (map is Map<String, dynamic>) state = SurfaceDeviceSettings.fromJson(map);
+      // Nothing saved yet: the defaults apply.
+      if (stored == null) return;
+      state = SurfaceDeviceSettings.fromJson(jsonDecode(stored) as Map<String, dynamic>);
     } catch (_) {
-      // Nothing saved yet, or unreadable: the defaults apply.
+      // What was saved cannot be read, and it may have switched custom scripts off.
+      state = const SurfaceDeviceSettings(scriptExecution: false);
     }
   }
 

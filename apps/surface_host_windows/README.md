@@ -3,7 +3,7 @@
 `PiFrameSurfaceHost.exe` runs one visual written by a model, as a WebView2 window that is a native child of PiFrame's
 window. The app starts one per visual and talks to it over its standard input and output
 (`apps/pi_frame/lib/data/surfaces/windows_visual_sandbox.dart`). The model's source and data travel only over that
-pipe. No release turns execution on yet (`visualExecutionReleased` in `surface_device_settings.dart`).
+pipe. It runs only where the self-test below passed, and only while custom scripts are on in Settings.
 
 ## Build and packaging
 

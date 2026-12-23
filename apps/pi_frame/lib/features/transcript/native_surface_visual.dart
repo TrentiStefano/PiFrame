@@ -236,7 +236,6 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
               else ...[
                 if (_waiting && session == null) status(strings.surfaceVisualLimit(limit)),
                 if (session != null) _renderer(session, strings, tokens),
-                if (session != null && registry.inBrowser) status(strings.surfaceVisualNoMemoryLimit),
               ],
               ..._source(run, strings, tokens),
             ],
