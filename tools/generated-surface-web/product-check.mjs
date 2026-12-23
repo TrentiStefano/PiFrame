@@ -232,7 +232,11 @@ async function egress(browser, app, listeners, withLibraries = []) {
     document.body.dataset.secret = marker;
     document.cookie = 'surface-probe=' + marker + '; SameSite=Strict';
     localStorage.setItem('surface-probe', marker);
-    indexedDB.open(marker);
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open(marker);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
     await globalThis.caches?.open(marker);
     const channel = new BroadcastChannel('surface-probe');
     setInterval(() => channel.postMessage(marker), 100);
