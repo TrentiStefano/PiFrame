@@ -48,6 +48,7 @@ import 'native_surface.dart';
 import 'pin_rail_overlay.dart';
 import 'pinned_messages_button.dart';
 import 'rich_content.dart';
+import 'sent_surface_references.dart';
 import 'session_opening.dart';
 import 'thinking_block.dart';
 import 'subagents_provider.dart';
@@ -58,6 +59,7 @@ import '../../data/transcript/step_grouping_settings.dart';
 import '../../domain/session/transcript_grouping.dart';
 import '../../domain/session/chat_search.dart';
 import '../../domain/session/surface_placement.dart';
+import '../../domain/session/surface_reference.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../ui/escape_layers.dart';
 import 'chat_search_bar.dart';
@@ -2895,7 +2897,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
     if (isUser) {
       final (cleanText, attachments) = parseAttachmentsFromText(entry.text);
-      final command = userCommandOf(cleanText, ref.read(sessionPromptTemplatesProvider(widget.sessionId)));
+      final (text: written, :references) = readReferencedMessage(cleanText);
+      final command = userCommandOf(written, ref.read(sessionPromptTemplatesProvider(widget.sessionId)));
       final sendError = entry.metadata?['sendError'] as String?;
       final screenWidth = MediaQuery.sizeOf(context).width;
       final bubble = HoverRevealBuilder(
@@ -3012,14 +3015,18 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
                     ],
                   ],
                 ),
-              ] else if (cleanText.isNotEmpty) ...[
+              ] else if (written.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 RichContent(
-                  text: cleanText,
+                  text: written,
                   cwd: cwd,
                   selectable: false,
                   search: ChatSearchScope(sessionId: widget.sessionId, entryId: entry.id),
                 ),
+              ],
+              if (references.isNotEmpty) ...[
+                const SizedBox(height: FrameSpace.x2),
+                SentSurfaceReferences(sessionId: widget.sessionId, references: references),
               ],
               if (sendError != null) ...[
                 const SizedBox(height: 8),

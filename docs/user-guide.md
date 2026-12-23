@@ -369,6 +369,25 @@ complete one replaces them, from your next message on; Pi reads them back if nee
 everything. With a Claude model that thinks, the older definitions usually stay in the request, and Pi versions
 before 0.87 always send everything.
 
+### Referencing a view in your message
+
+To ask about a view, open its menu (next to the expand button, inline or expanded) and choose **Reference view in
+message**. A chip with the view's title and revision appears in this session's composer. Nothing is sent until you
+send the message; select the chip to read exactly what will go with it, or remove it.
+
+You can also reference only part of a view: tick table rows or files of a tree, tick hunks of a diff, select a point,
+slice or range of a chart, or a node of a flowchart, then choose **Reference selection in message**. Timelines,
+Mermaid diagrams and custom visuals can only be referenced whole. A whole view sends its name and revision, not its
+content: Pi reads it back itself. A message carries at most four references, and one selection at most 8 KiB.
+
+If Pi publishes a newer revision before you send, the chip says so. Choose whether to keep the revision you staged or
+move to the newest one, which is offered only when it still holds everything you selected. PiFrame checks every
+reference against the session before Pi gets it; a refused message stays in the composer with the reason.
+
+The sent message lists what it referenced, with a way back to the view. References work with a prompt, a follow-up,
+steering, attachments and `/visualize`, not with other slash commands. Read-only sessions and side conversations offer
+none.
+
 ### Choosing when Pi draws views
 
 **Settings → General → Generated visuals → Generation** is shared by all your devices and kept by the daemon.
