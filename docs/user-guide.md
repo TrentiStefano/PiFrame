@@ -434,6 +434,7 @@ device is a paired device in view mode.
 | Submit a form or a visual's suggestion | yes | no (no button) | no (shown, cannot be sent) | no (shown, cannot be sent) |
 | Reference in a message | yes | no | no | no |
 | Ask Pi to fix a failed visual | yes | no | no | no |
+| Save a custom visual as HTML | yes | none are drawn | yes | yes |
 | Custom visuals | yes | none are drawn | yes | yes |
 
 Subagents and workflows draw no views: they have no rendering tools, and a definition one of them prints is only text.
