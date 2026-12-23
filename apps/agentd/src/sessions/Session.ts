@@ -269,6 +269,11 @@ export class Session {
     return event;
   }
 
+  /** The user stopped the run, if one is going: its visuals are not repaired any more. */
+  public cancelRunVisuals(): void {
+    if (this.runStartedAt !== null) this.runVisuals.cancel();
+  }
+
   private settleRun(): void {
     this.finishActiveTools();
     this.status = 'settled';

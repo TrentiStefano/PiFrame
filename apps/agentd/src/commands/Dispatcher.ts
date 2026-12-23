@@ -1222,7 +1222,7 @@ export class Dispatcher {
           } catch {}
         }
 
-        session?.runVisuals.cancel();
+        session?.cancelRunVisuals();
         const dropped = session ? [...session.queue.steering, ...session.queue.followUp] : [];
         if (worker) {
           try {
@@ -1245,7 +1245,7 @@ export class Dispatcher {
       case 'agent.abort': {
         if (!sessionId) throw new Error('sessionId required');
         const worker = await this.registry.ensureWorkerForSession(sessionId);
-        this.registry.getSession(sessionId)?.runVisuals.cancel();
+        this.registry.getSession(sessionId)?.cancelRunVisuals();
         const res = await worker.send({ command: 'abort' });
         return res.data;
       }
@@ -1495,12 +1495,12 @@ export class Dispatcher {
         return { ...res.data, commands };
       }
 
-      // Shared by every client (PCP spec 4.8). Workers read the file, so a change needs no worker command.
       case 'surface.reportFailure': {
         if (!sessionId) throw new Error('sessionId required');
         return reportVisualFailure(this.registry.getSession(sessionId), payload);
       }
 
+      // Shared by every client (PCP spec 4.8). Workers read the file, so a change needs no worker command.
       case 'surface.getPreferences':
         return readSurfacePreferences();
 

@@ -150,6 +150,14 @@ test('nothing is reported once the run has ended or was cancelled, or for restor
     assert.equal(await cancelled.report({ ...failure, revision: 2, toolCallId: 'call-3' }), true, cancel);
   }
 
+  // Stopping an idle session cancels no run, so the next one still hears of its failures.
+  for (const cancel of ['agent.abort', 'agent.interrupt'] as const) {
+    const idle = fixture();
+    await idle.desktop(cancel);
+    idle.publish();
+    assert.equal(await idle.report(), true, cancel);
+  }
+
   const restored = fixture();
   restored.session.restoreTranscript([{ ...result('call-1', 1).message, id: 'e1' }]);
   restored.run({ type: 'agent_start' });
