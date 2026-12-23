@@ -16,6 +16,9 @@ const _settleDelay = FrameMotionTokens.small;
 /// Two renderings of the same pixels can differ by rounding, never by more.
 const _channelTolerance = 4;
 
+/// Where a window waits out of sight, as the helper parks it, still drawing at its real size.
+const _parked = Offset(-32000, -32000);
+
 /// Pixels of the edge left out of the comparison, where a fractional position is anti-aliased.
 const _edge = 2;
 
@@ -39,6 +42,7 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
   late final StreamSubscription<NativeSurfaceEvent> _events;
   late final AppLifecycleListener _lifecycle;
   Timer? _settle;
+  Timer? _stillDue;
   Rect? _rect;
   Uint8List? _still;
   FrameTokens? _tokens;
@@ -46,6 +50,9 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
   var _checking = false;
   var _missed = false;
   var _away = false;
+
+  /// The size a still image was last asked for while there was none, so that a failure is not asked for on every frame.
+  Size? _asked;
 
   @override
   void initState() {
@@ -65,6 +72,7 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
   void dispose() {
     _hide();
     _settle?.cancel();
+    _stillDue?.cancel();
     _lifecycle.dispose();
     unawaited(_events.cancel());
     _focus.dispose();
@@ -76,7 +84,10 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
     super.didChangeDependencies();
     final tokens = context.tokens;
     // A still image shows the colors it was drawn with: the pattern stands in until the window is back.
-    if (_tokens != null && (_tokens!.surface != tokens.surface || _tokens!.border != tokens.border)) _still = null;
+    if (_tokens != null && (_tokens!.surface != tokens.surface || _tokens!.border != tokens.border)) {
+      _still = null;
+      _asked = null;
+    }
     _tokens = tokens;
   }
 
@@ -84,6 +95,7 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
   void _frame(Duration _) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback(_frame);
+    _prepareStill();
     final rect = _wholeRect();
     if (rect == null) {
       _rect = null;
@@ -106,6 +118,21 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
     } else {
       unawaited(_check(rect));
     }
+  }
+
+  /// Takes a still image ahead of the first time the window hides, also for a view that was never wholly visible: its
+  /// window draws at its real size out of sight.
+  void _prepareStill() {
+    final box = context.findRenderObject();
+    if (_still != null || _away || _stillDue != null || box is! RenderBox || !box.hasSize || box.size.isEmpty) return;
+    // Not before the visual says it is ready.
+    if (box.size == _asked || !Visibility.of(context)) return;
+    _asked = box.size;
+    if (!_shown) _place(_parked, box.size, View.of(context).devicePixelRatio);
+    _stillDue = Timer(_settleDelay, () {
+      _stillDue = null;
+      unawaited(_keepStill());
+    });
   }
 
   void _askAgain() {
@@ -179,16 +206,18 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
   void _show(Rect rect, double ratio) {
     if (_shown) return;
     _shown = true;
-    int physical(double value) => (value * ratio).round();
-    widget.port.place(
-      x: physical(rect.left),
-      y: physical(rect.top),
-      width: physical(rect.width),
-      height: physical(rect.height),
-      scale: ratio,
-    );
+    _place(rect.topLeft * ratio, rect.size, ratio);
     if (_focus.hasFocus) widget.port.focus(backwards: false);
   }
+
+  /// [origin] is in physical pixels, [size] in logical ones.
+  void _place(Offset origin, Size size, double ratio) => widget.port.place(
+    x: origin.dx.round(),
+    y: origin.dy.round(),
+    width: (size.width * ratio).round(),
+    height: (size.height * ratio).round(),
+    scale: ratio,
+  );
 
   void _hide() {
     if (!_shown) return;
@@ -240,9 +269,9 @@ class _NativeSurfaceViewState extends State<NativeSurfaceView> {
         label: widget.label,
         child: RepaintBoundary(
           key: _painted,
-          // Opaque, and patterned so that a plain panel over any part of it still changes pixels.
+          // Opaque, and faintly patterned so that a plain panel over any part of it still changes pixels.
           child: CustomPaint(
-            painter: _Pattern(tokens.surface, tokens.border),
+            painter: _Pattern(tokens.surface),
             child: still == null
                 ? const SizedBox.expand()
                 : SizedBox.expand(child: Image.memory(still, fit: BoxFit.fill, gaplessPlayback: true)),
@@ -274,11 +303,24 @@ bool _samePixels(Uint32List app, int appWidth, Uint32List mine, int width, int h
 /// The size of one square of the pattern.
 const _cell = FrameSpace.x2;
 
+/// How far the two colors of the pattern are apart in every channel: more than twice [_channelTolerance], so that no
+/// plain color passes for both, and too little to be noticed.
+const _patternStep = 10;
+
 class _Pattern extends CustomPainter {
-  const _Pattern(this.base, this.accent);
+  const _Pattern(this.base);
 
   final ui.Color base;
-  final ui.Color accent;
+
+  /// [base] a step towards the middle gray.
+  ui.Color get accent {
+    int step(double channel) {
+      final value = (channel * 255).round();
+      return value < 128 ? value + _patternStep : value - _patternStep;
+    }
+
+    return ui.Color.fromARGB(255, step(base.r), step(base.g), step(base.b));
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -300,5 +342,5 @@ class _Pattern extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Pattern old) => old.base != base || old.accent != accent;
+  bool shouldRepaint(_Pattern old) => old.base != base;
 }

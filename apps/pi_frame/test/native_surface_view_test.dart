@@ -39,6 +39,11 @@ class _Port implements NativeSurfacePort {
   Future<Uint8List?> snapshot() async => picture;
 }
 
+/// A transparent pixel.
+final _picture = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+);
+
 /// Lets the view compare pixels, which the engine does outside the test's fake time.
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 8; i++) {
@@ -51,8 +56,14 @@ void main() {
   late _Port port;
   final scroll = ScrollController();
 
-  Future<void> show(WidgetTester tester, {double ratio = 1, ValueNotifier<ThemeMode>? mode}) async {
-    port = _Port();
+  Future<void> show(
+    WidgetTester tester, {
+    double ratio = 1,
+    ValueNotifier<ThemeMode>? mode,
+    Uint8List? picture,
+    double top = 100,
+  }) async {
+    port = _Port()..picture = picture;
     tester.view.devicePixelRatio = ratio;
     tester.view.physicalSize = Size(800 * ratio, 600 * ratio);
     addTearDown(tester.view.reset);
@@ -69,7 +80,7 @@ void main() {
             body: ListView(
               controller: scroll,
               children: [
-                const SizedBox(height: 100),
+                SizedBox(height: top),
                 Align(
                   alignment: Alignment.topLeft,
                   child: SizedBox(
@@ -150,16 +161,52 @@ void main() {
     final brightness = ValueNotifier(ThemeMode.light);
     addTearDown(brightness.dispose);
     await show(tester, mode: brightness);
-    // A transparent pixel.
-    port.picture = base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-    );
+    port.picture = _picture;
     scroll.jumpTo(150);
     await _settle(tester);
     expect(find.byType(Image), findsOneWidget);
+    port.picture = null;
     brightness.value = ThemeMode.dark;
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('a still image is there before the window first hides', (tester) async {
+    await show(tester, picture: _picture);
+    expect(port.last, startsWith('place 0 100 '));
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('a view never wholly visible shows a still image, drawn out of sight at its real size', (tester) async {
+    await show(tester, picture: _picture, top: 450, ratio: 1.5);
+    expect(find.byType(Image), findsOneWidget);
+    expect(port.calls, ['place -32000 -32000 600 450 1.5']);
+  });
+
+  testWidgets('a plain panel in either color of the pattern hides it', (tester) async {
+    await show(tester);
+    final base = FrameTokens.light.surface;
+    final step = base.withValues(red: base.r - 10 / 255, green: base.g - 10 / 255, blue: base.b - 10 / 255);
+    final overlay = Overlay.of(tester.element(find.byType(ListView)), rootOverlay: true);
+    for (final color in [base, step, Color.lerp(base, step, 0.5)!]) {
+      expect(port.last, startsWith('place'));
+      final panel = OverlayEntry(
+        builder: (_) => Positioned(
+          left: 100,
+          top: 200,
+          child: IgnorePointer(
+            child: ColoredBox(color: color, child: const SizedBox(width: 40, height: 40)),
+          ),
+        ),
+      );
+      overlay.insert(panel);
+      await _settle(tester);
+      expect(port.last, 'hide', reason: '$color');
+      panel
+        ..remove()
+        ..dispose();
+      await _settle(tester);
+    }
   });
 
   testWidgets('it is named to assistive technology, and Tab goes into it and out again', (tester) async {
