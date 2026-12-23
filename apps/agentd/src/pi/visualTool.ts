@@ -102,7 +102,7 @@ export function visualTool(schema: typeof visualSchema) {
         surfaceId: 'orbit',
         kind: 'canvas',
         source:
-          "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const { period } = message.data;\n  const draw = (time) => {\n    const angle = (time / 1000 / period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
+          "onmessage = ({ data: message }) => {\n  if (message.type !== 'start') return;\n  const context = message.canvas.getContext('2d');\n  const { period } = message.data;\n  // A click suggests an action; only the reader can send it.\n  onmessage = ({ data: input }) => {\n    if (input.type === 'pointer' && input.phase === 'down')\n      postMessage({ type: 'propose', label: 'Ask about this orbit', message: 'Explain an orbit of this period.', values: { period } });\n  };\n  const draw = (time) => {\n    const angle = (time / 1000 / period) * 2 * Math.PI;\n    context.clearRect(0, 0, message.width, message.height);\n    context.fillStyle = message.theme.accent;\n    context.fillRect(message.width / 2 + 60 * Math.cos(angle), message.height / 2 + 60 * Math.sin(angle), 8, 8);\n    requestAnimationFrame(draw);\n  };\n  requestAnimationFrame(draw);\n  postMessage({ type: 'ready' });\n};",
         data: { period: 4 }
       }
     },
@@ -205,7 +205,7 @@ export function visualTool(schema: typeof visualSchema) {
         '</script>'
       ]
     ),
-    example('three', 'canvas', 'Cube', 'A cube turns in three dimensions.', {}, [
+    example('three', 'canvas', 'Cube', 'A cube in three dimensions that a drag turns.', {}, [
       ...onStart([
         '  const { canvas, width, height, pixelRatio, theme } = message;',
         '  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });',
@@ -216,11 +216,20 @@ export function visualTool(schema: typeof visualSchema) {
         '  const camera = new THREE.PerspectiveCamera(50, width / height);',
         '  camera.position.z = 4;',
         '  const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshNormalMaterial());',
+        '  cube.rotation.set(0.5, 0.7, 0);',
         '  scene.add(cube);',
-        '  renderer.setAnimationLoop((time) => {',
-        '    cube.rotation.set(time / 3000, time / 2000, 0);',
-        '    renderer.render(scene, camera);',
-        '  });'
+        '  renderer.setAnimationLoop(() => renderer.render(scene, camera));',
+        '  let last = null;',
+        '  onmessage = ({ data: input }) => {',
+        "    if (input.type !== 'pointer') return;",
+        "    if (input.phase === 'down') last = input;",
+        "    else if (input.phase !== 'move') last = null;",
+        '    else if (last) {',
+        '      cube.rotation.x += (input.y - last.y) / 100;',
+        '      cube.rotation.y += (input.x - last.x) / 100;',
+        '      last = input;',
+        '    }',
+        '  };'
       ])
     ]),
     example(
@@ -263,7 +272,7 @@ export function visualTool(schema: typeof visualSchema) {
     name: 'ui_visualize',
     label: 'Show custom visual',
     description:
-      'Draw a bespoke simulation or graphic that ui_render cannot. Send the complete program in visual.source (1 MiB) and its values in visual.data (2 MiB), with a title and a plain text alternative. kind canvas: a worker script drawing on an OffscreenCanvas, no DOM or network. kind document: one self-contained HTML document. To use a bundled library, list it in visual.libraries: d3, chartjs or three (either kind), mermaid or katex (document only); it is then the global d3, Chart, THREE, mermaid or katex. A canvas only draws: it gets no clicks or keys. A document takes them on Windows; web and iPhone show only its fallback, so prefer canvas. Through onmessage it gets {type:"start", width, height, theme, data} (for canvas, plus canvas and pixelRatio: size the canvas by it for sharpness), then theme and resize; it must postMessage({type:"ready"}) within 5 s. It can send nothing else and load nothing, and may not run on the reader\'s device, so say in the answer what it shows. Change one with ui_update edits or visualData, or call again with its surfaceId and the complete source. ui_examples shows both protocols, and an example of each library when asked for its name.',
+      'Draw a bespoke simulation or graphic that ui_render cannot. Send the complete program in visual.source (1 MiB) and its values in visual.data (2 MiB), with a title and a plain text alternative. kind canvas: a worker script drawing on an OffscreenCanvas, no DOM or network. kind document: one self-contained HTML document. To use a bundled library, list it in visual.libraries: d3, chartjs or three (either kind), mermaid or katex (document only); it is then the global d3, Chart, THREE, mermaid or katex. A canvas also gets {type:"pointer",phase:"down"|"move"|"up"|"cancel",x,y,button,buttons} and, once clicked, {type:"key",phase,key}; send wheel:true with ready to get {type:"wheel",x,y,deltaX,deltaY} too. Esc and Tab stay PiFrame\'s. A document takes input itself on Windows; web and iPhone show only its fallback, so prefer canvas. Through onmessage it gets {type:"start", width, height, theme, data} (for canvas, plus canvas and pixelRatio: size the canvas by it for sharpness), then theme and resize; it must postMessage({type:"ready"}) within 5 s. To suggest an action it may postMessage({type:"propose",label,message,values}): label 60, message 500 characters in 8 lines, values flat (16 texts, numbers, booleans or text lists); PiFrame shows it and only the reader can send it to you. It can send nothing else and load nothing, and may not run on the reader\'s device, so say in the answer what it shows. Change one with ui_update edits or visualData, or call again with its surfaceId and the complete source. ui_examples shows both protocols, and an example of each library when asked for its name.',
     parameters,
     schema,
     validate,

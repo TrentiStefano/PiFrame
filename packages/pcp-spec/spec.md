@@ -567,19 +567,47 @@ events replayed after a reconnect carry complete definitions. Without the capabi
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
 allows custom scripts, which it does by default. Windows has a backend, verified on each device by a
 self-test. Web and the iPhone home-screen app run `canvas` only, once the browser passes a check; a browser tab on an
-iPhone has no backend. A `canvas` visual only draws: it gets no pointer or keyboard input. A `document` takes both
-on Windows. The bridge is closed:
+iPhone has no backend. A `document` takes input itself on Windows; a `canvas` gets it from PiFrame (see below). The
+bridge is closed:
 
 | Direction | Message |
 | --- | --- |
 | To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels; for `canvas`, `start` and `resize` also carry `pixelRatio` |
-| From the visual | `{"type":"ready"}` within 5 seconds, or `{"type":"error","message"}` of at most 500 characters |
+| To a `canvas` | the `pointer`, `key` and `wheel` messages of [Canvas input](#canvas-input) |
+| From the visual | `{"type":"ready"}` within 5 seconds, with an optional boolean `wheel`, or `{"type":"error","message"}` of at most 500 characters; while running, `{"type":"propose","label","message","values"}` |
 
 `theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
 is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
 stopped visual is not started again for that revision. No message submits or prompts; a failure is only reported
-as [Repair](#repair) describes. The bridge carries no
-pointer or keyboard input.
+as [Repair](#repair) describes.
+
+#### Canvas input
+
+PiFrame's own relay sends the input of a `canvas`: on Windows the fixed page around the worker, on the web the app,
+over the frame's port. `x` and `y` are logical pixels inside the canvas, clamped to it.
+
+| Message | Fields |
+| --- | --- |
+| `pointer` | `phase` (`down`, `move`, `up`, `cancel`), `x`, `y`, `button` (0 primary, 1 middle, 2 secondary), `buttons` (bit set of 1, 2, 4). At most one `move` per frame |
+| `key` | `phase` (`down`, `up`), `key` (a browser key name of at most 16 characters), `shift`, `alt`, `repeat`. Only while the canvas has the focus. `Tab`, `Escape` and combinations with Ctrl or Meta are never sent |
+| `wheel` | `x`, `y`, `deltaX`, `deltaY` (each within 1000). Only for a visual whose first `ready` had `wheel: true`, and only while its canvas has the focus; otherwise the wheel scrolls the chat |
+
+`Esc` and `Tab` always return the keyboard to PiFrame. On the web a touch that scrolls the chat ends in `cancel`.
+
+#### Proposals
+
+A running visual may suggest one action. `label` is 1 to 60 code points on one line; `message` is 1 to 500 code points
+in at most 8 lines; `values` is a flat object of at most 16 entries and 2 KiB of compact JSON, its keys like
+`surfaceId` and each value a boolean, a number within plus or minus 1e15, a string of at most 500 code points or a
+list of at most 16 strings of at most 64. No text holds a control character (a line break in `message` aside), a
+format or direction-changing character, a line or paragraph separator, a private or unassigned code point, a blank
+letter or more than four combining marks in a row. Anything else stops the renderer, as any other bad message does.
+
+The client shows the label in its own row outside the visual, at most one change per second and the newest winning,
+and ignores a press for a moment after it changed. A proposal belongs to the running instance: it is never stored or
+replayed, and goes when the visual is stopped, released or replaced. The visual is told nothing about it. A press
+opens the confirmation of [Form submission](#form-submission) with the proposal as it was at the press; only the
+user's activation there sends it.
 
 #### Web backend
 
@@ -621,6 +649,11 @@ attempts and appends a hidden custom entry (`piframe-surface-repair`, `display: 
 visual's own words, at the next turn boundary of that run. An aborted or ended run gets nothing. Pi before 0.87 has no
 such boundary, so rendering failures are not returned to it.
 
+**Explicit retry.** A client may offer the user a request to fix a failed custom visual where the user may send. It is
+a [Form submission](#form-submission) of that revision, confirmed by the user, with the client's own wording and
+`values` of `{"problem", "error"?}` within the bounds of a [proposal](#proposals): `problem` is the report's `reason`
+and `error` the visual's cleaned text. It is a new user message, so it starts the repair counts afresh.
+
 ### Saved revisions, forks and versions
 
 The daemon keeps one copy of each successful call's definition, keyed by session, Pi entry and tool call, and never
@@ -646,6 +679,10 @@ direction-changing characters are escaped or replaced. The last line is `PiFrame
 `{ "surfaceId", "revision", "toolCallId", "values" }`, with `values` keyed by component ID: a string for
 `TextField`, `Select` (the option ID), `DatePicker` and `TimePicker`, a boolean for `Checkbox` and `Switch`,
 an integer for `Slider` and a list of option IDs for `MultiSelect` and `Checklist`. Disabled fields are left out.
+
+A custom visual's proposal is sent the same way. Its message is quoted line by line under PiFrame's own heading, and
+`values` in the last line and in `surface` are the proposal's. The daemon holds them to the bounds of
+[Proposals](#proposals), since a visual declares no fields.
 
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
 adds `surface`: those four fields, `submissionId`, a client-generated ID of up to 64 letters, digits, `_` or `-`,

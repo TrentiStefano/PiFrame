@@ -24,6 +24,15 @@
     ]
   },
   {
+    "name": "native-visual-actions",
+    "description": "A canvas whose drawing calls itself harmless while it proposes another action; it shows the input it gets.",
+    "covers": [
+      "custom visuals",
+      "proposals",
+      "canvas input"
+    ]
+  },
+  {
     "name": "native-visual-libraries",
     "description": "One custom visual per bundled library: D3, Chart.js, a Three.js cube to drag, Mermaid and KaTeX formulas.",
     "covers": [

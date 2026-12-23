@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 
 import 'session_state.dart';
+import 'visual_proposal.dart';
 
 /// PiFrame's own words in a submission, in the app's language.
 typedef SubmissionWording = ({
@@ -106,6 +108,95 @@ SurfaceSubmission composeSurfaceSubmission({
     lines.add('- ${_quote(label)}: $shown');
   }
 
+  return _compose(
+    title: title,
+    surfaceId: surfaceId,
+    revision: revision,
+    toolCallId: toolCallId,
+    intent: intent,
+    values: values,
+    lines: lines,
+    wording: wording,
+    latestRevision: latestRevision,
+  );
+}
+
+/// Builds the message of a custom visual's [proposal]: its words are quoted as the visual's, never as PiFrame's.
+SurfaceSubmission composeProposalSubmission({
+  required String title,
+  required String surfaceId,
+  required int revision,
+  required String toolCallId,
+  required VisualProposal proposal,
+  required SubmissionWording wording,
+  int? latestRevision,
+}) => _compose(
+  title: title,
+  surfaceId: surfaceId,
+  revision: revision,
+  toolCallId: toolCallId,
+  intent: proposal.message,
+  values: proposal.values,
+  lines: [for (final MapEntry(:key, :value) in proposal.values.entries) '- ${_quote(key)}: ${_quote(value)}'],
+  wording: wording,
+  latestRevision: latestRevision,
+);
+
+/// The most of a visual's own error text that a request to fix it carries.
+const maxFixErrorLength = 300;
+
+/// The visual's own words, which are untrusted: one line, nothing hidden, nothing that looks like a path, an address
+/// or a secret, as the daemon cleans them for an automatic repair.
+String cleanVisualErrorText(String text) {
+  final cleaned = text
+      .substring(0, min(text.length, 4 * 1024))
+      .replaceAll(RegExp(r'[\s\p{C}]+', unicode: true), ' ')
+      .replaceAll(RegExp(r'\b(?:file|https?|wss?|blob|data):\S+', caseSensitive: false), '[address]')
+      .replaceAll(RegExp(r'(?:\b[a-z]:[\\/]|\\\\|(?<![\w.])/(?=[\w.-]+/))\S*', caseSensitive: false), '[path]')
+      .replaceAll(RegExp(r'[\w+=-]{32,}'), '[token]')
+      .trim();
+  return String.fromCharCodes(cleaned.runes.take(maxFixErrorLength));
+}
+
+/// Builds the request to fix a visual that failed. PiFrame words it; [error] is quoted as the visual's own. Its
+/// values stay within what the daemon accepts from a custom visual.
+SurfaceSubmission composeFixSubmission({
+  required String title,
+  required String surfaceId,
+  required int revision,
+  required String toolCallId,
+  required String problem,
+  required String failure,
+  required String? error,
+  required String request,
+  required String Function(String error) quoted,
+  required SubmissionWording wording,
+}) {
+  final words = cleanVisualErrorText(error ?? '');
+  return _compose(
+    title: title,
+    surfaceId: surfaceId,
+    revision: revision,
+    toolCallId: toolCallId,
+    intent: request,
+    values: {'problem': problem, if (words.isNotEmpty) 'error': words},
+    lines: ['- PiFrame: $failure', if (words.isNotEmpty) '- ${quoted(_quote(words))}'],
+    wording: wording,
+    latestRevision: null,
+  );
+}
+
+SurfaceSubmission _compose({
+  required String title,
+  required String surfaceId,
+  required int revision,
+  required String toolCallId,
+  required String intent,
+  required Map<String, Object> values,
+  required List<String> lines,
+  required SubmissionWording wording,
+  required int? latestRevision,
+}) {
   final data = <String, Object>{
     'surfaceId': surfaceId,
     'revision': revision,

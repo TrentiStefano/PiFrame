@@ -180,9 +180,15 @@ window with `PrintWindow` and `PW_RENDERFULLCONTENT` instead.
 
 For automatic repair, start with `--scenario surface-repair`, open **Workspace implementation** and send any prompt:
 the first revision of a canvas fails, the run waits for the app's report, and a fixed revision follows.
-`--scenario surface-repair-failed` ends its run with the broken revision, so nothing repairs it. Both need a
+`--scenario surface-repair-failed` ends its run with the broken revision, so nothing repairs it: its card offers
+`key:surface-repair-ask`. Both need a
 platform that runs the visual. That the report is bounded and reaches only its own run is covered by
 `apps/agentd/src/commands/test/SurfaceRepair.test.ts` and `apps/agentd/src/pi/test/SurfaceRepair.test.ts`.
+
+For proposals and canvas input, start with `--scenario native-visual-actions`, open **Workspace implementation** and
+send any prompt: the drawing calls itself a harmless preview while the row above it suggests another action. Tap
+`key:surface-proposal-review` to read it, then `key:surface-submission-send` or **Cancel**. The harness cannot click
+into a visual's own window on Windows; `apps/surface_host_windows/test/boundaries.mjs` covers its input there.
 
 For diagrams, start with `--scenario native-surface-diagrams`, open **Workspace implementation** and send any prompt:
 a flowchart, a Mermaid source, a timeline and a sequence diagram that is shown as source. Select a node with
