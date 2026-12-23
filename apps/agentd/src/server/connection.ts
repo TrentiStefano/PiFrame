@@ -12,6 +12,7 @@ import { parseIncoming, encode } from '@piframe/pcp-ts';
 import { timingSafeEqualStrings } from '../auth/auth.js';
 import type { RemoteManager } from '../remote/RemoteManager.js';
 import type { RemoteDeviceMode } from '../remote/types.js';
+import { deferLargeVisuals, inlineVisualBytes } from './deferredSurfaces.js';
 
 const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 const CHUNK_BYTES = 2 * 1024 * 1024;
@@ -109,6 +110,7 @@ export class Connection {
   private pongTimeout?: NodeJS.Timeout;
 
   private acceptsChunks = false;
+  private defersSurfaces = false;
   // Bounded output queue
   private readonly maxQueueBytes = 64 * 1024 * 1024; // 64 MB
   private queuedBytes = 0;
@@ -287,6 +289,8 @@ export class Connection {
     }
 
     this.acceptsChunks = Array.isArray(msg.payload.capabilities) && msg.payload.capabilities.includes('chunks.v1');
+    this.defersSurfaces =
+      Array.isArray(msg.payload.capabilities) && msg.payload.capabilities.includes('surfaces.deferred.v1');
     this.authenticated = true;
     this.state = 'ready';
 
@@ -368,6 +372,10 @@ export class Connection {
 
     let serialized = encode(msg as PcpMessage);
     let byteLength = Buffer.byteLength(serialized);
+    if (this.defersSurfaces && byteLength > inlineVisualBytes) {
+      serialized = JSON.stringify(msg, deferLargeVisuals);
+      byteLength = Buffer.byteLength(serialized);
+    }
     if (byteLength > MAX_FRAME_BYTES && (!this.acceptsChunks || byteLength > MAX_TRANSFER_BYTES)) {
       // Older clients can still read the tool result's text alternative.
       serialized = JSON.stringify(msg, (_key, value: unknown) => {

@@ -63,6 +63,19 @@ export function readSurface(saved: SavedSurface, migrations = surfaceMigrations,
     /* A definition a migration cannot read is as good as an unknown one. */
   }
   const surfaceId = surfaceIdOf(saved);
+  const source = readProperty(readProperty(saved, 'visual'), 'source');
+  // A visual from another version keeps its program as text to read; nothing here or in a client runs it.
+  if (
+    saved.schemaVersion !== surfaceSchemaVersion &&
+    typeof source === 'string' &&
+    Buffer.byteLength(source) <= 1 << 20
+  )
+    return {
+      schemaVersion: saved.schemaVersion,
+      title: saved.title.slice(0, maxSummaryCharacters),
+      alternative: saved.alternative.slice(0, maxSummaryCharacters),
+      visual: { ...(surfaceId === undefined ? {} : { surfaceId }), source }
+    };
   return {
     schemaVersion: saved.schemaVersion,
     title: saved.title.slice(0, maxSummaryCharacters),

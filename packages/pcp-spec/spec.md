@@ -548,12 +548,20 @@ renderer's policy allows loading nothing. `mermaid` and `katex` need a document,
 `canvas`. KaTeX comes with its style sheet and fonts.
 
 A visual shares the surface identity, revisions, placement, history and generation mode of the other surfaces:
-calling `ui_visualize` again with a `surfaceId` publishes its next revision, `ui_update` rejects a visual, and it
-has no form submission. The worker refuses a call from a reply that ended in `length`, `aborted` or `error`.
+calling `ui_visualize` again with a `surfaceId` publishes its next revision, `ui_update` can change one (see
+[Surface revisions](#surface-revisions)), and it has no form submission. The worker refuses a call from a reply that ended in `length`, `aborted` or `error`.
 `toolcall.started` announces one and its arguments are not streamed. A client shows it only from a successful,
 numbered revision; otherwise it shows progress and then the ordinary tool output. A definition that makes a
 message exceed 4 MiB travels in `connection.chunk` frames on the same connection, after the same authorization; a
 client without `chunks.v1` gets the message without the definition.
+
+#### Large custom visuals
+
+A client may send the `surfaces.deferred.v1` capability in its hello. In every message to it, a numbered `toolCall`
+block whose visual definition exceeds 64 KiB of JSON then carries `arguments` of
+`{ "schemaVersion", "title", "alternative", "deferred": true, "visual": { "surfaceId" } }`, so snapshots and history
+pages stay small. It asks `session.getSurface` for the definition when it shows the visual. Live tool events and the
+events replayed after a reconnect carry complete definitions. Without the capability nothing is left out.
 
 A client runs a visual only through a backend whose isolation is verified on its platform, and only when the device
 allows custom scripts, which it does by default. Windows has a backend, verified on each device by a
@@ -595,7 +603,8 @@ only its own copies.
 A definition is converted to the current `schemaVersion` each time the daemon reads it, one version at a time. Only
 version 1 exists, so there are no conversions yet; the first one also has to serve `ui_update` in the worker. A
 definition that cannot be converted (unknown or newer version, no `message.createSurface.surfaceId` or
-`visual.surfaceId`, or over its size limits) is sent as `{ "schemaVersion", "title", "alternative", "message": { "createSurface": { "surfaceId",
+`visual.surfaceId`, or over its size limits) is sent, for a visual of another version with a source of at most 1 MiB,
+with `visual: { "surfaceId", "source" }` so that a client can show the text, and otherwise as `{ "schemaVersion", "title", "alternative", "message": { "createSurface": { "surfaceId",
 "components": [] } } }`, with its original version number and, when it has none, no `surfaceId`. A client shows the
 title and summary of any numbered revision it cannot draw, and accepts no submission from one.
 
@@ -651,7 +660,7 @@ revision. A successful result's `details` is `{ "revision": n, "definition": {..
 matches the surface schema. History saved before revisions holds the bare definition; clients and the daemon
 number such calls in order.
 
-`ui_update` takes `surfaceId`, `baseRevision` and exactly one of these changes:
+`ui_update` takes `surfaceId`, `baseRevision` and, for a `ui_render` surface, exactly one of these changes:
 
 | Field | Effect |
 | --- | --- |
@@ -659,7 +668,12 @@ number such calls in order.
 | `components` | Whole components replace those with the same ID, or are added. Components the replacement leaves unused are removed. |
 | `definition` | Regenerates the complete definition with the same `surfaceId`. |
 
-`data` and `components` may also set `title` and `alternative`. The whole resulting definition passes the
+For a custom visual it takes instead, together or alone, `edits` and `visualData`. `edits` is 1 to 50
+`{ "oldText", "newText" }` applied in order to `source`; each `oldText` is not empty and occurs exactly once in the
+source as the edits before it left it. `visualData` replaces `data`. Kind and libraries change only through a complete
+`ui_visualize`.
+
+`data`, `components`, `edits` and `visualData` may also set `title` and `alternative`. The whole resulting definition passes the
 checks above before it is published. A stale `baseRevision`, an unknown surface or an invalid result is a
 tool error that names the correction, and the last revision stays current. The worker reads the base from
 Pi's recorded branch, so it survives a restart.
@@ -677,7 +691,8 @@ type and still accepts the value.
 
 `ui_inspect` is a main-worker tool that reads Pi's active branch and nothing else. Its arguments are all optional.
 Without `surfaceId` it lists each surface's ID, title, type (`native` or `custom`) and latest revision. With
-`surfaceId` it returns one revision (`revision`, by default the latest): the definition, or only the components
+`surfaceId` it returns one revision (`revision`, by default the latest): the definition (for a custom visual with its
+source as written, then its data, and the `baseRevision` to change it with), or only the components
 named in `componentIds`, and any values the user submitted from that revision. It never returns unsent edits,
 another branch or session, or files of the daemon's store. One answer holds at most 24,000 characters of content;
 a cut answer names the `offset` that continues it. It changes nothing, so it stays available when generation is

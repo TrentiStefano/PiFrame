@@ -1,18 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../data/daemon/daemon_providers.dart';
+import '../../data/daemon/pcp_client.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/session_state.dart';
 
 /// The revision that call [toolCallId] published, fetched from the daemon whether or not its history is loaded.
 /// Null when the session does not hold it or cannot be asked. It reads only and changes nothing anywhere.
 Future<GeneratedSurface?> loadSurfaceRevision(
-  WidgetRef ref,
+  PcpClient? client,
   String sessionId, {
   required String toolCallId,
   required int revision,
 }) async {
-  final client = ref.read(pcpClientProvider);
   if (client == null) return null;
   try {
     final response = await client.getSurface(sessionId, toolCallId: toolCallId, revision: revision);

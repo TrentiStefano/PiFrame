@@ -100,7 +100,13 @@ export function surfaceDeclaration(schema: typeof surfaceSchema) {
         description: 'Each {id, fields}: new values for fields of an existing component.'
       },
       components: { type: 'array', items: component, description: 'Whole components, as ui_render lists them.' },
-      definition: { type: 'object', description: 'A complete replacement: all the arguments of ui_render.' }
+      definition: { type: 'object', description: 'A complete replacement: all the arguments of ui_render.' },
+      edits: {
+        type: 'array',
+        items: object({ oldText: string, newText: string }),
+        description: 'Custom visual only: exact replacements in its source, applied in order; each oldText occurs once.'
+      },
+      visualData: { type: 'object', description: 'Custom visual only: the complete new visual.data.' }
     },
     ['surfaceId', 'baseRevision']
   );
