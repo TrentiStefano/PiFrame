@@ -114,6 +114,8 @@ export type PcpCommandType =
   | 'session.subagents'
   | 'session.stopSubagent'
   | 'session.getSubagentEntries'
+  | 'session.listSurfaces'
+  | 'session.getSurface'
   | 'agent.prompt'
   | 'agent.steer'
   | 'agent.followUp'

@@ -235,7 +235,11 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                 status(_failureText(strings, failure))
               else ...[
                 if (_waiting && session == null) status(strings.surfaceVisualLimit(limit)),
-                if (session != null) _renderer(session, strings, tokens),
+                if (session != null)
+                  _renderer(session, strings, tokens)
+                // Its room is kept until it runs, so starting one moves nothing around it.
+                else if (!_waiting)
+                  const SizedBox(height: _visualHeight),
               ],
               ..._source(run, strings, tokens),
             ],

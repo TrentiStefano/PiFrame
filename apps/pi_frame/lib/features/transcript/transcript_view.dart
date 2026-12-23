@@ -41,6 +41,7 @@ import '../tool_timeline/tool_timeline.dart';
 import '../workspace/repository_workspace.dart';
 import 'assistant_turn_frame.dart';
 import 'empty_chat_view.dart';
+import 'expanded_surface.dart';
 import 'entry_elapsed.dart';
 import 'message_menu.dart';
 import 'native_surface.dart';
@@ -870,11 +871,14 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
 
   /// The pin rail's jump: loads older history pages until the message is there, jumps to it and highlights it
   /// briefly. A newer jump supersedes one still loading or scrolling.
-  Future<void> _jumpToEntry(String entryId) async {
+  Future<void> _jumpToEntry(String entryId, {String? toolCallId}) async {
     final generation = ++_seekGeneration;
     final sessionId = widget.sessionId;
     bool current() => mounted && widget.sessionId == sessionId && generation == _seekGeneration;
-    bool loaded() => ref.read(sessionStateFamily(sessionId)).entries.any((entry) => entry.id == entryId);
+    bool loaded() => ref
+        .read(sessionStateFamily(sessionId))
+        .entries
+        .any((entry) => entry.id == entryId || entry.toolCalls.any((tool) => tool.toolCallId == toolCallId));
     _pauseStreamFollowing();
     while (current() && !loaded()) {
       final before = ref.read(sessionStateFamily(sessionId));
@@ -886,12 +890,27 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
       if (ref.read(sessionStateFamily(sessionId)).entries.length == before.entries.length) break;
     }
     if (!current() || !loaded()) return;
+    var target = entryId;
+    if (toolCallId != null) {
+      // The rows of a page just loaded are placed by the next build.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!current()) return;
+      target = _answerRow(toolCallId) ?? _rowOf(entryId) ?? _rowOf(toolCallId) ?? entryId;
+    }
     _highlightTimer?.cancel();
-    setState(() => _highlightedEntryId = entryId);
+    setState(() => _highlightedEntryId = target);
     _highlightTimer = Timer(FrameMotionTokens.jumpHighlight, () {
       if (mounted) setState(() => _highlightedEntryId = null);
     });
-    await _scrollEntryIntoView(entryId, generation);
+    await _scrollEntryIntoView(target, generation);
+  }
+
+  /// The row whose answer shows the revision that [toolCallId] published.
+  String? _answerRow(String toolCallId) {
+    for (final MapEntry(key: row, value: parts) in _surfacePlacement.answers.entries) {
+      if (parts.any((part) => part is PlacedSurface && part.surface?.toolCallId == toolCallId)) return row;
+    }
+    return null;
   }
 
   /// Jumps until the item of [entryId] is laid out, then brings it into view without animating through the rows
@@ -1887,6 +1906,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> with SingleTick
     _itemKeys = itemKeys;
     _blocks = blocks;
     ref.listen<ChatSearchState>(chatSearchProvider, _onChatSearchChanged);
+    ref.listen(surfaceAnswerProvider, (_, answer) {
+      if (answer == null || answer.sessionId != widget.sessionId) return;
+      ref.read(surfaceAnswerProvider.notifier).state = null;
+      unawaited(_jumpToEntry(answer.entryId ?? answer.toolCallId, toolCallId: answer.toolCallId));
+    });
     // A view mounted while the bar is already open on its session takes the bar's Escape layer too.
     if (ref.read(chatSearchProvider).isOpenFor(widget.sessionId)) _registerChatSearchEscape();
     _refreshChatSearchAfterStream(sessionState);

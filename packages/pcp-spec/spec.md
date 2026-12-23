@@ -176,6 +176,20 @@ history performs no action. Deleting a session removes its saved definitions.
 
 Send `session.getHistory` with `{unit:"message", beforeId?, limit?}` to read up to 20 older messages. The response includes `entries`, `olderMessageCount`, `beforeId` when available, and `hasMore`. Entries are oldest first and include associated intermediate steps. An interrupted run contributes only its user message to the count. Requests without `unit` keep the existing raw-entry pagination.
 
+#### Listing a session's surfaces
+
+A client loads history in pages, so it asks the daemon which surfaces exist. Both commands read the active branch of
+`sessionId` only, never another branch, session, side conversation or subagent (a subagent's session lists nothing),
+and change nothing. Remote view-only devices may send both.
+
+- `session.listSurfaces` payload `{}` → `{ surfaces, truncated }`, newest publication first. Each surface has
+  `surfaceId` (absent on views saved before ids, which are named by their call), the latest `title` (at most 200
+  characters) and `revisions`, oldest first, each `{ revision, entryId, toolCallId }`, where `entryId` is the
+  assistant entry that made the call. No definitions. The list holds the newest 200 surfaces and the newest 50
+  revisions of each; `truncated` says that something was left out.
+- `session.getSurface` payload `{ toolCallId, revision }` → `{ toolName, toolCallId, revision, definition }`, the
+  definition as history sends it. A revision the active branch does not hold is rejected.
+
 ### 4.1 Workspace commands
 
 Workspace commands require `sessionId`; daemon derives repository root from that registered session's cwd. Client-supplied cwd is not accepted. Paths are repository-relative and must not traverse outside the Git root.
