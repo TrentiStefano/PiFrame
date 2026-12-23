@@ -114,6 +114,130 @@ void main() {
     expect(reference.selectedCount, 2);
   });
 
+  // The daemon accepts these items only as written here (SurfaceReferences.test.ts holds the same ones).
+  test('slices, scatter points, nodes, files and hunks are written as the daemon checks them', () {
+    final other = GeneratedSurface.fromTool(
+      ToolExecutionState(
+        toolCallId: 'call',
+        toolName: 'ui_render',
+        output: 'ok',
+        surfaceRevision: 1,
+        args: {
+          'schemaVersion': 1,
+          'title': 'Other kinds',
+          'alternative': 'Other kinds.',
+          'message': {
+            'version': '1.0',
+            'createSurface': {
+              'surfaceId': 'kinds',
+              'catalogId': 'piframe:1',
+              'components': [
+                {
+                  'id': 'root',
+                  'component': 'Column',
+                  'children': ['pie', 'dots', 'flow', 'tree', 'diff'],
+                },
+                {
+                  'id': 'pie',
+                  'component': 'PieChart',
+                  'kind': 'pie',
+                  'label': 'Share',
+                  'slices': [
+                    {'label': 'read', 'value': 3},
+                  ],
+                },
+                {
+                  'id': 'dots',
+                  'component': 'ScatterChart',
+                  'label': 'Size',
+                  'xLabel': '',
+                  'yLabel': '',
+                  'series': [
+                    {
+                      'label': 'jobs',
+                      'points': [
+                        {'x': 1, 'y': 2},
+                      ],
+                    },
+                  ],
+                },
+                {
+                  'id': 'flow',
+                  'component': 'Flowchart',
+                  'label': 'Flow',
+                  'summary': 'Flow.',
+                  'direction': 'TB',
+                  'nodes': [
+                    {'id': 'queue', 'label': 'Queue', 'detail': '', 'shape': 'box'},
+                  ],
+                  'edges': <Object>[],
+                  'groups': <Object>[],
+                },
+                {
+                  'id': 'tree',
+                  'component': 'FileTree',
+                  'label': 'Files',
+                  'files': [
+                    {'path': 'src/a.ts', 'status': 'modified'},
+                  ],
+                },
+                {
+                  'id': 'diff',
+                  'component': 'Diff',
+                  'path': 'src/a.ts',
+                  'diff': '@@ -1 +1 @@\n-a\n+b\n',
+                  'truncated': false,
+                },
+              ],
+            },
+          },
+        },
+      ),
+    )!;
+    final reference = referenceSurface(other, {
+      'pie': {(null, 'read', 0)},
+      'dots': {('jobs', 1, 2)},
+      'flow': {'queue'},
+      'tree': {'src/a.ts'},
+      'diff': {'@@ -1 +1 @@'},
+    })!;
+    expect(reference.data['selection'], [
+      {
+        'component': 'pie',
+        'points': [
+          {'series': null, 'at': 'read', 'value': 3},
+        ],
+      },
+      {
+        'component': 'dots',
+        'points': [
+          {'series': 'jobs', 'at': 1, 'value': 2},
+        ],
+      },
+      {
+        'component': 'flow',
+        'nodes': [
+          {'id': 'queue', 'label': 'Queue'},
+        ],
+      },
+      {
+        'component': 'tree',
+        'files': [
+          {'path': 'src/a.ts', 'status': 'modified'},
+        ],
+      },
+      {
+        'component': 'diff',
+        'hunks': [
+          {
+            'header': '@@ -1 +1 @@',
+            'lines': ['-a', '+b'],
+          },
+        ],
+      },
+    ]);
+  });
+
   test('a selection the revision does not hold cannot be referenced', () {
     expect(
       referenceSurface(surface(_rows), {

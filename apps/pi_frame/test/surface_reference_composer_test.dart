@@ -170,7 +170,6 @@ Future<void> _menu(WidgetTester tester, String entry) async {
 }
 
 Future<void> _send(WidgetTester tester, String text) async {
-  await tester.tap(_key('composer-input-area'));
   await tester.enterText(find.descendant(of: _key('composer-input-area'), matching: find.byType(TextField)), text);
   await tester.tap(_key('composer-send-btn'));
   await tester.pumpAndSettle();
