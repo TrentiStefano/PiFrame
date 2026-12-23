@@ -139,7 +139,7 @@ extension TranscriptStrings on AppStrings {
             ? '${name(field)}, riga $line, colonna $column: $reason'
             : '${name(field)}, line $line, column $column: $reason',
       SurfaceNotAnObject(:final field) =>
-        isItalian ? '${name(field)}: serve un oggetto JSON.' : '${name(field)}: a JSON object is needed.',
+        isItalian ? '${name(field)}: deve essere un oggetto JSON.' : '${name(field)}: a JSON object is needed.',
       SurfaceTooLarge(:final field, :final limitBytes) =>
         isItalian
             ? '${name(field)}: oltre il limite di ${limitBytes ~/ 1024} KiB.'
