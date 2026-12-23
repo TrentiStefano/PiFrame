@@ -60,18 +60,24 @@ function katexStyle() {
 }
 
 /**
- * Mermaid's optional ELK layout is left out: it is a quarter of the script, under a copyleft license (EPL or GPL). The
- * default layouts do not use it; a diagram that asks for it fails with this message.
+ * Leaves elkjs out of Mermaid as Mermaid's own tiny build does: it is a quarter of the script, under a copyleft license
+ * (EPL or GPL). Without its layouts registered, Mermaid lays such diagrams out with dagre, its fallback.
  */
 const withoutElk = {
   name: 'without-elk',
-  setup({ onResolve, onLoad }) {
-    onResolve({ filter: /^elkjs(\/|$)/ }, () => ({ path: 'elkjs', namespace: 'left-out' }));
-    onLoad({ filter: /.*/, namespace: 'left-out' }, () => ({
-      contents: `export default class { constructor() {
-        throw new Error('The ELK layout is not included in PiFrame. Use the default layout.');
-      } }`
-    }));
+  setup({ onLoad, onEnd }) {
+    const registration = '...elkLayoutLoaders()';
+    let removed = 0;
+    onLoad({ filter: /mermaid[\\/]dist[\\/]chunks[\\/].*\.mjs$/ }, ({ path }) => {
+      const contents = readFileSync(path, 'utf8');
+      if (!contents.includes(registration)) return undefined;
+      removed += 1;
+      return { contents: contents.replace(registration, ''), loader: 'js' };
+    });
+    // A new Mermaid may register them another way.
+    onEnd(() => {
+      if (removed !== 1) throw new Error(`Mermaid registers its ELK layouts in ${removed} known places, not 1.`);
+    });
   }
 };
 
@@ -92,12 +98,14 @@ export async function buildVisualLibraries() {
       legalComments: 'inline',
       write: false,
       metafile: true,
-      plugins: [withoutElk],
+      plugins: name === 'mermaid' ? [withoutElk] : [],
       logLevel: 'error'
     });
     const packages = new Map();
-    for (const input of Object.keys(result.metafile.inputs)) {
-      const found = packageOf(input);
+    // What is in the script, not everything the bundler read.
+    const [{ inputs }] = Object.values(result.metafile.outputs);
+    for (const [input, { bytesInOutput }] of Object.entries(inputs)) {
+      const found = bytesInOutput > 0 && packageOf(input);
       if (found) packages.set(found.dir, found.name);
     }
     built[name] = { code: (name === 'katex' ? katexStyle() : '') + result.outputFiles[0].text, packages };
