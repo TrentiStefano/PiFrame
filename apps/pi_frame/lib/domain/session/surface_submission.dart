@@ -94,7 +94,8 @@ SurfaceSubmission composeSurfaceSubmission({
 
   String chosen(List<SurfaceOption> options, Iterable<String> selected) => selected.isEmpty
       ? wording.none
-      : [for (final value in selected) _quote(options.firstWhere((option) => option.value == value).label)].join(', ');
+      : [for (final value in selected) quoteSurfaceText(options.firstWhere((option) => option.value == value).label)]
+            .join(', ');
 
   for (final (:component, :label, :value) in surfaceFieldValues(components, valueOf)) {
     values[component.id] = value;
@@ -103,9 +104,9 @@ SurfaceSubmission composeSurfaceSubmission({
       SurfaceSelect(:final options) => chosen(options, [value as String]),
       SurfaceMultiSelect(:final options) || SurfaceChecklist(:final options) => chosen(options, value as List<String>),
       SurfaceSlider() => '$value',
-      _ => _quote(value),
+      _ => quoteSurfaceText(value),
     };
-    lines.add('- ${_quote(label)}: $shown');
+    lines.add('- ${quoteSurfaceText(label)}: $shown');
   }
 
   return _compose(
@@ -137,7 +138,10 @@ SurfaceSubmission composeProposalSubmission({
   toolCallId: toolCallId,
   intent: proposal.message,
   values: proposal.values,
-  lines: [for (final MapEntry(:key, :value) in proposal.values.entries) '- ${_quote(key)}: ${_quote(value)}'],
+  lines: [
+    for (final MapEntry(:key, :value) in proposal.values.entries)
+      '- ${quoteSurfaceText(key)}: ${quoteSurfaceText(value)}',
+  ],
   wording: wording,
   latestRevision: latestRevision,
 );
@@ -180,7 +184,7 @@ SurfaceSubmission composeFixSubmission({
     toolCallId: toolCallId,
     intent: request,
     values: {'problem': problem, if (words.isNotEmpty) 'error': words},
-    lines: ['- PiFrame: $failure', if (words.isNotEmpty) '- ${quoted(_quote(words))}'],
+    lines: ['- PiFrame: $failure', if (words.isNotEmpty) '- ${quoted(quoteSurfaceText(words))}'],
     wording: wording,
     latestRevision: null,
   );
@@ -204,14 +208,14 @@ SurfaceSubmission _compose({
     'values': values,
   };
   final message = [
-    wording.heading(_quote(title), surfaceId, revision),
+    wording.heading(quoteSurfaceText(title), surfaceId, revision),
     if (latestRevision != null && latestRevision > revision) wording.older(revision, latestRevision),
     '',
     wording.intent,
-    for (final line in const LineSplitter().convert(intent)) '> ${_plain(line)}',
+    for (final line in const LineSplitter().convert(intent)) '> ${plainSurfaceText(line)}',
     if (lines.isNotEmpty) ...['', wording.values, ...lines],
     '',
-    '$_dataMarker${_guard(jsonEncode(data))}',
+    '$_dataMarker${guardSurfaceJson(jsonEncode(data))}',
   ].join('\n');
   return (message: message, data: data);
 }
@@ -219,12 +223,14 @@ SurfaceSubmission _compose({
 /// Control, zero-width and direction-changing characters: the reader would not see what is sent.
 final _hidden = RegExp(r'[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]');
 
-/// Also breaks up the start of an HTML comment, which the transcript reads as PiFrame's attachment list.
-String _plain(String line) => line.replaceAll(_hidden, ' ').replaceAll('<!--', '< !--');
+/// One line of the surface's words for PiFrame to show: nothing invisible or reordering in it.
+/// It also breaks up the start of an HTML comment, which the transcript reads as PiFrame's attachment list.
+String plainSurfaceText(String line) => line.replaceAll(_hidden, ' ').replaceAll('<!--', '< !--');
 
 /// The same protection for encoded JSON, keeping each value as it is once decoded.
-String _guard(String json) => json
+String guardSurfaceJson(String json) => json
     .replaceAllMapped(_hidden, (match) => '\\u${match[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}')
     .replaceAll('<!--', r'<\u0021--');
 
-String _quote(Object value) => _guard(jsonEncode(value));
+/// A value of the surface or the reader as it is written into a message: quoted, with nothing hidden.
+String quoteSurfaceText(Object? value) => guardSurfaceJson(jsonEncode(value));

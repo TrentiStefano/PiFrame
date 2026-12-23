@@ -10,6 +10,7 @@ library;
 
 import 'attachment_model.dart';
 import 'surface_placement.dart';
+import 'surface_reference.dart';
 import 'markdown_rendered_text.dart';
 import 'transcript_grouping.dart';
 import 'user_command.dart';
@@ -140,7 +141,8 @@ String _foldCase(String text) {
   return buffer.toString();
 }
 
-String _withoutAttachments(String rawText) => parseAttachmentsFromText(rawText).$1;
+/// A user message as its bubble shows it: without the attachment list and the view references.
+String _withoutAttachments(String rawText) => readReferencedMessage(parseAttachmentsFromText(rawText).$1).text;
 
 String _drawnMarkdown(String source) => renderMarkdownText(source).text;
 

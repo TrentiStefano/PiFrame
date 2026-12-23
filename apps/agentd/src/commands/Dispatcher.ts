@@ -7,7 +7,8 @@ import { ulid } from 'ulid';
 import type { Connection } from '../server/connection.js';
 import type { Session } from '../sessions/Session.js';
 import type { SessionRegistry } from '../sessions/SessionRegistry.js';
-import { forgetDroppedSubmissions, submitSurfaceOnce } from '../sessions/surfaceSubmissions.js';
+import { assertSurfaceReferences } from '../sessions/surfaceReferences.js';
+import { forgetDroppedSubmissions, sendReferencesOnce, submitSurfaceOnce } from '../sessions/surfaceSubmissions.js';
 import { reportVisualFailure } from '../sessions/surfaceRepairReports.js';
 import type { ConnectionManager } from '../server/wsServer.js';
 import { CommandDeduplicator } from './CommandRecord.js';
@@ -1172,13 +1173,17 @@ export class Dispatcher {
           throw err;
         }
 
-        // A form submission is checked and accepted once before Pi sees it.
-        if (payload.surface === undefined) return this.deliverPrompt(session, payload);
-        return submitSurfaceOnce(session, payload, (commit) => this.deliverPrompt(session, payload, commit));
+        // A form submission is checked and accepted once before Pi sees it, and so are references to views.
+        const deliver = (commit: () => void) => this.deliverPrompt(session, payload, commit);
+        if (payload.surface !== undefined) return submitSurfaceOnce(session, payload, deliver);
+        if (payload.referenceSubmissionId !== undefined) return sendReferencesOnce(session, payload, deliver);
+        assertSurfaceReferences(session, payload.text);
+        return this.deliverPrompt(session, payload);
       }
 
       case 'agent.steer': {
         if (!sessionId) throw new Error('sessionId required');
+        assertSurfaceReferences(this.registry.getSession(sessionId), payload.text);
         const worker = await this.registry.ensureWorkerForSession(sessionId);
         const res = await worker.send({
           command: 'steer',
@@ -1189,6 +1194,7 @@ export class Dispatcher {
 
       case 'agent.followUp': {
         if (!sessionId) throw new Error('sessionId required');
+        assertSurfaceReferences(this.registry.getSession(sessionId), payload.text);
         const worker = await this.registry.ensureWorkerForSession(sessionId);
         const res = await worker.send({
           command: 'follow_up',

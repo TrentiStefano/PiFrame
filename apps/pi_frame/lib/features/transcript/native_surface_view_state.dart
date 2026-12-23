@@ -42,6 +42,9 @@ class NativeSurfaceViewState extends ChangeNotifier {
   /// daemon cannot deliver it twice.
   ({String message, int knownSubmissions, String submissionId})? unanswered;
 
+  /// The state a component has so far, or none.
+  SurfaceComponentState? peek(String id) => _components[id];
+
   S component<S extends SurfaceComponentState>(String id, S Function() create) {
     final current = _components[id];
     if (current is S) return current;

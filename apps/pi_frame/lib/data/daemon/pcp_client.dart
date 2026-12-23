@@ -472,6 +472,18 @@ class PcpClient {
     String? streamingBehavior,
   }) => _agentPrompt(sessionId, {'text': text, 'streamingBehavior': ?streamingBehavior, 'surface': surface});
 
+  /// The same prompt, carrying references to views. [submissionId] makes the daemon accept it once.
+  Future<Map<String, dynamic>> sendReferences(
+    String sessionId,
+    String text, {
+    required String submissionId,
+    String? streamingBehavior,
+  }) => _agentPrompt(sessionId, {
+    'text': text,
+    'streamingBehavior': ?streamingBehavior,
+    'referenceSubmissionId': submissionId,
+  });
+
   Future<Map<String, dynamic>> _agentPrompt(String sessionId, Map<String, dynamic> payload) {
     final cmd = PcpCommand(
       protocol: 1,

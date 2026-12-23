@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createCodedError, isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
 import { isSurfaceTool, surfaceDirectory } from './surfaceHistory.js';
+import { assertSurfaceReferences, refuseReference } from './surfaceReferences.js';
 import { assertSurfaceSubmission, dataLine } from './surfaceSubmission.js';
 
 /**
@@ -139,7 +140,7 @@ function assertSameContent(earlier: { hash: string }, hash: string) {
 }
 
 /** The answer to a repeat of a recorded submission. */
-function repeat(session: SubmittingSession, record: Submission, surface: unknown) {
+function repeat(session: SubmittingSession, record: Submission, unconfirmed: () => never) {
   if (record.done) return record.data;
   // The daemon stopped while handing it to Pi: only the history can tell whether it arrived.
   const earlier = read(session.id).filter((other) => other.textHash === record.textHash);
@@ -148,22 +149,29 @@ function repeat(session: SubmittingSession, record: Submission, surface: unknown
     update(session.id, record.id, (found) => [{ ...found, done: true }]);
     return;
   }
-  conflict(session, surface, 'it was interrupted before Pi confirmed it, so it may or may not have arrived.', true);
+  unconfirmed();
 }
+
+type Once = {
+  id: string;
+  hash: string;
+  textHash: string;
+  form: string;
+  /** Throws when a new submission must not be sent. It must not await. */
+  check: () => void;
+  unconfirmed: () => never;
+};
 
 /**
  * Runs [deliver] for a new submission and answers a repeated one with the first answer. [deliver] calls
  * `commit` immediately before it writes to Pi. A failure before that leaves nothing behind, and so does a refusal
  * by Pi. Any other failure after it may or may not have reached Pi, so the record stays unconfirmed.
  */
-export async function submitSurfaceOnce(
+async function deliverOnce(
   session: SubmittingSession,
-  payload: JsonRecord,
+  { id, hash, textHash, form, check, unconfirmed }: Once,
   deliver: (commit: () => void) => Promise<unknown>
 ): Promise<unknown> {
-  const { text, surface } = payload;
-  const id = readProperty(surface, 'submissionId');
-  const hash = sha([text, formOf(surface), Object.entries(Object(readProperty(surface, 'values'))).sort()]);
   const key = JSON.stringify([session.id, id]);
   const pending = running.get(key);
   if (pending) {
@@ -173,24 +181,14 @@ export async function submitSurfaceOnce(
   const record = read(session.id).find((other) => other.id === id);
   if (record) {
     assertSameContent(record, hash);
-    return repeat(session, record, surface);
+    return repeat(session, record, unconfirmed);
   }
 
   // Nothing is awaited from here to `running.set`, so two clients cannot both pass the checks.
-  assertSurfaceSubmission(session, payload);
-  const form = formOf(surface);
-  const revision = Number(readProperty(surface, 'revision'));
-  const latest = latestRevision(session.entries, readProperty(surface, 'surfaceId'));
-  if (latest > Number(readProperty(surface, 'knownRevision') ?? revision))
-    conflict(session, surface, 'a newer version of this view was published.');
-  if (submissionsOf(session, form) > Number(readProperty(surface, 'knownSubmissions') ?? 0))
-    conflict(session, surface, 'this version of the form was already submitted.');
-
-  const submissionId = String(id);
-  const textHash = sha(text);
+  check();
   let committed = false;
   const commit = () => {
-    write(session.id, [...read(session.id), { id: submissionId, hash, textHash, form, done: false }]);
+    write(session.id, [...read(session.id), { id, hash, textHash, form, done: false }]);
     committed = true;
   };
   const outcome = Promise.resolve()
@@ -198,17 +196,77 @@ export async function submitSurfaceOnce(
     .then(
       (data) => {
         const kept = Buffer.byteLength(JSON.stringify(data) ?? '') <= maxAnswerBytes ? data : undefined;
-        update(session.id, submissionId, (found) => [{ ...found, done: true, data: kept }]);
+        update(session.id, id, (found) => [{ ...found, done: true, data: kept }]);
         return data;
       },
       (error: unknown) => {
-        if (committed && readProperty(error, 'refusedByPi')) update(session.id, submissionId, () => []);
+        if (committed && readProperty(error, 'refusedByPi')) update(session.id, id, () => []);
         throw error;
       }
     )
     .finally(() => running.delete(key));
   running.set(key, { hash, form, textHash, outcome });
   return outcome;
+}
+
+/** A form's or a visual's submission, accepted once (PCP spec, "Form submission"). */
+export function submitSurfaceOnce(
+  session: SubmittingSession,
+  payload: JsonRecord,
+  deliver: (commit: () => void) => Promise<unknown>
+): Promise<unknown> {
+  const { text, surface } = payload;
+  const form = formOf(surface);
+  return deliverOnce(
+    session,
+    {
+      id: String(readProperty(surface, 'submissionId')),
+      hash: sha([text, form, Object.entries(Object(readProperty(surface, 'values'))).sort()]),
+      textHash: sha(text),
+      form,
+      check: () => {
+        assertSurfaceSubmission(session, payload);
+        const revision = Number(readProperty(surface, 'revision'));
+        const latest = latestRevision(session.entries, readProperty(surface, 'surfaceId'));
+        if (latest > Number(readProperty(surface, 'knownRevision') ?? revision))
+          conflict(session, surface, 'a newer version of this view was published.');
+        if (submissionsOf(session, form) > Number(readProperty(surface, 'knownSubmissions') ?? 0))
+          conflict(session, surface, 'this version of the form was already submitted.');
+      },
+      unconfirmed: () =>
+        conflict(
+          session,
+          surface,
+          'it was interrupted before Pi confirmed it, so it may or may not have arrived.',
+          true
+        )
+    },
+    deliver
+  );
+}
+
+/** A message with references, sent once however often its answer is asked for (PCP spec, "References"). */
+export function sendReferencesOnce(
+  session: SubmittingSession,
+  payload: JsonRecord,
+  deliver: (commit: () => void) => Promise<unknown>
+): Promise<unknown> {
+  const id = payload.referenceSubmissionId;
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) refuseReference('its submission ID is malformed.');
+  const textHash = sha(payload.text);
+  return deliverOnce(
+    session,
+    {
+      id,
+      hash: textHash,
+      textHash,
+      form: 'references',
+      check: () => assertSurfaceReferences(session, payload.text),
+      unconfirmed: () =>
+        refuseReference('it was interrupted before Pi confirmed it, so it may or may not have arrived.')
+    },
+    deliver
+  );
 }
 
 /** Queued messages the user took back never reached Pi: their submissions can be sent again. */
