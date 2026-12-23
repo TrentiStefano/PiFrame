@@ -297,6 +297,46 @@ the ones it names.
 Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A canvas 3D view can be
 turned by dragging; with a finger, drag it sideways, since an up-and-down drag scrolls the chat.
 
+### Copying and exporting
+
+The menu (**…**) on a view, in the chat and in the expanded view, copies and saves what it holds. It works in
+read-only sessions and on view-only devices, and changes nothing in the view or the session.
+
+| Kind of view | Copy image, Save as PNG | Save as SVG | Save as CSV | Copy source, Save as JSON |
+| :--- | :--- | :--- | :--- | :--- |
+| Chart | yes | yes | yes | yes |
+| Table | yes | no | yes | yes |
+| Flowchart and Mermaid diagram | yes | yes | no | yes |
+| Custom canvas drawing, running in the Windows app | yes | no | no | yes |
+| Other custom visuals | no | no | no | yes |
+| Text, forms, statistics, timelines, file trees, diffs and checklists | no | no | no | yes |
+
+Only drawings of data become SVG; a table is text and goes to CSV. A custom visual written as a web page can be longer
+than its frame, so a picture would cut it. On the web a drawing cannot hand PiFrame a picture without opening its
+sandbox further, so PiFrame does not ask for one. Timelines and the other text views have their definition only. A
+chart with nothing to draw (no data, or every series hidden) offers no picture or CSV.
+
+Where a view holds several charts, tables or diagrams, the entry ends in **…** and asks which one. **Copy image** is
+not offered in the Linux app, or in a browser page that is not secure (plain HTTP from another device); **Save as PNG**
+works there.
+
+**Pictures** show the chart, table or diagram as PiFrame draws it in the current theme, without the menu or buttons:
+a whole table with every page of rows, a whole diagram whatever you zoomed to. Your filter, sort, hidden series and
+selection show in it. A picture has two pixels per point, and fewer if it would pass 8192 pixels on a side or 24
+megapixels.
+
+**CSV** holds the exact values, not rounded or translated, and the menu says which ones: **all rows** (or **all
+values**), or **filtered**, **sorted**, **N selected rows** (those rows only, whatever the filter says), **selected
+values** and **shown series** for a chart. The file is comma-separated UTF-8 that Excel reads; an Excel set to another
+list separator, as in many European regions, needs **Data → From Text/CSV**. Text that a spreadsheet would run as a
+formula (starting with `=`, `+`, `-`, `@`, a tab or a line break) gets a leading apostrophe; numbers are left alone.
+
+**JSON** is the view's definition as saved, whatever you filtered. **Copy source** copies that too, or the program of a
+custom visual. Neither holds anything about the session.
+
+Saving opens a save dialog on the desktop, downloads in a browser, and opens the share sheet in the iPhone home-screen
+app; if it asks for one more tap, press **Save file**. File names come from the view's title.
+
 ### Asking about an earlier view
 
 Refer to a view in your own words, for example "what did the latency table say for checkout?". Pi can list the

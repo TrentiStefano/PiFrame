@@ -19,6 +19,7 @@ import 'native_surface_proposal.dart';
 import 'native_surface_repair.dart';
 import 'native_surface_source.dart';
 import 'native_surface_view_state.dart';
+import 'surface_visual_picture.dart';
 import 'visual_canvas_input.dart';
 
 /// The height a running visual draws in.
@@ -77,6 +78,21 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   var _width = 0.0;
 
   _VisualState get _run => widget.view.component('_visual', _VisualState.new);
+
+  /// What this card lets an export take a picture with.
+  Future<Uint8List?> Function()? _still;
+
+  void _offerStill(Future<Uint8List?> Function()? still) {
+    final view = widget.view;
+    final pictures = view.component('_picture', VisualPictureState.new).takers;
+    final before = _still;
+    if ((before == null) == (still == null)) return;
+    if (before != null) pictures.remove(before);
+    if (still != null) pictures.add(still);
+    _still = still;
+    // A card can be released while the tree is building.
+    scheduleMicrotask(view.change);
+  }
 
   @override
   void initState() {
@@ -205,6 +221,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
 
   void _sessionChanged() {
     if (_session?.proposal != null) _run.proposed = true;
+    // A picture holds what the frame shows: a canvas fills it, while a document can be longer than its frame.
+    if (widget.visual.kind == VisualKind.canvas) _offerStill(_session?.stillPicture);
     final failure = _session?.failure;
     if (failure != null) {
       final (diagnosis, errorText) = (_session!.diagnosis, _session!.errorText);
@@ -225,6 +243,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   void _release() {
     final session = _session;
     _session = null;
+    _offerStill(null);
     if (session != null) {
       session
         ..removeListener(_sessionChanged)

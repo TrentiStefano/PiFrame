@@ -9,10 +9,13 @@ import '../../domain/session/generated_surface.dart';
 import '../../ui/frame_linear_progress.dart';
 import 'surface_revisions.dart';
 
-typedef _Revision = ({String sessionId, String toolCallId, int revision});
+typedef SurfaceRevisionKey = ({String sessionId, String toolCallId, int revision});
 
 /// A fetched revision is kept, as one that came with the history would be; a failed fetch is forgotten.
-final _deferredSurfaceProvider = FutureProvider.autoDispose.family<GeneratedSurface?, _Revision>((ref, key) async {
+final deferredSurfaceProvider = FutureProvider.autoDispose.family<GeneratedSurface?, SurfaceRevisionKey>((
+  ref,
+  key,
+) async {
   final surface = await loadSurfaceRevision(
     ref.watch(pcpClientProvider),
     key.sessionId,
@@ -43,7 +46,7 @@ class DeferredSurface extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final key = (sessionId: sessionId, toolCallId: surface.toolCallId!, revision: surface.revision!);
-    final fetched = ref.watch(_deferredSurfaceProvider(key));
+    final fetched = ref.watch(deferredSurfaceProvider(key));
     final loaded = fetched.valueOrNull;
     if (loaded != null && !loaded.deferred) return builder(loaded);
     final strings = ref.watch(appStringsProvider);
@@ -61,7 +64,7 @@ class DeferredSurface extends ConsumerWidget {
             : [
                 Text(strings.surfaceVisualLoadFailed, style: style),
                 TextButton(
-                  onPressed: () => ref.invalidate(_deferredSurfaceProvider(key)),
+                  onPressed: () => ref.invalidate(deferredSurfaceProvider(key)),
                   child: Text(strings.surfaceVisualRetry),
                 ),
               ],

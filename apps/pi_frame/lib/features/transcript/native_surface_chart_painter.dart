@@ -5,6 +5,7 @@ import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../domain/session/surface_chart.dart';
+import 'svg_canvas.dart';
 
 /// Colour, marker, dash and fill pattern of the series or slice at one position.
 /// The marker and pattern tell them apart without colour.
@@ -221,14 +222,14 @@ abstract class _AxisPlot extends ChartPlot {
         Paint()..color = tick == 0 ? tokens.borderStrong : tokens.border,
       );
       final label = _ticks[index];
-      label.paint(canvas, Offset(area.left - FrameSpace.x2 - label.width, at - label.height / 2));
+      paintDrawingText(canvas, label, Offset(area.left - FrameSpace.x2 - label.width, at - label.height / 2));
     }
   }
 
   void paintBelow(Canvas canvas, Rect area, String text, double center, double width) {
     final label = _label(text, maxWidth: math.max(0, width));
     final left = (center - label.width / 2).clamp(0.0, math.max(0.0, area.right - label.width));
-    label.paint(canvas, Offset(left.toDouble(), area.bottom + FrameSpace.x1));
+    paintDrawingText(canvas, label, Offset(left.toDouble(), area.bottom + FrameSpace.x1));
   }
 }
 
