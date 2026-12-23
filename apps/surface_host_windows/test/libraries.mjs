@@ -107,11 +107,7 @@ for (const [kind, wrap, names] of [
   for (const libraries of names) {
     const { host, said } = await run(kind, wrap(`postMessage(${present});`), libraries);
     const expected = Object.keys(globals).map((name) => libraries.includes(name));
-    check(
-      `${kind}.only-named[${libraries}]`,
-      JSON.stringify(said) === JSON.stringify(expected),
-      JSON.stringify(said)
-    );
+    check(`${kind}.only-named[${libraries}]`, JSON.stringify(said) === JSON.stringify(expected), JSON.stringify(said));
     await host.close();
   }
   const all = kind === 'document' ? libraryNames : ['d3', 'chartjs', 'three'];
@@ -124,7 +120,9 @@ local.close();
 
 // The page's own script took what it relies on before a library or the visual could change it.
 {
-  const source = page(`JSON.stringify = () => 'forged'; window.chrome.webview.postMessage('wheel:5'); postMessage({type: 'ready'});`);
+  const source = page(
+    `JSON.stringify = () => 'forged'; window.chrome.webview.postMessage('wheel:5'); postMessage({type: 'ready'});`
+  );
   const { host, said } = await run('document', source, libraryNames);
   check('document.relay-kept', said?.type === 'ready', JSON.stringify(said));
   await host.close();
@@ -132,7 +130,8 @@ local.close();
 
 // KaTeX draws with its own fonts, and nothing was asked for: the policy allows no font from anywhere.
 {
-  const source = page(`katex.render('\\\\int_0^1 x^2 \\\\sum_{i} \\\\mathbb{R}', document.body.appendChild(document.createElement('div')), {displayMode: true});
+  const source =
+    page(`katex.render('\\\\int_0^1 x^2 \\\\sum_{i} \\\\mathbb{R}', document.body.appendChild(document.createElement('div')), {displayMode: true});
     await document.fonts.ready;
     const loaded = [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family);
     postMessage({ mode: document.compatMode, fonts: [...new Set(loaded)], sheets: document.adoptedStyleSheets.length });`);
@@ -141,7 +140,7 @@ local.close();
   await host.close();
 }
 
-// Mermaid ships without its ELK layout: the common diagrams do not need it, and one that asks for it is told.
+// Mermaid ships without ELK, its default layout: every common diagram must still draw, also one that asks for it.
 {
   const diagrams = {
     flowchart: 'flowchart LR\n  A --> B --> C\n  subgraph S\n  B\n  end',
@@ -160,15 +159,19 @@ local.close();
     }
     postMessage(result);`);
   const { host, said } = await run('document', source, ['mermaid']);
-  const { elk, ...drawn } = said ?? {};
-  check('mermaid.diagrams', Object.values(drawn).length === 8 && Object.values(drawn).every((ok) => ok === true), JSON.stringify(drawn));
-  check('mermaid.no-elk', /ELK layout is not included/.test(elk), String(elk));
+  const drawn = Object.values(said ?? {});
+  check(
+    'mermaid.diagrams',
+    drawn.length === Object.keys(diagrams).length && drawn.every((ok) => ok === true),
+    JSON.stringify(said)
+  );
   await host.close();
 }
 
 // WebGL, Chart.js and D3 in a canvas worker.
 {
-  const source = worker(`const gl = new THREE.WebGLRenderer({ canvas: data.canvas }); gl.render(new THREE.Scene(), new THREE.PerspectiveCamera());
+  const source =
+    worker(`const gl = new THREE.WebGLRenderer({ canvas: data.canvas }); gl.render(new THREE.Scene(), new THREE.PerspectiveCamera());
     postMessage({ type: 'ready' });`);
   const { host, said } = await run('canvas', source, ['three']);
   check('canvas.webgl', said?.type === 'ready', JSON.stringify(said));
