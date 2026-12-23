@@ -5,7 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/surfaces/windows_visual_sandbox.dart';
 
 void main() {
-  String read(String path) => File(path).readAsStringSync();
+  String read(String path) {
+    final file = File(path);
+    // Windows opens a file whatever the case of its name; CI runs on Linux, which does not.
+    expect(file.parent.listSync().map((entry) => entry.uri.pathSegments.last), contains(path.split('/').last));
+    return file.readAsStringSync();
+  }
 
   test('the Windows build ships the helper, and both packaging paths refuse a bundle without it', () {
     final build = read('windows/CMakeLists.txt');
@@ -15,7 +20,7 @@ void main() {
       expect(read(path), contains("'$surfaceHostFolder/$surfaceHostExecutable'"), reason: path);
     }
     // The installer takes the whole bundle, folders included.
-    expect(read('../../packaging/windows/piframe.iss'), contains('recursesubdirs'));
+    expect(read('../../packaging/windows/PiFrame.iss'), contains('recursesubdirs'));
   });
 
   test('the helper is built from a WebView2 SDK pinned by version and hash, without the probe switches', () {
