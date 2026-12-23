@@ -84,7 +84,12 @@ class _Chip extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final tokens = context.tokens;
     final text = FrameText.of(context);
-    final newer = ref.watch(sessionStateFamily(sessionId).select((state) => newerRevision(state, reference)));
+    // Only what can publish a revision: finding the newest one reads the whole chat, which a streamed reply must not repeat.
+    final provider = sessionStateFamily(sessionId);
+    ref.watch(
+      provider.select((state) => (state.entries, state.activeToolCalls, state.surfaceEdits, state.isStreaming)),
+    );
+    final newer = newerRevision(ref.read(provider), reference);
     var latest = newer == null
         ? null
         : latestPublishedSurface(ref.read(sessionStateFamily(sessionId)), reference.identity);
