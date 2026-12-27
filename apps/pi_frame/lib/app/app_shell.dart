@@ -1121,12 +1121,12 @@ class _AppShellState extends ConsumerState<AppShell>
                           region: FocusRegion.titleBar,
                           regionKey: _regionKeys[FocusRegion.titleBar]!,
                           child: Container(
-                            height: 42,
+                            height: kTitleBarHeight,
                             margin: EdgeInsets.fromLTRB(
                               width < 600 ? 12 : 8,
-                              width < 600 ? 6 : 4,
+                              width < 600 ? 6 : kTitleBarMargin,
                               width < 600 ? 12 : 8,
-                              4,
+                              kTitleBarMargin,
                             ),
                             decoration: BoxDecoration(
                               color: tokens.chassis,
@@ -1135,8 +1135,7 @@ class _AppShellState extends ConsumerState<AppShell>
                             ),
                             child: Row(
                               children: [
-                                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS && nativeChrome)
-                                  const SizedBox(width: 76),
+                                if (ref.watch(macWindowButtonsProvider)) const SizedBox(width: kMacWindowButtonsWidth),
                                 if (!showSessionRail)
                                   FrameIconAction(
                                     tooltip: strings.openSessionsTooltip,
@@ -1419,7 +1418,8 @@ class _AppShellState extends ConsumerState<AppShell>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) closeExpandedSurface(ref);
       },
-      child: shell,
+      // The title bar and the drawers make room for the window buttons themselves.
+      child: WindowButtonsSafeArea.remove(child: shell),
     );
   }
 
@@ -1865,6 +1865,8 @@ class _AppShellState extends ConsumerState<AppShell>
           if (!inDrawer) const StartupUpdateBanner(inRail: true),
           Expanded(
             child: SessionsSidebar(
+              // The drawer starts at the window's corner, so its title moves beside the window buttons.
+              titleInset: inDrawer && ref.watch(macWindowButtonsProvider) ? kMacWindowButtonsWidth : 0,
               onSessionSelected: inDrawer ? () => _scaffoldKey.currentState?.closeDrawer() : null,
               onCollapse: inDrawer
                   ? null
@@ -2196,7 +2198,7 @@ class _AppShellState extends ConsumerState<AppShell>
       const SizedBox.expand(),
       ColoredBox(
         color: context.tokens.background,
-        child: SafeArea(child: _bentoPane(viewer)),
+        child: WindowButtonsSafeArea(child: SafeArea(child: _bentoPane(viewer))),
       ),
     ],
     index: 1,

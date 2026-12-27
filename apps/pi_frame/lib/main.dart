@@ -126,7 +126,7 @@ class PiFrameApp extends ConsumerWidget {
                   // The intro is skipped under the test runner only; the web build plays it.
                   skipIntro: ref.read(hostEnvironmentServiceProvider).variable('FLUTTER_TEST') != null,
                   onSound: (sound) => ref.read(nativeAudioServiceProvider).playWav(StartupAudio.wavFor(sound)),
-                  child: child ?? const SizedBox.shrink(),
+                  child: WindowButtonsSafeArea(child: child ?? const SizedBox.shrink()),
                 ),
               ),
             ),

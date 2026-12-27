@@ -17,6 +17,7 @@ import 'package:pi_frame/domain/session/session_reducer.dart';
 import 'package:pi_frame/domain/session/session_state.dart';
 import 'package:pi_frame/features/transcript/transcript_view.dart';
 import 'package:pi_frame/features/workspace/repository_workspace.dart';
+import 'package:pi_frame/main.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
@@ -201,6 +202,7 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(1600, 1000),
     bool homeScreen = false,
+    bool nativeChrome = false,
     Map<String, dynamic>? plan,
     PcpClient? files,
   }) async {
@@ -216,7 +218,7 @@ void main() {
       overrides: [
         themeRepositoryProvider.overrideWithValue(theme),
         desktopWindowLifecycleProvider.overrideWithValue(false),
-        desktopChromeProvider.overrideWithValue(false),
+        desktopChromeProvider.overrideWithValue(nativeChrome),
         homeScreenAppProvider.overrideWithValue(homeScreen),
         daemonEndpointProvider.overrideWith((ref) async => null),
         connectionStateProvider.overrideWith((ref) => Stream.value(DaemonConnectionState.connected)),
@@ -232,7 +234,10 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(theme: theme.activeTheme.toThemeData(), home: const AppShell()),
+        // The space for the native window buttons comes from the app root.
+        child: nativeChrome
+            ? const PiFrameApp()
+            : MaterialApp(theme: theme.activeTheme.toThemeData(), home: const AppShell()),
       ),
     );
     await _settle(tester);
@@ -304,6 +309,14 @@ void main() {
     expect(chat.session.sent, isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('on macOS a view that covers the window stays below the window buttons', (tester) async {
+    await open(tester, size: const Size(800, 700), nativeChrome: true);
+    await expand(tester);
+    // The native window centres them 25 px from the top (macos_integrated_titlebar_test.dart).
+    expect(tester.getTopLeft(_pane).dy, greaterThan(32));
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
 
   testWidgets('the pane resizes and goes fullscreen without touching the saved layout', (tester) async {
     await open(tester);

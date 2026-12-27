@@ -97,7 +97,10 @@ class SessionsSidebar extends ConsumerStatefulWidget {
   final VoidCallback? onSessionSelected;
   final VoidCallback? onCollapse;
 
-  const SessionsSidebar({super.key, this.onSessionSelected, this.onCollapse});
+  /// Space kept free before the title, for window buttons drawn over the sidebar's corner.
+  final double titleInset;
+
+  const SessionsSidebar({super.key, this.onSessionSelected, this.onCollapse, this.titleInset = 0});
 
   @override
   ConsumerState<SessionsSidebar> createState() => _SessionsSidebarState();
@@ -409,7 +412,7 @@ class _SessionsSidebarState extends ConsumerState<SessionsSidebar> {
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: sessionsHeaderActionTop),
+            padding: EdgeInsets.fromLTRB(14 + widget.titleInset, sessionsHeaderActionTop, 14, sessionsHeaderActionTop),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: tokens.border, width: 1)),
             ),
