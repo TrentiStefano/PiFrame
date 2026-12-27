@@ -79,6 +79,8 @@ void main() {
       expect(strings.composerModelAmbiguous, 'Modello ambiguo. Usa provider/id per sceglierlo.');
       expect(strings.composerThinkingLevelNotAvailable('x'), 'Livello di thinking "x" non disponibile.');
       expect(strings.composerLoginNoArgs, '/login non accetta argomenti.');
+      expect(strings.composerLoginCopyLink, 'Copia link');
+      expect(strings.composerLoginDeviceCode('AB', 'x.test/d'), 'Inserisci il codice AB su x.test/d');
       expect(strings.composerLogoutNoArgs, '/logout non accetta argomenti.');
       expect(strings.composerNoAgentMessageToCopy, 'Nessun messaggio dell’agente da copiare.');
       expect(strings.composerLastAgentMessageCopied, 'Ultimo messaggio dell’agente copiato.');
@@ -303,6 +305,8 @@ void main() {
       expect(strings.composerModelAmbiguous, 'Ambiguous model. Use provider/id to select.');
       expect(strings.composerThinkingLevelNotAvailable('x'), 'Thinking level "x" not available.');
       expect(strings.composerLoginNoArgs, '/login does not take arguments.');
+      expect(strings.composerLoginCopyLink, 'Copy link');
+      expect(strings.composerLoginDeviceCode('AB', 'x.test/d'), 'Enter the code AB at x.test/d');
       expect(strings.composerLogoutNoArgs, '/logout does not take arguments.');
       expect(strings.composerNoAgentMessageToCopy, 'No agent message to copy.');
       expect(strings.composerLastAgentMessageCopied, 'Last agent message copied.');

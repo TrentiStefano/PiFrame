@@ -36,6 +36,7 @@ import 'composer_reference_chips.dart';
 import 'composer_references.dart';
 import 'copilot_file_picker.dart';
 import 'file_mention_menu.dart';
+import 'pi_auth_flow.dart';
 import 'slash_menu.dart';
 import 'command_chip.dart';
 import 'composer_focus_provider.dart';
@@ -969,14 +970,14 @@ class _ComposerState extends ConsumerState<Composer> {
         if (args.isNotEmpty) {
           throw StateError(strings.composerLoginNoArgs);
         }
-        await notifier.piAuthLogin();
+        await runPiAuthCommand(context, ref, sessionId: widget.sessionId, action: notifier.piAuthLogin);
         await _loadModels();
         return;
       case 'logout':
         if (args.isNotEmpty) {
           throw StateError(strings.composerLogoutNoArgs);
         }
-        await notifier.piAuthLogout();
+        await runPiAuthCommand(context, ref, sessionId: widget.sessionId, action: notifier.piAuthLogout);
         await _loadModels();
         return;
       case 'copy':
