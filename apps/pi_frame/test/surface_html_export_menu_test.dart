@@ -2,8 +2,9 @@
 // what becomes of a cancel, a failure, a deferred visual and one that cannot run on its own. The file itself is
 // covered by surface_html_export_test.dart and, in real browsers, by tools/visual-export/check.mjs.
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,22 @@ class _FakeSave implements FileSaveService {
   }
 
   String get text => utf8.decode(files.single.$3);
+}
+
+/// The app's assets without what "pnpm install" builds: the host scripts from their source, and a library or licence
+/// as a comment that names its own path.
+class _ExportBundle extends CachingAssetBundle {
+  final asked = <String>[];
+
+  @override
+  Future<ByteData> load(String key) async {
+    asked.add(key);
+    const host = 'assets/visual_export/';
+    final bytes = key.startsWith(host)
+        ? File('../surface_host_windows/web/${key.substring(host.length)}').readAsBytesSync()
+        : utf8.encode('// $key');
+    return ByteData.sublistView(bytes);
+  }
 }
 
 const _session = 'session-private-7f3a';
@@ -261,8 +278,11 @@ void main() {
     expect(_payload(save.text)['source'], _source);
   });
 
-  testWidgets('the app ships what a file needs: the host scripts and each library with its licence', (tester) async {
-    final read = (await tester.runAsync(() => loadVisualExportAssets(VisualLibrary.values)))!;
+  // The real libraries and licences come from "pnpm install", which the Flutter job of CI does not run: they are
+  // checked in tools/guardrails/test/visual-libraries.test.mjs. The host scripts are the committed Windows ones.
+  test('a file is written from the host scripts and each library with its licence, all assets of the app', () async {
+    final bundle = _ExportBundle();
+    final read = await loadVisualExportAssets(VisualLibrary.values, bundle);
     expect(read.host.canvasScript, contains('load-worker'));
     expect(read.host.documentScript, contains('window.postMessage = '));
     expect(read.host.canvasPage, contains('</head>'));
@@ -271,9 +291,14 @@ void main() {
       expect(host, isNot(contains('<!--')));
     }
     expect([for (final library in read.libraries) library.name], ['D3', 'Chart.js', 'Mermaid', 'Three.js', 'KaTeX']);
-    for (final library in read.libraries) {
-      expect(library.code, isNotEmpty);
-      expect(library.licence, contains('License:'), reason: library.name);
+    for (final (index, library) in read.libraries.indexed) {
+      final path = 'assets/visual_libraries/${VisualLibrary.values[index].name}';
+      expect(library.code, '// $path.js');
+      expect(library.licence, '// $path.LICENSE.txt');
+    }
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    for (final key in bundle.asked) {
+      expect(pubspec, contains('- ${key.substring(0, key.lastIndexOf('/') + 1)}'), reason: key);
     }
   });
 }
