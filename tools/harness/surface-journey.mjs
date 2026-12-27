@@ -109,6 +109,8 @@ const steps = {
     await until('the list of sessions', () => widgets('text:workspace').length || widgets(`text:${TITLE}`).length);
     // A computer without Pi is offered its installation, over everything else.
     if (process.env.CI) {
+      await tap('text:Got it');
+      await gone('text:Got it');
       await tap('text:Later');
       await gone('text:Later');
     }
