@@ -210,7 +210,8 @@ Future<T?> showFrameDialogBuilder<T>({
       barrierColor: tokens.overlay,
       transitionDuration: enterDuration,
       reverseDuration: exitDuration,
-      pageBuilder: (routeContext, animation, secondaryAnimation) => builder(routeContext),
+      // As showDialog does: the dialog stays inside the safe area, and a list in it adds no padding for that area.
+      pageBuilder: (routeContext, animation, secondaryAnimation) => SafeArea(child: builder(routeContext)),
       transitionBuilder: (routeContext, animation, secondaryAnimation, child) {
         if (instant) return child;
         final curved = CurvedAnimation(parent: animation, curve: FrameMotion.enterCurve);
