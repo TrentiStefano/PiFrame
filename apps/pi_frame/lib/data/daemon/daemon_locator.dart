@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../platform/runtime_mode.dart';
 import '../runtime/app_version.dart';
 import '../../domain/update/daemon_staleness.dart';
+import 'recorded_daemon.dart';
 import 'web_build_dir.dart';
 import 'web_token_stub.dart' if (dart.library.html) 'web_token_html.dart';
 
@@ -45,40 +46,8 @@ class DaemonLocator {
   static Future<DaemonEndpoint?> restartDaemon() async {
     // Under `flutter test` this would start, replace or stop the developer's own daemon.
     if (isRunningUnderTests) return null;
-    final jsonFile = File('$_runtimeDir/daemon.json');
-    final tokenFile = File('$_runtimeDir/daemon.token');
-    final pidFile = File('$_runtimeDir/daemon.pid');
-    final lockFile = File('$_runtimeDir/daemon.lock');
-
-    int? pidToKill;
-    if (await jsonFile.exists()) {
-      try {
-        final data = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
-        pidToKill = data['pid'] as int?;
-      } catch (_) {}
-    }
-    if (pidToKill == null && await pidFile.exists()) {
-      try {
-        pidToKill = int.tryParse((await pidFile.readAsString()).trim());
-      } catch (_) {}
-    }
-    if (pidToKill == null && await lockFile.exists()) {
-      try {
-        pidToKill = int.tryParse((await lockFile.readAsString()).trim());
-      } catch (_) {}
-    }
-
-    if (pidToKill != null && pidToKill > 0) {
-      try {
-        Process.killPid(pidToKill);
-      } catch (_) {}
-    }
-
-    for (final f in [jsonFile, tokenFile, pidFile, lockFile]) {
-      try {
-        if (await f.exists()) await f.delete();
-      } catch (_) {}
-    }
+    // When the recorded process cannot be identified, its files stay and the daemon started below judges the lock.
+    await stopRecordedDaemon(_runtimeDir);
 
     // Allow OS to release socket and file handles
     await Future<void>.delayed(_daemonHandleReleaseDelay);
@@ -163,12 +132,11 @@ class DaemonLocator {
         final port = data['port'] as int;
 
         final healthUri = Uri.parse('http://127.0.0.1:$port/api/health');
-        // A busy daemon can answer late; a short timeout made the app think it was dead and spawn a duplicate.
-        final resp = await http.get(healthUri).timeout(const Duration(seconds: 3));
-        if (resp.statusCode == 200) {
-          final health = jsonDecode(resp.body) as Map<String, dynamic>;
+        final resp = await http.get(healthUri).timeout(daemonHealthTimeout);
+        // Another program, or another daemon, can have got the port of a crashed one.
+        final health = healthOfDaemon(resp, data['pid']);
+        if (health != null) {
           final runningVersionStr = health['version'] as String?;
-          final pid = (health['pid'] ?? data['pid']) as int?;
 
           final startedAtMs = data['startedAt'];
           final sidecar = await _resolveSidecar();
@@ -181,16 +149,8 @@ class DaemonLocator {
             runningStartedAt: startedAtMs is int ? DateTime.fromMillisecondsSinceEpoch(startedAtMs) : null,
             sidecarBuiltAt: sidecar == null ? null : await sidecar.file.lastModified(),
           )) {
-            if (pid != null) {
-              Process.killPid(pid);
-            }
-            final pidFile = File('$_runtimeDir/daemon.pid');
-            final lockFile = File('$_runtimeDir/daemon.lock');
-            for (final f in [jsonFile, tokenFile, pidFile, lockFile]) {
-              try {
-                if (await f.exists()) await f.delete();
-              } catch (_) {}
-            }
+            Process.killPid(data['pid'] as int);
+            await deleteRuntimeFiles(_runtimeDir);
             await Future<void>.delayed(_daemonStaleFilesSettleDelay);
             return null;
           }

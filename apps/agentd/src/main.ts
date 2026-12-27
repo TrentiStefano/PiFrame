@@ -27,7 +27,7 @@ async function main() {
   console.log(`[agentd] Starting PiFrame Daemon v${VERSION}...`);
 
   // 1. Single-instance mutex lock
-  const lockHandle = acquireSingleInstanceLock();
+  const lockHandle = await acquireSingleInstanceLock();
   if (!lockHandle) {
     console.log('[agentd] Another healthy daemon instance is already active. Exiting 0.');
     process.exit(0);
