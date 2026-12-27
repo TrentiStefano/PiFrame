@@ -188,25 +188,28 @@ test(
       const child = spawn(command, args, { cwd: real, stdio: ['pipe', 'ignore', 'ignore'] });
       const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
       try {
-        while (!fs.existsSync(ready) || !fs.readFileSync(ready, 'utf8'))
+        while (!fs.existsSync(ready) || !fs.readFileSync(ready, 'utf8')) {
+          assert.equal(child.exitCode, null, 'the fake Pi ended before it was ready');
           await new Promise((resolve) => setTimeout(resolve, 50));
+        }
         await check();
       } finally {
         if (fs.existsSync(ready)) process.kill(Number(fs.readFileSync(ready, 'utf8')));
+        child.stdin.end();
         child.kill();
         await exited;
       }
     };
-    // `script` gives the command a terminal; its arguments differ between macOS and Linux.
+    // `script` gives the command a terminal; its arguments differ between macOS and Linux. `cat` stands between
+    // because the macOS one refuses the socket that Node uses as a pipe.
+    const pi = `"${process.execPath}" "${cli}"`;
     const inTerminal =
-      process.platform === 'darwin'
-        ? ['-q', '/dev/null', process.execPath, cli]
-        : ['-qec', `"${process.execPath}" "${cli}"`, '/dev/null'];
+      process.platform === 'darwin' ? `cat | script -q /dev/null ${pi}` : `cat | script -qec '${pi}' /dev/null`;
     try {
       await run(process.execPath, [cli], async () => {
         assert.equal(await hasInteractivePiInCwd(real), false);
       });
-      await run('script', inTerminal, async () => {
+      await run('/bin/sh', ['-c', inTerminal], async () => {
         assert.equal(await hasInteractivePiInCwd(real), null);
         assert.equal(await hasInteractivePiInCwd(linked), null);
         assert.equal(await hasInteractivePiInCwd(root), false);
