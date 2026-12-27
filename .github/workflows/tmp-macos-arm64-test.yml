@@ -170,7 +170,6 @@ jobs:
         run: pnpm run test:e2e
 
   journey:
-    if: false
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -196,6 +195,14 @@ jobs:
       # The shipped app has no sandbox (its ad hoc signature drops the entitlements): test the debug app alike.
       - name: Turn the debug app's sandbox off
         run: /usr/libexec/PlistBuddy -c 'Set :com.apple.security.app-sandbox false' apps/pi_frame/macos/Runner/DebugProfile.entitlements
+      # The runner's screen is 768 points high; the journey expects both revisions of a form on screen.
+      - name: Make the screen taller
+        run: |
+          brew install --quiet displayplacer
+          id=$(displayplacer list | awk '/Persistent screen id/ {print $4; exit}')
+          displayplacer list | grep -E 'mode [0-9]+: res:(1920x1080|1920x1200|2560x1440)' || true
+          displayplacer "id:$id res:1920x1080 origin:(0,0) degree:0" || true
+          displayplacer list | grep -E '^Resolution'
       - name: Generated surfaces journey
         run: node tools/harness/surface-journey.mjs
       - uses: actions/upload-artifact@v7
@@ -208,6 +215,7 @@ jobs:
 
   # Does PiFrame notice a real Pi that runs in Terminal, in a plain folder and in a symlinked one?
   terminal-owner:
+    if: false
     runs-on: macos-15
     timeout-minutes: 15
     steps:
