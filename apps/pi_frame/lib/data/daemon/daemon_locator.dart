@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 
+import '../platform/runtime_mode.dart';
 import '../runtime/app_version.dart';
 import '../../domain/update/daemon_staleness.dart';
 import 'web_build_dir.dart';
@@ -42,6 +43,8 @@ class DaemonLocator {
   }
 
   static Future<DaemonEndpoint?> restartDaemon() async {
+    // Under `flutter test` this would start, replace or stop the developer's own daemon.
+    if (isRunningUnderTests) return null;
     final jsonFile = File('$_runtimeDir/daemon.json');
     final tokenFile = File('$_runtimeDir/daemon.token');
     final pidFile = File('$_runtimeDir/daemon.pid');
@@ -83,6 +86,7 @@ class DaemonLocator {
   }
 
   static Future<DaemonEndpoint?> locateOrProbe({bool autoSpawn = true}) async {
+    if (isRunningUnderTests) return null;
     if (kIsWeb) {
       // Browsers cannot inspect native runtime files. Use daemon-hosted same-origin bootstrap.
       final base = Uri.base;
