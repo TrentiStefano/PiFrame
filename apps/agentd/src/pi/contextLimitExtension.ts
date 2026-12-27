@@ -71,6 +71,20 @@ export function contextLimitExtension(pi: any): void {
     }
   });
   const localAuthTitle = (title: string) => `piframe-local:${title}`;
+  // Sign-in addresses, codes and provider errors go to the daemon through a private status key (authSteps.ts): it
+  // hands them to the client that started the command and never stores them, unlike a notice.
+  const authReporter = (ctx: { ui: { setStatus: (key: string, text: string) => void } }, args: string) => {
+    const { channel, deviceId } = JSON.parse(args);
+    if (typeof channel !== 'string' || !channel.startsWith('piframe-auth:')) {
+      throw new Error('Invalid PiFrame auth channel');
+    }
+    const report = (step: Record<string, unknown>) => ctx.ui.setStatus(channel, JSON.stringify(step));
+    return { report, deviceId };
+  };
+  const reportAuthFailure = (report: (step: Record<string, unknown>) => void, error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/cancel/i.test(message)) report({ step: 'failed', message });
+  };
   const authTimeoutMs = 10 * 60 * 1000;
   const getAuthRuntime = (ctx: any) => {
     // Pi exposes auth operations through ModelRuntime internally, while its public extension facade is read-only.
@@ -83,7 +97,7 @@ export function contextLimitExtension(pi: any): void {
   pi.registerCommand('piframe-auth-login', {
     description: 'PiFrame internal provider login',
     handler: async (args: string, ctx: any) => {
-      const { deviceId } = JSON.parse(args);
+      const { report, deviceId } = authReporter(ctx, args);
       if (typeof deviceId !== 'string' || deviceId.length > 128) throw new Error('Invalid PiFrame auth device ID');
       const runtime = getAuthRuntime(ctx);
       const choices = runtime.getProviders().flatMap((provider: any) => {
@@ -97,7 +111,7 @@ export function contextLimitExtension(pi: any): void {
         return result;
       });
       if (choices.length === 0) {
-        ctx.ui.notify('No interactive Pi provider login is available.', 'warning');
+        report({ step: 'message', message: 'No interactive Pi provider login is available.' });
         return;
       }
       const selectedLabel = await ctx.ui.select(
@@ -138,35 +152,32 @@ export function contextLimitExtension(pi: any): void {
               return answer;
             },
             notify: (event: any) => {
-              const message =
-                event.type === 'auth_url'
-                  ? [event.instructions, event.url].filter(Boolean).join('\n')
-                  : event.type === 'device_code'
-                    ? [`Code: ${event.userCode}`, `Open: ${event.verificationUri}`].join('\n')
-                    : event.type === 'info'
-                      ? [
-                          event.message,
-                          ...(event.links ?? []).map((link: any) => `${link.label ?? 'Open'}: ${link.url}`)
-                        ].join('\n')
-                      : event.message;
-              ctx.ui.notify(message, 'info');
+              if (event.type === 'auth_url') {
+                report({ step: 'signIn', url: event.url, instructions: event.instructions });
+              } else if (event.type === 'device_code') {
+                report({ step: 'deviceCode', url: event.verificationUri, code: event.userCode });
+              } else {
+                const links = (event.links ?? []).map((link: any) => `${link.label ?? 'Open'}: ${link.url}`);
+                report({ step: 'message', message: [event.message, ...links].join('\n') });
+              }
             }
           },
           { getDeviceId: () => deviceId, agentName: 'PiFrame' }
         );
-        ctx.ui.notify(`Signed in to ${selected.provider.name ?? selected.provider.id}.`, 'info');
-      } catch (error: any) {
-        if (!/cancel/i.test(error?.message ?? '')) throw error;
+        report({ step: 'message', message: `Signed in to ${selected.provider.name ?? selected.provider.id}.` });
+      } catch (error) {
+        reportAuthFailure(report, error);
       }
     }
   });
   pi.registerCommand('piframe-auth-logout', {
     description: 'PiFrame internal provider logout',
-    handler: async (_args: string, ctx: any) => {
+    handler: async (args: string, ctx: any) => {
+      const { report } = authReporter(ctx, args);
       const runtime = getAuthRuntime(ctx);
       const credentials = await runtime.listCredentials();
       if (credentials.length === 0) {
-        ctx.ui.notify('No stored Pi credentials to log out of.', 'info');
+        report({ step: 'message', message: 'No stored Pi credentials to log out of.' });
         return;
       }
       const choices = credentials.map((credential: any) => {
@@ -183,8 +194,12 @@ export function contextLimitExtension(pi: any): void {
       );
       const selected = choices.find((choice: any) => choice.label === selectedLabel);
       if (!selected) return;
-      await runtime.logout(selected.credential.providerId);
-      ctx.ui.notify(`Signed out of ${selected.credential.providerId}.`, 'info');
+      try {
+        await runtime.logout(selected.credential.providerId);
+        report({ step: 'message', message: `Signed out of ${selected.credential.providerId}.` });
+      } catch (error) {
+        reportAuthFailure(report, error);
+      }
     }
   });
   pi.registerCommand('piframe-context-policy', {

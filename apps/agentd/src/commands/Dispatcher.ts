@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { ulid } from 'ulid';
+import { AUTH_CHANNEL_PREFIX, type AuthSink } from '../pi/authSteps.js';
 import type { Connection } from '../server/connection.js';
 import type { Session } from '../sessions/Session.js';
 import type { SessionRegistry } from '../sessions/SessionRegistry.js';
@@ -253,7 +254,7 @@ export class Dispatcher {
     return { reloaded: true };
   }
 
-  private async runPiAuthAction(sessionId: string, action: 'login' | 'logout'): Promise<void> {
+  private async runPiAuthAction(conn: Connection, sessionId: string, action: 'login' | 'logout'): Promise<void> {
     const session = this.registry.getSession(sessionId);
     if (!session) throw Object.assign(new Error(`Session ${sessionId} not found`), { code: 'SESSION_NOT_FOUND' });
     if (session.isStreaming || session.isCompacting) {
@@ -262,11 +263,38 @@ export class Dispatcher {
       });
     }
     const worker = await this.registry.ensureWorkerForSession(sessionId);
-    const message =
-      action === 'login'
-        ? `/piframe-auth-login ${JSON.stringify({ deviceId: getOrCreateAuthDeviceId() })}`
-        : '/piframe-auth-logout';
-    await worker.send({ command: 'prompt', arguments: { message }, timeoutMs: 11 * 60 * 1000 });
+    // Only this connection, which the remote allowlist makes a local one, hears about the sign-in (PCP spec 5.5).
+    const sink: AuthSink = {
+      channel: `${AUTH_CHANNEL_PREFIX}${randomUUID()}`,
+      deliver: (step) => {
+        conn.send({
+          protocol: 1,
+          kind: 'event',
+          id: `evt_${ulid()}`,
+          ts: Date.now(),
+          sessionId,
+          seq: 0,
+          type: 'auth.step',
+          payload: { ...step }
+        });
+      }
+    };
+    session.authSink = sink;
+    const args = { channel: sink.channel, ...(action === 'login' ? { deviceId: getOrCreateAuthDeviceId() } : {}) };
+    try {
+      await worker.send({
+        command: 'prompt',
+        arguments: { message: `/piframe-auth-${action} ${JSON.stringify(args)}` },
+        timeoutMs: 11 * 60 * 1000
+      });
+      // Pi answers after its last step, but the session reads queued events in microtasks: let them run first.
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      if (session.authSink === sink) {
+        session.authSink = null;
+        session.uiBroker.cancelLocalOnly();
+      }
+    }
   }
 
   private async fetchAvailableModelsForAgents(): Promise<{ models: PiAvailableModel[]; warning?: string }> {
@@ -1428,13 +1456,13 @@ export class Dispatcher {
 
       case 'agent.authLogin': {
         if (!sessionId) throw new Error('sessionId required');
-        await this.runPiAuthAction(sessionId, 'login');
+        await this.runPiAuthAction(conn, sessionId, 'login');
         return { started: true };
       }
 
       case 'agent.authLogout': {
         if (!sessionId) throw new Error('sessionId required');
-        await this.runPiAuthAction(sessionId, 'logout');
+        await this.runPiAuthAction(conn, sessionId, 'logout');
         return { started: true };
       }
 

@@ -158,6 +158,13 @@ export class UiRequestBroker {
     return { success: true };
   }
 
+  /** Closes the prompts of a login that ended: Pi drops an aborted prompt without telling its client. */
+  public cancelLocalOnly(): void {
+    for (const id of [...this.requests.keys()]) {
+      if (this.isLocalOnly(id)) this.resolveRequest(id, undefined, 'cancelled');
+    }
+  }
+
   public cancelAll(reason = 'cancelled'): void {
     for (const [id, req] of this.requests.entries()) {
       if (req.leaseTimer) {

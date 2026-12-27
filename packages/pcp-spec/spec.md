@@ -305,7 +305,7 @@ See Section 4.7 of the implementation plan for complete event catalogue:
 - `toolcall.started`, `toolcall.argsDelta`, `toolcall.completed`
 - `tool.started`, `tool.progress`, `tool.completed`
 - `queue.changed`, `compaction.started`, `compaction.ended`, `retry.started`, `retry.ended`
-- `ui.request`, `ui.claimed`, `ui.resolved`, `ui.notify`, `ui.status`, `ui.widget`, `ui.editorText`, `ui.title`
+- `ui.request`, `ui.claimed`, `ui.resolved`, `ui.notify`, `ui.status`, `ui.widget`, `ui.editorText`, `ui.title`, `auth.step`
 - `workspace.changed`, `worker.diagnostic`, `worker.crashed`, `journal.gap`, `session.indexChanged`, `session.pinsChanged`, `surface.preferencesChanged`, `daemon.configChanged`, `remote.statusChanged`, `remote.modeChanged`, `system.metrics`, `side.opened`, `side.closed`
 
 ### 5.1 System Metrics Event (`system.metrics`)
@@ -412,6 +412,33 @@ Sent to one connection, a paired device's, when its mode changes while it is con
 ```
 
 - `mode`: `view` (read and stop only) or `control` (everything a local client can do).
+
+### 5.5 Sign-in Step Event (`auth.step`)
+
+What Pi reports while `agent.authLogin` or `agent.authLogout` runs. Sign-in addresses, codes and provider errors can
+grant access to an account, so the daemon sends this event only to the connection that sent the command, which is
+always local, and never journals, replays or logs it (`seq: 0`). A client that connects later does not get it.
+
+```json
+{
+  "protocol": 1,
+  "kind": "event",
+  "id": "evt_01...",
+  "ts": 1726640000000,
+  "sessionId": "s_01...",
+  "seq": 0,
+  "type": "auth.step",
+  "payload": { "step": "signIn", "url": "https://provider.example/authorize", "instructions": "Complete sign-in." }
+}
+```
+
+- `signIn`: the provider's page (`url`, `https` only), to open in the browser now, and optional `instructions`.
+- `deviceCode`: a `code` the user enters on the page at `url` (`https` only).
+- `message`: text to show, for example progress or the result. An address that is not `https` arrives this way.
+- `failed`: the login or logout failed; `message` says why.
+
+When the command ends, the daemon resolves its remaining `ui.request` prompts as `cancelled`: a login the browser
+completed no longer needs the pasted code.
 
 ---
 
