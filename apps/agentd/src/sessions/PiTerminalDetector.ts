@@ -12,6 +12,11 @@ const execFileAsync = promisify(execFile);
 const WINDOWS_SCAN_TIMEOUT_MS = 15_000;
 const PI_CLI = /(?:@earendil-works[\\\\/]pi-coding-agent|pi-coding-agent[\\\\/]dist[\\\\/](?:bundle[\\\\/])?cli\.js)/i;
 
+const RPC_MODE = /(?:^|\s)--mode\s+rpc(?:\s|$)/;
+/** Pi sets its process title to this. On macOS and Linux the title replaces the command line, arguments included. */
+const PI_TITLE = 'pi';
+const TERMINAL_DEVICE = /^\/dev\/(?:tty|pts\/|console)/;
+
 interface PiProcessInfo {
   cwd: string;
   sessionRef?: string;
@@ -25,7 +30,13 @@ function sessionReference(commandLine: string): string | undefined {
 function normalize(value: string): string {
   const pathApi = process.platform === 'win32' ? path.win32 : path;
   const resolved = pathApi.resolve(value).replace(/[\\/]+$/, '');
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  if (process.platform === 'win32') return resolved.toLowerCase();
+  // The system reports a process's folder without symbolic links; the session may hold the linked path.
+  try {
+    return fs.realpathSync.native(resolved);
+  } catch {
+    return resolved;
+  }
 }
 
 function matchesCwd(candidate: string, processCwd: string): boolean {
@@ -136,6 +147,34 @@ ConvertTo-Json -InputObject $items -Compress
   }
 }
 
+/**
+ * Whether a macOS or Linux process is a Pi that a person runs. A renamed Pi no longer shows `--mode rpc`, so its
+ * standard input decides: a terminal for a person, a pipe for a worker of a daemon.
+ */
+export function isInteractivePi(commandLine: string, stdin: string | null): boolean {
+  if (commandLine.trim() === PI_TITLE) return stdin !== null && TERMINAL_DEVICE.test(stdin);
+  return PI_CLI.test(commandLine) && !RPC_MODE.test(commandLine);
+}
+
+/** The folder and standard input in the output of `lsof -d cwd,0 -Fn`: an `f` line names what the next `n` line is. */
+export function readLsof(output: string): { cwd: string | null; stdin: string | null } {
+  const names = new Map<string, string>();
+  let descriptor = '';
+  for (const line of output.split(/\r?\n/)) {
+    if (line.startsWith('f')) descriptor = line.slice(1);
+    else if (line.startsWith('n')) names.set(descriptor, line.slice(1));
+  }
+  return { cwd: names.get('cwd') ?? null, stdin: names.get('0') ?? null };
+}
+
+function linuxStdin(pid: string): string | null {
+  try {
+    return fs.readlinkSync(`/proc/${pid}/fd/0`);
+  } catch {
+    return null;
+  }
+}
+
 async function linuxPiProcesses(): Promise<PiProcessInfo[] | null> {
   try {
     const processes = fs.readdirSync('/proc').filter((name) => /^\d+$/.test(name));
@@ -144,7 +183,7 @@ async function linuxPiProcesses(): Promise<PiProcessInfo[] | null> {
       try {
         const args = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
         const commandLine = args.join(' ');
-        if (!PI_CLI.test(commandLine) || /(?:^|\s)--mode\s+rpc(?:\s|$)/.test(commandLine)) continue;
+        if (!isInteractivePi(commandLine, linuxStdin(pid))) continue;
         const sessionIndex = args.findIndex((arg) => arg === '--session' || arg === '--session-id');
         const sessionRef = sessionIndex >= 0 ? args[sessionIndex + 1] : undefined;
         result.push({ cwd: fs.realpathSync(`/proc/${pid}/cwd`), sessionRef });
@@ -160,38 +199,31 @@ async function linuxPiProcesses(): Promise<PiProcessInfo[] | null> {
 
 async function macPiProcesses(): Promise<PiProcessInfo[] | null> {
   try {
-    const { stdout } = await execFileAsync('ps', ['-axo', 'pid=,args='], {
+    // Only this user's processes: lsof cannot read the others, and they cannot write this user's sessions.
+    const { stdout } = await execFileAsync('ps', ['-xo', 'pid=,args='], {
       timeout: 5000,
       windowsHide: true,
       maxBuffer: 4 * 1024 * 1024
     });
-    const processes = stdout.split(/\r?\n/).flatMap((line) => {
-      const match = line.trim().match(/^(\d+)\s+(.*)$/);
-      if (!match) return [];
-      const [, pid = '', args = ''] = match;
-      if (!PI_CLI.test(args) || /(?:^|\s)--mode\s+rpc(?:\s|$)/.test(args)) return [];
-      return [{ pid, sessionRef: sessionReference(args) }];
+    const candidates = stdout.split(/\r?\n/).flatMap((line) => {
+      const [, pid = '', args = ''] = line.trim().match(/^(\d+)\s+(.*)$/) ?? [];
+      return args.trim() === PI_TITLE || isInteractivePi(args, null) ? [{ pid, args }] : [];
     });
-    const cwds = await Promise.all(
-      processes.map(async (process) => {
-        try {
-          const result = await execFileAsync('lsof', ['-a', '-p', process.pid, '-d', 'cwd', '-Fn'], {
-            timeout: 3000,
-            windowsHide: true,
-            maxBuffer: 64 * 1024
-          });
-          const cwd = result.stdout
-            .split(/\r?\n/)
-            .find((line) => line.startsWith('n'))
-            ?.slice(1);
-          return cwd ? { cwd, sessionRef: process.sessionRef } : undefined;
-        } catch {
-          return undefined;
-        }
+    const scanned = await Promise.all(
+      candidates.map(async ({ pid, args }) => {
+        const { cwd, stdin } = await execFileAsync('lsof', ['-a', '-p', pid, '-d', 'cwd,0', '-Fn'], {
+          timeout: 3000,
+          windowsHide: true,
+          maxBuffer: 64 * 1024
+        }).then(
+          (result) => readLsof(result.stdout),
+          () => ({ cwd: null, stdin: null })
+        );
+        return { pid: Number(pid), cwd, commandLine: args, stdin };
       })
     );
-    if (cwds.some((item) => !item)) return null;
-    return cwds as PiProcessInfo[];
+    // One whose folder could not be read stays in: readPiProcesses drops it if it ended, else answers "unknown".
+    return readPiProcesses(scanned.filter((item) => !item.cwd || isInteractivePi(item.commandLine, item.stdin)));
   } catch {
     return null;
   }
