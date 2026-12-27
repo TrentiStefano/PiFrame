@@ -208,7 +208,7 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
     _snapSub = client!.snapshots(sessionId).listen((snapshot) {
       _historySnapshotGeneration++;
       final nextState = applySessionSnapshot(sessionId, snapshot.seq, snapshot.payload);
-      state = nextState;
+      state = nextState.copyWith(entries: withFailedPrompts(nextState.entries, state.entries));
       _afterFrame(() {
         if (!_drawn.isCompleted) _drawn.complete();
         unawaited(refreshSessionStats());

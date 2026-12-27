@@ -101,6 +101,7 @@ PiFrame shows the intermediate steps the agent takes during a turn (thinking blo
   - The grouping mode and auto-collapse preference are saved locally and remembered across sessions.
 - **Compact step list**: an expanded group takes at most half the window height. If there are more steps, the list scrolls inside it (while running, it follows the last step if you are already at the bottom). At the bottom, **Show all steps (N)** expands the list to full height. When the group is collapsed (by hand or at the end of the turn) and opened again, the compact list comes back.
 - **Turn state**: a turn that reaches its final answer shows *Completed N steps*, with a warning icon if a step failed. *Stopped with errors* appears only if the turn itself ended in an error; *Stopped after N steps* if the user stopped it. The final answer always stays outside the group.
+- **A message that could not be sent** stays in the chat with the reason, also when the daemon restarted meanwhile. The button beside it sends it again; a double-click puts it back in the composer.
 - **Working header**: while a group is running, its header text has a slow shimmer and a three-dot progress indicator. With **Reduce animations** the shimmer stops and the text is drawn in the theme's primary text color.
 
 ### Interactive details

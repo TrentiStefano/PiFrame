@@ -79,7 +79,7 @@ export function surfaceDeclaration(schema: typeof surfaceSchema) {
           items: component,
           description: [
             `1 to ${surface.components.maxItems} flat components forming one tree from the one with id root.`,
-            'Each is {id, component, ...fields}: component is a name below, and exactly its fields are required.',
+            'Each is {id, component, ...fields}: component is a name below. Give all its fields and no others; a false bool too.',
             'id is a letter then up to 63 letters, digits, _ or -. str≤N is at most N characters, path is relative',
             'to the workspace, and [X] a-b is a list of a to b X.',
             ...listing

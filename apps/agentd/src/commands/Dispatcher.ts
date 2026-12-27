@@ -1158,11 +1158,8 @@ export class Dispatcher {
       // -----------------------------------------------------------------------
       case 'agent.prompt': {
         if (!sessionId) throw new Error('sessionId required for agent.prompt');
-        const session = this.registry.getSession(sessionId);
-        if (!session) {
-          const err = createCodedError(`Session ${sessionId} not found`, 'SESSION_NOT_FOUND');
-          throw err;
-        }
+        // After a restart a client sends its waiting prompt right behind the reattach that opens the session.
+        const session = await this.requireWorkspaceSession(sessionId);
 
         const builtin = parsePiBuiltinCommand(String(payload.text ?? ''));
         if (builtin) {

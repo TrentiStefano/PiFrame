@@ -1,7 +1,7 @@
 # Model input of generated surfaces
 
-No live model was tested: whether real models write valid surfaces as often from the short declarations as from the
-full schema is not known.
+No live model took part in these measurements. Real models do draw from the short declarations
+([readiness](generated-surface-readiness.md#models)); whether as often as from the full schema is not known.
 
 Measured for #323 with `node tools/scripts/measure-surface-context.mjs` (see
 [verification](../pr-verification.md)), Pi 1.11.0, on Windows.

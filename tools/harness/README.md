@@ -128,6 +128,13 @@ the app's own export code (`apps/pi_frame/tool/visual_export/`) from the program
 opens them from disk, watches every request and aims hostile programs at loopback listeners. `--keep` leaves the files
 and screenshots, `--only chrome` picks a browser. Run it alone.
 
+### Go through generated surfaces
+
+`node tools/harness/surface-journey.mjs` builds the debug app, then goes through saved views, a conflict, a submission,
+revisions, export, a side conversation, a fork, a stopped daemon, custom visuals and a narrow light window, in about a
+minute. It stops at the first step that does not show what a reader would see, and leaves one capture per step in
+`scratch/harness/journey/`. It deletes and rewrites the `journey` run.
+
 ### Replay a native surface
 
 Start with `pnpm harness start --seed --scenario native-surface`, open **Workspace implementation** and wait for the
