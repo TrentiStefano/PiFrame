@@ -52,7 +52,7 @@ If you stop a run before the agent replies, any partial output and intermediate 
 
 ### Pi slash commands and command chips
 
-Type `/` in the composer to see Pi's built-in commands as well as those provided by extensions, prompts and skills. `/login` and `/logout` show the provider picker and use the Pi authentication flow; key and token fields are masked. Credentials stay in Pi's store, and these prompts are available only in the local app, not from remote clients. Other Pi terminal commands that are not available over RPC show a notice and are not sent to the model.
+Type `/` in the composer to see Pi's built-in commands as well as those provided by extensions, prompts and skills. `/login` and `/logout` show the provider picker and use the Pi authentication flow; key and token fields are masked. The provider's sign-in page opens in your browser; a provider that uses a device code shows the code, with a button that copies it and opens the page. Credentials stay in Pi's store, and these prompts are available only in the local app, not from remote clients. Other Pi terminal commands that are not available over RPC show a notice and are not sent to the model.
 
 A command is never plain text:
 - `/visualize` asks Pi for a view; see [Choosing when Pi draws views](#choosing-when-pi-draws-views).

@@ -198,6 +198,17 @@ extension ComposerStrings on AppStrings {
 
   String get composerLoginNoArgs => isItalian ? '/login non accetta argomenti.' : '/login does not take arguments.';
 
+  String get composerLoginBrowserFailed => isItalian
+      ? 'Impossibile aprire il browser. Copia il link di accesso e aprilo nel browser.'
+      : 'Could not open the browser. Copy the sign-in link and open it in your browser.';
+
+  String get composerLoginCopyLink => isItalian ? 'Copia link' : 'Copy link';
+
+  String composerLoginDeviceCode(String code, String page) =>
+      isItalian ? 'Inserisci il codice $code su $page' : 'Enter the code $code at $page';
+
+  String get composerLoginCopyCodeAndOpen => isItalian ? 'Copia e apri' : 'Copy and open';
+
   String get composerLogoutNoArgs => isItalian ? '/logout non accetta argomenti.' : '/logout does not take arguments.';
 
   String get composerNoAgentMessageToCopy =>

@@ -40,6 +40,12 @@ test('PiFrame auth commands use Pi auth runtime, mask secret prompts, and never 
       });
       assert.equal(secret, 'secret-value');
       assert.equal(selection, 'team');
+      interaction.notify({ type: 'auth_url', url: 'https://sign-in.test/authorize', instructions: 'Sign in.' });
+      interaction.notify({
+        type: 'device_code',
+        userCode: 'ABCD-1234',
+        verificationUri: 'https://sign-in.test/device'
+      });
       interaction.notify({ type: 'info', message: 'Continue in browser', links: [{ url: 'https://example.test' }] });
       return { type: 'api_key', key: secret };
     },
@@ -84,7 +90,10 @@ test('PiFrame auth commands use Pi auth runtime, mask secret prompts, and never 
     notices.some((message) => message.includes('secret-value')),
     false
   );
-  assert.ok(notices.some((message) => message.includes('https://example.test')));
+  // The app reads these shapes to open the browser: apps/pi_frame/lib/domain/session/pi_auth_notice.dart.
+  assert.ok(notices.includes('Sign in.\nhttps://sign-in.test/authorize'));
+  assert.ok(notices.includes('Code: ABCD-1234\nOpen: https://sign-in.test/device'));
+  assert.ok(notices.includes('Continue in browser\nOpen: https://example.test'));
 
   await commands.get('piframe-auth-logout')!.handler('', ctx);
   assert.deepEqual(calls.at(-1), { logout: 'anthropic' });
