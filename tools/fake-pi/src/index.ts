@@ -174,6 +174,16 @@ async function main() {
     process.exit(0);
   }
 
+  // PiFrame's side extension reports the registered tools at session start, and the daemon refuses a worker without it.
+  if (flagValue(args, '--extension')?.endsWith('side-surfaces.mjs'))
+    send({
+      type: 'extension_ui_request',
+      id: 'side-tools',
+      method: 'setStatus',
+      statusKey: 'piframe-side-tools',
+      statusText: JSON.stringify(toolList ?? [])
+    });
+
   // Check for replay mode
   const replayArg = flagValue(args, '--replay');
   if (replayArg) {

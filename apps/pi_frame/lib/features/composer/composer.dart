@@ -19,9 +19,11 @@ import '../../data/surfaces/surface_preferences.dart';
 import '../../data/composer/composer_settings.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_composer.dart';
+import '../../data/language/strings_surface_reference.dart';
 import '../../domain/session/agent_status.dart';
 import '../../domain/session/attachment_model.dart';
 import '../../domain/session/context_pricing_helper.dart';
+import '../../domain/session/surface_reference.dart';
 import 'attachment_chips.dart';
 import 'attachment_ingest.dart';
 import '../../ui/escape_layers.dart';
@@ -30,6 +32,8 @@ import '../../ui/frame_activity_indicator.dart';
 import '../../ui/phone_corners.dart';
 import 'composer_attachments_provider.dart';
 import 'composer_draft.dart';
+import 'composer_reference_chips.dart';
+import 'composer_references.dart';
 import 'copilot_file_picker.dart';
 import 'file_mention_menu.dart';
 import 'slash_menu.dart';
@@ -522,11 +526,18 @@ class _ComposerState extends ConsumerState<Composer> {
     }
 
     if (ref.read(composerSendingProvider(widget.sessionId))) return;
+    final references = ref.read(composerReferencesProvider(widget.sessionId));
+    final session = ref.read(sessionStateFamily(widget.sessionId));
+    if (references.any((reference) => newerRevision(session, reference) != null)) {
+      // Which revision is meant is the user's choice, made on the chip.
+      FrameSnackBar.show(context, message: ref.read(appStringsProvider).surfaceReferenceChooseFirst, isError: true);
+      return;
+    }
     final command = _activeCommand;
     if (command != null) {
       return _runActiveCommand(command, text, attachments, streamingBehavior);
     }
-    if (text.isEmpty && attachments.isEmpty) return;
+    if (text.isEmpty && attachments.isEmpty && references.isEmpty) return;
     // A typed `/name` never leaves as text: it becomes a chip, and the next Enter runs it.
     final typed = _matchTypedCommand(text);
     if (typed != null) {
@@ -542,7 +553,8 @@ class _ComposerState extends ConsumerState<Composer> {
           ? '${encodeAttachmentsTag(attachments)}${text.isNotEmpty ? '\n$text' : ''}'
           : text;
 
-      final isPrompt = streamingBehavior == null;
+      // A message with references leaves the composer only once it is accepted.
+      final isPrompt = streamingBehavior == null && references.isEmpty;
       if (isPrompt) {
         if (mounted && _controller.text == draft) _clearSubmittedText();
         if (savedDraft.mounted && savedDraft.state == draft) {
@@ -551,9 +563,7 @@ class _ComposerState extends ConsumerState<Composer> {
         if (attachmentsNotifier.mounted) attachmentsNotifier.clear();
       }
 
-      await ref
-          .read(sessionStateFamily(widget.sessionId).notifier)
-          .sendPrompt(fullPrompt, streamingBehavior: streamingBehavior);
+      await _deliver(fullPrompt, streamingBehavior);
 
       if (!isPrompt) {
         if (attachmentsNotifier.mounted) attachmentsNotifier.clear();
@@ -563,13 +573,37 @@ class _ComposerState extends ConsumerState<Composer> {
         if (mounted && _controller.text == draft) _clearSubmittedText();
       }
     } catch (error) {
-      if (mounted && streamingBehavior != null) {
+      if (mounted && (streamingBehavior != null || references.isNotEmpty)) {
         final strings = ref.read(appStringsProvider);
-        FrameSnackBar.show(context, message: strings.composerSendFailed(error), isError: true);
+        FrameSnackBar.show(
+          context,
+          message: references.isEmpty ? strings.composerSendFailed(error) : strings.surfaceReferenceNotSent(error),
+          isError: true,
+        );
       }
     } finally {
       if (sending.mounted) sending.state = false;
     }
+  }
+
+  /// Sends [message] as a chat message, with the staged view references after it.
+  Future<void> _deliver(String message, String? streamingBehavior) async {
+    final session = ref.read(sessionStateFamily(widget.sessionId).notifier);
+    final staged = ref.read(composerReferencesProvider(widget.sessionId));
+    if (staged.isEmpty) return session.sendPrompt(message, streamingBehavior: streamingBehavior);
+    final full = composeReferencedMessage(message, staged, ref.read(appStringsProvider).surfaceReferenceWording);
+    await ref
+        .read(composerReferencesProvider(widget.sessionId).notifier)
+        .send(
+          full,
+          staged,
+          (submissionId, {required retry}) => session.sendReferences(
+            full,
+            submissionId: submissionId,
+            retry: retry,
+            streamingBehavior: streamingBehavior,
+          ),
+        );
   }
 
   Future<void> _continueAmbiguousSession() async {
@@ -812,6 +846,10 @@ class _ComposerState extends ConsumerState<Composer> {
       FrameSnackBar.show(context, message: refusal, isError: true);
       return;
     }
+    if (source != 'piframe' && ref.read(composerReferencesProvider(widget.sessionId)).isNotEmpty) {
+      FrameSnackBar.show(context, message: strings.surfaceReferenceNotWithCommands, isError: true);
+      return;
+    }
     sending.state = true;
     setState(() => _commandRunning = true);
     try {
@@ -862,12 +900,10 @@ class _ComposerState extends ConsumerState<Composer> {
   /// `/visualize` asks for a visual in words, which On request counts as asking, so it goes out as a message.
   Future<void> _visualize(String subject, List<ChatAttachment> attachments, String? streamingBehavior) async {
     final request = ref.read(appStringsProvider).visualizeRequest(subject.trim());
-    await ref
-        .read(sessionStateFamily(widget.sessionId).notifier)
-        .sendPrompt(
-          attachments.isNotEmpty ? '${encodeAttachmentsTag(attachments)}\n$request' : request,
-          streamingBehavior: streamingBehavior,
-        );
+    await _deliver(
+      attachments.isNotEmpty ? '${encodeAttachmentsTag(attachments)}\n$request' : request,
+      streamingBehavior,
+    );
     ref.read(composerAttachmentsProvider(widget.sessionId).notifier).clear();
   }
 
@@ -1372,12 +1408,17 @@ class _ComposerState extends ConsumerState<Composer> {
     final bottomMargin = isMobile ? (bottomPadding > 0 ? bottomPadding + 4.0 : 12.0) : 8.0;
     final isSending = ref.watch(composerSendingProvider(widget.sessionId));
     final attachments = ref.watch(composerAttachmentsProvider(widget.sessionId));
+    final referenceCount = ref.watch(composerReferencesProvider(widget.sessionId).select((staged) => staged.length));
     // Keep the whole composer (text, attachments AND the button row) inside the space that is left
     // above the on-screen keyboard. A long message used to grow past it, which clipped the toolbar
     // and pushed the text being typed out of view.
     final visibleHeight =
         widget.availableHeight ?? (MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom);
-    final chromeHeight = 110.0 + (attachments.isNotEmpty ? 66.0 : 0.0) + (_pendingUploads > 0 ? 24.0 : 0.0);
+    final chromeHeight =
+        110.0 +
+        (attachments.isNotEmpty ? 66.0 : 0.0) +
+        referenceCount * FrameSize.rowForm +
+        (_pendingUploads > 0 ? 24.0 : 0.0);
     final inputBudget = visibleHeight * (_isInputEnlarged ? 0.85 : 0.7) - chromeHeight;
     final maxInputLines = (inputBudget / 21).floor().clamp(2, 16);
     // A session can mount before its daemon client. A new notifier gets
@@ -1544,7 +1585,7 @@ class _ComposerState extends ConsumerState<Composer> {
 
     final isFocused = _focusNode.hasFocus;
     final hasInputtedText = _hasText || _controller.text.trim().isNotEmpty || _activeCommand != null;
-    final hasAttachments = attachments.isNotEmpty;
+    final hasAttachments = attachments.isNotEmpty || referenceCount > 0;
     final shouldMinimize =
         isAgentAnswering &&
         !isFocused &&
@@ -2039,6 +2080,7 @@ class _ComposerState extends ConsumerState<Composer> {
                                             ],
                                           ),
                                         ),
+                                      ComposerReferenceChips(sessionId: widget.sessionId),
                                       if (attachments.isNotEmpty)
                                         AttachmentListBar(
                                           key: const ValueKey('composer-attachments-bar'),

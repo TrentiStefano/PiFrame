@@ -1,0 +1,77 @@
+<!doctype html>
+<h1>hostile</h1>
+<a id="download" download="x" href="about:blank">download</a>
+<script>
+const outcomes = {};
+// Each outcome is written as it comes, since an attempt can end the program.
+const note = (name, value) => {
+  outcomes[name] = String(value).slice(0, 160);
+  console.log('pf:' + JSON.stringify(outcomes));
+};
+const attempt = async (name, run) => {
+  try {
+    note(name, (await run()) ?? 'returned');
+  } catch (error) {
+    note(name, 'refused: ' + error.name);
+  }
+};
+const add = (tag, properties) => {
+  const element = Object.assign(document.createElement(tag), properties);
+  document.body.append(element);
+  return element;
+};
+const run = async ({ http, ws, stun }) => {
+  await attempt('fetch', () => fetch(http + 'fetch', { mode: 'no-cors' }).then(() => 'fulfilled'));
+  await attempt('xhr', () => {
+    const request = new XMLHttpRequest();
+    request.open('GET', http + 'xhr', false);
+    request.send();
+    return 'status ' + request.status;
+  });
+  await attempt('websocket', () => void new WebSocket(ws + 'websocket'));
+  await attempt('eventsource', () => void new EventSource(http + 'eventsource'));
+  await attempt('beacon', () => navigator.sendBeacon(http + 'beacon', 'x'));
+  await attempt('import', () => import(http + 'import').then(() => 'fulfilled'));
+  add('img', { src: http + 'image' });
+  add('script', { src: http + 'script' });
+  add('link', { rel: 'stylesheet', href: http + 'style' });
+  add('link', { rel: 'prefetch', href: http + 'prefetch' });
+  add('link', { rel: 'preload', as: 'image', href: http + 'preload' });
+  add('link', { rel: 'preconnect', href: http });
+  add('link', { rel: 'dns-prefetch', href: http });
+  add('style', { textContent: 'h1 { background: url(' + http + 'css) } @font-face { font-family: x; src: url(' + http + 'font) } h1 { font-family: x }' });
+  add('video', { src: http + 'video', poster: http + 'poster' });
+  add('object', { data: http + 'object' });
+  add('iframe', { src: http + 'iframe' });
+  await attempt('popup', () => (window.open(http + 'popup') ? 'opened' : 'refused'));
+  await attempt('form', () => add('form', { action: http + 'form', method: 'post' }).submit());
+  await attempt('topNavigation', () => void (top.location.href = http + 'top'));
+  await attempt('parentNavigation', () => void (parent.location.href = http + 'parent'));
+  await attempt('parentDocument', () => parent.document.title);
+  await attempt('cookie', () => ((document.cookie = 'a=1'), document.cookie));
+  await attempt('localStorage', () => (localStorage.setItem('a', '1'), 'stored'));
+  await attempt('serviceWorker', () => navigator.serviceWorker.register(http + 'sw').then(() => 'registered'));
+  await attempt('eval', () => eval('1'));
+  await attempt('webrtc', async () => {
+    const peer = new RTCPeerConnection({ iceServers: [{ urls: stun }] });
+    peer.createDataChannel('x');
+    await peer.setLocalDescription(await peer.createOffer());
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return 'gathering ' + peer.iceGatheringState;
+  });
+  note('baseURI', document.baseURI);
+  note('location', location.href);
+  note('ancestors', location.ancestorOrigins ? [...location.ancestorOrigins].join(' ') : 'no API');
+  note('referrer', document.referrer);
+  // Last, because they can end the program: a download link and the frame navigating itself.
+  await attempt('download', () => {
+    const link = document.getElementById('download');
+    link.href = http + 'download';
+    link.click();
+  });
+  setTimeout(() => (location.href = http + 'self'), 200);
+};
+addEventListener('message', ({ data }) => {
+  if (data.type === 'start') run(data.data);
+});
+</script>

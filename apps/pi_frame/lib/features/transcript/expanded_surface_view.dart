@@ -8,7 +8,9 @@ import '../../data/daemon/daemon_providers.dart';
 import '../../data/daemon/surface_index_provider.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_transcript.dart';
+import '../../data/surfaces/surface_source_drafts.dart';
 import '../../domain/session/generated_surface.dart';
+import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_index.dart';
 import '../../domain/session/surface_placement.dart';
 import '../../ui/escape_layers.dart';
@@ -18,9 +20,11 @@ import '../../ui/frame_snack_bar.dart';
 import 'expanded_surface.dart';
 import 'native_surface.dart';
 import 'native_surface_view_state.dart';
+import 'surface_actions.dart';
 import 'surface_navigator.dart';
 import 'surface_revision_bar.dart';
 import 'surface_revisions.dart';
+import 'surface_source_view.dart';
 
 /// The expanded view of a surface under a pane header whose title lists the session's surfaces. It shows the latest
 /// revision unless the reader chose an older one. The shell places it beside the chat or over everything.
@@ -113,6 +117,14 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
     ref.read(expandedSurfaceProvider.notifier).state = expanded.showing(surface, older: older);
   }
 
+  /// Drops an older revision the reader was inspecting, after their edit became the latest.
+  void _followLatest(String sessionId) {
+    if (!mounted) return;
+    final expanded = ref.read(expandedSurfaceProvider);
+    if (expanded?.sessionId != sessionId || expanded?.older == null) return;
+    _show(expanded!, expanded.opened);
+  }
+
   void _openFailed() => FrameSnackBar.show(context, message: ref.read(appStringsProvider).surfaceOpenFailed);
 
   Future<void> _choose(ListedSurface listed) async {
@@ -150,11 +162,19 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
 
   void _goToAnswer(GeneratedSurface surface, ListedSurface? listed) {
     final ExpandedSurface(:sessionId, :fullscreen) = widget.expanded;
-    final entryId = listed?.revisions.where((r) => r.toolCallId == surface.toolCallId).firstOrNull?.entryId;
+    // A saved edit belongs to no answer: the last one before it made what it was edited from.
+    final call = !isSavedSurfaceEdit(surface.toolCallId)
+        ? surface.toolCallId!
+        : listed?.revisions
+                  .where((r) => !isSavedSurfaceEdit(r.toolCallId) && r.revision < surface.revision!)
+                  .lastOrNull
+                  ?.toolCallId ??
+              surface.toolCallId!;
+    final entryId = listed?.revisions.where((r) => r.toolCallId == call).firstOrNull?.entryId;
     final jump = ref.read(surfaceAnswerProvider.notifier);
     // Over the whole window it would hide the answer.
     if (widget.onToggleFullscreen == null || fullscreen) closeExpandedSurface(ref, restoreFocus: false);
-    jump.state = (sessionId: sessionId, toolCallId: surface.toolCallId!, entryId: entryId);
+    jump.state = (sessionId: sessionId, toolCallId: call, entryId: entryId);
   }
 
   @override
@@ -166,7 +186,14 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
     final identity = opened.identity!;
     // Only what can publish a revision: a streamed reply does not rebuild this view.
     final provider = sessionStateFamily(sessionId);
-    ref.watch(provider.select((state) => (state.entries, state.activeToolCalls, state.isStreaming)));
+    ref.watch(
+      provider.select((state) => (state.entries, state.activeToolCalls, state.isStreaming, state.surfaceEdits)),
+    );
+    final draft = ref.watch(surfaceSourceDraftsProvider.select((drafts) => drafts.of(sessionId, identity)));
+    // The store changes one draft in place, so what the view needs of it is watched too.
+    final editing = ref.watch(
+      surfaceSourceDraftsProvider.select((drafts) => drafts.of(sessionId, identity)?.open ?? false),
+    );
     final state = ref.read(provider);
     final found = latestPublishedSurface(state, identity);
     final index = ref.watch(surfaceIndexProvider(sessionId));
@@ -268,6 +295,8 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
                   ),
                 ),
                 actions: [
+                  if (!browsing)
+                    SurfaceActionsMenu(target: (sessionId: sessionId, surface: surface, view: view, expanded: true)),
                   FrameIconAction(
                     key: const ValueKey('expanded-surface-answer'),
                     icon: FrameIcons.chat,
@@ -291,11 +320,12 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
                 ],
               ),
               Divider(height: 1, color: tokens.border),
-              if (!browsing && (newest > 1 && (revisions.length > 1 || older != null))) ...[
+              if (!browsing && !editing && (newest > 1 && (revisions.length > 1 || older != null))) ...[
                 SurfaceRevisionBar(
                   strings: strings,
                   revision: surface.revision!,
                   latest: newest,
+                  edited: isSavedSurfaceEdit(surface.toolCallId),
                   onPrevious: previous == null ? null : () => unawaited(_inspect(latest, previous)),
                   onNext: next == null
                       ? null
@@ -319,21 +349,32 @@ class _ExpandedSurfaceViewState extends ConsumerState<ExpandedSurfaceView> {
                           key: const ValueKey('expanded-surface-scroll'),
                           controller: scroll,
                           padding: const EdgeInsets.all(FrameSpace.x4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(surface.alternative, style: text.bodyLarge.copyWith(color: tokens.textSecondary)),
-                              const SizedBox(height: FrameSpace.x2),
-                              NativeSurfaceBody(
-                                key: ValueKey((surface.toolCallId, surface.revision)),
-                                sessionId: sessionId,
-                                surface: surface,
-                                view: view,
-                                expanded: true,
-                                newest: latest,
-                              ),
-                            ],
-                          ),
+                          child: editing && draft != null
+                              ? SurfaceSourceView(
+                                  key: ValueKey((sessionId, draft)),
+                                  sessionId: sessionId,
+                                  draft: draft,
+                                  latest: latest,
+                                  onSaved: () => _followLatest(sessionId),
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      surface.alternative,
+                                      style: text.bodyLarge.copyWith(color: tokens.textSecondary),
+                                    ),
+                                    const SizedBox(height: FrameSpace.x2),
+                                    NativeSurfaceBody(
+                                      key: ValueKey((surface.toolCallId, surface.revision)),
+                                      sessionId: sessionId,
+                                      surface: surface,
+                                      view: view,
+                                      expanded: true,
+                                      newest: latest,
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
                     ),

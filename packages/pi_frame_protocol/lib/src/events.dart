@@ -668,6 +668,18 @@ class SurfacePreferencesChangedEvent extends PcpEvent {
   }) : super(type: 'surface.preferencesChanged');
 }
 
+/// The reader saved an edited surface as a new revision (PCP spec "Saving an edited surface").
+class SurfaceEditedEvent extends PcpEvent {
+  const SurfaceEditedEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'surface.edited');
+}
+
 class SessionIndexChangedEvent extends PcpEvent {
   List<dynamic> get added => (payload['added'] as List<dynamic>?) ?? const [];
   List<dynamic> get updated => (payload['updated'] as List<dynamic>?) ?? const [];

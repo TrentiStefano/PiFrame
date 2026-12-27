@@ -200,3 +200,118 @@ test('E2E: two clients submit one form, through a lost reply and a daemon restar
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
+
+const tableDefinition = {
+  schemaVersion: 1,
+  title: 'Latency',
+  alternative: 'Latency by service.',
+  message: {
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'latency',
+      catalogId: 'piframe:1',
+      components: [
+        {
+          id: 'root',
+          component: 'Table',
+          columns: [{ label: 'Service', kind: 'text', total: false }],
+          rows: [{ id: 'r1', cells: ['db'] }]
+        }
+      ]
+    }
+  }
+};
+
+test('E2E: a follow-up with a selection reaches Pi as sent, is checked against the recorded revision', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-e2e-reference-'));
+  const names = ['PI_FRAME_HOME', 'PI_CODING_AGENT_DIR', 'FAKE_PI_SCENARIO'] as const;
+  const previous = names.map((name) => process.env[name]);
+  process.env.PI_FRAME_HOME = home;
+  process.env.PI_CODING_AGENT_DIR = path.join(home, 'agent');
+  process.env.FAKE_PI_SCENARIO = 'hello-world';
+  const sessionId = 'reference-session';
+  const directory = path.join(home, 'agent', 'sessions', 'reference');
+  fs.mkdirSync(directory, { recursive: true });
+  const messages = [
+    { role: 'user', content: 'Show latency', timestamp: 1 },
+    {
+      role: 'assistant',
+      content: [{ type: 'toolCall', id: 'table_call', name: 'ui_render', arguments: tableDefinition }],
+      timestamp: 2
+    },
+    {
+      role: 'toolResult',
+      toolName: 'ui_render',
+      toolCallId: 'table_call',
+      content: [{ type: 'text', text: 'ok' }],
+      details: { revision: 1, definition: tableDefinition },
+      isError: false,
+      timestamp: 3
+    }
+  ];
+  fs.writeFileSync(
+    path.join(directory, `${sessionId}.jsonl`),
+    [
+      { type: 'session', version: 3, id: sessionId, cwd: __dirname, timestamp: new Date(0).toISOString() },
+      ...messages.map((message, index) => ({
+        type: 'message',
+        id: `entry_${index}`,
+        parentId: index ? `entry_${index - 1}` : null,
+        timestamp: new Date(0).toISOString(),
+        message
+      }))
+    ]
+      .map((entry) => JSON.stringify(entry))
+      .join('\n') + '\n'
+  );
+  const reference = (cell: string) =>
+    `Why is it slow?\n\nReferenced views.\n- "Latency"\n\nPiFrame references: ${JSON.stringify({
+      lines: 2,
+      references: [
+        {
+          surfaceId: 'latency',
+          revision: 1,
+          toolCallId: 'table_call',
+          title: 'Latency',
+          type: 'native',
+          selection: [{ component: 'root', rows: [{ id: 'r1', cells: [cell] }] }]
+        }
+      ]
+    })}`;
+  const daemon = await startDaemon();
+  try {
+    const client = await connect(daemon.port);
+    await client.attach(sessionId);
+    const forged = await client.command(
+      'agent.prompt',
+      { text: reference('api'), streamingBehavior: 'followUp', referenceSubmissionId: 'ref_forged' },
+      sessionId
+    );
+    assert.equal(forged.state, 'rejected');
+    const sent = await client.command(
+      'agent.prompt',
+      { text: reference('db'), streamingBehavior: 'followUp', referenceSubmissionId: 'ref_1' },
+      sessionId
+    );
+    assert.equal(sent.state, 'completed');
+    await client.waitFor((frame) => frame.type === 'run.settled', 'the run');
+    // What Pi was handed, read back from Pi: the accepted text, once, and nothing of the forged one.
+    const held = await client.command('session.getEntries', {}, sessionId);
+    const users = (
+      held.result.payload.data as { entries: { message?: { role?: string; content?: unknown } }[] }
+    ).entries
+      .map((entry) => entry.message)
+      .filter((message) => message?.role === 'user')
+      .map((message) => message?.content);
+    assert.deepEqual(users.slice(1), [reference('db')]);
+    client.close();
+  } finally {
+    await daemon.stop();
+    names.forEach((name, index) => {
+      const value = previous[index];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    });
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="260" style="display:block">
+  <rect id="block" width="200" height="200"/>
+  <circle id="pulse" cx="300" cy="100" r="10"><animate attributeName="r" values="10;60;10" dur="1s" repeatCount="indefinite"/></circle>
+  <rect width="20" height="200" x="100%" transform="translate(-20 0)" fill="#ff00ff"/>
+  <text id="label" x="10" y="240" fill="currentColor"></text>
+</svg>
+<style>body { margin: 0; }</style>
+<script>
+const block = document.getElementById('block');
+block.onclick = () => block.setAttribute('fill', '#00ff00');
+addEventListener('keydown', (event) => event.key === 'b' && block.setAttribute('fill', '#0000ff'));
+addEventListener('wheel', () => block.setAttribute('fill', '#ffff00'));
+addEventListener('message', ({ data }) => {
+  if (data.type !== 'start') return;
+  block.setAttribute('fill', data.data.colour);
+  document.getElementById('pulse').setAttribute('fill', data.theme.accent);
+  document.getElementById('label').textContent = data.data.label;
+  window.postMessage({ type: 'ready' });
+});
+</script>

@@ -297,6 +297,98 @@ the ones it names.
 Mermaid comes without its ELK layout and arranges diagrams with its other one, dagre. Mermaid and KaTeX need a web page, so on the web and in the iPhone app the card says so and shows the summary and source. A canvas 3D view can be
 turned by dragging; with a finger, drag it sideways, since an up-and-down drag scrolls the chat.
 
+### Editing a view's source
+
+A view's menu (**…**) has **Edit source**, which opens the expanded view with two sides. **Source** holds the view's
+definition as JSON, or a custom visual's program and data. **Preview** draws the last version that passed the checks.
+Shortly after you stop typing, PiFrame checks the text by the rules Pi's views have and names the problem, with the
+line and column for JSON that does not parse. A custom visual's preview runs under the same limits and device
+setting as any visual, and a preview never submits a form or sends anything.
+
+Your edit stays on this device until you choose what to do with it. **Reset** returns to the saved source.
+**Back to the view** keeps the edit: the card shows **Unsaved edit: continue**. PiFrame asks before an edit is
+discarded, including when you close the window; an edit does not survive closing the app, and in a browser closing
+the tab drops it without asking.
+
+- **Save as new revision** keeps it with the conversation, on all your devices. The original stays, and Pi reads your
+  revision as the latest one. You cannot save while Pi is working. If a newer revision appeared meanwhile, PiFrame
+  shows it and keeps your edit, and you choose to discard yours or to save it over the newer one.
+- **Send to Pi** shows the exact message first. It holds up to 32 KiB; save a larger edit instead, and ask Pi about
+  it.
+
+Read-only sessions, view-only devices and side conversations can edit and preview, but not save or send.
+
+### Copying and exporting
+
+The menu (**…**) on a view, in the chat and in the expanded view, copies and saves what it holds. It works in
+read-only sessions and on view-only devices, and changes nothing in the view or the session.
+
+| Kind of view | Copy image, Save as PNG | Save as SVG | Save as CSV | Copy source, Save as JSON |
+| :--- | :--- | :--- | :--- | :--- |
+| Chart | yes | yes | yes | yes |
+| Table | yes | no | yes | yes |
+| Flowchart and Mermaid diagram | yes | yes | no | yes |
+| Custom canvas drawing, running in the Windows app | yes | no | no | yes |
+| Other custom visuals | no | no | no | yes |
+| Text, forms, statistics, timelines, file trees, diffs and checklists | no | no | no | yes |
+
+Only drawings of data become SVG; a table is text and goes to CSV. A custom visual written as a web page can be longer
+than its frame, so a picture would cut it. On the web a drawing cannot hand PiFrame a picture without opening its
+sandbox further, so PiFrame does not ask for one. Timelines and the other text views have their definition only. A
+chart with nothing to draw (no data, or every series hidden) offers no picture or CSV.
+
+Where a view holds several charts, tables or diagrams, the entry ends in **…** and asks which one. **Copy image** is
+not offered in the Linux app, or in a browser page that is not secure (plain HTTP from another device); **Save as PNG**
+works there.
+
+**Pictures** show the chart, table or diagram as PiFrame draws it in the current theme, without the menu or buttons:
+a whole table with every page of rows, a whole diagram whatever you zoomed to. Your filter, sort, hidden series and
+selection show in it. A picture has two pixels per point, and fewer if it would pass 8192 pixels on a side or 24
+megapixels.
+
+**CSV** holds the exact values, not rounded or translated, and the menu says which ones: **all rows** (or **all
+values**), or **filtered**, **sorted**, **N selected rows** (those rows only, whatever the filter says), **selected
+values** and **shown series** for a chart. The file is comma-separated UTF-8 that Excel reads; an Excel set to another
+list separator, as in many European regions, needs **Data → From Text/CSV**. Text that a spreadsheet would run as a
+formula (starting with `=`, `+`, `-`, `@`, a tab or a line break) gets a leading apostrophe; numbers are left alone.
+
+**JSON** is the view's definition as saved, whatever you filtered. **Copy source** copies that too, or the program of a
+custom visual. Neither holds anything about the session.
+
+Saving opens a save dialog on the desktop, downloads in a browser, and opens the share sheet in the iPhone home-screen
+app; if it asks for one more tap, press **Save file**. File names come from the view's title.
+
+#### Saving a visual as HTML
+
+A custom visual's menu also has **Save as HTML (runs a program)…**, set apart from the pictures and data above. The
+file is not a picture: it holds the program the model wrote, its values, the libraries it names and the current theme,
+and **the program runs when you open the file**, in your browser, outside PiFrame's sandbox. PiFrame says so before it
+writes anything; **Cancel** writes nothing. Saving runs nothing, so it also works with custom scripts off, in a
+read-only session and on a view-only device.
+
+The file opens from disk without PiFrame or a network. Clicks, dragging, the wheel, keys, animation and resizing work;
+the visual fills the window. What PiFrame did around it is gone: suggestions to Pi, theme changes and **Ask Pi to fix
+it**. The file holds nothing about your session.
+
+| | Canvas drawing | Web page (HTML or SVG) |
+| :--- | :--- | :--- |
+| Requests to web addresses (`fetch`, images, scripts, style sheets, fonts, frames, forms, popups) | blocked | blocked |
+| Your storage, cookies, the page around it and the path of the file | out of reach | out of reach |
+| WebRTC and connections a page prepares in advance (`preconnect`) | a canvas program has neither | **not blocked**: a browser has no setting for them |
+
+So save a web page visual only if you trust it. These protections are your browser's, checked in Chrome and Firefox on
+Windows; PiFrame's own isolation also limits memory and stops a runaway program, a file does not.
+
+A canvas drawing needs a browser with `OffscreenCanvas` (Chrome, Edge, Firefox and, by their documentation, Safari 16.4
+or later); in another the file says it cannot run. Safari itself was not tested. A canvas drawing that names Mermaid or
+KaTeX cannot run on its own and PiFrame says so instead of saving it.
+
+The libraries make the file larger: about 0.2 MB for Chart.js, 0.3 MB for D3, 0.6 MB for KaTeX, 0.75 MB for Three.js
+and 4 MB for Mermaid, plus the program and its data. Their licence notices are inside.
+
+A name typed without an extension gets `.html` (the same for the other formats); if a file of that name exists, the save
+dialog asks first.
+
 ### Asking about an earlier view
 
 Refer to a view in your own words, for example "what did the latency table say for checkout?". Pi can list the
@@ -307,6 +399,46 @@ To keep requests small, PiFrame leaves a view's older definitions out of what Pi
 complete one replaces them, from your next message on; Pi reads them back if needed. Your saved session keeps
 everything. With a Claude model that thinks, the older definitions usually stay in the request, and Pi versions
 before 0.87 always send everything.
+
+### Referencing a view in your message
+
+To ask about a view, open its menu (next to the expand button, inline or expanded) and choose **Reference view in
+message**. A chip with the view's title and revision appears in this session's composer. Nothing is sent until you
+send the message; select the chip to read exactly what will go with it, or remove it.
+
+You can also reference only part of a view: tick table rows or files of a tree, tick hunks of a diff, select a point,
+slice or range of a chart, or a node of a flowchart, then choose **Reference selection in message**. Timelines,
+Mermaid diagrams and custom visuals can only be referenced whole. A whole view sends its name and revision, not its
+content: Pi reads it back itself. A message carries at most four references, and one selection at most 8 KiB.
+
+If Pi publishes a newer revision before you send, the chip says so. Choose whether to keep the revision you staged or
+move to the newest one, which is offered only when it still holds everything you selected. PiFrame checks every
+reference against the session before Pi gets it; a refused message stays in the composer with the reason.
+
+The sent message lists what it referenced, with a way back to the view. References work with a prompt, a follow-up,
+steering, attachments and `/visualize`, not with other slash commands. Read-only sessions, side conversations and
+devices in view mode offer none.
+
+### Who can do what with a view
+
+Looking is always possible: tabs, sections, filters, sorting, selection, zoom and form fields stay local to your device
+and send nothing. A read-only session is one open in a Pi terminal, or one PiFrame cannot tell about; a view-only
+device is a paired device in view mode.
+
+| | Session | Side conversation | Read-only session | View-only device |
+| :--- | :--- | :--- | :--- | :--- |
+| Explore, copy and export, open a referenced file | yes | yes | yes | yes |
+| Expand, list of views, earlier revisions, jump to the answer | yes | no | yes | yes |
+| Source and Preview, editing on this device | yes | no (copy the source) | yes | yes |
+| Save a revision, send an edit to Pi | yes | no | no | no |
+| Submit a form or a visual's suggestion | yes | no (no button) | no (shown, cannot be sent) | no (shown, cannot be sent) |
+| Reference in a message | yes | no | no | no |
+| Ask Pi to fix a failed visual | yes | no | no | no |
+| Save a custom visual as HTML | yes | none are drawn | yes | yes |
+| Custom visuals | yes | none are drawn | yes | yes |
+
+Subagents and workflows draw no views: they have no rendering tools, and a definition one of them prints is only text.
+The daemon refuses what the table leaves out even if a client sends it.
 
 ### Choosing when Pi draws views
 
@@ -489,7 +621,8 @@ A side conversation is a short-lived, read-only exchange about the current sessi
 What a side conversation can and cannot do:
 
 - **It never changes the session.** The session file in `~/.pi/agent/sessions/` stays byte-for-byte identical, and no side conversation event reaches the session's journal. Its events are kept only in memory for the daemon's lifetime, so a client can reconnect; nothing is written to disk.
-- **Read-only tools.** Its Pi worker runs with only `read`, `grep`, `find` and `ls`, without MCP servers, extensions or skills; tools that write or run commands (`bash`, `edit`, `write`) are not available.
+- **Read-only tools.** Its Pi worker runs with only `read`, `grep`, `find`, `ls` and PiFrame's three tools that draw a view (`ui_render`, `ui_update`, `ui_examples`), without MCP servers, skills or any other extension; tools that write or run commands (`bash`, `edit`, `write`) are not available. A worker that reports another tool is stopped.
+- **Views.** A side conversation can answer with a view made of PiFrame's own components: tabs, tables, charts, diagrams and local form fields, with copy and export from its menu. It has no submit button, cannot be expanded and draws no custom visual. **Settings → General → Generated visuals → Generation** applies to it. The view is kept in memory only and is gone, replaced by a line naming it, once the side conversation is closed, expires, or the daemon restarts. It is no part of the main session's chat, list of views, search, pins or forks, even under the same ID as a view there.
 - **Snapshot.** The session is copied to a temporary folder under `~/.piframe/runtime/side/`, readable only by you, capped at about 120,000 characters (the most recent exchanges are kept, with a notice when the cap is reached), and deleted when the side conversation closes or the daemon stops.
 - **Limits.** One active side conversation per session (opening again returns the existing one), at most 4 at the same time on the computer, and an idle timeout after 10 minutes. It ends at once when its session closes.
 - **Remote access**: opening and prompting need control mode; a device in view mode can still stop and close it.

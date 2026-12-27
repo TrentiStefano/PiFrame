@@ -7,6 +7,7 @@ import { adaptPiEvent, PROVISIONAL_KEY, type SessionContext } from '../pi/PiEven
 import { identifyMessages, lastStoredId } from './messageIdentity.js';
 import { isSurfaceTool, restoreSurfaces } from './surfaceHistory.js';
 import { RunVisuals } from './surfaceRepairReports.js';
+import { surfaceEditSummaries } from './surfaceEdits.js';
 import type { StdioPiTransport } from '../pi/StdioPiTransport.js';
 import type { PcpEvent, PcpEventType, PcpSnapshotPayload, SessionMeta } from '@piframe/pcp-ts';
 import { isKnownPiEvent, type PiEvent, type PiModelInfo } from '../pi/piCommands.js';
@@ -96,6 +97,8 @@ export class Session {
   public attachedClientIds = new Set<string>();
   /** Custom visuals the run still going published, for reports of their failures. */
   public readonly runVisuals = new RunVisuals();
+  /** Saved edits this session has announced. */
+  public readonly announcedEdits = new Set<string>();
   public uiBroker: UiRequestBroker;
 
   private onBroadcast?: (event: PcpEvent) => void;
@@ -160,6 +163,7 @@ export class Session {
       compactionReservePercent: this.compactionReservePercent,
       queue: this.queue,
       entries: this.entries,
+      surfaceEdits: this.isSubsession ? [] : surfaceEditSummaries(this.id, this.entries),
       pendingUiRequests: this.uiBroker.getPending(),
       liveMessage: this.liveMessage,
       activeTools: Array.from(this.activeTools.values()),
@@ -493,6 +497,7 @@ export class Session {
       case 'worker.diagnostic':
       case 'session.pinsChanged':
       case 'surface.preferencesChanged':
+      case 'surface.edited':
       case 'remote.modeChanged':
       case 'workspace.changed':
         break;

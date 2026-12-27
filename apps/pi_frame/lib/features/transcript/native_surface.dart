@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/daemon/daemon_providers.dart';
+import '../../data/surfaces/surface_source_drafts.dart';
 import '../../domain/session/generated_surface.dart';
 import '../../domain/session/session_state.dart';
+import '../../domain/session/side_session.dart';
 import '../../domain/session/surface_submission.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/text_highlights.dart';
@@ -23,12 +27,27 @@ import 'expanded_surface.dart';
 import 'native_surface_view_state.dart';
 import 'native_surface_visual.dart';
 import 'native_surface_submit.dart';
+import 'surface_actions.dart';
+import 'surface_source_actions.dart';
 
 class NativeSurface extends ConsumerStatefulWidget {
   final GeneratedSurface surface;
   final ChatSearchScope scope;
   final bool superseded;
-  const NativeSurface({required super.key, required this.surface, required this.scope, this.superseded = false});
+
+  /// The newer revision is one a reader saved, which no part of the chat shows.
+  final bool edited;
+
+  /// The session whose folder the view's file references name, where that is not the session that drew it.
+  final String? workspaceSessionId;
+  const NativeSurface({
+    required super.key,
+    required this.surface,
+    required this.scope,
+    this.superseded = false,
+    this.edited = false,
+    this.workspaceSessionId,
+  });
 
   static NativeSurface? fromTool(ToolExecutionState tool, String sessionId) {
     final surface = GeneratedSurface.fromTool(tool);
@@ -72,8 +91,17 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
         _touched ||
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
+    // An edit of this revision that is only in this client is never out of sight.
+    final edited = ref.watch(
+      surfaceSourceDraftsProvider.select((drafts) {
+        final draft = drafts.of(widget.scope.sessionId, surface.identity ?? '');
+        return draft != null && draft.dirty && draft.base.toolCallId == surface.toolCallId;
+      }),
+    );
     // A surface still being written has no revision to expand.
-    final expandable = surface.revision != null && surface.identity != null;
+    final published = surface.revision != null && surface.identity != null;
+    // A side conversation's view stays in its panel: the expanded view is the main session's.
+    final expandable = published && !isSideSession(widget.scope.sessionId);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -102,16 +130,30 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: highlighted(surface.title, 0, text.title.copyWith(color: tokens.textPrimary))),
-                    if (expandable)
+                    if (published)
                       Opacity(
                         key: const ValueKey('surface-controls'),
                         opacity: revealed ? 1 : 0,
                         alwaysIncludeSemantics: true,
-                        child: FrameIconAction(
-                          key: ValueKey('surface-expand-${surface.identity}'),
-                          icon: FrameIcons.fullscreen,
-                          tooltip: strings.surfaceExpand(surface.title),
-                          onPressed: () => openExpandedSurface(ref, widget.scope.sessionId, surface),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SurfaceActionsMenu(
+                              target: (
+                                sessionId: widget.scope.sessionId,
+                                surface: surface,
+                                view: view,
+                                expanded: false,
+                              ),
+                            ),
+                            if (expandable)
+                              FrameIconAction(
+                                key: ValueKey('surface-expand-${surface.identity}'),
+                                icon: FrameIcons.fullscreen,
+                                tooltip: strings.surfaceExpand(surface.title),
+                                onPressed: () => openExpandedSurface(ref, widget.scope.sessionId, surface),
+                              ),
+                          ],
                         ),
                       ),
                   ],
@@ -130,14 +172,28 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
                     child: Semantics(
                       container: true,
                       child: Text(
-                        strings.transcriptSurfaceSuperseded,
+                        widget.edited ? strings.surfaceSupersededByEdit : strings.transcriptSurfaceSuperseded,
                         style: text.label.copyWith(color: tokens.textMuted),
                       ),
                     ),
                   ),
+                if (edited)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: ValueKey('surface-unsaved-${surface.identity}'),
+                      onPressed: () => unawaited(openSurfaceSource(context, ref, widget.scope.sessionId, surface)),
+                      child: Text(strings.surfaceSourceUnsaved),
+                    ),
+                  ),
                 const SizedBox(height: FrameSpace.x2),
                 SurfaceHeightLimit(
-                  child: NativeSurfaceBody(sessionId: widget.scope.sessionId, surface: surface, view: view),
+                  child: NativeSurfaceBody(
+                    sessionId: widget.scope.sessionId,
+                    surface: surface,
+                    view: view,
+                    workspaceSessionId: widget.workspaceSessionId,
+                  ),
                 ),
               ],
             ),
@@ -176,9 +232,13 @@ class NativeSurfaceBody extends ConsumerWidget {
     required this.view,
     this.expanded = false,
     this.newest,
+    this.workspaceSessionId,
   });
 
   final bool expanded;
+
+  /// The session whose folder file references name; [sessionId] when null.
+  final String? workspaceSessionId;
 
   /// The newest revision, where the loaded chat may not hold it.
   final GeneratedSurface? newest;
@@ -217,7 +277,9 @@ class NativeSurfaceBody extends ConsumerWidget {
       );
     }
     // A surface still being written has no revision to name, so it cannot submit.
-    final submits = surface.revision != null && surface.components.values.any((c) => submitIntent(c) != null);
+    // Nothing is sent from a side conversation, so its views offer no submission at all.
+    final side = isSideSession(sessionId);
+    final submits = !side && surface.revision != null && surface.components.values.any((c) => submitIntent(c) != null);
     final readOnly = submits && ref.watch(sessionStateFamily(sessionId).select((state) => state.readOnly));
     final sent = submits
         ? ref.watch(
@@ -233,7 +295,8 @@ class NativeSurfaceBody extends ConsumerWidget {
           components: surface.components,
           view: view,
           expanded: expanded,
-          onOpenFile: (path) => openSurfaceFile(context, ref, sessionId, path),
+          offersSubmit: !side,
+          onOpenFile: (path) => openSurfaceFile(context, ref, workspaceSessionId ?? sessionId, path),
           onSubmit: submits && !readOnly
               ? (intent) => submitSurfaceForm(
                   context,

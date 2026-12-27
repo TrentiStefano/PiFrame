@@ -15,11 +15,14 @@ const PREFERENCES = [
   ['toolkit.telemetry.reportingpolicy.firstRun', false]
 ];
 
-export async function launchFirefox() {
+/** `preferences` adds to the profile; `onEvent` is told the BiDi events named in `events`. */
+export async function launchFirefox({ preferences = [], events = [], onEvent } = {}) {
   const profile = mkdtempSync(path.join(os.tmpdir(), 'surface-firefox-'));
   writeFileSync(
     path.join(profile, 'user.js'),
-    PREFERENCES.map(([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`).join('\n')
+    [...PREFERENCES, ...preferences]
+      .map(([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`)
+      .join('\n')
   );
   const child = spawn(
     FIREFOX,
@@ -49,6 +52,7 @@ export async function launchFirefox() {
   let sent = 0;
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
+    if (message.type === 'event') return onEvent?.(message.method, message.params);
     const waiting = pending.get(message.id);
     if (!waiting) return;
     pending.delete(message.id);
@@ -62,6 +66,7 @@ export async function launchFirefox() {
     });
 
   const session = await command('session.new', { capabilities: {} });
+  if (events.length) await command('session.subscribe', { events });
 
   /** Evaluates an expression in a browsing context and returns its value, which must be a JSON string. */
   const evaluate = async (context, expression) => {
@@ -90,8 +95,13 @@ export async function launchFirefox() {
         },
         async screenshot(file) {
           const { data } = await command('browsingContext.captureScreenshot', { context });
-          writeFileSync(file, Buffer.from(data, 'base64'));
+          const picture = Buffer.from(data, 'base64');
+          if (file) writeFileSync(file, picture);
+          return picture;
         },
+        /** WebDriver input sources, as `input.performActions` takes them. */
+        input: (actions) => command('input.performActions', { context, actions }),
+        setViewport: (size) => command('browsingContext.setViewport', { context, viewport: size }),
         close: () => command('browsingContext.close', { context })
       };
     },

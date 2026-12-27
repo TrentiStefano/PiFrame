@@ -420,149 +420,121 @@
         "message": {
           "role": "toolResult",
           "toolName": "ui_render",
-          "toolCallId": "layout_demo",
+          "toolCallId": "dashboard_demo",
           "content": [
             {
               "type": "text",
-              "text": "Worker queue\nTasks enter at the back. The next available worker takes the oldest task."
+              "text": "Release readiness\nThe release has 107 checks across four jobs. One job still needs a result."
             }
           ],
           "details": {
             "schemaVersion": 1,
-            "title": "Worker queue",
-            "alternative": "Tasks enter at the back. The next available worker takes the oldest task.",
+            "title": "Release readiness",
+            "alternative": "The release has 107 checks across four jobs. One job still needs a result.",
             "message": {
               "version": "1.0",
               "createSurface": {
-                "surfaceId": "queue",
+                "surfaceId": "readiness",
                 "catalogId": "piframe:1",
                 "components": [
                   {
                     "id": "root",
                     "component": "Column",
                     "children": [
-                      "mode",
-                      "rule",
-                      "views"
+                      "metrics",
+                      "jobs"
                     ]
                   },
                   {
-                    "id": "mode",
-                    "component": "Row",
-                    "children": [
-                      "fifo",
-                      "ready"
-                    ]
-                  },
-                  {
-                    "id": "fifo",
-                    "component": "Badge",
-                    "text": "First in, first out",
-                    "tone": "info"
-                  },
-                  {
-                    "id": "ready",
-                    "component": "Icon",
-                    "name": "check",
-                    "label": "Worker available"
-                  },
-                  {
-                    "id": "rule",
-                    "component": "Divider"
-                  },
-                  {
-                    "id": "views",
-                    "component": "Tabs",
-                    "tabs": [
-                      {
-                        "label": "Queue flow",
-                        "child": "flow"
-                      },
-                      {
-                        "label": "Retry policy",
-                        "child": "policy"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "flow",
+                    "id": "metrics",
                     "component": "Grid",
                     "children": [
-                      "waiting",
-                      "active"
+                      "checks",
+                      "coverage"
                     ]
                   },
                   {
-                    "id": "waiting",
-                    "component": "Card",
-                    "child": "waitingContent"
+                    "id": "checks",
+                    "component": "Statistic",
+                    "label": "Checks run",
+                    "value": "107"
                   },
                   {
-                    "id": "waitingContent",
-                    "component": "Column",
-                    "children": [
-                      "arrivals",
-                      "queueImage"
-                    ]
+                    "id": "coverage",
+                    "component": "Progress",
+                    "label": "Jobs reporting",
+                    "value": 0.75
                   },
                   {
-                    "id": "arrivals",
-                    "component": "Markdown",
-                    "text": "**Waiting tasks**\n\nNew work joins the back of the queue."
-                  },
-                  {
-                    "id": "queueImage",
-                    "component": "Image",
-                    "png": "iVBORw0KGgoAAAANSUhEUgAAAJQAAAAgCAYAAAD0Z1G3AAAA0UlEQVR4nO3YwQ2CQBBGYZrTSuzADuzACz1okxgLEAgrOsv/vWRvHB4zjwQYBgAAAGzmfHtOex5+//U7jZdpz9PdQPi1ISh+gkpeWHU/QfETVPLCqvsJip+gkhdW3S8uqOv9MXsNvza/uKCWhsKvzS8yqLmh8Gvziw3q01D4tfkdNqj3za49/L7nd9igtj5h/Nr8YoPq9R2lul9kUD1/RVX3iwuq9/881f3iglqCXxuC4ieo5IVV9xMUP0ElL6y6n6D4CSp5YdX9fh4UAAAAVvMCEDgf12YNdPoAAAAASUVORK5CYII=",
-                    "alt": "Three waiting tasks move towards the available worker."
-                  },
-                  {
-                    "id": "active",
-                    "component": "Card",
-                    "child": "activeText"
-                  },
-                  {
-                    "id": "activeText",
-                    "component": "Markdown",
-                    "text": "**Active worker**\n\nThe worker takes the oldest task when it is free."
-                  },
-                  {
-                    "id": "policy",
-                    "component": "Accordion",
-                    "items": [
+                    "id": "jobs",
+                    "component": "Table",
+                    "columns": [
                       {
-                        "label": "Where a retry enters",
-                        "child": "retry"
+                        "label": "Job",
+                        "kind": "text",
+                        "total": false
                       },
                       {
-                        "label": "When retries stop",
-                        "child": "limit"
+                        "label": "Checks",
+                        "kind": "number",
+                        "total": true
+                      },
+                      {
+                        "label": "Runner",
+                        "kind": "text",
+                        "total": false
+                      },
+                      {
+                        "label": "Passed",
+                        "kind": "boolean",
+                        "total": false
+                      },
+                      {
+                        "label": "Duration (s)",
+                        "kind": "number",
+                        "total": false
+                      }
+                    ],
+                    "rows": [
+                      {
+                        "id": "lint-linux",
+                        "cells": [
+                          "Lint",
+                          12,
+                          "Linux",
+                          true,
+                          15.6
+                        ]
+                      },
+                      {
+                        "id": "unit-linux",
+                        "cells": [
+                          "Unit tests",
+                          86,
+                          "Linux",
+                          true,
+                          94.2
+                        ]
+                      },
+                      {
+                        "id": "smoke-win",
+                        "cells": [
+                          "Smoke tests",
+                          9,
+                          "Windows",
+                          false,
+                          28.1
+                        ]
+                      },
+                      {
+                        "id": "web-safari",
+                        "cells": [
+                          "Browser checks",
+                          null,
+                          "macOS"
+                        ]
                       }
                     ]
-                  },
-                  {
-                    "id": "retry",
-                    "component": "Column",
-                    "children": [
-                      "retryText",
-                      "retryCode"
-                    ]
-                  },
-                  {
-                    "id": "retryText",
-                    "component": "Text",
-                    "text": "A retried task returns to the back so newer work can finish."
-                  },
-                  {
-                    "id": "retryCode",
-                    "component": "CodeBlock",
-                    "code": "waiting.push(retry);",
-                    "language": "js"
-                  },
-                  {
-                    "id": "limit",
-                    "component": "Text",
-                    "text": "After three failed attempts, send the task to the dead-letter queue."
                   }
                 ]
               }

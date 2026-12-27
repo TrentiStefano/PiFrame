@@ -8,7 +8,9 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 import '../../data/composer/composer_settings.dart';
 import '../../data/language/language_settings.dart';
 import '../../data/language/strings_composer.dart';
+import '../../domain/session/generated_surface.dart';
 import '../../domain/session/session_state.dart';
+import '../../domain/session/surface_placement.dart';
 import '../../ui/escape_layers.dart';
 import '../../ui/frame_activity_indicator.dart';
 import '../../ui/frame_dialog.dart';
@@ -19,6 +21,7 @@ import '../tool_timeline/tool_card.dart';
 import '../transcript/rich_content.dart';
 import '../transcript/thinking_block.dart';
 import 'side_provider.dart';
+import 'side_surfaces.dart';
 import '../../ui/frame_icon_action.dart';
 
 class SidePanel extends ConsumerStatefulWidget {
@@ -500,6 +503,21 @@ class _SidePanelState extends ConsumerState<SidePanel> {
     final streamingText = isLive ? sideSession.currentStreamingText : '';
     final activeTools = isLive ? sideSession.activeToolCalls.values.toList() : const <ToolExecutionState>[];
     final isOpening = isLive && sideThread.isOpening;
+    // Views live only as long as their conversation.
+    final stream = isLive && sideThread.isActive ? sideThread.streamId : null;
+    final placed = placeSideSurfaces(entries);
+    final recorded = {
+      for (final entry in entries)
+        for (final tool in entry.toolCalls) tool.toolCallId,
+    };
+    // A view still being written is in no entry yet.
+    final arriving = [
+      for (final tool in activeTools)
+        if (!recorded.contains(tool.toolCallId))
+          if (sideSurfaceOf(tool) case final surface?) PlacedSurface('surface:${tool.toolCallId}', surface),
+    ];
+    Widget view(PlacedSurface part) =>
+        SideSurface(part: part, parentSessionId: widget.sessionId, streamId: stream, strings: strings);
 
     if (entries.isEmpty && streamingThinking.isEmpty && streamingText.isEmpty && activeTools.isEmpty && !isOpening) {
       return Center(
@@ -534,7 +552,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
           if (entry.role == 'user')
             _buildUserMessage(tokens, entry)
           else if (entry.role == 'assistant')
-            _buildAssistantMessage(tokens, strings, entry, sideSession.cwd),
+            _buildAssistantMessage(tokens, strings, entry, sideSession.cwd, placed[entry.id], view),
         ],
 
         // Live streaming content
@@ -545,15 +563,18 @@ class _SidePanelState extends ConsumerState<SidePanel> {
           ),
 
         for (final tool in activeTools)
-          Padding(
-            padding: const EdgeInsets.only(bottom: FrameSpace.x2),
-            child: ToolCard(tool: tool),
-          ),
+          if (!GeneratedSurface.hidesToolRow(tool))
+            Padding(
+              padding: const EdgeInsets.only(bottom: FrameSpace.x2),
+              child: ToolCard(tool: tool),
+            ),
+
+        for (final part in arriving) view(part),
 
         if (streamingText.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: FrameSpace.x2),
-            child: RichContent(text: streamingText, cwd: sideSession.cwd),
+            child: RichContent(text: withoutSurfacePlacements(streamingText, streaming: true), cwd: sideSession.cwd),
           ),
 
         if (sideThread.isOpening)
@@ -592,7 +613,27 @@ class _SidePanelState extends ConsumerState<SidePanel> {
     );
   }
 
-  Widget _buildAssistantMessage(FrameTokens tokens, AppStrings strings, SessionEntry entry, String cwd) {
+  Widget _buildAssistantMessage(
+    FrameTokens tokens,
+    AppStrings strings,
+    SessionEntry entry,
+    String cwd,
+    List<PlacedSurface>? surfaces,
+    Widget Function(PlacedSurface) view,
+  ) {
+    // The text with its views where it names them, and without the placement lines.
+    final parts = buildSurfaceAnswer(entry.id, entry.text, surfaces ?? const []);
+    final answer = withoutSurfacePlacements(entry.text).trim();
+    Widget prose(String text) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: FrameSpace.x2),
+      margin: const EdgeInsets.only(bottom: 6),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(tokens.radiusSm),
+        border: Border.all(color: tokens.border),
+      ),
+      child: RichContent(text: text, cwd: cwd),
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: FrameSpace.x3),
       child: Column(
@@ -605,24 +646,20 @@ class _SidePanelState extends ConsumerState<SidePanel> {
             ),
 
           for (final tool in entry.toolCalls)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: ToolCard(tool: tool),
-            ),
-
-          if (entry.text.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: FrameSpace.x2),
-              decoration: BoxDecoration(
-                color: tokens.surface,
-                borderRadius: BorderRadius.circular(tokens.radiusSm),
-                border: Border.all(color: tokens.border),
+            if (!GeneratedSurface.hidesToolRow(tool))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: ToolCard(tool: tool),
               ),
-              child: RichContent(text: entry.text, cwd: cwd),
-            ),
+
+          for (final part in parts)
+            switch (part) {
+              SurfaceProse(:final text) => prose(text),
+              PlacedSurface() => view(part),
+            },
 
           // Insert into composer action
-          if (entry.text.trim().isNotEmpty)
+          if (answer.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: FrameSpace.x1, bottom: FrameSpace.x1),
               child: Align(
@@ -644,7 +681,7 @@ class _SidePanelState extends ConsumerState<SidePanel> {
                     style: FrameText.of(context).caption.copyWith(color: tokens.accent, fontWeight: FontWeight.w500),
                   ),
                   onPressed: () {
-                    appendComposerContext(ref, widget.sessionId, entry.text);
+                    appendComposerContext(ref, widget.sessionId, answer);
                     FrameSnackBar.show(context, message: strings.sideInsertedIntoComposer);
                   },
                 ),

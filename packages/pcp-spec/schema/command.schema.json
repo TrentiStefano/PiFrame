@@ -44,6 +44,8 @@
         "session.getSubagentEntries",
         "session.listSurfaces",
         "session.getSurface",
+        "session.saveSurface",
+        "surface.validate",
         "surface.getPreferences",
         "surface.setPreferences",
         "surface.reportFailure",
@@ -135,6 +137,36 @@
               "toolCallId": { "type": "string", "minLength": 1, "maxLength": 256 },
               "revision": { "type": "integer", "minimum": 1 }
             },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "session.saveSurface" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["surfaceId", "baseRevision", "definition"],
+            "properties": {
+              "surfaceId": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$" },
+              "baseRevision": { "type": "integer", "minimum": 1 },
+              "definition": { "type": "object" }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "surface.validate" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["definition"],
+            "properties": { "definition": { "type": "object" } },
             "additionalProperties": false
           }
         }

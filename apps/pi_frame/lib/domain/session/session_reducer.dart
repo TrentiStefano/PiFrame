@@ -3,6 +3,7 @@ import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'agent_status.dart';
 import 'attachment_model.dart';
 import 'generated_surface.dart';
+import 'surface_edit.dart';
 import 'session_state.dart';
 
 // Providers can reuse a call ID in a later answer. A result belongs to the
@@ -147,6 +148,11 @@ SessionState reduceSessionState(SessionState current, PcpEvent event) {
         pendingSurfaces: newStatus == AgentStatus.workerError ? const {} : pending,
         lastAppliedSeq: nextSeq,
       );
+
+    case SurfaceEditedEvent():
+      final saved = SurfaceEditRef.fromJson(event.payload);
+      if (saved == null || current.surfaceEdits.any((edit) => edit.toolCallId == saved.toolCallId)) return current;
+      return current.copyWith(surfaceEdits: [...current.surfaceEdits, saved], lastAppliedSeq: nextSeq);
 
     case RunStartedEvent():
       return current.copyWith(

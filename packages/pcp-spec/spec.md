@@ -238,9 +238,15 @@ These authenticated local-daemon commands discover, inspect, and update subagent
 Ephemeral, read-only side conversations allow the user to ask auxiliary questions against a snapshot of the active workspace session without altering session transcript, journals, or disk state.
 
 - `side.open` payload `{sessionId, question?}` → `{sideId, streamId}`. Opens an ephemeral read-only side conversation for the given parent session. Requires control mode when remote. At most 1 active side thread per parent session and max 4 overall.
-- `side.prompt` payload `{sideId, text}` → `{prompted: true}`. Submits a user question to an active side thread. Requires control mode when remote.
+- `side.prompt` payload `{sideId, text}` → `{prompted: true}`. Submits a user question to an active side thread. Requires control mode when remote. A text whose last line is a `PiFrame references:` line is refused with `COMMAND_REJECTED`, as is such a `question` of `side.open`.
 - `side.abort` payload `{sideId}` → `{aborted: true}`. Aborts any in-flight response generation in the side thread. Permitted in view and control modes.
 - `side.close` payload `{sideId}` → `{closed: true}`. Terminates the side thread, kills worker, and cleans up temporary runtime context files. Permitted in view and control modes.
+
+A side stream accepts `session.attach`, `session.detach` and these `side.*` commands; every other command for it is refused with `SIDE_STREAM_READ_ONLY`.
+
+#### Views in a side conversation
+
+A side worker has PiFrame's `ui_render`, `ui_update` and `ui_examples` beside `read`, `grep`, `find` and `ls`, and no other tool; a worker that reports another, or does not report, is stopped (`SIDE_UNSAFE_TOOLS`). Views are native only and follow the shared generation mode. They travel as ordinary tool events on the side stream and exist only in its buffer: no journal, snapshot, session file, `session.listSurfaces`, `session.getSurface`, saved edit, submission, reference or fork holds them, and `ui_update` reaches only views of its own conversation. A surface ID used there and in the main session names two unrelated views. A client draws them under the stream's ID, offers local exploration, copy and static export, and drops them when the conversation ends.
 
 ### 4.6 Client timing commands
 
@@ -556,6 +562,16 @@ numbered revision; otherwise it shows progress and then the ordinary tool output
 message exceed 4 MiB travels in `connection.chunk` frames on the same connection, after the same authorization; a
 client without `chunks.v1` gets the message without the definition.
 
+#### Standalone export
+
+A client may save a visual as one HTML document for use outside PiFrame, on the user's confirmation that it holds a
+program that runs when the file is opened. It holds the title, summary, kind, source, data, theme and named libraries
+with their licence notices, and no session, call or surface ID. The program runs in a frame that may only run script,
+behind the Windows helper's own scripts, so it receives `start` and `resize` and, for a `canvas`, the
+[Canvas input](#canvas-input) messages; what it sends is dropped. A content security policy lets the file load nothing.
+It cannot stop WebRTC or preconnect from a `document`. A `canvas` that names a library which needs a document is not
+exported.
+
 #### Large custom visuals
 
 A client may send the `surfaces.deferred.v1` capability in its hello. In every message to it, a numbered `toolCall`
@@ -687,7 +703,7 @@ A custom visual's proposal is sent the same way. Its message is quoted line by l
 It is sent as `agent.prompt`, with the same `streamingBehavior` and permissions as any prompt. The payload
 adds `surface`: those four fields, `submissionId`, a client-generated ID of up to 64 letters, digits, `_` or `-`,
 and optionally `knownSubmissions` and `knownRevision`. Only `text` reaches Pi. The daemon rejects a new submission
-when the session is read-only, the call, surface and revision are not in its history, the values are not exactly the
+when the session is read-only or a subagent's transcript, the call, surface and revision are not in its history, the values are not exactly the
 enabled fields of that revision or do not fit them, images are attached, `text` starts with `/`, its last line
 disagrees with `surface`, or `text` exceeds 128 KiB or `values` 64 KiB.
 
@@ -717,6 +733,37 @@ goes ahead, sends a new `submissionId` with the numbers it showed. To send older
 
 Every client derives what was sent from the `PiFrame data` lines of the session's user messages and queue, so
 it shows the same after a reconnect, a restart or in a fork.
+
+### References
+
+A message may name published views, or what the reader selected in them. It stays an ordinary `agent.prompt` (or
+`agent.steer`, `agent.followUp`): PiFrame's section follows the user's text, quotes every word of the view as the
+view's content with control and direction-changing characters escaped, and ends with one last line:
+
+`PiFrame references: { "lines": n, "references": [ { "surfaceId", "revision", "toolCallId", "title", "type", "selection"? } ] }`
+
+`lines` is how many lines of PiFrame's section precede it; a client hides them and shows the references. `type` is
+`visual` for a custom visual and `native` otherwise. `surfaceId` is left out for a view saved before IDs. Without `selection` the whole
+view is meant and no definition is sent: Pi reads it with `ui_inspect`. `selection` is
+`[ { "component": id, <kind>: [items] } ]`, with each item exactly as the revision records it:
+
+| Component | Kind | Item |
+| :--- | :--- | :--- |
+| `Table` | `rows` | `{ "id", "cells" }` |
+| `Chart`, `PieChart`, `ScatterChart` | `points` | `{ "series", "at", "value" }`; a slice has `series: null`, a scatter point its x and y |
+| `Flowchart` | `nodes` | `{ "id", "label" }` |
+| `FileTree` | `files` | `{ "path", "status" }` |
+| `Diff` | `hunks` | `{ "header", "lines" }` |
+
+Nothing else can be selected; a custom visual is only referenced whole. A message carries 1 to 4 references, and the
+encoded `selection` of one holds at most 8 KiB.
+
+The daemon checks the last line of every such message, whoever composed it: the session is not read-only or a subagent's, `text` does
+not start with `/`, each call published that revision on the session's active branch with that `surfaceId`, `title`
+and `type`, and the recorded revision holds every selected item with those values. A revision the reader saved (`toolCallId` starting `edit_`) is checked in the same way. Anything else is refused with
+`COMMAND_REJECTED` and nothing reaches Pi. To retry a send whose answer was lost, `agent.prompt` also takes
+`referenceSubmissionId` (up to 64 letters, digits, `_` or `-`), which is accepted once exactly as a form's
+`submissionId` is (see [Form submission](#form-submission)).
 
 ### Surface revisions
 
@@ -753,14 +800,47 @@ later answer gets its own. Earlier views keep their revision and are marked when
 form edits are client-local. They carry to a later revision when the component with the same ID keeps its
 type and still accepts the value.
 
+### Saving an edited surface
+
+A user can edit the definition of a published revision (for a custom visual, its program and data). The edit stays
+in the client until the user saves it or sends it to Pi. Sending is an ordinary `agent.prompt` that the client
+composes and the user confirms; PiFrame limits that message to 32 KiB of UTF-8.
+
+`surface.validate` (payload `{definition}`, no session) answers `{error}`: null, or why `ui_render` or
+`ui_visualize` would refuse the definition. It changes nothing and view-only devices may call it.
+
+`session.saveSurface` (payload `{surfaceId, baseRevision, definition}`) saves the definition as the revision after
+`baseRevision` and answers `{surfaceId, revision, toolCallId, entryId, title, alternative, custom}`. The daemon
+validates the definition again. It refuses a read-only session, a side conversation, a view-only device, a different
+surface ID or kind (native or custom), and any save while Pi's run is active. A base that is no longer the latest
+revision is refused with `details.surfaceConflict.latestRevision`; checking and writing are one synchronous step, so
+two clients get one revision each or a conflict and a number is never used twice. Repeating a save whose answer was
+lost returns the saved revision again.
+
+The daemon never edits Pi's session files. It keeps each edit in its own store, keyed by session ID and anchored to
+the last recorded entry of the branch at the time of the save. An edit is part of a branch only when that entry is:
+a fork from that entry or later copies it, an earlier fork does not, and deleting the session deletes it. `toolCallId`
+is an `edit_` identifier that stands where a tool call ID names a published revision, in `session.listSurfaces`
+(where the revision also carries `editedByUser: true`), `session.getSurface` and form submissions.
+
+Clients learn of edits from the `surface.edited` event, whose payload is the answer above, and from the snapshot's
+`surfaceEdits` array (absent when empty). No message is added to the transcript: the answer that published the
+surface keeps its own revision and marks that a newer one exists.
+
+Pi's worker reads the daemon's store on each use, so a worker that is already running sees a save without a restart.
+`ui_inspect` and the context summary return the user's revision as the latest and mark it as edited by the user, a
+system prompt section lists the surfaces whose latest revision is the user's (identifiers and numbers only), and
+`ui_update` or `ui_visualize` on one is refused as stale until `ui_inspect` has returned that revision.
+
 ### Reading surfaces back
 
-`ui_inspect` is a main-worker tool that reads Pi's active branch and nothing else. Its arguments are all optional.
+`ui_inspect` is a main-worker tool that reads Pi's active branch, with the revisions the user saved on it, and
+nothing else. Its arguments are all optional.
 Without `surfaceId` it lists each surface's ID, title, type (`native` or `custom`) and latest revision. With
 `surfaceId` it returns one revision (`revision`, by default the latest): the definition (for a custom visual with its
 source as written, then its data, and the `baseRevision` to change it with), or only the components
 named in `componentIds`, and any values the user submitted from that revision. It never returns unsent edits,
-another branch or session, or files of the daemon's store. One answer holds at most 24,000 characters of content;
+another branch or session, or anything else of the daemon's store. One answer holds at most 24,000 characters of content;
 a cut answer names the `offset` that continues it. It changes nothing, so it stays available when generation is
 `off`.
 

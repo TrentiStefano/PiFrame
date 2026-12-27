@@ -7,7 +7,8 @@ import { ulid } from 'ulid';
 import type { Connection } from '../server/connection.js';
 import type { Session } from '../sessions/Session.js';
 import type { SessionRegistry } from '../sessions/SessionRegistry.js';
-import { forgetDroppedSubmissions, submitSurfaceOnce } from '../sessions/surfaceSubmissions.js';
+import { assertSurfaceReferences } from '../sessions/surfaceReferences.js';
+import { forgetDroppedSubmissions, sendReferencesOnce, submitSurfaceOnce } from '../sessions/surfaceSubmissions.js';
 import { reportVisualFailure } from '../sessions/surfaceRepairReports.js';
 import type { ConnectionManager } from '../server/wsServer.js';
 import { CommandDeduplicator } from './CommandRecord.js';
@@ -17,6 +18,8 @@ import { WorkspaceWatcher, createWorkspaceWatchDeps } from '../workspace/Workspa
 import { SessionIndex } from '../sessions/SessionIndex.js';
 import { deletePins, isPinnable, pinRail, readPins, setPinned } from '../sessions/pinStore.js';
 import { findSurface, listSurfaces } from '../sessions/surfaceIndex.js';
+import { saveSurfaceEdit, withSurfaceEdits } from '../sessions/surfaceEdits.js';
+import { surfaceDefinitionError } from '../sessions/surfaceValidation.js';
 import { applyContextPolicy, physicalModel } from '../pi/contextLimitExtension.js';
 import {
   DEFAULT_COMPACTION_RESERVE_PERCENT,
@@ -610,6 +613,8 @@ export class Dispatcher {
         'session.getPins',
         'session.listSurfaces',
         'session.getSurface',
+        // Checks a definition for a preview and changes nothing.
+        'surface.validate',
         'session.subagents',
         'session.getSubagentEntries',
         'agent.getModels',
@@ -653,6 +658,7 @@ export class Dispatcher {
         'surface.setPreferences',
         // It reaches the running agent, so a view-only device may not send it.
         'surface.reportFailure',
+        'session.saveSurface',
         'session.rename',
         'session.fork',
         'session.clone',
@@ -1172,13 +1178,17 @@ export class Dispatcher {
           throw err;
         }
 
-        // A form submission is checked and accepted once before Pi sees it.
-        if (payload.surface === undefined) return this.deliverPrompt(session, payload);
-        return submitSurfaceOnce(session, payload, (commit) => this.deliverPrompt(session, payload, commit));
+        // A form submission is checked and accepted once before Pi sees it, and so are references to views.
+        const deliver = (commit: () => void) => this.deliverPrompt(session, payload, commit);
+        if (payload.surface !== undefined) return submitSurfaceOnce(session, payload, deliver);
+        if (payload.referenceSubmissionId !== undefined) return sendReferencesOnce(session, payload, deliver);
+        assertSurfaceReferences(session, payload.text);
+        return this.deliverPrompt(session, payload);
       }
 
       case 'agent.steer': {
         if (!sessionId) throw new Error('sessionId required');
+        assertSurfaceReferences(this.registry.getSession(sessionId), payload.text);
         const worker = await this.registry.ensureWorkerForSession(sessionId);
         const res = await worker.send({
           command: 'steer',
@@ -1189,6 +1199,7 @@ export class Dispatcher {
 
       case 'agent.followUp': {
         if (!sessionId) throw new Error('sessionId required');
+        assertSurfaceReferences(this.registry.getSession(sessionId), payload.text);
         const worker = await this.registry.ensureWorkerForSession(sessionId);
         const res = await worker.send({
           command: 'follow_up',
@@ -1778,15 +1789,31 @@ export class Dispatcher {
       case 'session.listSurfaces': {
         const session = await this.requireWorkspaceSession(sessionId);
         // A subagent's session has no surfaces of its own.
-        return listSurfaces(session.isSubsession ? [] : session.entries);
+        return listSurfaces(session.isSubsession ? [] : withSurfaceEdits(session.id, session.entries));
       }
 
       case 'session.getSurface': {
         const session = await this.requireWorkspaceSession(sessionId);
-        const found = !session.isSubsession && findSurface(session.entries, payload.toolCallId, payload.revision);
+        const found =
+          !session.isSubsession &&
+          findSurface(withSurfaceEdits(session.id, session.entries), payload.toolCallId, payload.revision);
         if (!found) throw createCodedError('This session has no such surface revision.', 'COMMAND_REJECTED');
         return found;
       }
+
+      case 'session.saveSurface': {
+        const session = await this.requireWorkspaceSession(sessionId);
+        const saved = await saveSurfaceEdit(session, payload);
+        // A repeated save returns the revision it already announced.
+        if (!session.announcedEdits.has(saved.toolCallId)) {
+          session.announcedEdits.add(saved.toolCallId);
+          session.emitCustomEvent('surface.edited', { ...saved });
+        }
+        return saved;
+      }
+
+      case 'surface.validate':
+        return { error: await surfaceDefinitionError(payload.definition) };
 
       // Not dispatched by this switch: they fall through to the rejection below.
       case 'agent.abortRetry':

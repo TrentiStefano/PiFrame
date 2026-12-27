@@ -2,6 +2,7 @@ import { surfaceSchema, visualSchema } from '@piframe/pcp-ts';
 import { nativeSurfaceExtension } from './nativeSurfaceExtension.js';
 import { visualTool } from './visualTool.js';
 import { surfaceContextExtension } from './surfaceContextExtension.js';
+import { surfaceEditBranch } from './surfaceEditBranch.js';
 import { surfaceRepair } from './surfaceRepair.js';
 import { surfaceDeclaration } from './surfaceDeclaration.js';
 import * as fs from 'node:fs';
@@ -268,7 +269,13 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
   // reports pi-subagents' live state and stops agents (subagentBridgeExtension).
   const preferences = JSON.stringify(path.join(baseDir, SURFACE_PREFERENCES_FILE));
   const source = [
-    ...(isSubsession ? [] : [`import { readFileSync } from 'node:fs';`]),
+    ...(isSubsession
+      ? []
+      : [
+          `import { createHash } from 'node:crypto';`,
+          `import { readdirSync, readFileSync } from 'node:fs';`,
+          `import { join } from 'node:path';`
+        ]),
     `const piframeContextLimit = ${contextLimitExtension.toString()};`,
     `const piframeSubagentBridge = ${subagentBridgeExtension.toString()};`,
     ...(isSubsession ? [] : [`const piframeNativeSurface = ${nativeSurfaceExtension.toString()};`]),
@@ -276,6 +283,7 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
     ...(isSubsession ? [] : [`const piframeSurfaceDeclaration = ${surfaceDeclaration.toString()};`]),
     ...(isSubsession ? [] : [`const piframeSurfaceContext = ${surfaceContextExtension.toString()};`]),
     ...(isSubsession ? [] : [`const piframeSurfaceRepair = ${surfaceRepair.toString()};`]),
+    ...(isSubsession ? [] : [`const piframeSurfaceEditBranch = ${surfaceEditBranch.toString()};`]),
     ...(isSubsession
       ? []
       : [
@@ -292,9 +300,10 @@ export function ensureContextLimitExtension(baseDir = getPiFrameBaseDir(), isSub
       : [
           `  const piframeVisual = piframeVisualTool(${JSON.stringify(visualSchema)});`,
           '  const piframeRepair = piframeSurfaceRepair(pi, piframeAutomaticRepair);',
-          `  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)}, piframeSurfaceDeclaration, piframeGenerationMode, piframeVisual, piframeRepair);`
+          `  const piframeBranch = piframeSurfaceEditBranch(${JSON.stringify(path.join(baseDir, 'surfaces'))}, { createHash, readdirSync, readFileSync, join });`,
+          `  piframeNativeSurface(pi, ${JSON.stringify(surfaceSchema)}, piframeSurfaceDeclaration, piframeGenerationMode, piframeVisual, piframeRepair, piframeBranch);`
         ]),
-    ...(isSubsession ? [] : ['  piframeSurfaceContext(pi);']),
+    ...(isSubsession ? [] : ['  piframeSurfaceContext(pi, piframeBranch);']),
     '  // The bridge must never take the context limit down with it.',
     '  try { piframeSubagentBridge(pi); } catch (error) { console.error(`PiFrame subagent bridge: ${error?.message ?? error}`); }',
     '}',

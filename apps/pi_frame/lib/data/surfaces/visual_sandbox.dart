@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import '../../domain/session/native_surface_port.dart';
 import '../../domain/session/surface_visual.dart';
 import '../../domain/session/visual_proposal.dart';
 
@@ -120,6 +122,12 @@ class VisualSandboxSession extends ChangeNotifier {
   bool get paintsWhileStarting => _channel is PaintedWhileStarting;
 
   bool get takesInput => _channel is InputFromPiFrame;
+
+  /// Takes a picture of what the running renderer shows, where its backend can. Null otherwise.
+  Future<Uint8List?> Function()? get stillPicture => switch (_channel) {
+    final NativeSurfacePort port when _phase == VisualSandboxPhase.running => port.snapshot,
+    _ => null,
+  };
 
   VisualProposal? _proposal;
   VisualProposal? _pending;

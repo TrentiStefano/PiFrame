@@ -24,7 +24,7 @@ Users working on complex tasks in PiFrame frequently need to ask clarifying or a
 
 ## Decision
 
-[ADR 0032](0032-generated-surfaces.md) amends the extension and tool restrictions below for generated surfaces. The sole planned exception is PiFrame's bundled, read-only rendering capability. The original launch flags and checks below describe the baseline before that change. All other isolation guarantees remain in force.
+[ADR 0032](0032-generated-surfaces.md) amends the extension and tool restrictions below for one thing: PiFrame's own restricted rendering tools (see [Rendering tools](#rendering-tools)). The read-only tool boundary, the in-memory lifetime and the disabled extensions stay as decided here.
 
 Implement Option C in `apps/agentd/src/side/SideConversationManager.ts` with the following architectural choices:
 
@@ -48,6 +48,16 @@ Implement Option C in `apps/agentd/src/side/SideConversationManager.ts` with the
    - Stream Read-Only Guard: Any non-attach command targeting a side `streamId` is rejected with `SIDE_STREAM_READ_ONLY`.
    - Concurrency & Lifecycle Bounds: Max 1 side thread per parent session (subsequent opens return the existing thread), max 4 side threads total, 10-minute idle worker shutdown, automatic termination when parent session closes, and complete cleanup on daemon shutdown.
    - Remote Permissions: In remote `view` mode, `side.abort` and `side.close` are permitted (safety controls), while `side.open` and `side.prompt` require `control` mode (`REMOTE_FORBIDDEN` in view mode).
+
+## Rendering tools
+
+Amendment of 2026-12-23. A side worker is started with the flags above plus `--extension` naming one file the daemon writes itself (`runtime/side-surfaces.mjs`), and `--tools read,grep,find,ls,ui_render,ui_update,ui_examples`.
+
+- `--no-extensions` turns off discovery, packages and built-in extensions, while an explicit `--extension` still loads; `--tools` is an exact allowlist over built-in and extension tools alike. Checked against Pi 1.11.0 with global and project extensions present (`apps/agentd/src/side/test/SideRealPi.test.ts`).
+- Only native components are restricted enough: `ui_visualize` would run model code, so it is left out. `ui_inspect` is left out too, because a side worker summarizes nothing away from its context.
+- The extension holds the catalog, the validation and the generation preference. It has no store of saved edits, no failure reports, no repair, no command and no hook on tool calls or context.
+- At session start the extension reports the registered tools as a status, since `get_state` does not list them. The daemon stops a worker that reports any other tool, or none, with `SIDE_UNSAFE_TOOLS`.
+- A view lives in the side conversation's event buffer and nowhere else. The daemon records none of it, and refuses every command but attach, detach and the `side.*` ones for a side stream.
 
 ## Residual Risks & Mitigations
 

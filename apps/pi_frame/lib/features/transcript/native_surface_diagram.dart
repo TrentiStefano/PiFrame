@@ -35,6 +35,35 @@ const _maxScale = 2.0;
 /// Wheel distance that changes the zoom by a factor of e.
 const _wheelScale = 400.0;
 
+/// Lays a diagram out around its labels, as it is drawn on screen and exported. Null when it is too large to draw.
+FlowLayout? layoutDiagram(FlowGraph graph, TextStyle style, TextScaler scaler) {
+  final width = scaler.scale(_nodeWidth);
+  double height(FlowNode node) {
+    final label = TextPainter(
+      text: TextSpan(text: node.label, style: style),
+      textDirection: isRightToLeft(node.label) ? TextDirection.rtl : TextDirection.ltr,
+      textScaler: scaler,
+    )..layout(maxWidth: width - 2 * FrameSpace.x4);
+    final height = label.height + 2 * FrameSpace.x3;
+    label.dispose();
+    return math.max(height, FrameSize.rowForm);
+  }
+
+  return layoutFlow(graph, {for (final node in graph.nodes) node.id: math.Point(width, height(node))});
+}
+
+/// The outline of a node. Every shape reaches the middle of each side of its box, where edges meet it.
+ShapeBorder diagramNodeShape(FlowNode node, {required bool selected, required FrameTokens tokens}) {
+  final side = BorderSide(color: selected ? tokens.accent : tokens.borderStrong, width: selected ? 2 : 1);
+  final corner = BorderRadius.circular(tokens.radiusSm);
+  return switch (node.shape) {
+    FlowShape.box => RoundedRectangleBorder(side: side, borderRadius: corner),
+    FlowShape.rounded => RoundedRectangleBorder(side: side, borderRadius: corner * 3),
+    FlowShape.diamond => BeveledRectangleBorder(side: side, borderRadius: corner * 3),
+    FlowShape.circle => StadiumBorder(side: side),
+  };
+}
+
 /// The reader's viewport and selection in one diagram.
 class SurfaceDiagramState extends SurfaceComponentState {
   /// Null while the whole diagram is shown, which is until the reader zooms.
@@ -112,21 +141,7 @@ class _NativeSurfaceDiagramState extends ConsumerState<NativeSurfaceDiagram> {
     }
     final graph = _graph;
     if (graph == null) return;
-    final width = scaler.scale(_nodeWidth);
-    _layout = layoutFlow(graph, {
-      for (final node in graph.nodes) node.id: math.Point(width, _height(node, width, style, scaler)),
-    });
-  }
-
-  double _height(FlowNode node, double width, TextStyle style, TextScaler scaler) {
-    final label = TextPainter(
-      text: TextSpan(text: node.label, style: style),
-      textDirection: isRightToLeft(node.label) ? TextDirection.rtl : TextDirection.ltr,
-      textScaler: scaler,
-    )..layout(maxWidth: width - 2 * FrameSpace.x4);
-    final height = label.height + 2 * FrameSpace.x3;
-    label.dispose();
-    return math.max(height, FrameSize.rowForm);
+    _layout = layoutDiagram(graph, style, scaler);
   }
 
   // Viewport.
@@ -542,15 +557,7 @@ class _NativeSurfaceDiagramState extends ConsumerState<NativeSurfaceDiagram> {
 
   Widget _node(FlowNode node, bool selected, TextStyle style, TextScaler scaler) {
     final tokens = context.tokens;
-    final side = BorderSide(color: selected ? tokens.accent : tokens.borderStrong, width: selected ? 2 : 1);
-    final corner = BorderRadius.circular(tokens.radiusSm);
-    // Every shape reaches the middle of each side of its box, where edges meet it.
-    final ShapeBorder shape = switch (node.shape) {
-      FlowShape.box => RoundedRectangleBorder(side: side, borderRadius: corner),
-      FlowShape.rounded => RoundedRectangleBorder(side: side, borderRadius: corner * 3),
-      FlowShape.diamond => BeveledRectangleBorder(side: side, borderRadius: corner * 3),
-      FlowShape.circle => StadiumBorder(side: side),
-    };
+    final shape = diagramNodeShape(node, selected: selected, tokens: tokens);
     return Material(
       color: tokens.surfaceElevated,
       shape: shape,

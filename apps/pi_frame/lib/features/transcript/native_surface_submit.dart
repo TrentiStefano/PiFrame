@@ -398,13 +398,7 @@ class _Confirmation extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: FrameSpace.x3,
         children: [
-          Row(
-            spacing: FrameSpace.x2,
-            children: [
-              Icon(FrameIcons.shieldCheck.regular, size: FrameSize.icon, color: tokens.accent),
-              Expanded(child: Text(strings.surfaceSubmissionTrust)),
-            ],
-          ),
+          const _Trust(),
           if (proposal != null) Text(strings.surfaceProposalTrust),
           if (fix?.error != null) Text(strings.surfaceRepairTrust),
           if (sent > 0)
@@ -428,16 +422,7 @@ class _Confirmation extends ConsumerWidget {
               key: const ValueKey('surface-submission-dropped'),
               style: text.bodyLarge.copyWith(color: tokens.warning),
             ),
-          Container(
-            key: const ValueKey('surface-submission-message'),
-            padding: const EdgeInsets.all(FrameSpace.x3),
-            decoration: BoxDecoration(
-              color: tokens.surface,
-              borderRadius: BorderRadius.circular(tokens.radiusSm),
-              border: Border.all(color: tokens.accent),
-            ),
-            child: SelectableText(submission.message, style: text.monoBody.copyWith(color: tokens.textPrimary)),
-          ),
+          _SentMessage(submission.message),
           if (note != null) Text(note),
         ],
       ),
@@ -463,6 +448,118 @@ class _Confirmation extends ConsumerWidget {
           enabled: enabled,
         ),
       ],
+    );
+  }
+}
+
+/// Sends an edited surface as the user's message, only when the user says so in PiFrame's confirmation. The same
+/// choices as for a form: while Pi works it is queued or steers, and a question of Pi's is answered first.
+Future<void> sendSurfaceEdit(
+  BuildContext context,
+  WidgetRef ref, {
+  required String sessionId,
+  required String message,
+}) async {
+  final strings = ref.read(appStringsProvider);
+  final session = ref.read(sessionStateFamily(sessionId).notifier);
+  final rootContext = Navigator.of(context, rootNavigator: true).context;
+  final choice = await showFrameDialogBuilder<({String? streamingBehavior})>(
+    context: rootContext,
+    builder: (_) => _EditConfirmation(sessionId: sessionId, message: message),
+  );
+  if (choice == null) return;
+  try {
+    await session.sendPrompt(message, streamingBehavior: choice.streamingBehavior);
+  } catch (error) {
+    if (rootContext.mounted) {
+      FrameSnackBar.show(rootContext, message: strings.surfaceSourceSendFailed(error), isError: true);
+    }
+  }
+}
+
+class _EditConfirmation extends ConsumerWidget {
+  const _EditConfirmation({required this.sessionId, required this.message});
+
+  final String sessionId;
+  final String message;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final state = ref.watch(sessionStateFamily(sessionId));
+    final busy = state.isRunActive;
+    final waiting = state.agentStatus == AgentStatus.awaitingUser;
+    final viewOnly = !ref.watch(remoteModeProvider).canControl;
+    final enabled = !state.readOnly && !viewOnly && !waiting;
+    final note = switch (null) {
+      _ when viewOnly => strings.surfaceSourceViewOnly,
+      _ when state.readOnly => strings.surfaceSourceReadOnly,
+      _ when waiting => strings.surfaceSubmissionAnswerFirst,
+      _ when busy => strings.surfaceSubmissionBusy,
+      _ => null,
+    };
+    return FrameDialog<({String? streamingBehavior})>(
+      title: strings.surfaceSubmissionTitle,
+      maxWidth: _confirmationWidth,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: FrameSpace.x3,
+        children: [const _Trust(), _SentMessage(message), if (note != null) Text(note)],
+      ),
+      actions: [
+        FrameDialogAction(label: strings.cancel, role: FrameDialogActionRole.cancel),
+        if (busy)
+          FrameDialogAction(
+            key: const ValueKey('surface-submission-steer'),
+            label: strings.surfaceSubmissionSteer,
+            role: FrameDialogActionRole.cancel,
+            value: (streamingBehavior: 'steer'),
+            enabled: enabled,
+          ),
+        FrameDialogAction(
+          key: const ValueKey('surface-submission-send'),
+          label: busy ? strings.surfaceSubmissionFollowUp : strings.surfaceSubmissionSend,
+          role: FrameDialogActionRole.primary,
+          value: (streamingBehavior: busy ? 'followUp' : null),
+          enabled: enabled,
+        ),
+      ],
+    );
+  }
+}
+
+/// Says that this is PiFrame asking, not the surface.
+class _Trust extends ConsumerWidget {
+  const _Trust();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Row(
+    spacing: FrameSpace.x2,
+    children: [
+      Icon(FrameIcons.shieldCheck.regular, size: FrameSize.icon, color: context.tokens.accent),
+      Expanded(child: Text(ref.watch(appStringsProvider).surfaceSubmissionTrust)),
+    ],
+  );
+}
+
+/// Exactly what would be sent.
+class _SentMessage extends StatelessWidget {
+  const _SentMessage(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Container(
+      key: const ValueKey('surface-submission-message'),
+      padding: const EdgeInsets.all(FrameSpace.x3),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(tokens.radiusSm),
+        border: Border.all(color: tokens.accent),
+      ),
+      child: SelectableText(message, style: FrameText.of(context).monoBody.copyWith(color: tokens.textPrimary)),
     );
   }
 }

@@ -18,7 +18,7 @@ import type { surfaceDeclaration } from './surfaceDeclaration.js';
 export function nativeSurfaceExtension(
   pi: {
     registerTool?: (definition: object) => void;
-    on?: (event: 'before_agent_start', handler: (event: object) => void) => void;
+    on?: (event: 'before_agent_start', handler: (event: object, ctx?: object) => void) => void;
     getActiveTools?: () => string[];
     setActiveTools?: (names: string[]) => void;
   },
@@ -26,7 +26,10 @@ export function nativeSurfaceExtension(
   declare: typeof surfaceDeclaration,
   storedMode: () => unknown = () => undefined,
   visual?: VisualTool,
-  repair?: SurfaceRepair
+  repair?: SurfaceRepair,
+  /** Pi's branch with the revisions the reader saved (surfaceEditBranch.ts). */
+  branchOf: (ctx: { sessionManager?: { getBranch?: () => unknown[] } } | undefined) => unknown[] = (ctx) =>
+    ctx?.sessionManager?.getBranch?.() ?? []
 ): void {
   if (process.env.PI_SUBAGENT_CHILD === '1' || process.env.PI_SUBAGENT_PARENT_SESSION) return;
   type Rule = {
@@ -554,7 +557,7 @@ export function nativeSurfaceExtension(
     }
   });
   type Published = SurfaceDefinition | SurfaceVisualDefinition;
-  type Revision = { revision: number; definition: Published };
+  type Revision = { revision: number; definition: Published; editedByUser?: boolean };
   type Context = { sessionManager?: { getBranch?: () => unknown[] } };
   type Node = SurfaceDefinition['message']['createSurface']['components'][number];
   type Change = {
@@ -579,7 +582,7 @@ export function nativeSurfaceExtension(
   }
   function latest(ctx: Context | undefined, surfaceId: string): Revision | undefined {
     const calls: { id: unknown; result?: unknown }[] = [];
-    for (const entry of ctx?.sessionManager?.getBranch?.() ?? []) {
+    for (const entry of branchOf(ctx)) {
       const message = field(entry, 'message');
       const content = field(message, 'content');
       if (field(message, 'role') === 'assistant' && Array.isArray(content)) {
@@ -605,9 +608,35 @@ export function nativeSurfaceExtension(
       const definition = (field(record, 'definition') ?? record) as Published | undefined;
       if (!definition || surfaceIdOf(definition) !== surfaceId) continue;
       const revision = field(record, 'revision');
-      current = { definition, revision: typeof revision === 'number' ? revision : (current?.revision ?? 0) + 1 };
+      current = {
+        definition,
+        revision: typeof revision === 'number' ? revision : (current?.revision ?? 0) + 1,
+        editedByUser: field(record, 'editedByUser') === true
+      };
     }
     return current;
+  }
+  /**
+   * A complete replacement names no base revision, so over an edit of the user it is stale until Pi has read that
+   * edit with ui_inspect.
+   */
+  function assertRead(ctx: Context | undefined, surfaceId: string, previous: Revision | undefined): void {
+    if (!previous?.editedByUser) return;
+    const read = branchOf(ctx).some((entry) => {
+      const message = field(entry, 'message');
+      const details = field(message, 'details');
+      return (
+        field(message, 'toolName') === 'ui_inspect' &&
+        field(details, 'surfaceId') === surfaceId &&
+        field(details, 'seenUserRevision') === previous.revision
+      );
+    });
+    if (read) return;
+    const stale = new Error(
+      `Surface ${clip(surfaceId)} is at revision ${previous.revision}, edited by the user. Read it with ui_inspect, ` +
+        `then change it with ui_update and baseRevision ${previous.revision}, or send the call again.`
+    );
+    throw Object.assign(stale, { notRepair: true });
   }
   function publish(callId: string, definition: Published, revision: number) {
     const record: Revision = { revision, definition };
@@ -726,7 +755,8 @@ export function nativeSurfaceExtension(
     }
     if (change.baseRevision !== revision) {
       const conflict = new Error(
-        `Surface ${clip(change.surfaceId)} is at revision ${revision}, not ${clip(change.baseRevision)}. ` +
+        `Surface ${clip(change.surfaceId)} is at revision ${revision}` +
+          `${current.editedByUser ? ', edited by the user' : ''}, not ${clip(change.baseRevision)}. ` +
           `Apply your change to revision ${revision} and send baseRevision ${revision}.`
       );
       throw Object.assign(conflict, { staleRevision: true });
@@ -794,6 +824,7 @@ export function nativeSurfaceExtension(
     async execute(id: string, args: SurfaceDefinition, _signal?: unknown, _update?: unknown, ctx?: Context) {
       validate(args);
       const previous = latest(ctx, args.message.createSurface.surfaceId);
+      assertRead(ctx, args.message.createSurface.surfaceId, previous);
       return publish(id, args, (previous?.revision ?? 0) + 1);
     }
   });
@@ -832,6 +863,7 @@ export function nativeSurfaceExtension(
         check(visual.schema, args, 'ui_visualize');
         visual.validate(args);
         const previous = latest(ctx, args.visual.surfaceId);
+        assertRead(ctx, args.visual.surfaceId, previous);
         return publish(id, args, (previous?.revision ?? 0) + 1);
       }
     });
@@ -861,7 +893,25 @@ export function nativeSurfaceExtension(
     }
   }
   if (storedMode() !== 'off') register();
-  pi.on?.('before_agent_start', (event) => {
+  /** The surfaces whose latest revision the reader saved: Pi is told of them before each run. */
+  function editedByUser(ctx: Context | undefined): string | undefined {
+    const ids = branchOf(ctx).flatMap((entry) => {
+      const details = field(field(entry, 'message'), 'details');
+      const id = surfaceIdOf(field(details, 'definition') as Published | undefined);
+      return field(details, 'editedByUser') === true && typeof id === 'string' ? [id] : [];
+    });
+    const lines = [...new Set(ids)].flatMap((id) => {
+      const current = latest(ctx, id);
+      return current?.editedByUser ? [`- ${clip(id)}: revision ${current.revision}, edited by the user`] : [];
+    });
+    if (!lines.length) return;
+    return (
+      'The user edited these PiFrame views and saved them. These are their latest revisions:\n' +
+      `${lines.join('\n')}\n` +
+      'Read one with ui_inspect before you refer to or change it, and base ui_update on that revision.'
+    );
+  }
+  pi.on?.('before_agent_start', (event, ctx) => {
     const mode = storedMode();
     if (mode !== 'off' && !registered) register();
     if (mode === 'off' ? !hidden : hidden) {
@@ -872,6 +922,9 @@ export function nativeSurfaceExtension(
     }
     const sections = field(field(event, 'systemPromptOptions'), 'sections') as Record<string, string> | undefined;
     if (!sections) return;
+    const edited = editedByUser(ctx);
+    if (edited) sections['piframe-surface-edits'] = edited;
+    else delete sections['piframe-surface-edits'];
     if (mode === 'onRequest')
       sections['piframe-visuals'] =
         'PiFrame generates visuals on request. Call ui_render, ui_update or ui_visualize only when the user explicitly asks ' +

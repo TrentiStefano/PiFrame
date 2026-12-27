@@ -6,6 +6,7 @@ import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../domain/session/surface_diagram.dart';
 import '../../domain/session/surface_flow_layout.dart';
+import 'svg_canvas.dart';
 
 const _arrowLength = 9.0;
 const _arrowSpread = 0.45;
@@ -111,7 +112,7 @@ class DiagramPainter extends CustomPainter {
         RRect.fromRectAndRadius(rect, Radius.circular(tokens.radiusSm)),
         Paint()..color = tokens.surface,
       );
-      label.paint(canvas, rect.topLeft + const Offset(FrameSpace.x1, 0));
+      paintDrawingText(canvas, label, rect.topLeft + const Offset(FrameSpace.x1, 0));
     }
 
     for (final group in graph.groups) {

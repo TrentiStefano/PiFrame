@@ -1,4 +1,4 @@
-import type { PcpSnapshotPayload, SessionMeta, RuntimeMeta, TranscriptMeta } from '@piframe/pcp-ts';
+import type { PcpSnapshotPayload, SessionMeta, RuntimeMeta, SurfaceEditSummary, TranscriptMeta } from '@piframe/pcp-ts';
 import { TRANSCRIPT_MESSAGE_PAGE_SIZE, transcriptMessagePage } from './transcriptMessagePage.js';
 
 export interface SnapshotContext {
@@ -23,6 +23,7 @@ export interface SnapshotContext {
   liveMessage?: Record<string, unknown> | null;
   activeTools?: Array<Record<string, unknown>>;
   usage?: Record<string, unknown>;
+  surfaceEdits?: SurfaceEditSummary[];
   workspace?: Record<string, unknown>;
 }
 
@@ -94,7 +95,8 @@ export class SnapshotBuilder {
         dirty: false,
         changedFiles: 0,
         diffStat: '+0 -0'
-      }
+      },
+      ...(ctx.surfaceEdits?.length ? { surfaceEdits: ctx.surfaceEdits } : {})
     };
   }
 }

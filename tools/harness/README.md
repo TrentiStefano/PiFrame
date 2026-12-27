@@ -110,6 +110,24 @@ Compare `buildP90Ms` and `overBudget` before and after a change: a lag report is
 
 Safety model: by default, the harness creates a local fake-Pi launcher and sets `PI_FRAME_PI_PATH` to it; it never copies the user's PiFrame config. It sets `PI_CODING_AGENT_DIR` and `PI_CODING_AGENT_SESSION_DIR` beneath the harness home, and isolates `HOME`/`USERPROFILE`, preventing access to the user's normal Pi sessions. `--real-pi` disables fake-Pi enforcement and prints a loud warning; the Pi process still receives the isolated harness home and session directory. Process cleanup only targets supervisor/Flutter PIDs recorded as owned by that run and the daemon PID in that run's `runtime/daemon.json`; it never kills by process name. On Windows, the CLI refuses to launch against an already-running `apps/pi_frame/build/windows/x64/runner/Debug/PiFrame.exe` outside its own process tree.
 
+### Copy and export
+
+A harness run shows no save dialog and leaves your clipboard alone: the surface menu's entries write to
+`~/.piframe-harness/<run>/.piframe/exports/` (saved files under their names, copies to `clipboard.png` and
+`clipboard.txt`). Start with `pnpm harness start --seed --scenario native-surface-charts`, open
+**Workspace implementation**, send any prompt, open a card's **…** button and tap
+`key:surface-action-save-png`, `save-svg`, `save-csv`, `save-json`, `copy-image` or `copy-source`. Where a surface has
+several charts, `key:surface-export-part-0` picks one.
+
+`key:surface-action-save-html` on a custom visual opens its warning dialog; `key:frame-dialog-primary` writes the
+file to the same folder.
+
+The exported files are checked in real browsers, outside the gate, by `node tools/visual-export/check.mjs` (about two
+minutes: headless Chrome, the installed Firefox and Playwright WebKit, nothing on the desktop). It writes examples with
+the app's own export code (`apps/pi_frame/tool/visual_export/`) from the programs in `tools/visual-export/examples/`,
+opens them from disk, watches every request and aims hostile programs at loopback listeners. `--keep` leaves the files
+and screenshots, `--only chrome` picks a browser. Run it alone.
+
 ### Replay a native surface
 
 Start with `pnpm harness start --seed --scenario native-surface`, open **Workspace implementation** and wait for the
