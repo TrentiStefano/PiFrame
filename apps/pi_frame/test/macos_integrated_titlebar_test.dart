@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +45,12 @@ void main() {
 
       // Verify Windows caption buttons are NOT rendered on macOS
       expect(find.byType(DesktopCaptionButtons), findsNothing);
+
+      // The native window centres the traffic lights on this line: they must share it with the bar's controls.
+      final window = File('macos/Runner/MainFlutterWindow.swift').readAsStringSync();
+      final centerY = RegExp(r'trafficLightCenterY: CGFloat = (\d+)').firstMatch(window)?.group(1);
+      expect(centerY, isNotNull, reason: 'the native window leaves the traffic lights where AppKit puts them');
+      expect(tester.getCenter(find.byKey(const ValueKey('shell-settings-button'))).dy, double.parse(centerY!));
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
