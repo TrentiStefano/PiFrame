@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -219,6 +220,28 @@ Future<_Pixels> _pixels(WidgetTester tester, Uint8List png) async => (await test
 int _rgba(Color color) => ((color.toARGB32() & 0xFFFFFF) << 8) | 0xFF;
 
 void main() {
+  testWidgets('the menu stays open under a mouse, although its barrier takes the hover', (tester) async {
+    final clipboard = _FakeClipboard();
+    await tester.pumpWidget(_app(_call(_definition([_latency])), save: _FakeSave(), clipboard: clipboard));
+    double opacity() => tester.widget<Opacity>(find.byKey(const ValueKey('surface-controls'))).opacity;
+    final button = tester.getCenter(find.byKey(const ValueKey('surface-actions-numbers')));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: button);
+    await tester.pumpAndSettle();
+    await mouse.down(button);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(_entry('copy-source'), findsOneWidget);
+    expect(opacity(), 1);
+
+    await mouse.moveTo(tester.getCenter(_entry('copy-source')));
+    await mouse.down(tester.getCenter(_entry('copy-source')));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(clipboard.texts, hasLength(1));
+    expect(_entry('copy-source'), findsNothing);
+  }, variant: TargetPlatformVariant.desktop());
+
   testWidgets('a surface of text offers its source and definition only, and says nothing private', (tester) async {
     final save = _FakeSave();
     final clipboard = _FakeClipboard();
