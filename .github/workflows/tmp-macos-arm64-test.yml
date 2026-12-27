@@ -1,4 +1,4 @@
-# Never merged: builds the arm64 DMG for testing by hand and runs the Mac checks that no other workflow has.
+# Never merged: checks the terminal detection with a real Pi.
 name: Temporary macOS arm64 test
 
 on:
@@ -9,245 +9,63 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    if: false # run 52133264929 has the DMG
-    runs-on: macos-15
-    timeout-minutes: 40
-    env:
-      APP_VERSION: 1.7.0
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 10.25.0
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-          cache: true
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build protocol package
-        run: pnpm --filter @piframe/pcp-ts run build
-
-      - name: Build daemon bundle
-        run: pnpm --filter @piframe/agentd run build:bundle
-
-      # The in-app changelog is generated from CHANGELOG.md, not committed: generate it before any Flutter build,
-      # then check it so an installer can never ship without the latest release in the post-update popup.
-      # Tags up to 1.5.1 (rebuilt through workflow_dispatch) still commit the asset and have no sync script.
-      - name: Generate in-app changelog
-        shell: bash
-        run: |
-          if [[ -f tools/scripts/sync-changelog.mjs ]]; then
-            node tools/scripts/sync-changelog.mjs
-            node tools/scripts/sync-changelog.mjs --check
-          fi
-          test -s apps/pi_frame/assets/CHANGELOG.md
-
-      - name: Build Flutter desktop app
-        working-directory: apps/pi_frame
-        run: flutter build macos --release --build-name ${{ env.APP_VERSION }} --build-number ${{ github.run_number }} --dart-define=PI_FRAME_VERSION=${{ env.APP_VERSION }}
-
-      # The daemon serves this build for remote phone/browser access, so it must
-      # ship inside the installer next to the daemon.
-      - name: Build Flutter web app (remote access)
-        working-directory: apps/pi_frame
-        run: flutter build web --release --no-web-resources-cdn --pwa-strategy=none --dart-define=PI_FRAME_VERSION=${{ env.APP_VERSION }}
-
-      # pnpm install builds the libraries of custom visuals (not committed): no build may ship without them.
-      - name: Check the libraries of custom visuals
-        shell: bash
-        run: |
-          [[ -f tools/scripts/build-visual-libraries.mjs ]] || exit 0
-          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/d3.js
-          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/chartjs.js
-          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/mermaid.js
-          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/three.js
-          test -s apps/pi_frame/build/web/assets/assets/visual_libraries/katex.js
-
-      - name: Build macOS DMG
-        shell: bash
-        run: |
-          app='apps/pi_frame/build/macos/Build/Products/Release/pi_frame.app'
-          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist/dmg
-          cp apps/agentd/dist/pi-agentd.cjs "$app/Contents/MacOS/pi-agentd.cjs"
-          node_bin="$(command -v node)"
-          cp "$node_bin" "$app/Contents/MacOS/node"
-          cp "$(dirname "$(dirname "$node_bin")")/LICENSE" "$app/Contents/Resources/NODE-LICENSE.txt"
-          cp LICENSE "$app/Contents/Resources/LICENSE.txt"
-          cp THIRD_PARTY_NOTICES.md "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
-          chmod +x "$app/Contents/MacOS/node"
-          rm -rf "$app/Contents/MacOS/web"
-          cp -R apps/pi_frame/build/web "$app/Contents/MacOS/web"
-          test -s "$app/Contents/MacOS/web/index.html"
-          cp -R "$app" dist/dmg/PiFrame.app
-          codesign --force --deep --sign - dist/dmg/PiFrame.app
-          ln -s /Applications dist/dmg/Applications
-          cp "packaging/macos/LEGGIMI - Come aprire l'app.txt" dist/dmg/
-          cp "packaging/macos/README - How to open.txt" dist/dmg/
-          test -x "$app/Contents/MacOS/pi_frame"
-          test -x "$app/Contents/MacOS/node"
-          test -s "$app/Contents/MacOS/pi-agentd.cjs"
-          test -s "$app/Contents/MacOS/web/index.html"
-          test -s "$app/Contents/Resources/NODE-LICENSE.txt"
-          test -s "$app/Contents/Resources/LICENSE.txt"
-          test -s "dist/dmg/LEGGIMI - Come aprire l'app.txt"
-          test -s "dist/dmg/README - How to open.txt"
-          hdiutil create -volname 'PiFrame' -srcfolder dist/dmg -ov -format UDZO "dist/PiFrame-${APP_VERSION}-macos-arm64.dmg"
-          rm -rf dist/dmg
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: PiFrame-macos-arm64-test
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 7
-
-      # The app as a user gets it: copied out of the DMG, with an empty home of its own.
-      - name: Launch the app from the DMG
-        shell: bash
-        run: |
-          mkdir -p evidence
-          hdiutil attach dist/*.dmg -mountpoint /tmp/piframe-dmg -nobrowse -quiet
-          cp -R /tmp/piframe-dmg/PiFrame.app /tmp/PiFrame.app
-          hdiutil detach /tmp/piframe-dmg -quiet
-          codesign --verify --deep --strict --verbose=2 /tmp/PiFrame.app 2>&1 | tee evidence/codesign.txt
-          codesign -d --entitlements - /tmp/PiFrame.app 2>&1 | tee -a evidence/codesign.txt
-          file /tmp/PiFrame.app/Contents/MacOS/pi_frame /tmp/PiFrame.app/Contents/MacOS/node | tee evidence/arch.txt
-          export PI_FRAME_HOME=/tmp/piframe-home
-          mkdir -p "$PI_FRAME_HOME"
-          /tmp/PiFrame.app/Contents/MacOS/pi_frame > evidence/app.log 2>&1 &
-          app=$!
-          for _ in $(seq 60); do [[ -s $PI_FRAME_HOME/runtime/daemon.json ]] && break; sleep 0.5; done
-          info="$PI_FRAME_HOME/runtime/daemon.json"
-          curl -fsS "http://127.0.0.1:$(node -p "require('$info').port")/api/health" | tee evidence/health.json
-          sleep 5
-          kill -0 "$app"
-          screencapture -x evidence/app.png || true
-          daemon=$(node -p "require('$info').pid")
-          kill "$app" "$daemon"
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: launch-evidence
-          path: evidence/*
-          retention-days: 7
-
-  daemon-tests:
-    if: false
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 10.25.0
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm -r run build
-      - name: Daemon tests
-        working-directory: apps/agentd
-        # Quoted: sh would expand ** to a single folder level and skip most files.
-        run: node --test --test-timeout=120000 'dist/**/*.test.js'
-      - name: End-to-end tests
-        if: always()
-        run: pnpm run test:e2e
-
-  journey:
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 10.25.0
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-          cache: true
-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm -r run build
-      - run: node tools/scripts/setup-flutter.js
-      # The shipped app has no sandbox (its ad hoc signature drops the entitlements): test the debug app alike.
-      - name: Turn the debug app's sandbox off
-        run: /usr/libexec/PlistBuddy -c 'Set :com.apple.security.app-sandbox false' apps/pi_frame/macos/Runner/DebugProfile.entitlements
-      # The runner's screen is 768 points high; the journey expects both revisions of a form on screen.
-      - name: Make the screen taller
-        run: |
-          brew install --quiet displayplacer
-          id=$(displayplacer list | awk '/Persistent screen id/ {print $4; exit}')
-          displayplacer list | grep -E 'mode [0-9]+: res:(1920x1080|1920x1200|2560x1440)' || true
-          displayplacer "id:$id res:1920x1080 origin:(0,0) degree:0" || true
-          displayplacer list | grep -E '^Resolution'
-      - name: Generated surfaces journey
-        run: node tools/harness/surface-journey.mjs
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: journey-captures
-          path: scratch/harness/journey
-          if-no-files-found: warn
-          retention-days: 7
-
-  # Does PiFrame notice a real Pi that runs in Terminal, in a plain folder and in a symlinked one?
   terminal-owner:
-    if: false
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v5
         with:
           version: 10.25.0
-
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
-
       - run: pnpm install --frozen-lockfile
+      - name: Keep the detector of main next to the new one
+        run: git show origin/main:apps/agentd/src/sessions/PiTerminalDetector.ts > apps/agentd/src/sessions/OldDetector.ts
       - run: pnpm -r run build
       - run: npm install -g @earendil-works/pi-coding-agent
-      - name: Look for Pi running in a terminal
+      - name: Real Pi in a terminal and as a worker
         shell: bash
         run: |
-          mkdir -p "$HOME/plain" && ln -s "$HOME/plain" "$HOME/linked"
+          mkdir -p "$HOME/plain" "$HOME/worker" && ln -s "$HOME/plain" "$HOME/linked"
           cd "$HOME/plain"
-          (sleep 40 | script -q /tmp/pi-terminal.txt pi > /dev/null 2>&1) &
-          sleep 12
-          echo "--- processes"
+          if [[ $RUNNER_OS == macOS ]]; then
+            (sleep 60 | script -q /tmp/pi-terminal.txt pi > /dev/null 2>&1) &
+          else
+            (sleep 60 | script -qec pi /tmp/pi-terminal.txt > /dev/null 2>&1) &
+          fi
+          cd "$HOME/worker"
+          (sleep 60 | pi --mode rpc > /dev/null 2>&1) &
+          sleep 15
+          pi --version
           ps -axo pid=,args= | grep -iE '(^|[ /])pi( |$)|pi-coding-agent' | grep -v grep || echo none
           cat > /tmp/check.mjs <<'JS'
-          const { hasInteractivePiInCwd } = await import(process.argv[2]);
-          for (const folder of process.argv.slice(3)) {
-            console.log('RESULT', folder, await hasInteractivePiInCwd(folder), '(null = noticed, false = missed)');
-          }
+          const [expected, file, ...folders] = process.argv.slice(2);
+          const { hasInteractivePiInCwd } = await import(file);
+          const found = [];
+          for (const folder of folders) found.push(String(await hasInteractivePiInCwd(folder)));
+          console.log(file.split('/').pop(), 'plain, linked, worker, other =', found.join(', '));
+          if (expected !== '-' && found.join() !== expected) process.exitCode = 1;
           JS
-          node /tmp/check.mjs "$GITHUB_WORKSPACE/apps/agentd/dist/sessions/PiTerminalDetector.js" "$HOME/plain" "$HOME/linked" /tmp
-          echo "--- terminal output"
-          head -c 600 /tmp/pi-terminal.txt | cat -v
+          d="$GITHUB_WORKSPACE/apps/agentd/dist/sessions"
+          node /tmp/check.mjs - "$d/OldDetector.js" "$HOME/plain" "$HOME/linked" "$HOME/worker" /tmp
+          node /tmp/check.mjs null,null,false,false "$d/PiTerminalDetector.js" "$HOME/plain" "$HOME/linked" "$HOME/worker" /tmp
+      - name: Detector tests
+        if: always()
+        working-directory: apps/agentd
+        run: node --test --test-timeout=120000 dist/sessions/test/PiTerminalDetector.test.js
+      - name: The live test fails with the detector of main
+        if: always()
+        working-directory: apps/agentd/dist/sessions
+        run: |
+          cp OldDetector.js PiTerminalDetector.js
+          printf 'export const isInteractivePi = () => {}; export const readLsof = () => {};\n' >> PiTerminalDetector.js
+          if node --test --test-timeout=120000 --test-name-pattern='notices a renamed' test/PiTerminalDetector.test.js; then exit 1; fi
