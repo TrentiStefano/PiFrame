@@ -68,6 +68,7 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
   var _hovered = false;
   var _focused = false;
   var _touched = false;
+  var _menuOpen = false;
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +85,10 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
     }
 
     final view = _view = surfaceViewState(ref, widget.scope.sessionId, surface, inPlace: _view);
-    // Touch screens have no hover, so the control stays visible there.
+    // Touch screens have no hover, so the control stays visible there. An open menu takes the hover and the focus, and
+    // closes when its button is no longer painted.
     final revealed =
+        _menuOpen ||
         _hovered ||
         _focused ||
         _touched ||
@@ -138,12 +141,18 @@ class _NativeSurfaceState extends ConsumerState<NativeSurface> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            SurfaceActionsMenu(
-                              target: (
-                                sessionId: widget.scope.sessionId,
-                                surface: surface,
-                                view: view,
-                                expanded: false,
+                            NotificationListener<FrameMenuVisibility>(
+                              onNotification: (menu) {
+                                setState(() => _menuOpen = menu.open);
+                                return true;
+                              },
+                              child: SurfaceActionsMenu(
+                                target: (
+                                  sessionId: widget.scope.sessionId,
+                                  surface: surface,
+                                  view: view,
+                                  expanded: false,
+                                ),
                               ),
                             ),
                             if (expandable)
