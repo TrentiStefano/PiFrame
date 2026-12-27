@@ -107,6 +107,22 @@ void main() {
     expect(dir.listSync(), hasLength(4));
   });
 
+  // `pnpm run run:daemon` runs `node --watch dist/main.js`: the path does not say whose dist/main.js it is.
+  test('a hung development daemon with a relative path is not taken for an unrelated program', () async {
+    final port = await serve((_) {});
+    for (final command in [
+      'node --watch dist/main.js',
+      // The process that --watch starts, which is the daemon itself (Windows, Node 25; flags shortened).
+      r'"C:\Program Files\nodejs\node.exe" --use-largepages=off --tls-cipher-list=HIGH:!aNULL --inspect-port=127.0.0.1:9229 dist/main.js',
+      r'"C:\Program Files\nodejs\node.exe" .\dist\main.js --port 4100',
+    ]) {
+      record(port: port);
+      expect(await stop({_pid: command}), isFalse, reason: command);
+      expect(killed, isEmpty, reason: command);
+      expect(dir.listSync(), hasLength(4), reason: command);
+    }
+  });
+
   test('daemon command lines are told from other programs', () async {
     record();
     Future<bool> isDaemon(String command) async {
@@ -129,6 +145,7 @@ void main() {
       '',
       _unrelatedCommand,
       r'"C:\Program Files\nodejs\node.exe" server.js',
+      r'node C:\work\shop\dist\main.js',
       'tail -f /home/me/pi-agentd.log',
       r'"C:\Windows\notepad.exe" C:\PiFrame\pi-agentd.cjs',
     ]) {

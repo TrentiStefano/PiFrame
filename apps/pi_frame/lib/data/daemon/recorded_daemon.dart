@@ -15,6 +15,13 @@ final _daemonCommandLine = RegExp(
   caseSensitive: false,
 );
 
+/// Node running a relative `dist/main.js`, as the daemon's `dev` script does (`--watch` puts many flags before it).
+/// Any other project can have the same command line, so it neither proves nor excludes a daemon.
+final _ambiguousCommandLine = RegExp(
+  r'^"?([^"]*[\\/])?node(\.exe)?"?\s(.*\s)?"?(\.[\\/])?dist[\\/]main\.js"?(\s|$)',
+  caseSensitive: false,
+);
+
 /// Stops the daemon that the files in [runtimeDir] name and deletes those files.
 ///
 /// The files outlive a crash, and the system can give the crashed daemon's process id to any other program: a process
@@ -82,9 +89,12 @@ Future<bool?> _answersAsDaemon(int port, int pid) async {
   }
 }
 
+/// Whether the process [pid] was started as a daemon; null when its command line cannot tell.
 Future<bool?> _runsDaemonCommand(int pid, Future<String?> Function(int pid) commandLineOf) async {
-  final commandLine = await commandLineOf(pid);
-  return commandLine == null ? null : _daemonCommandLine.hasMatch(commandLine.trim());
+  final commandLine = (await commandLineOf(pid))?.trim();
+  if (commandLine == null) return null;
+  if (_daemonCommandLine.hasMatch(commandLine)) return true;
+  return _ambiguousCommandLine.hasMatch(commandLine) ? null : false;
 }
 
 /// The command line of the process [pid]: empty when there is no such process, null when the lookup failed.
