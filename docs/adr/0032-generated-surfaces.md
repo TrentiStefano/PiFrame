@@ -55,6 +55,8 @@ Default to Automatic generation. On request allows explicit natural-language req
 
 Respect system accessibility preferences, support keyboard navigation and expose accessible control names and state. Load historical surfaces lazily, pause off-screen animations, release idle rendering resources and preserve interaction state. Provide pause, resume and reset controls where appropriate.
 
+A visual that leaves the screen is paused by PiFrame's own scripts around it, which hold its timers and frames, and is ended after 30 seconds or as soon as another visual needs its place. A frame in a browser ends with its view, so there it is ended at once. Ending a renderer loses what the program held, so a program can hand PiFrame one small JSON object to keep, which its next renderer is given back. PiFrame cannot save a program's memory for it: one that keeps nothing starts from the beginning. The object stays in the client and reaches neither the daemon nor Pi. Pausing saves work and is not a protection; ending the renderer is (see the [specification](../../packages/pcp-spec/spec.md#pause-and-state)).
+
 ## Compatibility and isolation
 
 Adapt Alfred's renderer to a documented subset of A2UI v1.0 with a PiFrame catalog. Version PiFrame's surface schema independently and test conformance against fixtures. Preserve original revisions when migrating older definitions. Fall back to the saved summary if the renderer cannot interpret a version safely.

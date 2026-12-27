@@ -31,4 +31,11 @@ void main() {
     expect(script, contains(r"if ($Probe) { '/define:PROBE' }"));
     expect(read('windows/CMakeLists.txt'), isNot(contains('-Probe')));
   });
+
+  test('the helper compiles without the C++ library folders, one of which may not exist', () {
+    final script = read('../surface_host_windows/build.ps1');
+    final cleared = script.indexOf(r'$env:LIB = $null');
+    expect(cleared, isNonNegative);
+    expect(cleared, lessThan(script.indexOf(r'& $csc')));
+  });
 }

@@ -15,6 +15,8 @@ import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_component_state.dart';
 import '../../domain/session/surface_edit.dart';
 import '../../domain/session/surface_visual.dart';
+import '../../ui/frame_control_scale.dart';
+import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_linear_progress.dart';
 import 'native_surface_proposal.dart';
 import 'native_surface_repair.dart';
@@ -35,15 +37,27 @@ class _VisualState extends SurfaceComponentState {
   String? diagnosis;
   String? errorText;
 
+  /// What the program asked to keep, given to its next renderer. It stays in this client's memory.
+  Map<String, dynamic>? saved;
+
+  /// The reader paused it.
+  var paused = false;
+
+  /// Raised by a reset: a renderer started before it is stale.
+  var run = 0;
+
   /// The revision has proposed before: its row keeps its place.
   var proposed = false;
 
   @override
-  bool get isPristine => failure == null;
+  bool get isPristine => failure == null && saved == null && !paused;
 
   @override
   _VisualState copy() => _VisualState();
 }
+
+/// Whether a program can move by itself, so that pausing it means something.
+final _moves = RegExp(r'requestAnimationFrame|setInterval|setTimeout|setAnimationLoop|animat|@keyframes');
 
 /// The card body of a custom visual. It is framed and labelled apart from PiFrame's own controls, and shows either a
 /// renderer of a verified backend or why none runs. The source is only ever displayed as text otherwise.
@@ -80,6 +94,12 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   final _positions = <ScrollPosition>[];
   final _scrollables = <ScrollableState>[];
   var _waiting = false;
+
+  /// The [_VisualState.run] the renderer was started for.
+  var _startedRun = 0;
+
+  /// Runs while the renderer is off screen, paused.
+  Timer? _idle;
   var _scheduled = false;
   Map<String, Object> _theme = const {};
   var _width = 0.0;
@@ -169,15 +189,19 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
 
   void _sync() {
     final backend = ref.read(visualSandboxRegistryProvider).resolve(widget.visual.kind).backend;
-    if (backend == null || _run.failure != null || !_onScreen()) {
-      final shown = _session?.proposal != null;
+    if (backend == null || _run.failure != null || (_session != null && _startedRun != _run.run)) {
+      final shown = _session != null;
       _release();
-      // Its proposal went with it.
       if (shown && mounted) setState(() {});
-      return;
+      if (backend == null || _run.failure != null) return;
     }
+    if (!_onScreen()) return _leave();
     final session = _session;
     if (session != null) {
+      _idle?.cancel();
+      _idle = null;
+      _pool.acquire(this, ref.read(surfaceDeviceSettingsProvider).maxActiveRenderers);
+      session.paused = _run.paused;
       if (!mapEquals(session.theme, _theme)) session.updateTheme(_theme);
       return;
     }
@@ -188,27 +212,59 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     }
     // The card is laid out by now; the renderer sits inside its border and padding.
     _width = (context.findRenderObject()! as RenderBox).size.width - (FrameSpace.x3 + 1) * 2;
+    final run = _run;
+    _startedRun = run.run;
     late final VisualSandboxSession next;
-    next = VisualSandboxSession(
-      backend,
-      VisualStart(
-        kind: widget.visual.kind,
-        source: widget.visual.source,
-        data: widget.visual.data,
-        theme: _theme,
-        width: _width,
-        height: customVisualHeight,
-        label: widget.surface.title,
-        libraries: widget.visual.libraries,
-        abandoned: () => next.isOver,
-      ),
-    )..addListener(_sessionChanged);
+    next =
+        VisualSandboxSession(
+            backend,
+            VisualStart(
+              kind: widget.visual.kind,
+              source: widget.visual.source,
+              data: widget.visual.data,
+              theme: _theme,
+              width: _width,
+              height: customVisualHeight,
+              label: widget.surface.title,
+              libraries: widget.visual.libraries,
+              state: run.saved,
+              abandoned: () => next.isOver,
+            ),
+            onState: (state) => run.saved = state,
+          )
+          ..paused = run.paused
+          ..addListener(_sessionChanged);
     setState(() {
       _waiting = false;
       _session = next;
     });
     unawaited(next.open());
   }
+
+  /// Off screen a running visual is paused and kept for a while. One that is still starting, or whose renderer ends
+  /// with its view as a frame in a browser does, is ended at once.
+  void _leave() {
+    final session = _session;
+    if (session == null || _idle != null) return;
+    if (session.phase != VisualSandboxPhase.running || session.paintsWhileStarting) return _evict();
+    session.paused = true;
+    _idle = Timer(visualIdleTimeout, _evict);
+    _pool.idle(this, _evict);
+  }
+
+  void _evict() {
+    _release();
+    if (mounted) setState(() {});
+  }
+
+  void _togglePaused() => widget.view.change(() => _run.paused = !_run.paused);
+
+  void _reset() => widget.view.change(
+    () => _run
+      ..saved = null
+      ..paused = false
+      ..run += 1,
+  );
 
   void _report(VisualSandboxSession session) {
     final surface = widget.surface;
@@ -250,6 +306,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   bool _hasRow(_VisualState run) => run.proposed || widget.visual.source.contains('propose');
 
   void _release() {
+    _idle?.cancel();
+    _idle = null;
     final session = _session;
     _session = null;
     _offerStill(null);
@@ -281,6 +339,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     return ListenableBuilder(
       listenable: widget.view,
       builder: (context, _) {
+        // Another view of this revision may have paused or reset it.
+        _schedule();
         final run = _run;
         final unavailable = registry.resolve(widget.visual.kind).unavailable;
         final session = _session;
@@ -296,11 +356,33 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
             children: [
               Row(
                 children: [
+                  // The height of the buttons, which a visual that ends takes with it.
+                  SizedBox(height: FrameSize.hitMin * frameControlScale(context)),
                   Icon(FrameIcons.warning.regular, size: FrameSize.iconSm, color: tokens.warning),
                   const SizedBox(width: FrameSpace.x2),
                   Expanded(
-                    child: Text(strings.surfaceVisualLabel, style: text.label.copyWith(color: tokens.textMuted)),
+                    child: Text(
+                      run.paused
+                          ? '${strings.surfaceVisualLabel} · ${strings.surfaceVisualPaused}'
+                          : strings.surfaceVisualLabel,
+                      style: text.label.copyWith(color: tokens.textMuted),
+                    ),
                   ),
+                  if (unavailable == null && run.failure == null) ...[
+                    if (_moves.hasMatch(widget.visual.source))
+                      FrameIconAction(
+                        key: const ValueKey('surface-visual-pause'),
+                        icon: run.paused ? FrameIcons.play : FrameIcons.pause,
+                        tooltip: run.paused ? strings.surfaceVisualResume : strings.surfaceVisualPause,
+                        onPressed: session?.phase == VisualSandboxPhase.running ? _togglePaused : null,
+                      ),
+                    FrameIconAction(
+                      key: const ValueKey('surface-visual-reset'),
+                      icon: FrameIcons.refresh,
+                      tooltip: strings.surfaceVisualReset,
+                      onPressed: session?.phase == VisualSandboxPhase.running ? _reset : null,
+                    ),
+                  ],
                 ],
               ),
               if (unavailable != null)

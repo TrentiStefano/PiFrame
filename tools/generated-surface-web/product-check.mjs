@@ -31,6 +31,8 @@ const FAILURE_TIMEOUT_MS = 12_000;
 // Chrome forces a worker that ignores terminate() to stop after about two seconds.
 const TERMINATION_GRACE_MS = 5000;
 const CPU_WINDOW_MS = 2000;
+// Longer than the page lets a worker stay silent.
+const PAUSE_WATCH_MS = 5000;
 /** Cores over the idle page that count as work. */
 const BUSY_MARGIN_CORES = 0.4;
 const chrome = (args = []) => playwright.chromium.launch({ channel: process.env.PF_CHROME_CHANNEL || 'chrome', args });
@@ -299,6 +301,40 @@ async function frame(browser, app, listeners) {
   return { ...seen, navigationReached: listeners.hits(id).has('navigation'), afterNavigation: after.failure };
 }
 
+/** A paused visual draws no frame, stays alive past the deadline, and goes on when it is resumed. */
+async function pause(browser, app, engine) {
+  const page = await openProduct(browser, app);
+  await run(
+    page,
+    `onmessage = ({ data: message }) => {
+      if (message.type !== 'start') return;
+      let frames = 0;
+      const draw = () => {
+        if (++frames % 20 === 0) postMessage({ type: 'state', state: { frames } });
+        requestAnimationFrame(draw);
+      };
+      requestAnimationFrame(draw);
+      ${READY}
+    };`
+  );
+  const kept = async () => (await status(page)).said.filter((text) => text.includes('"state"')).length;
+  const hold = async (paused) => {
+    await page.evaluate(`(window.pfProbe.pause(${paused}), 0)`);
+    await sleep(500);
+  };
+  await until(kept, (count) => count > 1, FAILURE_TIMEOUT_MS);
+  await hold(true);
+  const before = await kept();
+  await sleep(PAUSE_WATCH_MS);
+  const [after, { phase }] = [await kept(), await status(page)];
+  await hold(false);
+  const resumed = await until(kept, (count) => count > after, FAILURE_TIMEOUT_MS);
+  await page.close();
+  const outcome = `${after === before ? 'held' : 'STILL DRAWING'}, ${phase}, ${resumed > after ? 'resumed' : 'NOT RESUMED'}`;
+  console.log(`${engine} | pause | ${outcome}`);
+  return outcome;
+}
+
 const CASES = {
   silent: 'onmessage = () => {};',
   'loop before ready': 'for (;;) {}',
@@ -516,6 +552,7 @@ try {
       console.log(`${engine} | egress with ${CANVAS_LIBRARIES.join(', ')} | ${JSON.stringify(withLibraries)}`);
       observed[engine].frame = await frame(browser, app, listeners);
       console.log(`${engine} | frame | ${JSON.stringify(observed[engine].frame)}`);
+      observed[engine].pause = await pause(browser, app, engine);
       observed[engine].runaway = await runaway(browser, app, engine);
       observed[engine].slowAllocation = await slowAllocation(browser, app, engine);
     } finally {

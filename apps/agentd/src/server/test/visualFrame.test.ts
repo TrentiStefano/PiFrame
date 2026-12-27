@@ -215,6 +215,10 @@ function workerGlobal(prelude: string) {
   const listeners: ((event: { data: unknown; stopImmediatePropagation(): void }) => void)[] = [];
   const imported: string[] = [];
   const self: Record<string, unknown> = {
+    performance: { now: () => 0 },
+    setTimeout: () => 0,
+    setInterval: () => 0,
+    clearTimeout: () => undefined,
     postMessage: (message: unknown) => sent.push(message),
     addEventListener: (_: string, listener: (typeof listeners)[number]) => listeners.push(listener),
     importScripts: (url: string) => imported.push(url),
@@ -254,4 +258,149 @@ test('the libraries a visual asked for run after the relay keeps postMessage, an
   const bootstrap = frame.blobs[3] ?? '';
   assert.match(bootstrap, /importScripts\("blob:null\/0","blob:null\/1","blob:null\/2"\);$/);
   assert.ok(bootstrap.indexOf('self.postMessage = ') < bootstrap.indexOf('importScripts('));
+});
+
+test('what the visual kept goes back to its script, and a pause reaches the worker apart from the script', () => {
+  const frame = mount();
+  frame.connect();
+  frame.send({ ...start, state: { angle: 3 } });
+  const worker = frame.workers[0];
+  assert.deepEqual(plain(worker?.posted[0]?.state), { angle: 3 });
+  frame.send({ k: 'msg', data: '{"type":"pause"}' });
+  frame.send({ k: 'msg', data: '{"type":"resume"}' });
+  assert.deepEqual(plain(worker?.posted.slice(1)), [{ pfPaused: true }, { pfPaused: false }]);
+});
+
+const clockOf = (text: string) =>
+  /^ {2}\/\/ clock:[\s\S]*?^ {2}\/\/ clock end$/m.exec(text.replaceAll('\r\n', '\n'))?.[0] ?? '';
+
+test('the clock is the same text on the web and in both scripts of the Windows helper', () => {
+  assert.notEqual(clockOf(relay), '');
+  for (const file of ['canvas.js', 'document.js']) {
+    const script = fs.readFileSync(new URL(`../../../../surface_host_windows/web/${file}`, import.meta.url), 'utf8');
+    assert.equal(clockOf(script), clockOf(relay), file);
+  }
+});
+
+/** A scope with a hand-moved time, holding the clock. */
+function clockScope(held = true) {
+  let now = 0;
+  let last = 0;
+  const waiting = new Map<number, { at: number; every: number | null; run: (time: number) => void }>();
+  const wait = (run: (time: number) => void, delay: number, every: number | null) => {
+    waiting.set(++last, { at: now + delay, every, run });
+    return last;
+  };
+  const drop = (id: number) => void waiting.delete(id);
+  const scope = {
+    performance: { now: () => now },
+    setTimeout: (run: () => void, delay = 0) => wait(run, delay, null),
+    setInterval: (run: () => void, delay = 0) => wait(run, delay, delay),
+    clearTimeout: drop,
+    clearInterval: drop,
+    requestAnimationFrame: (run: (time: number) => void) => wait(run, 16, null),
+    cancelAnimationFrame: drop
+  };
+  const hold = vm.runInNewContext(`${clockOf(relay)}\nclock`) as (scope: unknown) => (paused: boolean) => void;
+  return {
+    scope,
+    hold: held ? hold(scope) : () => {},
+    advance(milliseconds: number) {
+      for (const end = now + milliseconds; now < end; now++) {
+        for (const [id, entry] of [...waiting]) {
+          if (entry.at > now || !waiting.has(id)) continue;
+          if (entry.every === null) waiting.delete(id);
+          else entry.at = now + entry.every;
+          entry.run(now);
+        }
+      }
+    }
+  };
+}
+
+test('a pause holds timers, intervals, frames and the time, and a resume goes on where they were', () => {
+  const { scope, hold, advance } = clockScope();
+  const heard: string[] = [];
+  let frames = 0;
+  let drawn = 0;
+  const draw = (time: number) => {
+    frames += 1;
+    drawn = time;
+    scope.requestAnimationFrame(draw);
+  };
+  scope.requestAnimationFrame(draw);
+  scope.setInterval(() => heard.push('interval'), 100);
+  scope.setTimeout(() => heard.push('timeout'), 250);
+  advance(220);
+  const [before, time] = [frames, scope.performance.now()];
+  assert.deepEqual(heard, ['interval', 'interval']);
+
+  hold(true);
+  advance(5000);
+  // The frame already asked for is drawn, and no other.
+  assert.equal(frames, before + 1);
+  assert.equal(heard.length, 2);
+  assert.equal(scope.performance.now(), time);
+
+  hold(false);
+  advance(120);
+  assert.ok(frames > before + 2);
+  assert.ok(drawn >= time - 16 && drawn < time + 200, String(drawn));
+  assert.ok(heard.includes('timeout'));
+});
+
+test('what a program cancels while paused stays cancelled', () => {
+  const { scope, hold, advance } = clockScope();
+  const heard: string[] = [];
+  const timeout = scope.setTimeout(() => heard.push('timeout'), 10);
+  const interval = scope.setInterval(() => heard.push('interval'), 10);
+  hold(true);
+  const frame = scope.requestAnimationFrame(() => heard.push('frame'));
+  advance(50);
+  scope.clearTimeout(timeout);
+  scope.clearTimeout(interval);
+  scope.cancelAnimationFrame(frame);
+  hold(false);
+  advance(100);
+  assert.deepEqual(heard, []);
+});
+
+test('the document script holds a program both in the helper and in an exported file, whose window is a stand-in', () => {
+  const script = fs.readFileSync(new URL('../../../../surface_host_windows/web/document.js', import.meta.url), 'utf8');
+  for (const exported of [false, true]) {
+    let hear: ((event: { data: unknown }) => void) | undefined;
+    const given: unknown[] = [];
+    const { scope, advance } = clockScope(false);
+    const page = Object.assign(scope, {
+      chrome: {
+        webview: { postMessage: () => {}, addEventListener: (_: string, listener: typeof hear) => (hear = listener) }
+      },
+      addEventListener: () => {},
+      dispatchEvent: (event: { data: unknown }) => given.push(event.data),
+      MessageEvent: class {
+        data: unknown;
+        constructor(_: string, options: { data: unknown }) {
+          this.data = options.data;
+        }
+      },
+      document: { getAnimations: () => [] }
+    }) as Record<string, unknown>;
+    page.self = page;
+    // As surface_html_export.dart builds it.
+    const { chrome, addEventListener, dispatchEvent } = page;
+    const view: Record<string, unknown> = exported ? { chrome, addEventListener, dispatchEvent } : page;
+    view.top = view;
+    vm.runInNewContext(`(function (window) {${script}})`, page)(view);
+    let ticks = 0;
+    scope.setInterval(() => ticks++, 10);
+    advance(50);
+    const before = ticks;
+    hear?.({ data: { type: 'pause' } });
+    advance(50);
+    assert.ok(before > 0 && ticks === before, `exported ${exported}: ${before} then ${ticks}`);
+    hear?.({ data: { type: 'resume' } });
+    advance(50);
+    assert.ok(ticks > before);
+    assert.deepEqual(given, []);
+  }
 });

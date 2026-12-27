@@ -4,10 +4,99 @@
   'use strict';
   if (window !== window.top) return;
   const host = window.chrome.webview;
+  // clock: the same text in canvas.js, document.js and visual_frame_document.dart (visualFrame.test.ts compares them).
+  // Runs before a program and gives it timers, frames and a clock that PiFrame can hold. A frame asked for before the
+  // pause is still drawn, so a visual that starts paused shows its first picture. Not a boundary: ending the renderer is.
+  const clock = (scope) => {
+    const now = scope.performance.now.bind(scope.performance);
+    const later = scope.setTimeout.bind(scope);
+    const every = scope.setInterval.bind(scope);
+    const cancel = scope.clearTimeout.bind(scope);
+    const frame = scope.requestAnimationFrame && scope.requestAnimationFrame.bind(scope);
+    const cancelFrame = frame && scope.cancelAnimationFrame.bind(scope);
+    let paused = false;
+    let since = 0;
+    let lost = 0;
+    let last = 0;
+    const timers = new Map();
+    const frames = new Map();
+    const add = (table, entry) => {
+      table.set(++last, entry);
+      return last;
+    };
+    scope.performance.now = () => (paused ? since : now()) - lost;
+    scope.setTimeout = (callback, delay, ...values) => {
+      const entry = { held: false };
+      const id = add(timers, entry);
+      entry.start = () => {
+        if (paused) {
+          entry.held = true;
+          return;
+        }
+        timers.delete(id);
+        if (typeof callback === 'function') callback(...values);
+      };
+      entry.real = later(entry.start, delay);
+      return id;
+    };
+    scope.setInterval = (callback, delay, ...values) =>
+      add(timers, {
+        real: every(() => {
+          if (!paused && typeof callback === 'function') callback(...values);
+        }, delay)
+      });
+    scope.clearTimeout = scope.clearInterval = (id) => {
+      const entry = timers.get(id);
+      if (entry) cancel(entry.real);
+      timers.delete(id);
+    };
+    if (frame) {
+      scope.requestAnimationFrame = (callback) => {
+        const entry = { held: paused };
+        const id = add(frames, entry);
+        entry.start = (time) => {
+          frames.delete(id);
+          callback((paused ? Math.min(time, since) : time) - lost);
+        };
+        if (!paused) entry.real = frame(entry.start);
+        return id;
+      };
+      scope.cancelAnimationFrame = (id) => {
+        const entry = frames.get(id);
+        if (entry && !entry.held) cancelFrame(entry.real);
+        frames.delete(id);
+      };
+    }
+    return (hold) => {
+      if (hold === paused) return;
+      paused = hold;
+      if (hold) {
+        since = now();
+        return;
+      }
+      lost += now() - since;
+      for (const [table, start] of [
+        [timers, (entry) => later(entry.start, 0)],
+        [frames, (entry) => frame(entry.start)]
+      ]) {
+        for (const entry of table.values()) {
+          if (!entry.held) continue;
+          entry.held = false;
+          entry.real = start(entry);
+        }
+      }
+    };
+  };
+  // clock end
   // Answers the host's liveness check before the visual's own handlers can see it.
   const prelude =
+    '{const hold=(' + clock + ')(self);' +
     "addEventListener('message',(e)=>{if(e.data&&e.data.__piframePing!==undefined){" +
-    "e.stopImmediatePropagation();postMessage({__piframePong:e.data.__piframePing});}});\n";
+    'e.stopImmediatePropagation();postMessage({__piframePong:e.data.__piframePing});}' +
+    'else if(e.data&&e.data.__piframePaused!==undefined){' +
+    'e.stopImmediatePropagation();hold(e.data.__piframePaused);}});}\n';
+  // A paused visual gets no input either.
+  let paused = false;
   let worker = null;
   let ready = false;
   // Only the first ready counts: whether the wheel over a focused canvas is the visual's.
@@ -65,6 +154,9 @@
       document.body.appendChild(canvas);
       const offscreen = canvas.transferControlToOffscreen();
       worker.postMessage({ ...data, pixelRatio: devicePixelRatio, canvas: offscreen }, [offscreen]);
+    } else if (data.type === 'pause' || data.type === 'resume') {
+      paused = data.type === 'pause';
+      worker.postMessage({ __piframePaused: paused });
     } else {
       worker.postMessage(data.type === 'resize' ? { ...data, pixelRatio: devicePixelRatio } : data);
     }
@@ -73,7 +165,7 @@
   // Input of the canvas goes to the worker as small messages of PiFrame's own making, with coordinates inside it.
   // Nothing comes back: the host never acts on them.
   const tell = (message) => {
-    if (worker && ready) worker.postMessage(message);
+    if (worker && ready && !paused) worker.postMessage(message);
   };
   const within = (value, size) => Math.round(Math.min(Math.max(value, 0), size));
   const at = (event) => {

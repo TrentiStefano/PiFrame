@@ -247,6 +247,7 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
         _run(source.toDart, data.toDart, [for (final name in names) VisualLibrary.values.byName(name)]);
       }).toJS
       ..['stop'] = (() => _stop()).toJS
+      ..['pause'] = ((JSBoolean paused) => _session?.paused = paused.toDart).toJS
       ..['status'] = (() => jsonEncode(_status()).toJS).toJS
       ..['inspect'] = (() => _inspect().then((found) => found.toJS).toJS).toJS;
     globalContext['pfProbe'] = probe;

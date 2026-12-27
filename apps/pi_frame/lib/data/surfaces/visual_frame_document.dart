@@ -26,10 +26,96 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
   const maxMessagesPerSecond = 30;
   const maxErrorLength = 500;
 
+  // clock: the same text in canvas.js, document.js and visual_frame_document.dart (visualFrame.test.ts compares them).
+  // Runs before a program and gives it timers, frames and a clock that PiFrame can hold. A frame asked for before the
+  // pause is still drawn, so a visual that starts paused shows its first picture. Not a boundary: ending the renderer is.
+  const clock = (scope) => {
+    const now = scope.performance.now.bind(scope.performance);
+    const later = scope.setTimeout.bind(scope);
+    const every = scope.setInterval.bind(scope);
+    const cancel = scope.clearTimeout.bind(scope);
+    const frame = scope.requestAnimationFrame && scope.requestAnimationFrame.bind(scope);
+    const cancelFrame = frame && scope.cancelAnimationFrame.bind(scope);
+    let paused = false;
+    let since = 0;
+    let lost = 0;
+    let last = 0;
+    const timers = new Map();
+    const frames = new Map();
+    const add = (table, entry) => {
+      table.set(++last, entry);
+      return last;
+    };
+    scope.performance.now = () => (paused ? since : now()) - lost;
+    scope.setTimeout = (callback, delay, ...values) => {
+      const entry = { held: false };
+      const id = add(timers, entry);
+      entry.start = () => {
+        if (paused) {
+          entry.held = true;
+          return;
+        }
+        timers.delete(id);
+        if (typeof callback === 'function') callback(...values);
+      };
+      entry.real = later(entry.start, delay);
+      return id;
+    };
+    scope.setInterval = (callback, delay, ...values) =>
+      add(timers, {
+        real: every(() => {
+          if (!paused && typeof callback === 'function') callback(...values);
+        }, delay)
+      });
+    scope.clearTimeout = scope.clearInterval = (id) => {
+      const entry = timers.get(id);
+      if (entry) cancel(entry.real);
+      timers.delete(id);
+    };
+    if (frame) {
+      scope.requestAnimationFrame = (callback) => {
+        const entry = { held: paused };
+        const id = add(frames, entry);
+        entry.start = (time) => {
+          frames.delete(id);
+          callback((paused ? Math.min(time, since) : time) - lost);
+        };
+        if (!paused) entry.real = frame(entry.start);
+        return id;
+      };
+      scope.cancelAnimationFrame = (id) => {
+        const entry = frames.get(id);
+        if (entry && !entry.held) cancelFrame(entry.real);
+        frames.delete(id);
+      };
+    }
+    return (hold) => {
+      if (hold === paused) return;
+      paused = hold;
+      if (hold) {
+        since = now();
+        return;
+      }
+      lost += now() - since;
+      for (const [table, start] of [
+        [timers, (entry) => later(entry.start, 0)],
+        [frames, (entry) => frame(entry.start)]
+      ]) {
+        for (const entry of table.values()) {
+          if (!entry.held) continue;
+          entry.held = false;
+          entry.real = start(entry);
+        }
+      }
+    };
+  };
+  // clock end
+
   // Runs first in the worker, before the script of the model, and keeps the only real postMessage: the script can send
   // nothing but text, so it cannot answer for the frame's pings or hand the page a large object. Nested workers would
   // let a script keep a processor busy while it still answers, so there are none.
   const prelude = `(() => {
+    const hold = (${clock})(self);
     const send = self.postMessage.bind(self);
     const stringify = JSON.stringify;
     self.postMessage = (message) => {
@@ -44,6 +130,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
       if (event.data && typeof event.data.pfPing === 'number') {
         event.stopImmediatePropagation();
         send({ pfPong: event.data.pfPing });
+      } else if (event.data && typeof event.data.pfPaused === 'boolean') {
+        event.stopImmediatePropagation();
+        hold(event.data.pfPaused);
       }
     });
     self.Worker = undefined;
@@ -88,7 +177,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
     end({ k: typeof data === 'string' || (data && data.pfOversize === true) ? 'oversize' : 'bad' });
   };
 
-  const start = ({ source, libraries = [], data, theme, width, height }) => {
+  const start = ({ source, libraries = [], data, state, theme, width, height }) => {
     started = true;
     paint(theme);
     const canvas = document.querySelector('canvas');
@@ -107,7 +196,7 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
       end();
     };
     worker.postMessage(
-      { type: 'start', width, height, theme, data: JSON.parse(data), pixelRatio: devicePixelRatio, canvas: offscreen },
+      { type: 'start', width, height, theme, data: JSON.parse(data), state, pixelRatio: devicePixelRatio, canvas: offscreen },
       [offscreen]
     );
   };
@@ -122,6 +211,9 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
       worker.postMessage({ pfPing: message.n });
     } else if (message.k === 'msg') {
       const bridge = JSON.parse(message.data);
+      if (bridge.type === 'pause' || bridge.type === 'resume') {
+        return worker.postMessage({ pfPaused: bridge.type === 'pause' });
+      }
       if (bridge.type === 'theme') paint(bridge.theme);
       if (bridge.type === 'resize') bridge.pixelRatio = devicePixelRatio;
       worker.postMessage(bridge);

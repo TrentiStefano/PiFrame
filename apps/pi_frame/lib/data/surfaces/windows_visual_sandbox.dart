@@ -184,7 +184,7 @@ class _WindowsVisualChannel implements VisualSandboxChannel, NativeSurfacePort {
       case 'loaded':
         _loaded = true;
         _command(
-          'post ${jsonEncode({'type': 'start', 'width': _start.width, 'height': _start.height, 'theme': _start.theme, 'data': _start.data})}',
+          'post ${jsonEncode({'type': 'start', 'width': _start.width, 'height': _start.height, 'theme': _start.theme, 'data': _start.data, 'state': ?_start.state})}',
         );
         _queued.forEach(send);
         _queued.clear();

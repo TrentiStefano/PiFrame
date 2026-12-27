@@ -115,6 +115,69 @@ void main() {
     expect(session.phase, VisualSandboxPhase.stopped);
   });
 
+  testWidgets('a pause is sent once the visual runs, and holds its input', (tester) async {
+    final channel = await open(tester);
+    session.paused = true;
+    expect(channel.sent, isEmpty);
+    channel.ready();
+    session.sendInput({'type': 'key'});
+    session.paused = true;
+    session.paused = false;
+    session.sendInput({'type': 'key'});
+    expect(channel.sent, ['{"type":"pause"}', '{"type":"resume"}', '{"type":"key"}']);
+  });
+
+  testWidgets('a visual may keep one object of state while it runs, and nothing else', (tester) async {
+    final kept = <Object?>[];
+    Future<FakeVisualChannel> keeping() async {
+      backend = FakeVisualSandbox();
+      session = VisualSandboxSession(backend, _start, onState: kept.add);
+      addTearDown(session.dispose);
+      unawaited(session.open());
+      await tester.pump();
+      return backend.channels.single;
+    }
+
+    final channel = await keeping();
+    channel
+      ..ready()
+      ..say('{"type":"state","state":{"angle":3}}')
+      ..say('{"type":"state","state":{}}');
+    expect(kept, [
+      {'angle': 3},
+      <String, dynamic>{},
+    ]);
+    expect(session.failure, isNull);
+    for (final wrong in ['{"type":"state"}', '{"type":"state","state":[1]}', '{"type":"state","state":{},"to":"pi"}']) {
+      (await keeping())
+        ..ready()
+        ..say(wrong);
+      expect(session.failure, VisualFailure.badMessage, reason: wrong);
+    }
+    (await keeping()).say('{"type":"state","state":{}}');
+    expect(session.failure, VisualFailure.badMessage, reason: 'before ready');
+    expect(kept, hasLength(2));
+  });
+
+  test('a new visual takes the place of the one idle for the longest, never of one on screen', () {
+    final pool = VisualRendererPool();
+    addTearDown(pool.dispose);
+    final ended = <String>[];
+    for (final holder in ['a', 'b', 'c']) {
+      expect(pool.acquire(holder, 3), isTrue);
+    }
+    expect(pool.acquire('d', 3), isFalse);
+    pool
+      ..idle('b', () => ended.add('b'))
+      ..idle('a', () => ended.add('a'));
+    expect(pool.acquire('d', 3), isTrue);
+    expect(ended, ['b']);
+    // Back on screen, it is no longer up for eviction.
+    expect(pool.acquire('a', 3), isTrue);
+    expect(pool.acquire('e', 3), isFalse);
+    expect(ended, ['b']);
+  });
+
   test('the registry answers which backend is verified here, and why none runs', () {
     final fake = FakeVisualSandbox();
     VisualSandboxRegistry registry(VisualPlatform platform, {bool allowed = true, bool verified = true}) =>

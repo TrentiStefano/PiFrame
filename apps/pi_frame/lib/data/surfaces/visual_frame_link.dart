@@ -62,6 +62,7 @@ class VisualFrameLink implements PaintedWhileStarting, InputFromPiFrame {
           'source': _start.source,
           if (_libraries.isNotEmpty) 'libraries': _libraries,
           'data': jsonEncode(_start.data),
+          'state': ?_start.state,
           'theme': _start.theme,
           'width': _start.width,
           'height': _start.height,

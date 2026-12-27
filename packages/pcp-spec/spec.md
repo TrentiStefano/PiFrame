@@ -588,14 +588,27 @@ bridge is closed:
 
 | Direction | Message |
 | --- | --- |
-| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels; for `canvas`, `start` and `resize` also carry `pixelRatio` |
+| To the visual | `{"type":"start","width","height","theme","data"}`, with `canvas` for `kind` `canvas`; then `{"type":"theme","theme"}` and `{"type":"resize","width","height"}`. `width` and `height` are logical (CSS) pixels; for `canvas`, `start` and `resize` also carry `pixelRatio`. `start` carries `state` when an earlier renderer of this revision kept one (see [Pause and state](#pause-and-state)) |
 | To a `canvas` | the `pointer`, `key` and `wheel` messages of [Canvas input](#canvas-input) |
-| From the visual | `{"type":"ready"}` within 5 seconds, with an optional boolean `wheel`, or `{"type":"error","message"}` of at most 500 characters; while running, `{"type":"propose","label","message","values"}` |
+| From the visual | `{"type":"ready"}` within 5 seconds, with an optional boolean `wheel`, or `{"type":"error","message"}` of at most 500 characters; while running, `{"type":"propose","label","message","values"}` or `{"type":"state","state"}` |
 
 `theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
 is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
 stopped visual is not started again for that revision. No message submits or prompts; a failure is only reported
 as [Repair](#repair) describes.
+
+#### Pause and state
+
+A client may pause a running visual: off screen, or when the reader asks. PiFrame's own scripts around the program then
+hold its timers, frames and `performance.now()`, and go on from there on resume; a frame already asked for is still
+drawn, and a paused canvas gets no input. The program is not told. This saves work and is not a protection: a program
+that keeps its thread busy is still ended by the deadline.
+
+A client may also end a renderer that is off screen and start the program again later. A running program can keep its
+place with `state`: one JSON object, within the message limits above, which replaces the one before. The client gives
+it back as `state` in the next `start` of the same revision and to nothing else. It stays in the client's memory: it is
+never sent to the daemon or to Pi, and is gone when the client closes or the reader resets the visual. A program that
+sends none starts from the beginning.
 
 #### Canvas input
 

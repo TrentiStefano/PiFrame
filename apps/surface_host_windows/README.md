@@ -61,6 +61,18 @@ or `Escape`, and the wheel only to a visual that asked for it and has the focus.
 `test/libraries.mjs` ends in `libraries=pass`: every fixture of `native-visual-libraries` draws, only the named
 libraries are there, no library address loads anything, and the 3D cube turns when dragged.
 
+`test/lifecycle.mjs` ends in `lifecycle=pass`: a paused canvas or document, its style sheet animations included, draws
+nothing new, is not taken for hung after 12 seconds, and goes on when resumed; a program started again goes on from the
+state it kept. A small moving visual used 18% of a processor running and 0 to 2% paused, and kept 169 to 182 MiB. A start
+to `ready` took 324 to 331 ms (5 runs), so the app keeps a paused visual for 30 seconds and then ends it.
+
+`tools/harness/profile-visuals.mjs`, the app in profile mode at 1920x1032 with 60 turns and 20 visuals that never stop
+moving, two runs: scrolling, expanding and passing over them drew about 1420 frames, 2 of them over 16.7 ms (worst
+19.0 ms). At most 3 renderers were alive, with 516 to 523 MiB together; after each fast pass over the visuals 1 was left.
+In the same app the one visual on screen used 8.6% of a processor, 1.5% paused by the reader and 11.7% resumed, and the
+paused renderer of a visual that had been scrolled away was gone 35 seconds later. So the limit of 3 stays: it holds the
+memory near 0.5 GiB and costs no frames, and a fourth would add about 170 MiB for a visual that is seldom on screen.
+
 `test/memory.mjs`, private memory of the helper with its browser at 1200x640, 7 processes each: a small canvas, a
 slider page and 2000 particles about 185 MiB; with their libraries, Chart.js 200 MiB, Three.js 207 MiB and Mermaid
 304 MiB. The limit of 512 MiB per visual stays. A larger diagram or scene than the fixtures' takes more.

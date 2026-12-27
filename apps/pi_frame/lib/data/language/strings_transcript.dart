@@ -661,6 +661,10 @@ extension TranscriptStrings on AppStrings {
   String surfaceVisualLimit(int count) => isItalian
       ? 'In attesa: questo dispositivo esegue già $count visualizzazioni.'
       : 'Waiting: this device already runs $count visuals.';
+  String get surfaceVisualPaused => isItalian ? 'in pausa' : 'paused';
+  String get surfaceVisualPause => isItalian ? 'Metti in pausa la visualizzazione' : 'Pause the visual';
+  String get surfaceVisualResume => isItalian ? 'Riprendi la visualizzazione' : 'Resume the visual';
+  String get surfaceVisualReset => isItalian ? 'Ricomincia la visualizzazione' : 'Reset the visual';
   String get surfaceVisualStarting => isItalian ? 'Avvio della visualizzazione…' : 'Starting the visual…';
   String get surfaceVisualStartFailed =>
       isItalian ? 'Arrestata: non è stato possibile avviarla.' : 'Stopped: it could not start.';

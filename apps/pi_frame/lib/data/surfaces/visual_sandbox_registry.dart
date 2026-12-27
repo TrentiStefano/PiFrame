@@ -46,25 +46,46 @@ class VisualSandboxRegistry {
   }
 }
 
-/// The active renderers of this client. A visual holds a place only while it is on screen.
+/// How long a paused renderer off screen is kept for a reader who scrolls back.
+const visualIdleTimeout = Duration(seconds: 30);
+
+/// The renderers of this client. A visual off screen may keep its place idle until another one needs it.
 class VisualRendererPool extends ChangeNotifier {
-  final _holders = <Object>{};
+  /// Each with how to end it, while it is idle.
+  final _holders = <Object, VoidCallback?>{};
   var _disposed = false;
 
   bool acquire(Object holder, int limit) {
-    if (_holders.contains(holder)) return true;
-    if (_holders.length >= limit) return false;
-    _holders.add(holder);
+    if (!_holders.containsKey(holder) && _holders.length >= limit) {
+      // The one idle for the longest: the map keeps the order in which holders became idle.
+      final idle = _holders.entries.where((entry) => entry.value != null).firstOrNull;
+      if (idle == null) return false;
+      _holders.remove(idle.key);
+      idle.value!();
+    }
+    _holders[holder] = null;
     return true;
+  }
+
+  /// [holder] left the screen: [end] is called when another one needs its place.
+  void idle(Object holder, VoidCallback end) {
+    if (!_holders.containsKey(holder)) return;
+    _holders.remove(holder);
+    _holders[holder] = end;
+    // One that waits for a place can have this one's.
+    _announce();
   }
 
   void release(Object holder) {
     // Releasing happens while widgets are being removed, so the waiting ones are told afterwards.
-    if (!_holders.remove(holder)) return;
-    scheduleMicrotask(() {
-      if (!_disposed) notifyListeners();
-    });
+    if (!_holders.containsKey(holder)) return;
+    _holders.remove(holder);
+    _announce();
   }
+
+  void _announce() => scheduleMicrotask(() {
+    if (!_disposed) notifyListeners();
+  });
 
   @override
   void dispose() {
