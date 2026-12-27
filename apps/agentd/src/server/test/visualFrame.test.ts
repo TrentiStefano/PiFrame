@@ -282,6 +282,8 @@ test('the clock is the same text on the web and in both scripts of the Windows h
   }
 });
 
+type Hold = ((paused: boolean) => void) & { redraw: () => void };
+
 /** A scope with a hand-moved time, holding the clock. */
 function clockScope(held = true) {
   let now = 0;
@@ -301,10 +303,10 @@ function clockScope(held = true) {
     requestAnimationFrame: (run: (time: number) => void) => wait(run, 16, null),
     cancelAnimationFrame: drop
   };
-  const hold = vm.runInNewContext(`${clockOf(relay)}\nclock`) as (scope: unknown) => (paused: boolean) => void;
+  const hold = vm.runInNewContext(`${clockOf(relay)}\nclock`) as (scope: unknown) => Hold;
   return {
     scope,
-    hold: held ? hold(scope) : () => {},
+    hold: held ? hold(scope) : Object.assign(() => {}, { redraw() {} }),
     advance(milliseconds: number) {
       for (const end = now + milliseconds; now < end; now++) {
         for (const [id, entry] of [...waiting]) {
@@ -347,6 +349,32 @@ test('a pause holds timers, intervals, frames and the time, and a resume goes on
   assert.ok(frames > before + 2);
   assert.ok(drawn >= time - 16 && drawn < time + 200, String(drawn));
   assert.ok(heard.includes('timeout'));
+});
+
+test('a paused program draws one more frame when its colors or size changed', () => {
+  const { scope, hold, advance } = clockScope();
+  let frames = 0;
+  let ticks = 0;
+  const draw = () => {
+    frames += 1;
+    scope.requestAnimationFrame(draw);
+  };
+  scope.requestAnimationFrame(draw);
+  scope.setInterval(() => ticks++, 10);
+  hold(true);
+  advance(100);
+  const [before, time] = [frames, scope.performance.now()];
+  hold.redraw();
+  // A program that draws only on request asks in its own handler, which runs after the clock heard the message.
+  let asked = 0;
+  scope.requestAnimationFrame(() => asked++);
+  advance(200);
+  assert.deepEqual([frames, asked, ticks], [before + 1, 1, 0]);
+  assert.equal(scope.performance.now(), time);
+  hold(false);
+  hold.redraw();
+  advance(100);
+  assert.ok(frames > before + 3);
 });
 
 test('what a program cancels while paused stays cancelled', () => {

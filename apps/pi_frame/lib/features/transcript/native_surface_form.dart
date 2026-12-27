@@ -82,7 +82,7 @@ class NativeSurfaceFormControl extends ConsumerWidget {
         onChanged: disabled ? null : _update,
         contentPadding: EdgeInsets.zero,
       ),
-      SurfaceSelect(:final id, :final label, :final value, :final options, :final disabled) => _group(
+      SurfaceSelect(:final id, :final label, :final value, :final options, :final disabled) => _options(
         context,
         label,
         Wrap(
@@ -102,7 +102,7 @@ class NativeSurfaceFormControl extends ConsumerWidget {
           ],
         ),
       ),
-      SurfaceMultiSelect(:final id, :final label, :final value, :final options, :final disabled) => _group(
+      SurfaceMultiSelect(:final id, :final label, :final value, :final options, :final disabled) => _options(
         context,
         label,
         Wrap(
@@ -189,12 +189,23 @@ class NativeSurfaceFormControl extends ConsumerWidget {
     return Material(type: MaterialType.transparency, child: control);
   }
 
-  Widget _group(BuildContext context, String label, Widget child) => Column(
+  /// Options say what they are options of: a screen reader that lands on one hears the group.
+  Widget _options(BuildContext context, String label, Widget child) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: label,
+    child: _group(context, label, child, named: true),
+  );
+
+  Widget _group(BuildContext context, String label, Widget child, {bool named = false}) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: FrameSpace.x1,
     children: [
-      Text(label, style: FrameText.of(context).label.copyWith(color: context.tokens.textSecondary)),
+      ExcludeSemantics(
+        excluding: named,
+        child: Text(label, style: FrameText.of(context).label.copyWith(color: context.tokens.textSecondary)),
+      ),
       child,
     ],
   );

@@ -62,7 +62,7 @@ or `Escape`, and the wheel only to a visual that asked for it and has the focus.
 libraries are there, no library address loads anything, and the 3D cube turns when dragged.
 
 `test/lifecycle.mjs` ends in `lifecycle=pass`: a paused canvas or document, its style sheet animations included, draws
-nothing new, is not taken for hung after 12 seconds, and goes on when resumed; a program started again goes on from the
+nothing new but one frame when the theme or its size changes, is not taken for hung after 12 seconds, and goes on when resumed; a program started again goes on from the
 state it kept. A small moving visual used 18% of a processor running and 0 to 2% paused, and kept 169 to 182 MiB. A start
 to `ready` took 324 to 331 ms (5 runs), so the app keeps a paused visual for 30 seconds and then ends it.
 

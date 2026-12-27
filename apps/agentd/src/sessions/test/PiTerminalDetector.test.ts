@@ -4,13 +4,28 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawn } from 'node:child_process';
-import { forgetLastPiProcessScanForTesting, hasInteractivePiInCwd } from '../PiTerminalDetector.js';
+import { forgetLastPiProcessScanForTesting, hasInteractivePiInCwd, readPiProcesses } from '../PiTerminalDetector.js';
 
 // Room for two Windows scans at their 15 s limit (a busy machine), plus starting the fake terminal (#184).
 const SCAN_TEST_TIMEOUT_MS = 40_000;
 
 // Each test starts its own fake terminal, so a scan reused from the previous test would be stale.
 test.beforeEach(() => forgetLastPiProcessScanForTesting());
+
+test('a Pi process that ended during the scan does not make the answer unknown', () => {
+  const terminal = { pid: 1, cwd: 'C:\\repo\\', commandLine: 'node cli.js --session C:\\repo\\s.jsonl' };
+  const unread = { pid: 2, cwd: null, commandLine: 'node cli.js --version' };
+  const found = [{ cwd: 'C:\\repo\\', sessionRef: 'C:\\repo\\s.jsonl' }];
+  assert.deepEqual(
+    readPiProcesses([terminal, unread], () => false),
+    found
+  );
+  // One that still runs may be the owner.
+  assert.equal(
+    readPiProcesses([terminal, unread], () => true),
+    null
+  );
+});
 
 test('detects an interactive Pi CLI process in the session project', { timeout: SCAN_TEST_TIMEOUT_MS }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-terminal-owner-'));

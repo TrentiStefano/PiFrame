@@ -52,13 +52,15 @@ async function busy(host) {
   return { percent: Math.round(((to.cpuMs - from.cpuMs) / (to.at - from.at)) * 100), mb: to.mb };
 }
 
-const canvas = `onmessage = ({ data: message }) => {
+const canvas = `let background = '#000';
+onmessage = ({ data: message }) => {
+  if (message.type === 'theme') background = message.theme.background;
   if (message.type !== 'start') return;
   const context = message.canvas.getContext('2d');
   let step = message.state ? message.state.step : 0;
   const draw = () => {
     step += 1;
-    context.fillStyle = '#000';
+    context.fillStyle = background;
     context.fillRect(0, 0, message.width, message.height);
     context.fillStyle = '#fff';
     context.fillRect(step % message.width, 0, 9, message.height);
@@ -103,6 +105,10 @@ async function lifecycle(kind, source) {
   // The supervisor still takes a little.
   const cost = `${running.percent}% of a processor running, ${paused.percent}% paused, ${paused.mb} MiB`;
   check(`${kind}.paused-is-idle`, paused.percent <= 5, cost);
+  const before = await snapshot(host);
+  host.post({ type: 'theme', theme: { ...theme, background: '#803030' } });
+  await sleep(300);
+  check(`${kind}.paused-follows-the-theme`, (await snapshot(host)) !== before && !(await moves(host)));
   host.lines.length = 0;
   await sleep(HUNG_MS);
   check(`${kind}.paused-is-not-taken-for-hung`, !host.lines.some((l) => l.startsWith('gone=')));

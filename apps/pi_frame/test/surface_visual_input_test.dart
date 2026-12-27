@@ -69,6 +69,22 @@ void main() {
     for (final line in channel.sent) jsonDecode(line) as Map<String, dynamic>,
   ];
 
+  testWidgets('a canvas that has the keys shows the focus ring until Esc', (tester) async {
+    await show(tester);
+    Border? ring() {
+      final box = tester.widget<DecoratedBox>(find.ancestor(of: renderer, matching: find.byType(DecoratedBox)).first);
+      return (box.decoration as BoxDecoration).border as Border?;
+    }
+
+    expect(ring(), isNull);
+    await tester.tap(renderer);
+    await tester.pump();
+    expect((ring()?.top.color, ring()?.top.width), (FrameTokens.dark.focusRing, 2));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(ring(), isNull);
+  });
+
   testWidgets('a visual hears nothing of a finger that was lifted', (tester) async {
     final channel = await show(tester);
     final at = tester.getTopLeft(renderer) + const Offset(10, 20);

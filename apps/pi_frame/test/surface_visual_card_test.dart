@@ -57,6 +57,7 @@ Widget _app(
   FrameTokens tokens = FrameTokens.dark,
   ScrollController? scroll,
   VisualPlatform platform = VisualPlatform.windows,
+  bool reducedMotion = false,
 }) => ProviderScope(
   overrides: [
     visualPlatformProvider.overrideWithValue(platform),
@@ -65,6 +66,10 @@ Widget _app(
   ],
   child: MaterialApp(
     theme: ThemeData(extensions: [tokens]),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
+      child: child!,
+    ),
     home: Scaffold(
       body: SingleChildScrollView(controller: scroll, child: child),
     ),
@@ -94,6 +99,78 @@ void main() {
     await tester.pump();
     expect(find.textContaining(_source, findRichText: true), findsOneWidget);
     expect(backend.channels, isEmpty);
+  });
+
+  testWidgets('with reduced motion a moving visual shows its first picture and waits for the reader', (tester) async {
+    const moving = 'onmessage = () => requestAnimationFrame(() => {});';
+    Future<FakeVisualChannel> open(String source, {bool reduced = true}) async {
+      final backend = FakeVisualSandbox();
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: UniqueKey(),
+          child: _app(
+            _surface(_call(source: source)),
+            backend: backend,
+            reducedMotion: reduced,
+          ),
+        ),
+      );
+      await _settle(tester);
+      backend.channels.single.ready();
+      await _settle(tester);
+      return backend.channels.single;
+    }
+
+    final channel = await open(moving);
+    expect(channel.start.theme['reducedMotion'], isTrue);
+    expect(channel.sent, ['{"type":"pause"}']);
+    expect(find.textContaining('paused'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('surface-visual-pause')));
+    await _settle(tester);
+    expect(channel.sent.last, '{"type":"resume"}');
+
+    // One that honors the setting itself, one that does not move, and one for a reader without the setting.
+    for (final (source, reduced) in [
+      ('$moving // theme.reducedMotion', true),
+      ('new Chart(c, { options: { animation: false } }); setTimeout(() => {}, 1);', true),
+      (moving, false),
+    ]) {
+      final channel = await open(source, reduced: reduced);
+      expect(channel.start.theme['reducedMotion'], reduced);
+      expect(channel.sent, isEmpty, reason: source);
+    }
+  });
+
+  testWidgets('turning reduced motion on pauses a visual that is running, unless the reader chose', (tester) async {
+    final backend = FakeVisualSandbox();
+    final child = _surface(_call(source: 'requestAnimationFrame(() => {})'));
+    Future<void> show({required bool reduced}) async {
+      await tester.pumpWidget(_app(child, backend: backend, reducedMotion: reduced));
+      await _settle(tester);
+    }
+
+    await show(reduced: false);
+    final channel = backend.channels.single..ready();
+    await _settle(tester);
+    await show(reduced: true);
+    expect(channel.sent, contains('{"type":"pause"}'));
+    expect(channel.sent.where((message) => message.contains('"reducedMotion":true')), hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('surface-visual-pause')));
+    await _settle(tester);
+    await show(reduced: false);
+    await show(reduced: true);
+    expect(channel.sent.where((message) => message == '{"type":"pause"}'), hasLength(1));
+  });
+
+  testWidgets('a visual that fails says so to a screen reader', (tester) async {
+    final handle = tester.ensureSemantics();
+    final backend = FakeVisualSandbox();
+    await tester.pumpWidget(_app(_surface(_call()), backend: backend));
+    await _settle(tester);
+    backend.channels.single.say('not a message');
+    await _settle(tester);
+    expect(tester.getSemantics(find.textContaining('does not accept')).flagsCollection.isLiveRegion, isTrue);
+    handle.dispose();
   });
 
   testWidgets('no platform has a verified backend', (tester) async {

@@ -67,25 +67,30 @@
         frames.delete(id);
       };
     }
-    return (hold) => {
-      if (hold === paused) return;
-      paused = hold;
-      if (hold) {
+    const release = (table, start) => {
+      for (const entry of table.values()) {
+        if (!entry.held) continue;
+        entry.held = false;
+        entry.real = start(entry);
+      }
+    };
+    const releaseFrames = () => release(frames, (entry) => frame(entry.start));
+    const hold = (next) => {
+      if (next === paused) return;
+      paused = next;
+      if (paused) {
         since = now();
         return;
       }
       lost += now() - since;
-      for (const [table, start] of [
-        [timers, (entry) => later(entry.start, 0)],
-        [frames, (entry) => frame(entry.start)]
-      ]) {
-        for (const entry of table.values()) {
-          if (!entry.held) continue;
-          entry.held = false;
-          entry.real = start(entry);
-        }
-      }
+      release(timers, (entry) => later(entry.start, 0));
+      releaseFrames();
     };
+    // New colors or another size need a new picture: once the program heard of them, the frames it waits for are drawn.
+    hold.redraw = () => {
+      if (paused) later(() => paused && releaseFrames(), 0);
+    };
+    return hold;
   };
   // clock end
   // In an exported file `window` is a stand-in for the host's, and only `self` is the program's own scope.
@@ -121,6 +126,7 @@
       root.style.background = data.theme.background;
     }
     window.dispatchEvent(new MessageEvent('message', { data }));
+    if (data.type === 'theme' || data.type === 'resize') hold.redraw();
   });
   // The wheel goes on to the chat once the document cannot scroll any further.
   window.addEventListener('wheel', (event) => {

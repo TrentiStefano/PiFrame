@@ -72,6 +72,35 @@ public static class PiFrameProcessDirectory {
   }
 }`;
 
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // Another user's process answers EPERM.
+    return (error as NodeJS.ErrnoException).code !== 'ESRCH';
+  }
+}
+
+interface ScannedProcess {
+  pid: number;
+  cwd: string | null;
+  commandLine: string;
+}
+
+/**
+ * The Pi processes of a Windows scan, or null when the folder of one that still runs is unknown. One that ended while
+ * the scan read it, such as the daemon's own `pi --version`, owns no session.
+ */
+export function readPiProcesses(scanned: ScannedProcess[], running = isRunning): PiProcessInfo[] | null {
+  const result: PiProcessInfo[] = [];
+  for (const { pid, cwd, commandLine } of scanned) {
+    if (cwd) result.push({ cwd, sessionRef: sessionReference(commandLine) });
+    else if (running(pid)) return null;
+  }
+  return result;
+}
+
 async function windowsPiProcesses(): Promise<PiProcessInfo[] | null> {
   const encodedScript = Buffer.from(
     `
@@ -100,13 +129,8 @@ ConvertTo-Json -InputObject $items -Compress
       ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encodedScript],
       { timeout: WINDOWS_SCAN_TIMEOUT_MS, windowsHide: true, maxBuffer: 1024 * 1024 }
     );
-    const parsed = JSON.parse(stdout.trim() || '[]');
-    const processes = Array.isArray(parsed) ? parsed : [parsed];
-    if (processes.some((item) => typeof item.cwd !== 'string' || item.cwd.length === 0)) return null;
-    return processes.map((item) => ({
-      cwd: item.cwd as string,
-      sessionRef: sessionReference(String(item.commandLine ?? ''))
-    }));
+    const parsed = JSON.parse(stdout.trim() || '[]') as ScannedProcess | ScannedProcess[];
+    return readPiProcesses(Array.isArray(parsed) ? parsed : [parsed]);
   } catch {
     return null;
   }

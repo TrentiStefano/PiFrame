@@ -118,7 +118,7 @@ const _page = r'''
   const size = () => ({ width: frame.clientWidth, height: frame.clientHeight });
   frame.addEventListener('load', () => {
     if (canvas) send({ type: 'load-worker', source: file.source, libraries: file.libraries });
-    send({ type: 'start', ...size(), theme: file.theme, data: file.data });
+    send({ type: 'start', ...size(), theme: { ...file.theme, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches }, data: file.data });
     addEventListener('resize', () => send({ type: 'resize', ...size() }));
     frame.focus();
   }, { once: true });

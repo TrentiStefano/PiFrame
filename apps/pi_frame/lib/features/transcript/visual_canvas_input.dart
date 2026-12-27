@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
 
 import '../../data/surfaces/visual_sandbox.dart';
+import '../../ui/frame_focus.dart';
 
 /// The largest step of the wheel one message carries.
 const _maxWheelStep = 1000.0;
@@ -208,7 +209,8 @@ class _VisualCanvasInputState extends State<VisualCanvasInput> {
           child: DecoratedBox(
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
-              border: Border.all(color: tokens.accent.withValues(alpha: _focus.hasFocus ? 1 : 0)),
+              // Also after a click: it shows that the keys go to the visual until Esc.
+              border: _focus.hasFocus ? Border.all(color: tokens.focusRing, width: FrameFocusRing.ringWidth) : null,
             ),
             child: widget.child,
           ),

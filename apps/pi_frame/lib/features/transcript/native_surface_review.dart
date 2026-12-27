@@ -148,40 +148,50 @@ class NativeSurfaceFileTree extends ConsumerWidget {
           'renamed' => (strings.surfaceFileRenamed, FrameStatusTone.warning),
           _ => (strings.surfaceFileUnchanged, FrameStatusTone.neutral),
         };
+        final status = FrameStatusTag(label: label, tone: tone);
         rows.add(
           row(
             depth,
-            Row(
-              spacing: FrameSpace.x2,
-              children: [
-                Checkbox(
-                  key: ValueKey('surface-tree-${tree.id}-select-${file.path}'),
-                  semanticLabel: strings.surfaceFileSelect(file.path),
-                  activeColor: tokens.accent,
-                  visualDensity: VisualDensity.compact,
-                  value: state.selected.contains(file.path),
-                  onChanged: (checked) => view.change(() {
-                    if (checked ?? false) {
-                      state.selected.add(file.path);
-                    } else {
-                      state.selected.remove(file.path);
-                    }
-                  }),
-                ),
-                FileIcon(path: file.path),
-                Expanded(
-                  child: Tooltip(
-                    message: file.path,
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.mono.copyWith(color: tokens.textPrimary),
-                    ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // A narrow row, or large text, leaves the name no room beside its status.
+                final stacked = constraints.maxWidth < MediaQuery.textScalerOf(context).scale(_statusBesideName);
+                final label = Tooltip(
+                  message: file.path,
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.mono.copyWith(color: tokens.textPrimary),
                   ),
-                ),
-                FrameStatusTag(label: label, tone: tone),
-              ],
+                );
+                return Row(
+                  spacing: FrameSpace.x2,
+                  children: [
+                    Checkbox(
+                      key: ValueKey('surface-tree-${tree.id}-select-${file.path}'),
+                      semanticLabel: strings.surfaceFileSelect(file.path),
+                      activeColor: tokens.accent,
+                      visualDensity: VisualDensity.compact,
+                      value: state.selected.contains(file.path),
+                      onChanged: (checked) => view.change(() {
+                        if (checked ?? false) {
+                          state.selected.add(file.path);
+                        } else {
+                          state.selected.remove(file.path);
+                        }
+                      }),
+                    ),
+                    FileIcon(path: file.path),
+                    Expanded(
+                      child: stacked
+                          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [label, status])
+                          : label,
+                    ),
+                    if (!stacked) status,
+                  ],
+                );
+              },
             ),
           ),
         );
@@ -209,6 +219,9 @@ class NativeSurfaceFileTree extends ConsumerWidget {
     );
   }
 }
+
+/// The narrowest file row, at the normal text size, that shows the status beside the name.
+const _statusBesideName = FrameSpace.x12 * 6;
 
 class NativeSurfaceFileReference extends ConsumerWidget {
   const NativeSurfaceFileReference({super.key, required this.reference, required this.onOpen});

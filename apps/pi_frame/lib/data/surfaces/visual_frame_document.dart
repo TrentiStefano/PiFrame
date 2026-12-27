@@ -89,25 +89,30 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
         frames.delete(id);
       };
     }
-    return (hold) => {
-      if (hold === paused) return;
-      paused = hold;
-      if (hold) {
+    const release = (table, start) => {
+      for (const entry of table.values()) {
+        if (!entry.held) continue;
+        entry.held = false;
+        entry.real = start(entry);
+      }
+    };
+    const releaseFrames = () => release(frames, (entry) => frame(entry.start));
+    const hold = (next) => {
+      if (next === paused) return;
+      paused = next;
+      if (paused) {
         since = now();
         return;
       }
       lost += now() - since;
-      for (const [table, start] of [
-        [timers, (entry) => later(entry.start, 0)],
-        [frames, (entry) => frame(entry.start)]
-      ]) {
-        for (const entry of table.values()) {
-          if (!entry.held) continue;
-          entry.held = false;
-          entry.real = start(entry);
-        }
-      }
+      release(timers, (entry) => later(entry.start, 0));
+      releaseFrames();
     };
+    // New colors or another size need a new picture: once the program heard of them, the frames it waits for are drawn.
+    hold.redraw = () => {
+      if (paused) later(() => paused && releaseFrames(), 0);
+    };
+    return hold;
   };
   // clock end
 
@@ -133,6 +138,8 @@ canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
       } else if (event.data && typeof event.data.pfPaused === 'boolean') {
         event.stopImmediatePropagation();
         hold(event.data.pfPaused);
+      } else if (event.data && (event.data.type === 'theme' || event.data.type === 'resize')) {
+        hold.redraw();
       }
     });
     self.Worker = undefined;

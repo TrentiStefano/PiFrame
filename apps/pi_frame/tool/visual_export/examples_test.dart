@@ -41,7 +41,7 @@ void main() {
             title: title ?? name,
             alternative: 'The $name example.',
             visual: visual,
-            theme: visualThemeOf(tokens),
+            theme: visualThemeOf(tokens, reducedMotion: false),
             host: read.host,
             notices: (unsupported: 'This browser cannot run this program.', failed: 'The program stopped:'),
             libraries: read.libraries,

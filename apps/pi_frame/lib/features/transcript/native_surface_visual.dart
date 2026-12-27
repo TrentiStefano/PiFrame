@@ -18,6 +18,7 @@ import '../../domain/session/surface_visual.dart';
 import '../../ui/frame_control_scale.dart';
 import '../../ui/frame_icon_action.dart';
 import '../../ui/frame_linear_progress.dart';
+import '../../ui/motion.dart';
 import 'native_surface_proposal.dart';
 import 'native_surface_repair.dart';
 import 'native_surface_source.dart';
@@ -40,8 +41,8 @@ class _VisualState extends SurfaceComponentState {
   /// What the program asked to keep, given to its next renderer. It stays in this client's memory.
   Map<String, dynamic>? saved;
 
-  /// The reader paused it.
-  var paused = false;
+  /// What the reader chose; without a choice, reduced motion decides.
+  bool? paused;
 
   /// Raised by a reset: a renderer started before it is stale.
   var run = 0;
@@ -50,7 +51,7 @@ class _VisualState extends SurfaceComponentState {
   var proposed = false;
 
   @override
-  bool get isPristine => failure == null && saved == null && !paused;
+  bool get isPristine => failure == null && saved == null && paused == null;
 
   @override
   _VisualState copy() => _VisualState();
@@ -58,6 +59,14 @@ class _VisualState extends SurfaceComponentState {
 
 /// Whether a program can move by itself, so that pausing it means something.
 final _moves = RegExp(r'requestAnimationFrame|setInterval|setTimeout|setAnimationLoop|animat|@keyframes');
+
+/// Whether a program moves on its own and shows no sign of honoring reduced motion itself. A timer alone is no sign of
+/// movement, and neither is a library told not to animate.
+bool _movesAnyway(String source) =>
+    !source.contains(RegExp('reducedMotion|prefers-reduced-motion')) &&
+    source
+        .replaceAll(RegExp(r'animation\s*:\s*false'), '')
+        .contains(RegExp(r'requestAnimationFrame|setInterval|setAnimationLoop|animat|@keyframes'));
 
 /// The card body of a custom visual. It is framed and labelled apart from PiFrame's own controls, and shows either a
 /// renderer of a verified backend or why none runs. The source is only ever displayed as text otherwise.
@@ -105,6 +114,11 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
   var _width = 0.0;
 
   _VisualState get _run => widget.view.component('_visual', _VisualState.new);
+
+  var _reducedMotion = false;
+
+  /// With reduced motion a visual that would move anyway shows its first picture and waits for the reader.
+  bool get _paused => _run.paused ?? (_reducedMotion && _movesAnyway(widget.visual.source));
 
   /// What this card lets an export take a picture with.
   Future<Uint8List?> Function()? _still;
@@ -201,7 +215,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
       _idle?.cancel();
       _idle = null;
       _pool.acquire(this, ref.read(surfaceDeviceSettingsProvider).maxActiveRenderers);
-      session.paused = _run.paused;
+      session.paused = _paused;
       if (!mapEquals(session.theme, _theme)) session.updateTheme(_theme);
       return;
     }
@@ -232,7 +246,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
             ),
             onState: (state) => run.saved = state,
           )
-          ..paused = run.paused
+          ..paused = _paused
           ..addListener(_sessionChanged);
     setState(() {
       _waiting = false;
@@ -257,12 +271,12 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     if (mounted) setState(() {});
   }
 
-  void _togglePaused() => widget.view.change(() => _run.paused = !_run.paused);
+  void _togglePaused() => widget.view.change(() => _run.paused = !_paused);
 
   void _reset() => widget.view.change(
     () => _run
       ..saved = null
-      ..paused = false
+      ..paused = null
       ..run += 1,
   );
 
@@ -328,12 +342,16 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
     final limit = ref.watch(surfaceDeviceSettingsProvider.select((settings) => settings.maxActiveRenderers));
     // A released place lets a waiting visual start.
     ref.watch(visualRendererPoolProvider);
-    _theme = visualThemeOf(tokens);
+    _reducedMotion = FrameMotion.reduced(context);
+    _theme = visualThemeOf(tokens, reducedMotion: _reducedMotion);
     _schedule();
 
-    Widget status(String value) => Padding(
+    Widget status(String value, {bool live = false}) => Padding(
       padding: const EdgeInsets.only(top: FrameSpace.x2),
-      child: Text(value, style: text.body.copyWith(color: tokens.textSecondary)),
+      child: Semantics(
+        liveRegion: live,
+        child: Text(value, style: text.body.copyWith(color: tokens.textSecondary)),
+      ),
     );
 
     return ListenableBuilder(
@@ -362,7 +380,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                   const SizedBox(width: FrameSpace.x2),
                   Expanded(
                     child: Text(
-                      run.paused
+                      _paused
                           ? '${strings.surfaceVisualLabel} · ${strings.surfaceVisualPaused}'
                           : strings.surfaceVisualLabel,
                       style: text.label.copyWith(color: tokens.textMuted),
@@ -372,8 +390,8 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                     if (_moves.hasMatch(widget.visual.source))
                       FrameIconAction(
                         key: const ValueKey('surface-visual-pause'),
-                        icon: run.paused ? FrameIcons.play : FrameIcons.pause,
-                        tooltip: run.paused ? strings.surfaceVisualResume : strings.surfaceVisualPause,
+                        icon: _paused ? FrameIcons.play : FrameIcons.pause,
+                        tooltip: _paused ? strings.surfaceVisualResume : strings.surfaceVisualPause,
                         onPressed: session?.phase == VisualSandboxPhase.running ? _togglePaused : null,
                       ),
                     FrameIconAction(
@@ -400,7 +418,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        status(_failureText(strings, failure)),
+                        status(_failureText(strings, failure), live: true),
                         NativeSurfaceRepair(
                           sessionId: widget.sessionId,
                           surface: widget.surface,
@@ -412,7 +430,7 @@ class _CustomVisualState extends ConsumerState<CustomVisual> {
                     ),
                   )
                 else
-                  status(_failureText(strings, failure))
+                  status(_failureText(strings, failure), live: true)
               else ...[
                 if (_waiting && session == null) status(strings.surfaceVisualLimit(limit)),
                 if (session != null)
