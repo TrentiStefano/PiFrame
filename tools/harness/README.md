@@ -203,6 +203,10 @@ the first revision of a canvas fails, the run waits for the app's report, and a 
 platform that runs the visual. That the report is bounded and reaches only its own run is covered by
 `apps/agentd/src/commands/test/SurfaceRepair.test.ts` and `apps/agentd/src/pi/test/SurfaceRepair.test.ts`.
 
+`node tools/harness/profile-visuals.mjs` measures a long chat of moving visuals in a profile build of the Windows app:
+frame times while scrolling, expanding and passing over them, and the renderers alive with their memory. The results are
+in the [helper's README](../../apps/surface_host_windows/README.md#evidence).
+
 For proposals and canvas input, start with `--scenario native-visual-actions`, open **Workspace implementation** and
 send any prompt: the drawing calls itself a harmless preview while the row above it suggests another action. Tap
 `key:surface-proposal-review` to read it, then `key:surface-submission-send` or **Cancel**. The harness cannot click

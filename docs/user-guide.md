@@ -260,6 +260,15 @@ wheel scrolls the chat, unless the drawing asked for it and you have clicked int
 scrolls the chat. On Windows a visual that is a web page can also be clicked and typed into. If such a page writes to the clipboard, PiFrame empties the
 clipboard and stops the visual, so what you had copied before is lost.
 
+A visual off screen is paused, and one left off screen for half a minute is closed to free its memory; in a browser it is
+closed as soon as it leaves the screen. Scrolling back shows it again. If its program saves your place, as Pi is asked to
+do, it returns as you left it; otherwise it starts from the beginning. At most three visuals run at once, those on
+screen first.
+
+The buttons at the top of a visual are PiFrame's: **Pause the visual** holds its movement until you choose **Resume the
+visual**, and is there only for a visual that can move by itself. **Reset the visual** starts it from the beginning. Your
+place is kept on this device only until PiFrame closes.
+
 A visual cannot send anything to Pi. It can suggest an action, shown by PiFrame above the visual as **Suggested by the
 visual** with a short name. **Review…** opens PiFrame's confirmation with the exact message and values that would be
 sent; nothing goes to Pi until you press **Send** there, and **Cancel** drops it. The visual's program wrote that text,

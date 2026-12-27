@@ -53,6 +53,8 @@ $sources = 'Program', 'Surface', 'ParentWindow', 'UnseenForm', 'ParentInput', 'P
     ForEach-Object { Join-Path $PSScriptRoot "$_.cs" }
 $resources = 'document.js', 'canvas.js', 'canvas.html' |
     ForEach-Object { "/resource:$(Join-Path $PSScriptRoot "web/$_"),$_" }
+# MSBuild sets this for C++. The helper links nothing native, and a folder in it that does not exist is a warning.
+$env:LIB = $null
 $define = if ($Probe) { '/define:PROBE' } else { '/define:SHIPPED' }
 & $csc /nologo /warnaserror /optimize+ /platform:x64 /target:winexe $define "/out:$OutDir\PiFrameSurfaceHost.exe" `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll `

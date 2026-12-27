@@ -157,23 +157,95 @@ void main() {
     expect(backend.channels, hasLength(1));
   });
 
-  testWidgets('a visual off screen is released and started again when it returns', (tester) async {
-    final backend = FakeVisualSandbox();
+  Future<(FakeVisualSandbox, ScrollController)> scrolled(
+    WidgetTester tester, {
+    FakeVisualSandbox? backend,
+    String source = 'requestAnimationFrame(draw)',
+  }) async {
+    final used = backend ?? FakeVisualSandbox();
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
-    final column = Column(children: [_surface(_call()), const SizedBox(height: 3000)]);
-    await tester.pumpWidget(_app(column, backend: backend, scroll: scroll));
+    final column = Column(
+      children: [
+        _surface(_call(source: source)),
+        const SizedBox(height: 3000),
+      ],
+    );
+    await tester.pumpWidget(_app(column, backend: used, scroll: scroll));
     await _settle(tester);
-    backend.channels.single.ready();
+    used.channels.single.ready();
+    await _settle(tester);
+    return (used, scroll);
+  }
+
+  testWidgets('a visual off screen is paused, and goes on when it returns soon', (tester) async {
+    final (backend, scroll) = await scrolled(tester);
     scroll.jumpTo(2000);
     await _settle(tester);
-    expect(backend.running, isEmpty);
+    expect(backend.running.single.sent, ['{"type":"pause"}']);
+    await tester.pump(visualIdleTimeout ~/ 2);
     scroll.jumpTo(0);
     await _settle(tester);
-    expect((backend.channels.length, backend.running.length), (2, 1));
+    await tester.pump(visualIdleTimeout);
+    expect(backend.channels, hasLength(1));
+    expect(backend.running.single.sent, ['{"type":"pause"}', '{"type":"resume"}']);
     // A deleted or closed session takes its cards, and their renderers, with it.
     await tester.pumpWidget(_app(const SizedBox(), backend: backend));
     expect(backend.running, isEmpty);
+  });
+
+  testWidgets('a visual left off screen is ended, and starts again with what it kept', (tester) async {
+    final (backend, scroll) = await scrolled(tester);
+    expect(backend.channels.single.start.state, isNull);
+    backend.channels.single.say('{"type":"state","state":{"angle":3}}');
+    scroll.jumpTo(2000);
+    await _settle(tester);
+    await tester.pump(visualIdleTimeout);
+    expect(backend.running, isEmpty);
+    scroll.jumpTo(0);
+    await _settle(tester);
+    expect(backend.running.single.start.state, {'angle': 3});
+  });
+
+  testWidgets('a frame of a browser ends with its view, so it is not kept idle', (tester) async {
+    final (backend, scroll) = await scrolled(tester, backend: FakePaintedSandbox());
+    scroll.jumpTo(2000);
+    await _settle(tester);
+    expect(backend.running, isEmpty);
+  });
+
+  testWidgets('the reader pauses, resumes and resets a visual, and a pause outlives its renderer', (tester) async {
+    final (backend, scroll) = await scrolled(tester);
+    final first = backend.channels.single..say('{"type":"state","state":{"angle":3}}');
+    await tester.tap(find.byTooltip('Pause the visual'));
+    await _settle(tester);
+    expect(first.sent, ['{"type":"pause"}']);
+    expect(find.textContaining('· paused'), findsOneWidget);
+
+    scroll.jumpTo(2000);
+    await _settle(tester);
+    await tester.pump(visualIdleTimeout);
+    scroll.jumpTo(0);
+    await _settle(tester);
+    final second = backend.running.single..ready();
+    await _settle(tester);
+    expect(second.start.state, {'angle': 3});
+    expect(second.sent, ['{"type":"pause"}']);
+    await tester.tap(find.byTooltip('Resume the visual'));
+    await _settle(tester);
+    expect(second.sent.last, '{"type":"resume"}');
+
+    await tester.tap(find.byTooltip('Reset the visual'));
+    await _settle(tester);
+    expect(second.stopped, isTrue);
+    expect(backend.running.single.start.state, isNull);
+    expect(find.byTooltip('Pause the visual'), findsOneWidget);
+  });
+
+  testWidgets('a visual that does not move by itself has no pause', (tester) async {
+    await scrolled(tester, source: 'onmessage = () => {};');
+    expect(find.byTooltip('Pause the visual'), findsNothing);
+    expect(find.byTooltip('Reset the visual'), findsOneWidget);
   });
 
   testWidgets('a visual keeps its room before it runs, so a jump past it stays put', (tester) async {

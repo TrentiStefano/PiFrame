@@ -1,12 +1,15 @@
 // A headless Firefox driven over its own WebDriver BiDi port: Playwright needs a patched Firefox of its own, and this
 // uses the installed one (PF_FIREFOX overrides the path) with a throwaway profile. Nothing appears on the desktop.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 const FIREFOX = process.env.PF_FIREFOX || 'C:/Program Files/Mozilla Firefox/firefox.exe';
 const START_TIMEOUT_MS = 60_000;
+const CLEANUP_ATTEMPTS = 20;
+const CLEANUP_PAUSE_MS = 500;
 const PREFERENCES = [
   ['browser.shell.checkDefaultBrowser', false],
   ['browser.startup.homepage_override.mstone', 'ignore'],
@@ -116,7 +119,15 @@ export async function launchFirefox({ preferences = [], events = [], onEvent } =
           child.kill();
         }
       }
-      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+      // Windows refuses to delete the profile until the last Firefox process has let go of it.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          return await rm(profile, { recursive: true, force: true });
+        } catch (error) {
+          if (attempt === CLEANUP_ATTEMPTS) throw error;
+          await new Promise((resolve) => setTimeout(resolve, CLEANUP_PAUSE_MS));
+        }
+      }
     }
   };
 }

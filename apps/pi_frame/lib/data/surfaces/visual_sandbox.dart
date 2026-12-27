@@ -32,6 +32,7 @@ class VisualStart {
     required this.height,
     this.label = '',
     this.libraries = const [],
+    this.state,
     this.abandoned,
   });
 
@@ -44,6 +45,9 @@ class VisualStart {
 
   /// What the renderer loads before the program, from the app's own assets (visual_libraries.dart).
   final List<VisualLibrary> libraries;
+
+  /// What an earlier renderer of the same program last asked to keep. Only ever given back to that program.
+  final Map<String, dynamic>? state;
 
   /// Whether nobody waits for this renderer any more, for a backend that prepares before it starts a process.
   final bool Function()? abandoned;
@@ -84,10 +88,13 @@ enum VisualFailure { startFailed, noResponse, badMessage, messageTooLarge, tooMa
 
 enum VisualSandboxPhase { starting, running, failed, stopped }
 
-/// The restricted bridge of one visual. It accepts only `ready`, `error` and `propose`, within a size and rate budget.
+/// The restricted bridge of one visual. It accepts only `ready`, `error`, `propose` and `state`, within a size and rate budget.
 /// A proposal is only shown: no message makes Pi or PiFrame do anything. Anything else stops the renderer for good.
 class VisualSandboxSession extends ChangeNotifier {
-  VisualSandboxSession(this._backend, this._start);
+  VisualSandboxSession(this._backend, this._start, {this.onState});
+
+  /// Hears what the program asks to keep for its next renderer.
+  final ValueChanged<Map<String, dynamic>>? onState;
 
   final VisualSandboxBackend _backend;
   final VisualStart _start;
@@ -141,9 +148,22 @@ class VisualSandboxSession extends ChangeNotifier {
   /// Whether the visual asked for the wheel when it said it was ready.
   bool get wantsWheel => _wantsWheel;
 
-  /// One pointer, wheel or key message of PiFrame's own relay.
+  var _paused = false;
+
+  /// Whether PiFrame holds the timers and frames of the program. One paused while starting still draws its first frame.
+  bool get paused => _paused;
+
+  set paused(bool value) {
+    if (value == _paused) return;
+    _paused = value;
+    if (_phase == VisualSandboxPhase.running) _sendPaused();
+  }
+
+  void _sendPaused() => _send({'type': _paused ? 'pause' : 'resume'});
+
+  /// One pointer, wheel or key message of PiFrame's own relay. A paused visual gets none.
   void sendInput(Map<String, Object> message) {
-    if (_phase == VisualSandboxPhase.running) _send(message);
+    if (_phase == VisualSandboxPhase.running && !_paused) _send(message);
   }
 
   bool get isOver => _phase == VisualSandboxPhase.failed || _phase == VisualSandboxPhase.stopped;
@@ -227,6 +247,9 @@ class VisualSandboxSession extends ChangeNotifier {
         final proposal = VisualProposal.parse(decoded);
         if (proposal == null) return _fail(VisualFailure.badMessage);
         _offer(proposal);
+      case {'type': 'state', 'state': final Map<String, dynamic> state}
+          when _phase == VisualSandboxPhase.running && (decoded as Map).length == 2:
+        onState?.call(state);
       case {'type': 'error', 'message': final String text}
           when (decoded as Map).length == 2 && text.length <= _maxErrorLength:
         _errorText = text;
@@ -244,6 +267,7 @@ class VisualSandboxSession extends ChangeNotifier {
     if (theme != null) _send({'type': 'theme', 'theme': theme});
     final size = _size;
     if (size != null) _send(size);
+    if (_paused) _sendPaused();
     notifyListeners();
   }
 

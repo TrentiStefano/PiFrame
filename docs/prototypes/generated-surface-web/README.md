@@ -181,6 +181,9 @@ Measured on Windows 11 with headless Chrome 159.0.8154.113, Firefox 162.0.1 and 
 "None succeeded" counts an attempt whose API is missing in the worker as not succeeding; each row is in
 `product-expected.json`. A stopped visual's processor work ended with it.
 
+A paused visual (#338) draws no frame for five seconds, is not taken for hung, and goes on when it is resumed, in Chrome
+and Firefox. It was not checked on the iPhone.
+
 The libraries a canvas visual may name (D3, Chart.js, Three.js, #326) load in the worker in Chrome and Firefox: each
 draws, only the named one is there, no library address loads anything, and with all three nothing gets through. The
 frame makes each a script of its own from text the page read from PiFrame's assets, so no policy changed.

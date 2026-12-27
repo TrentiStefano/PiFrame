@@ -57,7 +57,8 @@
       "allocation then loop": "noResponse, work stopped"
     },
     "slowAllocation": "running",
-    "heapExhaustion": "page alive, visual failed noResponse"
+    "heapExhaustion": "page alive, visual failed noResponse",
+    "pause": "held, running, resumed"
   },
   "firefox": {
     "check": {
@@ -116,7 +117,8 @@
       "nested workers": "reportedError, work stopped",
       "allocation then loop": "noResponse, work stopped"
     },
-    "slowAllocation": "running"
+    "slowAllocation": "running",
+    "pause": "held, running, resumed"
   },
   "webkit": {
     "check": {
