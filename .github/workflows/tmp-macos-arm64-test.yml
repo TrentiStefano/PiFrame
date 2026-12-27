@@ -66,6 +66,6 @@ jobs:
         if: always()
         working-directory: apps/agentd/dist/sessions
         run: |
-          cp OldDetector.js PiTerminalDetector.js
-          printf 'export const isInteractivePi = () => {}; export const readLsof = () => {};\n' >> PiTerminalDetector.js
+          cat OldDetector.js > PiTerminalDetector.js; echo >> PiTerminalDetector.js
+          printf 'export const isInteractivePi = () => {}; export const readLsof = () => {}; \n' >> PiTerminalDetector.js
           if node --test --test-timeout=120000 --test-name-pattern='notices a renamed' test/PiTerminalDetector.test.js; then exit 1; fi
