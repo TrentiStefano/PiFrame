@@ -244,6 +244,18 @@ List<SessionEntry> parseSessionEntries(Iterable<Map<String, dynamic>> rawList) {
   return entries;
 }
 
+/// The [recorded] messages, then the prompts of [shown] that failed to send. The daemon does not know those, and
+/// dropping one would lose what the user wrote. One that arrived after all is among the recorded messages.
+List<SessionEntry> withFailedPrompts(List<SessionEntry> recorded, List<SessionEntry> shown) {
+  bool arrived(SessionEntry prompt) =>
+      recorded.any((entry) => entry.role == 'user' && entry.text == prompt.text && entry.timestamp >= prompt.timestamp);
+  final failed = shown.where(
+    (entry) =>
+        entry.id.startsWith(optimisticPromptIdPrefix) && entry.metadata?['sendError'] is String && !arrived(entry),
+  );
+  return failed.isEmpty ? recorded : [...recorded, ...failed];
+}
+
 SessionState applySessionSnapshot(String sessionId, int seq, Map<String, dynamic> payload) {
   final meta = payload['session'] as Map? ?? {};
   final runtime = payload['runtime'] as Map? ?? {};

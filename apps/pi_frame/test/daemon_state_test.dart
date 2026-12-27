@@ -161,6 +161,60 @@ void main() {
     expect(container.read(provider).entries, isEmpty);
   });
 
+  group('a prompt that failed while the daemon restarted', () {
+    Future<List<SessionEntry>> entriesAfterSnapshot({required List<Map<String, dynamic>> recorded}) async {
+      final client = _AttachClient();
+      final notifier = SessionStateNotifier('saved', client, afterFrame: (action) => action());
+      addTearDown(() {
+        notifier.dispose();
+        client.dispose();
+      });
+      notifier.state = notifier.state.copyWith(
+        entries: const [
+          SessionEntry(id: 'old', role: 'user', text: 'Earlier question', timestamp: 100),
+          SessionEntry(
+            id: 'usr_500',
+            role: 'user',
+            text: 'Show the orbit',
+            timestamp: 500,
+            metadata: {'sendError': 'Daemon restarted'},
+          ),
+        ],
+      );
+      client.history.add(
+        PcpSnapshot(
+          protocol: 1,
+          id: 'snapshot',
+          ts: 1,
+          sessionId: 'saved',
+          seq: 0,
+          payload: {
+            'transcript': {'entries': recorded},
+          },
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      return notifier.state.entries;
+    }
+
+    Map<String, dynamic> user(String id, String text, int timestamp) => {
+      'id': id,
+      'message': {'role': 'user', 'content': text, 'timestamp': timestamp},
+    };
+
+    test('stays in the chat, to be sent again, when the new daemon does not know it', () async {
+      // The same words sent before do not stand for this one.
+      final entries = await entriesAfterSnapshot(recorded: [user('a', 'Show the orbit', 100)]);
+      expect(entries.map((entry) => entry.id), ['a', 'usr_500']);
+      expect(entries.last.metadata?['sendError'], 'Daemon restarted');
+    });
+
+    test('gives way to the recorded message when it had arrived after all', () async {
+      final entries = await entriesAfterSnapshot(recorded: [user('b', 'Show the orbit', 520)]);
+      expect(entries.map((entry) => entry.id), ['b']);
+    });
+  });
+
   test('session list loads when handshake completes during initial state delivery', () async {
     final client = StartupRaceClient();
     final container = ProviderContainer(overrides: [pcpClientProvider.overrideWithValue(client)]);
