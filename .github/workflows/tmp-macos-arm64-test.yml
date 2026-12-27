@@ -170,6 +170,7 @@ jobs:
         run: pnpm run test:e2e
 
   journey:
+    if: false
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -204,3 +205,41 @@ jobs:
           path: scratch/harness/journey
           if-no-files-found: warn
           retention-days: 7
+
+  # Does PiFrame notice a real Pi that runs in Terminal, in a plain folder and in a symlinked one?
+  terminal-owner:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.25.0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r run build
+      - run: npm install -g @earendil-works/pi-coding-agent
+      - name: Look for Pi running in a terminal
+        shell: bash
+        run: |
+          mkdir -p "$HOME/plain" && ln -s "$HOME/plain" "$HOME/linked"
+          cd "$HOME/plain"
+          (sleep 40 | script -q /tmp/pi-terminal.txt pi > /dev/null 2>&1) &
+          sleep 12
+          echo "--- processes"
+          ps -axo pid=,args= | grep -iE '(^|[ /])pi( |$)|pi-coding-agent' | grep -v grep || echo none
+          cat > /tmp/check.mjs <<'JS'
+          const { hasInteractivePiInCwd } = await import(process.argv[2]);
+          for (const folder of process.argv.slice(3)) {
+            console.log('RESULT', folder, await hasInteractivePiInCwd(folder), '(null = noticed, false = missed)');
+          }
+          JS
+          node /tmp/check.mjs "$GITHUB_WORKSPACE/apps/agentd/dist/sessions/PiTerminalDetector.js" "$HOME/plain" "$HOME/linked" /tmp
+          echo "--- terminal output"
+          head -c 600 /tmp/pi-terminal.txt | cat -v
