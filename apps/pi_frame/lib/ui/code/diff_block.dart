@@ -272,6 +272,8 @@ class _DiffBlockState extends State<DiffBlock> {
                   ),
                   child: Text(
                     'HUNK',
+                    // The line scales what stands in it.
+                    textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       color: tokens.accent,
                       fontSize: 11,

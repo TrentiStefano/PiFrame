@@ -592,7 +592,8 @@ bridge is closed:
 | To a `canvas` | the `pointer`, `key` and `wheel` messages of [Canvas input](#canvas-input) |
 | From the visual | `{"type":"ready"}` within 5 seconds, with an optional boolean `wheel`, or `{"type":"error","message"}` of at most 500 characters; while running, `{"type":"propose","label","message","values"}` or `{"type":"state","state"}` |
 
-`theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`. A message from the visual
+`theme` is `dark` plus the CSS colors `background`, `text`, `muted`, `accent` and `border`, and `reducedMotion`, whether
+the reader asked PiFrame or the system for less motion. It is sent again when any of them changes. A message from the visual
 is at most 16 KiB and there are at most 30 per second. Anything else stops the renderer and shows the fallback; a
 stopped visual is not started again for that revision. No message submits or prompts; a failure is only reported
 as [Repair](#repair) describes.
@@ -601,8 +602,13 @@ as [Repair](#repair) describes.
 
 A client may pause a running visual: off screen, or when the reader asks. PiFrame's own scripts around the program then
 hold its timers, frames and `performance.now()`, and go on from there on resume; a frame already asked for is still
-drawn, and a paused canvas gets no input. The program is not told. This saves work and is not a protection: a program
+drawn, and a paused canvas gets no input. After a new `theme` or size the frames the program waits for are drawn once,
+so that it never shows old colors. The program is not told. This saves work and is not a protection: a program
 that keeps its thread busy is still ended by the deadline.
+
+With reduced motion a client also pauses a visual that moves on its own once it is ready, until the reader resumes it.
+It leaves alone a program whose source names `reducedMotion` or `prefers-reduced-motion`: that program should then show
+a still picture and move only when the reader acts.
 
 A client may also end a renderer that is off screen and start the program again later. A running program can keep its
 place with `state`: one JSON object, within the message limits above, which replaces the one before. The client gives

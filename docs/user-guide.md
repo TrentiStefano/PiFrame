@@ -267,7 +267,9 @@ screen first.
 
 The buttons at the top of a visual are PiFrame's: **Pause the visual** holds its movement until you choose **Resume the
 visual**, and is there only for a visual that can move by itself. **Reset the visual** starts it from the beginning. Your
-place is kept on this device only until PiFrame closes.
+place is kept on this device only until PiFrame closes. With [reduced motion](#reduced-motion) a visual that would move
+on its own shows its first picture and waits for you to choose **Resume the visual**; one whose program follows the
+setting itself is left to it.
 
 A visual cannot send anything to Pi. It can suggest an action, shown by PiFrame above the visual as **Suggested by the
 visual** with a short name. **Review…** opens PiFrame's confirmation with the exact message and values that would be
@@ -771,6 +773,7 @@ The language is decided once, on the first launch of this version, and saved, so
 - The preference is saved in `~/.piframe/reduced_motion_settings.json` (on the web and phone, in the browser) and applies to every session on that device.
 - The operating-system setting that asks to *reduce or remove animations* (macOS: Reduce motion; Windows: Animation effects off) is honored too. Either one turns reduced motion on.
 - Circular working indicators become a static sync icon of the same size, so nothing spins on screen. Indeterminate progress bars in **Settings → Packages** and **Updates** become a full, still bar; a bar with a known percentage keeps showing it.
+- [Custom visuals](#custom-visuals) that would move on their own start paused.
 
 Normal motion: while the agent works, the composer ring runs around the border in a loop (3.6 s per lap) and stops when the work ends. Panes, rows and intermediate steps use short durations (120–240 ms).
 

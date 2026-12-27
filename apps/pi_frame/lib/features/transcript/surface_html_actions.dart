@@ -12,6 +12,7 @@ import '../../domain/session/generated_surface.dart';
 import '../../domain/session/surface_export.dart';
 import '../../domain/session/surface_html_export.dart';
 import '../../ui/frame_dialog.dart';
+import '../../ui/motion.dart';
 import 'native_surface_deferred.dart';
 import 'surface_actions.dart';
 import 'surface_export_feedback.dart';
@@ -42,7 +43,7 @@ Future<void> _export(BuildContext context, WidgetRef ref, GeneratedSurface named
   final strings = ref.read(appStringsProvider);
   final service = ref.read(fileSaveServiceProvider);
   final assets = ref.read(visualExportAssetsProvider);
-  final theme = visualThemeOf(context.tokens);
+  final theme = visualThemeOf(context.tokens, reducedMotion: FrameMotion.reduced(context));
   final navigator = Navigator.of(context, rootNavigator: true);
   var surface = named;
   if (revision != null) {

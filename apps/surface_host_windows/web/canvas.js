@@ -67,25 +67,30 @@
         frames.delete(id);
       };
     }
-    return (hold) => {
-      if (hold === paused) return;
-      paused = hold;
-      if (hold) {
+    const release = (table, start) => {
+      for (const entry of table.values()) {
+        if (!entry.held) continue;
+        entry.held = false;
+        entry.real = start(entry);
+      }
+    };
+    const releaseFrames = () => release(frames, (entry) => frame(entry.start));
+    const hold = (next) => {
+      if (next === paused) return;
+      paused = next;
+      if (paused) {
         since = now();
         return;
       }
       lost += now() - since;
-      for (const [table, start] of [
-        [timers, (entry) => later(entry.start, 0)],
-        [frames, (entry) => frame(entry.start)]
-      ]) {
-        for (const entry of table.values()) {
-          if (!entry.held) continue;
-          entry.held = false;
-          entry.real = start(entry);
-        }
-      }
+      release(timers, (entry) => later(entry.start, 0));
+      releaseFrames();
     };
+    // New colors or another size need a new picture: once the program heard of them, the frames it waits for are drawn.
+    hold.redraw = () => {
+      if (paused) later(() => paused && releaseFrames(), 0);
+    };
+    return hold;
   };
   // clock end
   // Answers the host's liveness check before the visual's own handlers can see it.
@@ -94,7 +99,8 @@
     "addEventListener('message',(e)=>{if(e.data&&e.data.__piframePing!==undefined){" +
     'e.stopImmediatePropagation();postMessage({__piframePong:e.data.__piframePing});}' +
     'else if(e.data&&e.data.__piframePaused!==undefined){' +
-    'e.stopImmediatePropagation();hold(e.data.__piframePaused);}});}\n';
+    'e.stopImmediatePropagation();hold(e.data.__piframePaused);}' +
+    "else if(e.data&&(e.data.type==='theme'||e.data.type==='resize'))hold.redraw();});}\n";
   // A paused visual gets no input either.
   let paused = false;
   let worker = null;

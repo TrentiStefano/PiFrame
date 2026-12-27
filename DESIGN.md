@@ -727,7 +727,9 @@ paints, so the linter checks their contrast. Fill-only entries (`divider`, `inpu
   900 px, fullscreen below or on request. The title opens the list of the session's surfaces in place of the body
   (search field, then `FrameListRow`s of title over ID and revision count), never a sidebar or another pane. A
   surface with several revisions has a revision bar under the header: two step icons and "Revision n of m"; an older
-  one reads in `warning` with "Show latest". `NativeSurface`, `ExpandedSurfaceView`, `SurfaceNavigator`,
+  one reads in `warning` with "Show latest". A custom visual that would move on its own starts paused under reduced
+  motion; a canvas that has the keyboard shows the 2 px `focus-ring` inside its edge, also after a click, until Esc.
+  `NativeSurface`, `ExpandedSurfaceView`, `SurfaceNavigator`,
   `SurfaceRevisionBar`.
 - **Anchored menus** — see [ADR 0023](docs/adr/0023-own-themes-and-surface-grammar.md#decision). An elevated
   `surfaceElevated` card with a 1 px `borderStrong` outline at 40% opacity, a scoped 24 px corner radius, elevation

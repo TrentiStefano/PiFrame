@@ -107,7 +107,10 @@ class _FrameSearchFieldState extends State<FrameSearchField> {
       child: MouseRegion(
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
+        // Hears the field's keys; the field is the one Tab stop.
         child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
           onKeyEvent: _onKeyEvent,
           child: ValueListenableBuilder<TextEditingValue>(
             valueListenable: _controller,
