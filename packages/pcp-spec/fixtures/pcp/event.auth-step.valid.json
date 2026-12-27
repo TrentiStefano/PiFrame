@@ -1,0 +1,14 @@
+{
+  "protocol": 1,
+  "kind": "event",
+  "id": "evt_01J00000000000000000000000",
+  "ts": 1726640000000,
+  "sessionId": "s_01J00000000000000000000000",
+  "seq": 0,
+  "type": "auth.step",
+  "payload": {
+    "step": "signIn",
+    "url": "https://auth.example.test/authorize",
+    "instructions": "Complete sign-in."
+  }
+}

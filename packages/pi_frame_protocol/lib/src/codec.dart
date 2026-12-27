@@ -189,6 +189,8 @@ class PcpCodec {
         return UiClaimedEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
       case 'ui.resolved':
         return UiResolvedEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
+      case 'auth.step':
+        return AuthStepEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
       case 'ui.notify':
         return UiNotifyEvent(protocol: protocol, id: id, ts: ts, sessionId: sessionId, seq: seq, payload: payload);
       case 'ui.status':

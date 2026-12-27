@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pi_frame/data/daemon/daemon_providers.dart';
 import 'package:pi_frame/data/daemon/pcp_client.dart';
 import 'package:pi_frame/data/platform/link_service.dart';
-import 'package:pi_frame/domain/session/pi_auth_notice.dart';
+import 'package:pi_frame/domain/session/pi_auth_step.dart';
 import 'package:pi_frame/features/composer/composer.dart';
 import 'package:pi_frame_protocol/pi_frame_protocol.dart';
 import 'package:pi_frame_theme/pi_frame_theme.dart';
@@ -20,13 +20,19 @@ class _EventClient extends PcpClient {
   @override
   Stream<PcpEvent> events(String sessionId) => controller.stream;
 
-  void notify(int seq, String message) => controller.add(
+  @override
+  Future<Map<String, dynamic>> claimUiRequest(String sessionId, String requestId) async => const {};
+
+  void step(Map<String, dynamic> payload) =>
+      controller.add(AuthStepEvent(protocol: 1, id: 'step', ts: 1, sessionId: 'auth', seq: 0, payload: payload));
+
+  void notify(String message) => controller.add(
     UiNotifyEvent(
       protocol: 1,
-      id: 'event_$seq',
-      ts: seq,
+      id: 'notice',
+      ts: 1,
       sessionId: 'auth',
-      seq: seq,
+      seq: 11,
       payload: {'level': 'info', 'message': message},
     ),
   );
@@ -42,6 +48,12 @@ class _LoginSession extends SessionStateNotifier {
 
   @override
   Future<void> piAuthLogin() => login.future;
+
+  void ask() => state = state.copyWith(
+    pendingUiRequests: [
+      {'requestId': 'paste', 'method': 'input', 'title': 'Paste the authorization code', 'dialog': true},
+    ],
+  );
 
   @override
   Future<List<Map<String, dynamic>>> getCommands() async => [
@@ -61,14 +73,29 @@ class _Links implements LinkService {
 }
 
 void main() {
-  const signIn =
-      'Complete sign-in in your browser. If the callback does not complete, paste the final redirect URL here.\n'
-      'https://auth.example.test/oauth/authorize?state=abc&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455';
+  const address = 'https://auth.example.test/oauth/authorize?state=abc&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455';
+  const signIn = {'step': 'signIn', 'url': address, 'instructions': 'Complete sign-in in your browser.'};
+  const deviceCode = {'step': 'deviceCode', 'url': 'https://example.test/login/device', 'code': 'ABCD-1234'};
+  final panel = find.byKey(const ValueKey('pi-auth-panel'));
 
   late _EventClient client;
   late _LoginSession session;
   late _Links links;
   late List<String> copied;
+
+  Future<void> show(WidgetTester tester, Widget body) => tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        pcpClientProvider.overrideWithValue(client),
+        linkServiceProvider.overrideWithValue(links),
+        sessionStateFamily('auth').overrideWith((ref) => session),
+      ],
+      child: MaterialApp(
+        theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
+        home: Scaffold(body: body),
+      ),
+    ),
+  );
 
   Future<void> startLogin(WidgetTester tester) async {
     client = _EventClient();
@@ -82,19 +109,7 @@ void main() {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          pcpClientProvider.overrideWithValue(client),
-          linkServiceProvider.overrideWithValue(links),
-          sessionStateFamily('auth').overrideWith((ref) => session),
-        ],
-        child: MaterialApp(
-          theme: ThemeData.dark().copyWith(extensions: const [FrameTokens.dark]),
-          home: const Scaffold(body: Composer(sessionId: 'auth')),
-        ),
-      ),
-    );
+    await show(tester, const Composer(sessionId: 'auth'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '/login ');
     await tester.pumpAndSettle();
@@ -114,37 +129,59 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('/login opens the sign-in page Pi reports in the browser', (tester) async {
+  testWidgets('/login opens the sign-in page once and keeps its address until the sign-in ends', (tester) async {
     await startLogin(tester);
-    client.notify(11, signIn);
+    client.step(signIn);
+    client.step(signIn);
     await settle(tester);
 
-    expect(links.opened, [
-      Uri.parse('https://auth.example.test/oauth/authorize?state=abc&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455'),
-    ]);
+    expect(links.opened, [Uri.parse(address)]);
+    expect(find.descendant(of: panel, matching: find.text(address)), findsOneWidget);
+    await tester.tap(find.text('Copy link'));
+    expect(copied, [address]);
+    await tester.tap(find.text('Open page'));
+    await settle(tester);
+    expect(links.opened, hasLength(2));
+
+    client.step({'step': 'message', 'message': 'Signed in to OpenAI.'});
+    await endLogin(tester);
+    expect(panel, findsNothing);
+    expect(find.text('Signed in to OpenAI.'), findsOneWidget);
+  });
+
+  testWidgets('/login shows the address above the prompt that waits for the code', (tester) async {
+    await startLogin(tester);
+    client.step(signIn);
+    session.ask();
+    await settle(tester);
+
+    expect(panel, findsOneWidget);
+    expect(find.text('Paste the authorization code'), findsOneWidget);
+    expect(
+      tester.getBottomLeft(panel).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Paste the authorization code')).dy),
+    );
     await endLogin(tester);
   });
 
-  testWidgets('/login offers the link when no browser opens', (tester) async {
+  testWidgets('/login says when no browser opens', (tester) async {
     await startLogin(tester);
     links.works = false;
-    client.notify(11, signIn);
+    client.step(signIn);
     await settle(tester);
 
-    expect(find.textContaining('Could not open the browser'), findsOneWidget);
-    await tester.tap(find.text('Copy link'));
-    await settle(tester);
-    expect(copied, [links.opened.single.toString()]);
+    expect(find.descendant(of: panel, matching: find.textContaining('Could not open the browser')), findsOneWidget);
+    expect(find.text('Copy link'), findsOneWidget);
     await endLogin(tester);
   });
 
   testWidgets('/login keeps a device code visible until the sign-in ends', (tester) async {
     await startLogin(tester);
-    client.notify(11, 'Code: ABCD-1234\nOpen: https://example.test/login/device');
+    client.step(deviceCode);
     await settle(tester);
 
     expect(links.opened, isEmpty, reason: 'the user needs the code before the page');
-    client.notify(12, 'Waiting for authentication...');
+    client.step({'step': 'message', 'message': 'Waiting for authentication...'});
     await tester.pump(const Duration(minutes: 2));
     expect(find.text('Enter the code ABCD-1234 at example.test/login/device'), findsOneWidget);
 
@@ -154,47 +191,56 @@ void main() {
     expect(links.opened, [Uri.parse('https://example.test/login/device')]);
     expect(find.textContaining('ABCD-1234'), findsOneWidget);
 
-    client.notify(13, 'Signed in to GitHub Copilot.');
     await endLogin(tester);
     expect(find.textContaining('ABCD-1234'), findsNothing);
-    expect(find.text('Signed in to GitHub Copilot.'), findsOneWidget);
   });
 
-  testWidgets('/login shows the result', (tester) async {
+  testWidgets('/login shows why it failed', (tester) async {
     await startLogin(tester);
-    client.notify(11, signIn);
-    client.notify(12, 'Signed in to OpenAI.');
+    client.step({'step': 'failed', 'message': 'OAuth state mismatch'});
     await endLogin(tester);
-    expect(find.text('Signed in to OpenAI.'), findsOneWidget);
+    expect(find.text('OAuth state mismatch'), findsOneWidget);
   });
 
-  testWidgets('a replayed or unrelated sign-in event opens nothing', (tester) async {
+  testWidgets('an extension notice, or a step outside a login, opens nothing', (tester) async {
     await startLogin(tester);
-    client.notify(10, signIn);
+    client.notify('Report ready\n$address');
     await settle(tester);
     expect(links.opened, isEmpty);
-
-    client.notify(11, signIn);
-    client.notify(11, signIn);
-    await settle(tester);
-    expect(links.opened, hasLength(1));
+    expect(panel, findsNothing);
 
     await endLogin(tester);
-    client.notify(12, signIn);
+    client.step(signIn);
     await settle(tester);
-    expect(links.opened, hasLength(1), reason: 'no /login is running');
+    expect(links.opened, isEmpty, reason: 'no /login is running');
+    expect(panel, findsNothing);
   });
 
-  test('only a web address on its own line is a sign-in page', () {
-    for (final text in [
-      'Continue in browser\nOpen: https://example.test/help',
-      'See https://example.test/help',
-      'Run this\nfile:///etc/passwd',
-      'Run this\njavascript:alert(1)',
-      'Signed in to OpenAI.',
-      '',
+  testWidgets('a login goes on when the user leaves the session', (tester) async {
+    await startLogin(tester);
+    await show(tester, const SizedBox());
+    client.step(signIn);
+    await tester.pump();
+    expect(links.opened, [Uri.parse(address)]);
+    await show(tester, const Composer(sessionId: 'auth'));
+    await settle(tester);
+    expect(panel, findsOneWidget);
+    await endLogin(tester);
+    expect(panel, findsNothing);
+  });
+
+  test('only an https address is a sign-in page', () {
+    for (final url in [
+      'http://example.test/a',
+      'file:///etc/passwd',
+      'javascript:alert(1)',
+      'example.test',
+      'https://',
+      null,
     ]) {
-      expect(PiAuthNotice.parse(text), isA<PiAuthMessage>(), reason: text);
+      expect(PiAuthStep.parse({'step': 'signIn', 'url': url}), isNull, reason: '$url');
+      expect(PiAuthStep.parse({'step': 'deviceCode', 'url': url, 'code': 'A'}), isNull, reason: '$url');
     }
+    expect(PiAuthStep.parse({'step': 'later'}), isNull);
   });
 }

@@ -1566,6 +1566,7 @@ class _ComposerState extends ConsumerState<Composer> {
         )
         .toList();
 
+    final authPage = ref.watch(piAuthPageProvider(widget.sessionId));
     final isReviewing = ref.watch(isReviewingChangesProvider);
     final hasModifiedFiles = ref.watch(sessionHasModifiedFilesProvider(widget.sessionId));
     final changeCount = ref.watch(sessionChangesProvider(widget.sessionId).select((s) => s.files.length));
@@ -1594,6 +1595,7 @@ class _ComposerState extends ConsumerState<Composer> {
         !hasInputtedText &&
         !hasAttachments &&
         totalQueued == 0 &&
+        authPage == null &&
         pendingInteractionRequests.isEmpty;
 
     return MouseRegion(
@@ -1705,19 +1707,26 @@ class _ComposerState extends ConsumerState<Composer> {
                         ? Padding(
                             key: const ValueKey('composer-extension-ui-card'),
                             padding: const EdgeInsets.only(bottom: FrameSpace.x2),
-                            child: ExtensionUiDialog(
-                              key: ValueKey('ext_ui_${pendingInteractionRequests.last['requestId']}'),
-                              sessionId: widget.sessionId,
-                              request: pendingInteractionRequests.last,
-                              isCard: true,
-                              onDismissed: () {
-                                if (!mounted) return;
-                                setState(
-                                  () => _dismissedUiRequestIds.add(
-                                    pendingInteractionRequests.last['requestId'].toString(),
-                                  ),
-                                );
-                              },
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                PiAuthPanel(sessionId: widget.sessionId),
+                                ExtensionUiDialog(
+                                  key: ValueKey('ext_ui_${pendingInteractionRequests.last['requestId']}'),
+                                  sessionId: widget.sessionId,
+                                  request: pendingInteractionRequests.last,
+                                  isCard: true,
+                                  onDismissed: () {
+                                    if (!mounted) return;
+                                    setState(
+                                      () => _dismissedUiRequestIds.add(
+                                        pendingInteractionRequests.last['requestId'].toString(),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
                           )
                         : shouldMinimize
@@ -1725,6 +1734,12 @@ class _ComposerState extends ConsumerState<Composer> {
                         : Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              // A login that waits for the browser alone has no prompt to sit above.
+                              if (authPage != null)
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: PiAuthPanel(sessionId: widget.sessionId),
+                                ),
                               // Status line while Pi answers.
                               ComposerRunStatusLine(
                                 active: isAgentAnswering,
