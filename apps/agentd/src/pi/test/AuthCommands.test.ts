@@ -2,6 +2,7 @@ import test from 'node:test';
 import * as assert from 'node:assert/strict';
 import { contextLimitExtension } from '../contextLimitExtension.js';
 import { adaptPiEvent } from '../PiEventAdapter.js';
+import { parseAuthStep } from '../authSteps.js';
 
 /** The slash-command definition the extension registers: its handler takes the argument text and the context. */
 interface CommandDefinition {
@@ -10,7 +11,7 @@ interface CommandDefinition {
 
 test('PiFrame auth commands use Pi auth runtime, mask secret prompts, and never return credentials', async () => {
   const commands = new Map<string, CommandDefinition>();
-  const notices: string[] = [];
+  const steps: Array<Record<string, unknown>> = [];
   const calls: Array<Record<string, unknown>> = [];
   const labels: string[] = [];
   const credentials = [{ providerId: 'anthropic', type: 'api_key' }];
@@ -65,7 +66,10 @@ test('PiFrame auth commands use Pi auth runtime, mask secret prompts, and never 
         assert.equal(placeholder, 'piframe-secret:sk-');
         return 'secret-value';
       },
-      notify: (message: string) => notices.push(message)
+      setStatus: (channel: string, text: string) => {
+        assert.equal(channel, 'piframe-auth:test');
+        steps.push(JSON.parse(text));
+      }
     }
   };
   contextLimitExtension({
@@ -76,7 +80,7 @@ test('PiFrame auth commands use Pi auth runtime, mask secret prompts, and never 
 
   const loginResult = await commands
     .get('piframe-auth-login')!
-    .handler('{"deviceId":"123e4567-e89b-12d3-a456-426614174000"}', ctx);
+    .handler('{"channel":"piframe-auth:test","deviceId":"123e4567-e89b-12d3-a456-426614174000"}', ctx);
   assert.equal(loginResult, undefined);
   assert.deepEqual(calls[0], {
     providerId: 'anthropic',
@@ -86,18 +90,17 @@ test('PiFrame auth commands use Pi auth runtime, mask secret prompts, and never 
   });
   assert.ok(labels.includes('OAuth only (oauth-only) — OAuth'));
   assert.ok(labels.includes('Work (2)'));
-  assert.equal(
-    notices.some((message) => message.includes('secret-value')),
-    false
-  );
-  // The app reads these shapes to open the browser: apps/pi_frame/lib/domain/session/pi_auth_notice.dart.
-  assert.ok(notices.includes('Sign in.\nhttps://sign-in.test/authorize'));
-  assert.ok(notices.includes('Code: ABCD-1234\nOpen: https://sign-in.test/device'));
-  assert.ok(notices.includes('Continue in browser\nOpen: https://example.test'));
+  assert.equal(JSON.stringify(steps).includes('secret-value'), false);
+  assert.deepEqual(steps, [
+    { step: 'signIn', url: 'https://sign-in.test/authorize', instructions: 'Sign in.' },
+    { step: 'deviceCode', url: 'https://sign-in.test/device', code: 'ABCD-1234' },
+    { step: 'message', message: 'Continue in browser\nOpen: https://example.test' },
+    { step: 'message', message: 'Signed in to Anthropic.' }
+  ]);
 
-  await commands.get('piframe-auth-logout')!.handler('', ctx);
+  await commands.get('piframe-auth-logout')!.handler('{"channel":"piframe-auth:test"}', ctx);
   assert.deepEqual(calls.at(-1), { logout: 'anthropic' });
-  assert.ok(notices.includes('Signed out of anthropic.'));
+  assert.deepEqual(steps.at(-1), { step: 'message', message: 'Signed out of anthropic.' });
 });
 
 test('auth secret UI requests are local-only; normal extension input stays shareable', () => {
@@ -136,4 +139,19 @@ test('auth secret UI requests are local-only; normal extension input stays share
   assert.equal(authSelector[0]!.payload.localOnly, true);
   assert.equal(authSelector[0]!.payload.title, 'Choose provider');
   assert.equal(normal[0]!.payload.localOnly, false);
+});
+
+test('a sign-in step opens https addresses only; any other address is text', () => {
+  const parse = (step: Record<string, unknown>) => parseAuthStep(JSON.stringify(step));
+  assert.deepEqual(parse({ step: 'signIn', url: 'https://sign-in.test/a' }), {
+    step: 'signIn',
+    url: 'https://sign-in.test/a'
+  });
+  for (const url of ['http://sign-in.test/a', 'file:///etc/passwd', 'javascript:alert(1)', 'sign-in.test']) {
+    assert.deepEqual(parse({ step: 'signIn', url }), { step: 'message', message: url });
+    assert.deepEqual(parse({ step: 'deviceCode', url, code: 'AB' }), { step: 'message', message: `AB\n${url}` });
+  }
+  for (const status of [undefined, 'not json', '[]', '{}', '{"step":"signIn"}', '{"step":"other","message":"x"}']) {
+    assert.equal(parseAuthStep(status), null);
+  }
 });

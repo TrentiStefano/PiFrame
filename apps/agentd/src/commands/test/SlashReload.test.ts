@@ -54,7 +54,8 @@ function fixture(options: { streaming?: boolean; piStillBusy?: boolean; state?: 
     id: 's_reload',
     isStreaming: options.streaming ?? false,
     isCompacting: false,
-    readOnly: false
+    readOnly: false,
+    uiBroker: fakeUiBroker({ cancelLocalOnly() {} })
   } as Session;
   const worker = fakeWorker({
     send: async (request: PiCommand) => {
@@ -263,18 +264,21 @@ test('/login and /logout run the local Pi auth actions without sending those bui
   const { workerCalls, run } = fixture();
   const login = await run('agent.authLogin', {});
   assert.equal(at(login, 'payload', 'state'), 'completed');
-  assert.deepEqual(
-    workerCalls.filter((call) => call.command === 'prompt').map((call) => call.arguments?.message),
-    [`/piframe-auth-login ${JSON.stringify({ deviceId: fs.readFileSync(path.join(home, 'auth-device-id'), 'utf8') })}`]
-  );
+  const sent = (name: string): Record<string, string> => {
+    const message = String(workerCalls.filter((call) => call.command === 'prompt').at(-1)?.arguments?.message);
+    assert.ok(message.startsWith(`/${name} `));
+    return JSON.parse(message.slice(name.length + 2));
+  };
+  const loginArgs = sent('piframe-auth-login');
+  assert.equal(loginArgs.deviceId, fs.readFileSync(path.join(home, 'auth-device-id'), 'utf8'));
+  assert.match(String(loginArgs.channel), /^piframe-auth:[0-9a-f-]{36}$/);
   assert.match(fs.readFileSync(path.join(home, 'auth-device-id'), 'utf8'), /^[0-9a-f-]{36}$/i);
 
   const logout = await run('agent.authLogout', {});
   assert.equal(at(logout, 'payload', 'state'), 'completed');
-  assert.equal(
-    workerCalls.filter((call) => call.command === 'prompt').at(-1)?.arguments?.message,
-    '/piframe-auth-logout'
-  );
+  const logoutArgs = sent('piframe-auth-logout');
+  assert.match(String(logoutArgs.channel), /^piframe-auth:[0-9a-f-]{36}$/);
+  assert.notEqual(logoutArgs.channel, loginArgs.channel);
   assert.equal(
     workerCalls.some((call) => call.arguments?.message === '/login' || call.arguments?.message === '/logout'),
     false

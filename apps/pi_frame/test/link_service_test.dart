@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_frame/data/platform/link_service.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -56,5 +57,17 @@ void main() {
 
     expect(await service.openExternal(uri), isFalse);
     expect(modes, [LaunchMode.externalApplication, LaunchMode.platformDefault]);
+  });
+
+  test('a failed launch never logs the address: a sign-in page can grant access', () async {
+    final logged = <String>[];
+    final previous = debugPrint;
+    debugPrint = (message, {wrapWidth}) => logged.add(message ?? '');
+    addTearDown(() => debugPrint = previous);
+    final service = UrlLauncherLinkService(launch: (uri, _) async => throw StateError('Could not launch $uri'));
+
+    await service.openExternal(Uri.parse('https://example.com/authorize?state=SYNTHETIC'));
+    expect(logged, hasLength(2));
+    expect(logged.join(), isNot(contains('SYNTHETIC')));
   });
 }

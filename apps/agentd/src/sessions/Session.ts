@@ -1,5 +1,6 @@
 import { conversationMessageTimestamp } from './messageTimestamp.js';
 import { isRecord, readProperty, type JsonRecord } from '../errors/errors.js';
+import { AUTH_CHANNEL_PREFIX, parseAuthStep, type AuthSink } from '../pi/authSteps.js';
 import { PIFRAME_SUBAGENTS_STATUS_KEY, parseLiveSubagents, type LiveSubagentState } from './liveSubagents.js';
 import { EventJournal } from '../journal/EventJournal.js';
 import { SnapshotBuilder, type SnapshotContext } from '../journal/SnapshotBuilder.js';
@@ -92,6 +93,8 @@ export class Session {
   public worker?: StdioPiTransport;
   /** Last report of PiFrame's subagent bridge in the current worker. */
   public liveSubagents: LiveSubagentState | null = null;
+  /** The login or logout running now, if any. */
+  public authSink: AuthSink | null = null;
   /** When PiFrame's worker for this session last went away (stopped or crashed). */
   public workerGoneAt: number | null = null;
   public attachedClientIds = new Set<string>();
@@ -209,6 +212,17 @@ export class Session {
     ) {
       const live = parseLiveSubagents(rawEvent.statusText);
       if (live) this.liveSubagents = live;
+      return [];
+    }
+    // Sign-in steps can hold addresses and codes: they go to the client that started the login, never to the journal.
+    if (
+      isKnownPiEvent(rawEvent) &&
+      rawEvent.type === 'extension_ui_request' &&
+      rawEvent.method === 'setStatus' &&
+      String(rawEvent.statusKey ?? '').startsWith(AUTH_CHANNEL_PREFIX)
+    ) {
+      const step = rawEvent.statusKey === this.authSink?.channel ? parseAuthStep(rawEvent.statusText) : null;
+      if (step) this.authSink?.deliver(step);
       return [];
     }
     const adapted = adaptPiEvent(rawEvent, this.adapterContext);
@@ -468,6 +482,7 @@ export class Session {
         break;
 
       // Events this state does not track: they leave the session state unchanged.
+      case 'auth.step':
       case 'bash.output':
       case 'daemon.configChanged':
       case 'extension.error':

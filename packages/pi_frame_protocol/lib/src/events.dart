@@ -522,6 +522,18 @@ class UiNotifyEvent extends PcpEvent {
   }) : super(type: 'ui.notify');
 }
 
+/// A step of the `/login` or `/logout` this client started. Never journaled; [payload] is described in PCP spec 5.5.
+class AuthStepEvent extends PcpEvent {
+  const AuthStepEvent({
+    required super.protocol,
+    required super.id,
+    required super.ts,
+    required super.sessionId,
+    required super.seq,
+    required super.payload,
+  }) : super(type: 'auth.step');
+}
+
 class UiStatusEvent extends PcpEvent {
   String get statusKey => payload['statusKey'] as String? ?? '';
   String? get statusText => payload['statusText'] as String?;

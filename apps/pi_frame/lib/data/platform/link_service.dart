@@ -30,7 +30,8 @@ class UrlLauncherLinkService implements LinkService {
     try {
       return await _launch(uri, mode);
     } catch (error) {
-      debugPrint('openExternal($mode) failed for $uri: $error');
+      // Not the address, nor the error, which repeats it: a sign-in page's query can grant access.
+      debugPrint('openExternal($mode) failed for ${uri.scheme}://${uri.host}: ${error.runtimeType}');
       return false;
     }
   }

@@ -80,6 +80,8 @@ void main() {
       expect(strings.composerThinkingLevelNotAvailable('x'), 'Livello di thinking "x" non disponibile.');
       expect(strings.composerLoginNoArgs, '/login non accetta argomenti.');
       expect(strings.composerLoginCopyLink, 'Copia link');
+      expect(strings.composerLoginPage, "Completa l'accesso nella pagina del provider");
+      expect(strings.composerLoginOpenPage, 'Apri pagina');
       expect(strings.composerLoginDeviceCode('AB', 'x.test/d'), 'Inserisci il codice AB su x.test/d');
       expect(strings.composerLogoutNoArgs, '/logout non accetta argomenti.');
       expect(strings.composerNoAgentMessageToCopy, 'Nessun messaggio dell’agente da copiare.');
@@ -306,6 +308,8 @@ void main() {
       expect(strings.composerThinkingLevelNotAvailable('x'), 'Thinking level "x" not available.');
       expect(strings.composerLoginNoArgs, '/login does not take arguments.');
       expect(strings.composerLoginCopyLink, 'Copy link');
+      expect(strings.composerLoginPage, "Finish signing in on the provider's page");
+      expect(strings.composerLoginOpenPage, 'Open page');
       expect(strings.composerLoginDeviceCode('AB', 'x.test/d'), 'Enter the code AB at x.test/d');
       expect(strings.composerLogoutNoArgs, '/logout does not take arguments.');
       expect(strings.composerNoAgentMessageToCopy, 'No agent message to copy.');

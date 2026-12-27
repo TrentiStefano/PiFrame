@@ -411,6 +411,7 @@ export type PcpEventType =
   | 'ui.widget'
   | 'ui.editorText'
   | 'ui.title'
+  | 'auth.step'
   | 'workspace.changed'
   | 'worker.diagnostic'
   | 'worker.crashed'

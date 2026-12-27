@@ -52,6 +52,7 @@
         "ui.widget",
         "ui.editorText",
         "ui.title",
+        "auth.step",
         "workspace.changed",
         "worker.diagnostic",
         "worker.crashed",
@@ -71,6 +72,46 @@
     "payload": { "type": "object" }
   },
   "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "auth.step" } }, "required": ["type"] },
+      "then": {
+        "properties": {
+          "seq": { "const": 0 },
+          "payload": {
+            "type": "object",
+            "required": ["step"],
+            "oneOf": [
+              {
+                "required": ["step", "url"],
+                "properties": {
+                  "step": { "const": "signIn" },
+                  "url": { "type": "string", "pattern": "^https://" },
+                  "instructions": { "type": "string" }
+                },
+                "additionalProperties": false
+              },
+              {
+                "required": ["step", "url", "code"],
+                "properties": {
+                  "step": { "const": "deviceCode" },
+                  "url": { "type": "string", "pattern": "^https://" },
+                  "code": { "type": "string", "minLength": 1 }
+                },
+                "additionalProperties": false
+              },
+              {
+                "required": ["step", "message"],
+                "properties": {
+                  "step": { "enum": ["message", "failed"] },
+                  "message": { "type": "string", "minLength": 1 }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      }
+    },
     {
       "if": { "properties": { "type": { "const": "remote.modeChanged" } }, "required": ["type"] },
       "then": {

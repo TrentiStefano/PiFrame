@@ -8,7 +8,7 @@
       "@ts-nocheck": 0,
       "eslint-disable": 0,
       "as any": 3,
-      ": any": 50,
+      ": any": 49,
       "as unknown as": 0,
       "// coverage:ignore": 0
     },
