@@ -97,7 +97,7 @@ worker, and the text returns when a frozen visual is ended. The app kept drawing
 
 - No helper program: the code is part of the app, so signing and the DMG do not change.
 - The DMG is signed without the App Sandbox, as the preview was. A debug build has it, without permission to connect:
-  there WebKit loads nothing, and visuals would show the fallback.
+  by the App Sandbox check above WebKit loads nothing there, and visuals would show the fallback.
 
 ## Verdict
 
