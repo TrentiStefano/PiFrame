@@ -46,7 +46,9 @@ finds the process by a property that is not public. If any of these settings is 
 
 ## Evidence
 
-@@RUN@@
+From one [run](https://github.com/TrentiStefano/PiFrame/actions/runs/52308776516) on GitHub's computers on 2026-12-28, where every check below passed: macOS 15.8.3 on Apple silicon
+and on Intel, macOS 26.7.3 on Apple silicon. The app ran on macOS 15 on Apple silicon. "Unprotected" is the control: the
+same page without any layer.
 
 | Check | Result |
 | :--- | :--- |
@@ -54,7 +56,7 @@ finds the process by a property that is not public. If any of these settings is 
 | Preconnect, navigation, meta refresh | pass `policy`, stopped by `rules` |
 | WebRTC over STUN, TURN and a peer | stopped only by `peer` |
 | WebTransport (macOS 26) | stopped by `policy` or `transport` |
-| A clicked link | WebKit connects to its host before it asks the app, so `policy`, `rules` and `gates` do not stop it; `preconnect` does, and `proxy` for an outside host |
+| A clicked link | WebKit connects to its host before it asks the app, so `policy`, `rules` and `gates` do not stop it; `preconnect` or `transport` does, and `proxy` for an outside host |
 | A clicked download link | no layer stops it alone; the product's layers together do |
 | Name lookups | none with the product's layers, nor with the network layers (`proxy`, `peer`, `preconnect`, `transport`) alone |
 | Files, cookies, local storage, IndexedDB, caches | refused |
@@ -75,7 +77,7 @@ worker, and the text returns when a frozen visual is ended. The app kept drawing
 | :--- | :--- |
 | ![A simulation in the dark theme](evidence/dark.png) | ![The same simulation after a change to the light theme](evidence/light.png) |
 | ![A PiFrame menu above the visual](evidence/covered.png) | ![A canvas drawn by its worker](evidence/drawing.png) |
-| ![The text fallback after a frozen visual was ended](evidence/stopped.png) | |
+| ![The text fallback after a frozen visual was ended](evidence/stopped.png) The theme was changed while it was frozen; "exited" is the app's name for any ended visual | |
 
 ## Limits
 
