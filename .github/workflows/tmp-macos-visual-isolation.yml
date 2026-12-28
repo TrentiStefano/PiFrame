@@ -1,0 +1,25 @@
+# Never merged: runs the macOS isolation prototype of #308.
+name: Temporary macOS visual isolation
+
+on:
+  push:
+    branches: [tmp/macos-visual-isolation]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14]
+        test: [egress.mjs --survey, boundaries.mjs]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: sw_vers; swiftc --version; tools/surface_macos/build.sh
+      - run: echo | tools/surface_macos/bin/SurfaceProbe.app/Contents/MacOS/SurfaceProbe --features | tr ',' '\n' | grep -iE 'webkit"|event|peer|rtc|transport|preconnect|prefetch|clipboard|sockets|storage|lockdown' || true
+      - run: node tools/surface_macos/test/${{ matrix.test }}
+        timeout-minutes: 8
