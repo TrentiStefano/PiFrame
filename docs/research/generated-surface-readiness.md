@@ -6,8 +6,8 @@ is still open. Checked on 2026-12-27 on Windows 11 with Pi 1.10.0 unless a row s
 
 **Verdict:** native views and forms are ready on every target that is built. Custom visuals are ready on Windows, in
 Chrome and Firefox on a computer and in the iPhone home-screen app. They stay off on macOS and Linux until
-[#308](https://github.com/TrentiStefano/PiFrame/issues/308), [#309](https://github.com/TrentiStefano/PiFrame/issues/309)
-and [#325](https://github.com/TrentiStefano/PiFrame/issues/325) are done.
+[#309](https://github.com/TrentiStefano/PiFrame/issues/309) and
+[#325](https://github.com/TrentiStefano/PiFrame/issues/325) are done.
 
 ## By target
 
@@ -67,6 +67,9 @@ from `main`; the second ([run](https://github.com/TrentiStefano/PiFrame/actions/
 
 These are one person's reports, without captures. An Intel Mac was not tried.
 
+Custom visuals are off in the app. Their isolation was tried apart from it, in a
+[prototype](../../tools/surface_macos/README.md) with its own results and limits.
+
 ## Models
 
 `node tools/scripts/check-surface-models.mjs` asks for a chart, a form, a simulation, an update in place and an answer
@@ -84,7 +87,8 @@ form still were, once.
 
 ## Outstanding
 
-- Custom visuals on macOS and Linux: #308, #309, #325. The Linux app was not run for this record.
+- Custom visuals on macOS and Linux: #309, #325. On macOS the maintainer first has to accept settings of WebKit that
+  are not public ([prototype](../../tools/surface_macos/README.md#limits)). The Linux app was not run for this record.
 - No local model was tested.
 - No screen reader was used except VoiceOver on the Mac. The iPhone was not tried again since 2026-12-23, so paused
   visuals and reduced motion are unchecked there.
