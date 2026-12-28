@@ -8,20 +8,57 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tmp-macos-visual-isolation
+  cancel-in-progress: true
+
 jobs:
   probe:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, macos-15-intel]
+        os: [macos-26, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
       - run: sw_vers; swiftc --version; tools/surface_macos/build.sh
-      - run: echo | tools/surface_macos/bin/SurfaceProbe.app/Contents/MacOS/SurfaceProbe --features | tr ',' '\n' | grep -iE 'webkit"|event|peer|rtc|transport|preconnect|prefetch|clipboard|sockets|storage|lockdown' || true
-      - run: node tools/surface_macos/test/egress.mjs --survey
-        timeout-minutes: 8
+      - run: echo | tools/surface_macos/bin/SurfaceProbe.app/Contents/MacOS/SurfaceProbe --features | tr -d '"\n' | fold -w 220
+      - run: node tools/surface_macos/test/names.mjs
+        timeout-minutes: 3
       - run: node tools/surface_macos/test/boundaries.mjs
         if: always()
-        timeout-minutes: 8
+        timeout-minutes: 6
+      - run: node tools/surface_macos/test/egress.mjs --survey
+        if: always()
+        timeout-minutes: 7
+      - run: node tools/surface_macos/test/egress.mjs --survey --lan
+        if: always()
+        timeout-minutes: 7
+  preview:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.25.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: node tools/scripts/sync-changelog.mjs
+      - run: tools/surface_macos/preview.sh
+      - run: node tools/surface_macos/test/preview.mjs
+        timeout-minutes: 4
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: captures
+          path: tools/surface_macos/bin/captures/*
+          retention-days: 7
