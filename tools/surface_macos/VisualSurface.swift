@@ -17,11 +17,58 @@ struct SurfaceLayers: OptionSet {
   static let peer = SurfaceLayers(rawValue: 16)
   /// Lockdown Mode for this page (macOS 13): WebKit's own reduced mode, without WebRTC, WebGL and more.
   static let lockdown = SurfaceLayers(rawValue: 32)
+  /// No connection made ahead of a load: WebKit opens one for a clicked link before it asks the gates.
+  static let preconnect = SurfaceLayers(rawValue: 64)
+  /// The clipboard interfaces off.
+  static let clipboard = SurfaceLayers(rawValue: 128)
+  /// WebTransport and names looked up ahead off.
+  static let transport = SurfaceLayers(rawValue: 256)
 
   static let names: [(String, SurfaceLayers)] = [
     ("policy", .policy), ("rules", .rules), ("gates", .gates), ("proxy", .proxy), ("peer", .peer),
-    ("lockdown", .lockdown),
+    ("lockdown", .lockdown), ("preconnect", .preconnect), ("clipboard", .clipboard), ("transport", .transport),
   ]
+}
+
+struct StandardError: TextOutputStream {
+  mutating func write(_ string: String) { FileHandle.standardError.write(Data(string.utf8)) }
+}
+var errors = StandardError()
+
+/// Settings of WebKit without a public name. Whatever is missing is reported, never assumed.
+enum Features {
+  static func all() -> [NSObject] {
+    let list = NSSelectorFromString("_features")
+    guard (WKPreferences.self as AnyObject).responds(to: list) else { return [] }
+    return (WKPreferences.self as AnyObject).perform(list)?.takeUnretainedValue() as? [NSObject] ?? []
+  }
+
+  /// Those of `names` that are still on afterwards, or unknown to this WebKit.
+  static func turnOff(_ names: [String], in preferences: WKPreferences) -> [String] {
+    let set = NSSelectorFromString("_setEnabled:forFeature:")
+    let get = NSSelectorFromString("_isEnabledForFeature:")
+    guard preferences.responds(to: set), preferences.responds(to: get) else { return names }
+    let write = unsafeBitCast(
+      preferences.method(for: set), to: (@convention(c) (AnyObject, Selector, Bool, AnyObject) -> Void).self)
+    let read = unsafeBitCast(
+      preferences.method(for: get), to: (@convention(c) (AnyObject, Selector, AnyObject) -> Bool).self)
+    let known = all()
+    return names.filter { name in
+      guard let feature = known.first(where: { $0.value(forKey: "key") as? String == name }) else { return true }
+      write(preferences, set, false, feature)
+      return read(preferences, get, feature)
+    }
+  }
+
+  static func make(_ type: String, _ initializer: String, _ argument: NSObject? = nil) -> NSObject? {
+    let selector = NSSelectorFromString(initializer)
+    guard let type = NSClassFromString(type) as? NSObject.Type, type.instancesRespond(to: selector) else { return nil }
+    guard let bare = (type as AnyObject).perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject else {
+      return nil
+    }
+    return (argument == nil ? bare.perform(selector) : bare.perform(selector, with: argument))?.takeUnretainedValue()
+      as? NSObject
+  }
 }
 
 /// One visual written by a model, in a web view whose page, storage and process are its own.
@@ -72,6 +119,8 @@ final class VisualSurface: NSObject {
   private var waitingSince: Date?
   private var windowStart = Date()
   private var received = 0
+  /// The process that was ended, for the probe.
+  private(set) var endedProcess: pid_t = 0
 
   /// Text from the untrusted visual, at most `maxMessageLength` + 1 characters; empty for anything but text.
   var onMessage: ((String) -> Void)?
@@ -92,7 +141,9 @@ final class VisualSurface: NSObject {
     html = canvas ? canvasPage : source
     policy = canvas ? Self.canvasPolicy : Self.documentPolicy
     let configuration = WKWebViewConfiguration()
-    let store = WKWebsiteDataStore.nonPersistent()
+    guard let store = layers.contains(.preconnect) ? Self.storeWithoutPreconnect() : .nonPersistent() else {
+      return completion("no-preconnect-setting")
+    }
     if layers.contains(.proxy), #available(macOS 14.0, *) {
       var dead = ProxyConfiguration(socksv5Proxy: .hostPort(host: "127.0.0.1", port: 1))
       dead.allowFailover = false
@@ -109,7 +160,18 @@ final class VisualSurface: NSObject {
     if layers.contains(.lockdown), #available(macOS 13.0, *) {
       configuration.defaultWebpagePreferences.isLockdownModeEnabled = true
     }
+    if layers.contains(.clipboard) {
+      print(Features.turnOff(["AsyncClipboardAPIEnabled", "JavaScriptCanAccessClipboard"], in: configuration.preferences), to: &errors)
+    }
+    if layers.contains(.transport) {
+      print(Features.turnOff(["WebTransportEnabled", "LinkPreconnect", "LinkPreconnectEarlyHintsEnabled", "LinkDNSPrefetchEnabled"], in: configuration.preferences), to: &errors)
+    }
     let content = configuration.userContentController
+    if layers.contains(.clipboard) {
+      content.addUserScript(
+        WKUserScript(
+          source: "delete Document.prototype.execCommand;", injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    }
     content.add(WeakHandler(self), name: "piframe")
     content.addUserScript(script(Self.bridge))
     content.addUserScript(script(pageScript))
@@ -148,6 +210,21 @@ final class VisualSurface: NSObject {
     guard preferences.responds(to: NSSelectorFromString("_setPeerConnectionEnabled:")) else { return false }
     preferences.setValue(false, forKey: "peerConnectionEnabled")
     return preferences.value(forKey: "_peerConnectionEnabled") as? Bool == false
+  }
+
+  /// Storage in memory only that never connects ahead, by a setting that is not public.
+  private static func storeWithoutPreconnect() -> WKWebsiteDataStore? {
+    let key = "allowsServerPreconnect"
+    guard
+      let made = Features.make("_WKWebsiteDataStoreConfiguration", "initNonPersistentConfiguration"),
+      made.responds(to: NSSelectorFromString("setAllowsServerPreconnect:"))
+    else { return nil }
+    made.setValue(false, forKey: key)
+    guard made.value(forKey: key) as? Bool == false,
+      let store = Features.make("WKWebsiteDataStore", "_initWithConfiguration:", made) as? WKWebsiteDataStore,
+      !store.isPersistent
+    else { return nil }
+    return store
   }
 
   private func script(_ source: String) -> WKUserScript {
@@ -212,6 +289,7 @@ final class VisualSurface: NSObject {
 
   private func fail(_ reason: String) {
     guard active else { return }
+    endedProcess = processId
     stop()
     onGone?(reason)
   }

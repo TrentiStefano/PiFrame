@@ -31,7 +31,7 @@ final class Probe {
     }
     surface = VisualSurface(layers: layers, supervised: !CommandLine.arguments.contains("--unsupervised"))
     surface.onMessage = { say("message", ["text": $0]) }
-    surface.onGone = { [self] in say("gone", ["reason": $0, "pid": Int(lastProcess)]) }
+    surface.onGone = { [self] in say("gone", ["reason": $0, "pid": Int(surface.endedProcess)]) }
     surface.onRefused = { say("refused", ["what": $0]) }
   }
 
@@ -86,10 +86,7 @@ let probe = Probe()
 let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "probe")
 if CommandLine.arguments.contains("--features") {
   // Which switches this WebKit has, by the names of its own feature list.
-  let list = NSSelectorFromString("_features")
-  if let features = (WKPreferences.self as AnyObject).perform(list)?.takeUnretainedValue() as? [NSObject] {
-    say("features", ["keys": features.compactMap { $0.value(forKey: "key") as? String }])
-  }
+  say("features", ["keys": Features.all().compactMap { $0.value(forKey: "key") as? String }])
 }
 say("ready", ["webkit": Bundle(for: WKWebView.self).infoDictionary?["CFBundleVersion"] as? String ?? ""])
 Thread.detachNewThread {

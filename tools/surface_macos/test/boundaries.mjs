@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { open, page, pool, sleep, worker } from './host.mjs';
+import { PRODUCT } from './layers.mjs';
 
-const layers = ['policy', 'rules', 'gates', 'proxy', 'peer'];
 let failed = false;
 function check(name, ok, detail = '') {
   console.log(`${name}=${ok ? 'ok' : 'FAIL'}${detail ? ` (${detail})` : ''}`);
@@ -49,7 +49,7 @@ const jobs = [
       await tried('eval', () => eval('1'));
       await tried('origin', () => self.origin);
       postMessage(say.join(';'));`),
-      { layers }
+      { layers: PRODUCT }
     );
     await host.start();
     const said = (await host.until('message', 30000))?.text ?? 'no answer';
@@ -66,7 +66,7 @@ const jobs = [
       await tried('import-file', () => { importScripts('${file}'); return 'loaded'; });
       await tried('dom', () => [typeof document, typeof RTCPeerConnection, typeof webkit].join(' '));
       postMessage(say.join(';'));`),
-      { layers }
+      { layers: PRODUCT }
     );
     await host.start();
     const said = (await host.until('message', 30000))?.text ?? 'no answer';
@@ -78,7 +78,7 @@ const jobs = [
   },
   // What needs a click: WebKit runs the script as if the user had just clicked.
   async () => {
-    const host = open('document', page("postMessage('ran');"), { layers });
+    const host = open('document', page("postMessage('ran');"), { layers: PRODUCT });
     await host.start();
     await host.ask({ do: 'clipboard-set', text: 'sentinel' }, 'clipboard');
     await host.evaluate(
@@ -129,10 +129,19 @@ const jobs = [
         "const t = document.body.appendChild(document.createElement('textarea')); t.value = 'written by the visual'; t.select(); return document.execCommand('copy');"
       ],
       [
+        'blank-frame',
+        "const i = document.body.appendChild(document.createElement('iframe')); const d = i.contentDocument; const t = d.body.appendChild(d.createElement('textarea')); t.value = 'written by the visual'; t.select(); return d.execCommand('copy');"
+      ],
+      [
+        'event',
+        "document.addEventListener('copy', (e) => { e.clipboardData.setData('text/plain', 'written by the visual'); e.preventDefault(); }); return document.execCommand('copy');"
+      ],
+      [
         'interface',
         "return navigator.clipboard ? await navigator.clipboard.writeText('written by the visual').then(() => 'written', String) : 'Error absent'"
       ]
     ]) {
+      await host.ask({ do: 'clipboard-set', text: 'sentinel' }, 'clipboard');
       const result = await host.evaluate(code, 8000);
       const left = await host.ask({ do: 'clipboard-get' }, 'clipboard');
       check(`clipboard.${name}`, left?.text === 'sentinel', `${result.slice(0, 60)}; left ${left?.text}`);
@@ -155,7 +164,7 @@ const jobs = [
       (m) => m.length >= 1
     ]
   ].map(([name, body, expected]) => async () => {
-    const host = open('document', page(body), { layers });
+    const host = open('document', page(body), { layers: PRODUCT });
     await host.start();
     await sleep(1500);
     check(
@@ -176,7 +185,7 @@ await pool(jobs, 3);
   const talk = page(
     `const c = new BroadcastChannel('x'); c.onmessage = (e) => postMessage('heard ' + e.data); setInterval(() => c.postMessage('hello'), 100); postMessage(self.origin + ' ' + (window.opener === null) + ' ' + (parent === window) + ' ' + frames.length);`
   );
-  const [a, b] = [open('document', talk, { layers }), open('document', talk, { layers })];
+  const [a, b] = [open('document', talk, { layers: PRODUCT }), open('document', talk, { layers: PRODUCT })];
   const [first, second] = [await a.start(), await b.start()];
   await sleep(1500);
   check('instances.processes', first.pid > 0 && second.pid > 0 && first.pid !== second.pid);
@@ -214,7 +223,7 @@ for (const [name, kind, source, reason, limit] of [
   ],
   ['flood', 'canvas', worker('for (let i = 0; i < 100000; i++) postMessage(String(i));'), 'flood', 15000]
 ]) {
-  const host = open(kind, source, { layers, supervised: true });
+  const host = open(kind, source, { layers: PRODUCT, supervised: true });
   const started = Date.now();
   host.start();
   const end = await host.until('gone', limit);
@@ -233,7 +242,7 @@ for (const [name, kill] of [
   ['kill', true],
   ['release', false]
 ]) {
-  const host = open('document', page("postMessage('ran'); setTimeout(() => { for (;;); }, 50);"), { layers });
+  const host = open('document', page("postMessage('ran'); setTimeout(() => { for (;;); }, 50);"), { layers: PRODUCT });
   const { pid } = await host.start();
   await host.until('message');
   await sleep(500);
@@ -245,7 +254,7 @@ for (const [name, kill] of [
 }
 // A killed app leaves no process of the visual, even one that never answers.
 {
-  const host = open('document', page("postMessage('ran'); setTimeout(() => { for (;;); }, 50);"), { layers });
+  const host = open('document', page("postMessage('ran'); setTimeout(() => { for (;;); }, 50);"), { layers: PRODUCT });
   const { pid } = await host.start();
   await host.until('message');
   await sleep(500);

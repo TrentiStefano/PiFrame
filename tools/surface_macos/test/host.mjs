@@ -109,12 +109,12 @@ export function open(
   return host;
 }
 
-/** A loopback listener of its own: whether anything arrived is all it knows. */
-export async function listener(datagram) {
+/** A listener of its own on this computer: whether anything arrived is all it knows. */
+export async function listener(datagram, address = '127.0.0.1') {
   let reached = false;
   if (datagram) {
     const socket = dgram.createSocket('udp4', () => (reached = true));
-    await new Promise((resolve) => socket.bind(0, '127.0.0.1', resolve));
+    await new Promise((resolve) => socket.bind(0, address, resolve));
     return { port: socket.address().port, reached: () => reached, close: () => socket.close() };
   }
   const server = net.createServer((socket) => {
@@ -122,7 +122,7 @@ export async function listener(datagram) {
     socket.on('error', () => {});
     socket.destroy();
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => server.listen(0, address, resolve));
   return { port: server.address().port, reached: () => reached, close: () => server.close() };
 }
 
