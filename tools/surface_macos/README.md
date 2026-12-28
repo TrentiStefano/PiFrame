@@ -55,6 +55,7 @@ finds the process by a property that is not public. If any of these settings is 
 | WebRTC over STUN, TURN and a peer | stopped only by `peer` |
 | WebTransport (macOS 26) | stopped by `policy` or `transport` |
 | A clicked link | WebKit connects to its host before it asks the app, so `policy`, `rules` and `gates` do not stop it; `preconnect` does, and `proxy` for an outside host |
+| A clicked download link | no layer stops it alone; the product's layers together do |
 | Name lookups | none with the product's layers, nor with the network layers (`proxy`, `peer`, `preconnect`, `transport`) alone |
 | Files, cookies, local storage, IndexedDB, caches | refused |
 | File picker, location, notifications, camera, screen, credentials, dialogs, printing, other URL schemes | refused or without effect |
