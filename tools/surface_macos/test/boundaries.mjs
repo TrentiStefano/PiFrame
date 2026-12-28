@@ -234,7 +234,7 @@ for (const [name, kind, source, reason, limit] of [
     'graphics-textures',
     'canvas',
     worker(
-      "const g = data.canvas.getContext('webgl'); if (!g) return postMessage('no-webgl'); const p = new Uint8Array(4096 * 4096 * 4).fill(9); const hold = []; const take = () => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4096, 4096, 0, g.RGBA, g.UNSIGNED_BYTE, p); g.finish(); hold.push(x); if (hold.length < 100) setTimeout(take, 30); }; take();"
+      "const g = data.canvas.getContext('webgl'); if (!g || g.isContextLost()) return postMessage('no-webgl'); const p = new Uint8Array(4096 * 4096 * 4).fill(9); const hold = []; const take = () => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4096, 4096, 0, g.RGBA, g.UNSIGNED_BYTE, p); g.finish(); if (!hold.length && g.isContextLost()) return postMessage('no-webgl'); hold.push(x); if (hold.length < 100) setTimeout(take, 30); }; take();"
     ),
     'graphics-memory|memory|process-failed',
     20000
