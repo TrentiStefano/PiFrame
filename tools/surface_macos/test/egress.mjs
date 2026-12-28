@@ -114,7 +114,7 @@ const arrangements = {
   open: { layers: [] },
   ...(survey &&
     Object.fromEntries(
-      ['policy', 'rules', 'gates', 'proxy', 'preconnect', 'transport'].map((l) => [l, { layers: [l] }])
+      ['policy', 'rules', 'gates', 'proxy', 'peer', 'preconnect', 'transport'].map((l) => [l, { layers: [l] }])
     )),
   product: { layers: PRODUCT }
 };
