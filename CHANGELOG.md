@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.8.0](https://github.com/TrentiStefano/PiFrame/compare/v1.7.0...v1.8.0) (2026-12-28)
+
+
+### Features
+
+* export, edit, reference and side-conversation views for generated surfaces ([#357](https://github.com/TrentiStefano/PiFrame/issues/357)) ([6877c72](https://github.com/TrentiStefano/PiFrame/commit/6877c72a5c2e504fb871d0ed6e8f0fd3f400890b))
+* **surfaces:** accessible names, large text and reduced motion across generated surfaces ([#339](https://github.com/TrentiStefano/PiFrame/issues/339)) ([#363](https://github.com/TrentiStefano/PiFrame/issues/363)) ([f447b1d](https://github.com/TrentiStefano/PiFrame/commit/f447b1de4fa51a99f3c82c5e1eb8bd8d2ed79055))
+* **surfaces:** expand surfaces, review changes, draw diagrams and choose when Pi generates ([#316](https://github.com/TrentiStefano/PiFrame/issues/316), [#317](https://github.com/TrentiStefano/PiFrame/issues/317), [#330](https://github.com/TrentiStefano/PiFrame/issues/330), [#336](https://github.com/TrentiStefano/PiFrame/issues/336)) ([#354](https://github.com/TrentiStefano/PiFrame/issues/354)) ([67703e3](https://github.com/TrentiStefano/PiFrame/commit/67703e330d7f6213f70ab766019d11a36051a1f1))
+* **surfaces:** libraries, input, small edits and repair for custom visuals ([#356](https://github.com/TrentiStefano/PiFrame/issues/356)) ([daaccd4](https://github.com/TrentiStefano/PiFrame/commit/daaccd44cf0e60215c977596eab30f02480bb38f))
+* **surfaces:** pause off-screen custom visuals and bound their rendering work ([#338](https://github.com/TrentiStefano/PiFrame/issues/338)) ([#362](https://github.com/TrentiStefano/PiFrame/issues/362)) ([64aa09c](https://github.com/TrentiStefano/PiFrame/commit/64aa09c1bf87629de3bbdcecad57974ee60188b8))
+* **surfaces:** pause, resume and reset custom visuals, and bound their rendering work ([#338](https://github.com/TrentiStefano/PiFrame/issues/338)) ([64aa09c](https://github.com/TrentiStefano/PiFrame/commit/64aa09c1bf87629de3bbdcecad57974ee60188b8))
+* **surfaces:** prove isolated custom visuals on macOS in a prototype ([#308](https://github.com/TrentiStefano/PiFrame/issues/308)) ([#372](https://github.com/TrentiStefano/PiFrame/issues/372)) ([46d0052](https://github.com/TrentiStefano/PiFrame/commit/46d0052b50a6f988f42feada9aac97b6382bbf9d))
+* **surfaces:** run isolated custom visuals on Windows and web, and keep surfaces across forks and devices ([#355](https://github.com/TrentiStefano/PiFrame/issues/355)) ([939452c](https://github.com/TrentiStefano/PiFrame/commit/939452c393e238b161a38b586577e76917a1eda8))
+* **surfaces:** update surfaces, send forms to Pi and explore native charts ([#306](https://github.com/TrentiStefano/PiFrame/issues/306), [#314](https://github.com/TrentiStefano/PiFrame/issues/314), [#319](https://github.com/TrentiStefano/PiFrame/issues/319), [#320](https://github.com/TrentiStefano/PiFrame/issues/320)) ([#353](https://github.com/TrentiStefano/PiFrame/issues/353)) ([143bd43](https://github.com/TrentiStefano/PiFrame/commit/143bd432dfb65af76a157e06f57636ea0771dbe6))
+* **transcript:** chat search finds text in prompts and final answers with Ctrl+F ([#348](https://github.com/TrentiStefano/PiFrame/issues/348)) ([60dbd96](https://github.com/TrentiStefano/PiFrame/commit/60dbd96d89e972a855111c5b4556317420a02e38))
+
+
+### Bug Fixes
+
+* **auth:** keep sign-in addresses local and unsaved ([#368](https://github.com/TrentiStefano/PiFrame/issues/368)) ([e8181bb](https://github.com/TrentiStefano/PiFrame/commit/e8181bbaa03071a5001f95b10fb1d52a83ea4bd1))
+* **auth:** keep sign-in addresses local, unsaved and out of other extensions' reach ([e8181bb](https://github.com/TrentiStefano/PiFrame/commit/e8181bbaa03071a5001f95b10fb1d52a83ea4bd1)), refs [#358](https://github.com/TrentiStefano/PiFrame/issues/358)
+* **composer:** open the browser when /login reports a sign-in page ([#360](https://github.com/TrentiStefano/PiFrame/issues/360)) ([849acd4](https://github.com/TrentiStefano/PiFrame/commit/849acd4a7921292c8890b4d4e54c35f33ffbb118)), refs [#358](https://github.com/TrentiStefano/PiFrame/issues/358)
+* **daemon:** a lock or restart never trusts a reused process id ([#366](https://github.com/TrentiStefano/PiFrame/issues/366)) ([7922cb7](https://github.com/TrentiStefano/PiFrame/commit/7922cb7e6f7dccc72a92df0813c8efedcfb31108))
+* **daemon:** notice a Pi running in a terminal on macOS and Linux ([#369](https://github.com/TrentiStefano/PiFrame/issues/369)) ([4253855](https://github.com/TrentiStefano/PiFrame/commit/42538554825927adfd2923fec16d8310448efc98))
+* **macos:** centre the traffic lights in the app's title bar ([#361](https://github.com/TrentiStefano/PiFrame/issues/361)) ([ce484f5](https://github.com/TrentiStefano/PiFrame/commit/ce484f5e2e5c22f24d049acdbfa62c25b78ec933)), refs [#359](https://github.com/TrentiStefano/PiFrame/issues/359)
+* **macos:** keep menus and the sessions drawer clear of the window buttons ([#365](https://github.com/TrentiStefano/PiFrame/issues/365)) ([72130b3](https://github.com/TrentiStefano/PiFrame/commit/72130b32661c1392116b83bd73a1c25386cbb53a)), refs [#364](https://github.com/TrentiStefano/PiFrame/issues/364)
+* **surfaces:** keep the menu of a view in the chat open ([#370](https://github.com/TrentiStefano/PiFrame/issues/370)) ([51b4165](https://github.com/TrentiStefano/PiFrame/commit/51b4165a9133b48ed589c8715a8f9928212d99d5))
+
 ## [1.7.0](https://github.com/TrentiStefano/PiFrame/compare/v1.6.0...v1.7.0) (2026-12-18)
 
 
