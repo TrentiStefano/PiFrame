@@ -29,6 +29,9 @@ jobs:
       - run: node tools/surface_macos/test/boundaries.mjs
         if: always()
         timeout-minutes: 6
+      - run: node tools/surface_macos/test/egress.mjs --lan
+        if: always()
+        timeout-minutes: 5
       - run: node tools/surface_macos/test/egress.mjs --survey
         if: always()
         timeout-minutes: 7
