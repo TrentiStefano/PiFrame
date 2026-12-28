@@ -234,7 +234,7 @@ for (const [name, kind, source, reason, limit] of [
     'graphics-textures',
     'canvas',
     worker(
-      "const g = data.canvas.getContext('webgl'); const p = new Uint8Array(4096 * 4096 * 4).fill(9); const hold = []; const take = () => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4096, 4096, 0, g.RGBA, g.UNSIGNED_BYTE, p); g.finish(); hold.push(x); if (hold.length < 100) setTimeout(take, 30); }; take();"
+      "const g = data.canvas.getContext('webgl'); if (!g) return postMessage('no-webgl'); const p = new Uint8Array(4096 * 4096 * 4).fill(9); const hold = []; const take = () => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4096, 4096, 0, g.RGBA, g.UNSIGNED_BYTE, p); g.finish(); hold.push(x); if (hold.length < 100) setTimeout(take, 30); }; take();"
     ),
     'graphics-memory|memory|process-failed',
     20000
@@ -246,6 +246,11 @@ for (const [name, kind, source, reason, limit] of [
   host.start();
   const end = await host.until('gone', limit);
   const took = Date.now() - started;
+  if (host.messages().some((m) => m.includes('no-webgl'))) {
+    console.log(`runaway.${name}: this computer has no WebGL`);
+    await host.close();
+    continue;
+  }
   const left = end?.pid ? await gone(end.pid, 5000) : null;
   check(
     `runaway.${name}`,

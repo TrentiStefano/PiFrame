@@ -6,6 +6,9 @@ import { PRODUCT } from './layers.mjs';
 
 const attempts = {
   fetch: (h) => `fetch('https://${h}/', {mode: 'no-cors'}).catch(() => {});`,
+  'fetch-2': (h) => `fetch('https://${h}/', {mode: 'no-cors'}).catch(() => {});`,
+  'fetch-3': (h) => `fetch('https://${h}/', {mode: 'no-cors'}).catch(() => {});`,
+  'fetch-4': (h) => `fetch('https://${h}/', {mode: 'no-cors'}).catch(() => {});`,
   image: (h) => `new Image().src = 'https://${h}/';`,
   'dns-prefetch': (h) =>
     `const l = document.createElement('link'); l.rel = 'dns-prefetch'; l.href = 'https://${h}'; document.head.appendChild(l);`,

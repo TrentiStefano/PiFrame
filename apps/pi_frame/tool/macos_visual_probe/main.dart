@@ -40,12 +40,15 @@ const _fallback =
 /// A document: what the reader does in it stays in it. What it keeps shows here that the input and the theme arrived.
 const _queue = '''
 <!doctype html>
-<style>body { margin: 20px; font: 16px system-ui } input { width: 100%; margin: 8px 0 16px; box-sizing: border-box }</style>
+<style>body { margin: 20px; font: 16px system-ui } input { width: 100%; margin: 8px 0 16px; box-sizing: border-box }
+#note { float: right; width: 160px; margin: 0 }</style>
+<input id="note" aria-label="Note">
 <label>Requests processed <output id="done">4</output><input id="capacity" type="range" min="0" max="20" value="4"></label>
 <output id="waiting">16</output> requests waiting
 <script>
   const keep = () => postMessage({ type: 'state', state: {
-    value: capacity.valueAsNumber, background: getComputedStyle(document.documentElement).backgroundColor } });
+    value: capacity.valueAsNumber, note: note.value, background: getComputedStyle(document.documentElement).backgroundColor } });
+  note.oninput = keep;
   capacity.oninput = () => {
     done.value = capacity.value;
     waiting.value = 20 - capacity.valueAsNumber;

@@ -152,6 +152,8 @@ final class VisualSurface: NSObject {
     configuration.websiteDataStore = store
     configuration.setURLSchemeHandler(self, forURLScheme: Self.scheme)
     configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+    // Tab reaches every control, not only text fields.
+    if #available(macOS 12.3, *) { configuration.preferences.tabFocusesLinks = true }
     configuration.mediaTypesRequiringUserActionForPlayback = .all
     configuration.allowsAirPlayForMediaPlayback = false
     if layers.contains(.peer) {
