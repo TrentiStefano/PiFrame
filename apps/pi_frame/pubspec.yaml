@@ -1,7 +1,7 @@
 name: pi_frame
 description: A new Flutter project.
 publish_to: none
-version: 1.7.0
+version: 1.8.0
 environment:
   sdk: ^3.14.0
 dependencies:
@@ -33,7 +33,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  # The export tests read the SVG they wrote with a real XML parser.
   xml: 7.1.0
   pi_frame_lints:
     path: ../../packages/pi_frame_lints
