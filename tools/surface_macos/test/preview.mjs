@@ -57,7 +57,12 @@ await sleep(500);
 // The slider is 56 pixels below the top of the visual, under its label.
 act('drag', ...at('visual', 0.23, 0.26), ...at('visual', 0.75, 0.26));
 check('simulation.mouse', await until((s) => s.kept?.value > 10, 4000), JSON.stringify(state().kept));
+// A click gives a slider no focus on macOS, so the keyboard starts in the field and reaches the slider with Tab.
+act('click', ...at('visual', 0.85, 0.14));
+act('key', 0);
+check('simulation.typing', await until((s) => s.kept?.note === 'a', 4000), JSON.stringify(state().kept));
 const before = state().kept?.value;
+act('key', 48);
 act('key', 123);
 check('simulation.keyboard', await until((s) => s.kept?.value === before - 1, 4000), JSON.stringify(state().kept));
 await capture('dark');
