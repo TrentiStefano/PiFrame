@@ -48,6 +48,9 @@ async function capture(name) {
 check('app.starts', await until((s) => s.places.simulation, 40000));
 await sleep(1500);
 await capture('fallback');
+// The first click on an app behind others only brings it forward.
+act('click', ...at('visual', 0.95, 0.9));
+await sleep(500);
 press('simulation');
 check('simulation.runs', await until((s) => s.phase === 'running'), state()?.failure ?? '');
 await sleep(500);
