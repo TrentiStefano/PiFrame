@@ -30,12 +30,7 @@ struct SurfaceLayers: OptionSet {
   ]
 }
 
-struct StandardError: TextOutputStream {
-  mutating func write(_ string: String) { FileHandle.standardError.write(Data(string.utf8)) }
-}
-var errors = StandardError()
-
-/// Settings of WebKit without a public name. Whatever is missing is reported, never assumed.
+/// Settings of WebKit without a public name. Without one that a layer needs, nothing of the visual runs.
 enum Features {
   static func all() -> [NSObject] {
     let list = NSSelectorFromString("_features")
@@ -43,21 +38,21 @@ enum Features {
     return (WKPreferences.self as AnyObject).perform(list)?.takeUnretainedValue() as? [NSObject] ?? []
   }
 
-  /// Those of `names` that are still on afterwards, or unknown to this WebKit.
-  static func turnOff(_ names: [String], in preferences: WKPreferences) -> [String] {
+  /// Whether none of `names` is on afterwards. An older WebKit does not know them all, and then has no such feature.
+  static func turnOff(_ names: [String], in preferences: WKPreferences) -> Bool {
     let set = NSSelectorFromString("_setEnabled:forFeature:")
     let get = NSSelectorFromString("_isEnabledForFeature:")
-    guard preferences.responds(to: set), preferences.responds(to: get) else { return names }
+    let known = all()
+    guard !known.isEmpty, preferences.responds(to: set), preferences.responds(to: get) else { return false }
     let write = unsafeBitCast(
       preferences.method(for: set), to: (@convention(c) (AnyObject, Selector, Bool, AnyObject) -> Void).self)
     let read = unsafeBitCast(
       preferences.method(for: get), to: (@convention(c) (AnyObject, Selector, AnyObject) -> Bool).self)
-    let known = all()
-    return names.filter { name in
-      guard let feature = known.first(where: { $0.value(forKey: "key") as? String == name }) else { return true }
+    for feature in known where names.contains(feature.value(forKey: "key") as? String ?? "") {
       write(preferences, set, false, feature)
-      return read(preferences, get, feature)
+      if read(preferences, get, feature) { return false }
     }
+    return true
   }
 
   static func make(_ type: String, _ initializer: String, _ argument: NSObject? = nil) -> NSObject? {
@@ -144,7 +139,8 @@ final class VisualSurface: NSObject {
     guard let store = layers.contains(.preconnect) ? Self.storeWithoutPreconnect() : .nonPersistent() else {
       return completion("no-preconnect-setting")
     }
-    if layers.contains(.proxy), #available(macOS 14.0, *) {
+    if layers.contains(.proxy) {
+      guard #available(macOS 14.0, *) else { return completion("no-proxy-setting") }
       var dead = ProxyConfiguration(socksv5Proxy: .hostPort(host: "127.0.0.1", port: 1))
       dead.allowFailover = false
       store.proxyConfigurations = [dead]
@@ -162,11 +158,13 @@ final class VisualSurface: NSObject {
     if layers.contains(.lockdown), #available(macOS 13.0, *) {
       configuration.defaultWebpagePreferences.isLockdownModeEnabled = true
     }
-    if layers.contains(.clipboard) {
-      print(Features.turnOff(["AsyncClipboardAPIEnabled", "JavaScriptCanAccessClipboard"], in: configuration.preferences), to: &errors)
-    }
+    var features: [String] = []
+    if layers.contains(.clipboard) { features += ["AsyncClipboardAPIEnabled", "JavaScriptCanAccessClipboard"] }
     if layers.contains(.transport) {
-      print(Features.turnOff(["WebTransportEnabled", "LinkPreconnect", "LinkPreconnectEarlyHintsEnabled", "LinkDNSPrefetchEnabled"], in: configuration.preferences), to: &errors)
+      features += ["WebTransportEnabled", "LinkPreconnect", "LinkPreconnectEarlyHintsEnabled", "LinkDNSPrefetchEnabled"]
+    }
+    guard features.isEmpty || Features.turnOff(features, in: configuration.preferences) else {
+      return completion("no-feature-settings")
     }
     let content = configuration.userContentController
     if layers.contains(.clipboard) {
@@ -184,6 +182,8 @@ final class VisualSurface: NSObject {
       webView.navigationDelegate = self
       webView.uiDelegate = self
       webView.allowsLinkPreview = false
+      // Without the process there is no memory limit, and WebKit does not end a program that never answers.
+      guard webView.responds(to: NSSelectorFromString("_webProcessIdentifier")) else { return completion("no-process") }
       loaded = { [self] error in
         guard error == nil, canvas else { return completion(error) }
         post(["type": "load-worker", "source": source, "libraries": libraries]) { completion(nil) }
