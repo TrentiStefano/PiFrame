@@ -25,7 +25,13 @@ const dump = spawn('sudo', ['tcpdump', '-i', 'any', '-l', '-n', 'port', '53']);
 let packets = '';
 dump.stdout.on('data', (chunk) => (packets += chunk));
 await sleep(1500);
-const arrangements = { open: [], product: PRODUCT };
+// The network layers alone show whether they hold when the page's own policy does not.
+const arrangements = {
+  open: [],
+  proxy: ['proxy'],
+  network: ['proxy', 'peer', 'preconnect', 'transport'],
+  product: PRODUCT
+};
 await pool(
   Object.entries(arrangements).flatMap(([name, layers]) =>
     Object.entries(attempts).map(([path, code]) => async () => {
@@ -47,7 +53,10 @@ let failed = false;
 for (const path of Object.keys(attempts)) {
   const seen = (name) => packets.includes(`${path}-${name}-${run}.example.com`);
   console.log(
-    `${path.padEnd(16)}open ${seen('open') ? 'LOOKED UP' : 'none     '}  product ${seen('product') ? 'LOOKED UP' : 'none'}`
+    path.padEnd(16) +
+      Object.keys(arrangements)
+        .map((name) => `${name} ${seen(name) ? 'LOOKED UP' : 'none     '}`)
+        .join('  ')
   );
   if (seen('product')) failed = true;
 }

@@ -267,6 +267,8 @@ final class VisualSurface: NSObject {
   private func check() {
     guard active else { return }
     if let used = Self.footprint(processId), used > Self.memoryLimit { return fail("memory") }
+    // Drawings live in a process that all visuals share, so the largest user cannot be told apart.
+    if let used = Self.footprint(graphicsProcessId), used > Self.memoryLimit { return fail("graphics-memory") }
     if let since = waitingSince {
       if Date().timeIntervalSince(since) > Self.unresponsiveLimit { fail("unresponsive") }
       return

@@ -221,6 +221,24 @@ for (const [name, kind, source, reason, limit] of [
     'memory|process-failed|unresponsive',
     20000
   ],
+  [
+    'graphics-memory',
+    'document',
+    page(
+      "const hold = []; const take = () => { const c = document.createElement('canvas'); c.width = c.height = 4096; const g = c.getContext('2d'); g.fillStyle = 'red'; g.fillRect(0, 0, 4096, 4096); document.body.appendChild(c); hold.push(c); if (hold.length < 200) setTimeout(take, 30); }; take();"
+    ),
+    'graphics-memory|memory|process-failed',
+    20000
+  ],
+  [
+    'graphics-textures',
+    'canvas',
+    worker(
+      "const g = data.canvas.getContext('webgl'); const p = new Uint8Array(4096 * 4096 * 4).fill(9); const hold = []; const take = () => { const x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4096, 4096, 0, g.RGBA, g.UNSIGNED_BYTE, p); g.finish(); hold.push(x); if (hold.length < 100) setTimeout(take, 30); }; take();"
+    ),
+    'graphics-memory|memory|process-failed',
+    20000
+  ],
   ['flood', 'canvas', worker('for (let i = 0; i < 100000; i++) postMessage(String(i));'), 'flood', 15000]
 ]) {
   const host = open(kind, source, { layers: PRODUCT, supervised: true });
