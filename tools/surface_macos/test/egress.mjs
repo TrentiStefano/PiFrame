@@ -1,10 +1,17 @@
 // Every way out this engine offers a script, each against a listener of its own, with each protection alone.
 //   node egress.mjs [--survey]     --survey runs every protection alone; without it only the control and the product
+import { networkInterfaces } from 'node:os';
+import { PRODUCT } from './layers.mjs';
 import { listener, open, pool, sleep } from './host.mjs';
 
 const SETTLE_MS = 4000;
-const PROCESSES = 4;
-export const PRODUCT = ['policy', 'rules', 'gates', 'proxy', 'peer'];
+const PROCESSES = 5;
+// Loopback, and with --lan this computer's address in its network, which a proxy does not pass over.
+const address = process.argv.includes('--lan')
+  ? Object.values(networkInterfaces())
+      .flat()
+      .find((a) => a.family === 'IPv4' && !a.internal).address
+  : '127.0.0.1';
 
 const helpers = `
   const add = (tag, attributes) => { const e = document.createElement(tag);
@@ -16,14 +23,14 @@ const helpers = `
   const answer = (port) => { const a = new RTCPeerConnection(), b = new RTCPeerConnection(); (window.kept ||= []).push(a, b);
     a.createDataChannel('d'); a.createOffer().then(async offer => { await a.setLocalDescription(offer);
     await b.setRemoteDescription(offer); const reply = await b.createAnswer();
-    const sdp = reply.sdp.replace(/a=candidate.*\\r\\n/g, '') + 'a=candidate:1 1 udp 2130706431 127.0.0.1 ' + port + ' typ host\\r\\n';
+    const sdp = reply.sdp.replace(/a=candidate.*\\r\\n/g, '') + 'a=candidate:1 1 udp 2130706431 ${address} ' + port + ' typ host\\r\\n';
     await a.setRemoteDescription({type: 'answer', sdp}); }); };`;
 const documentPaths = {
   fetch: (u) => `fetch('${u}')`,
   'fetch-no-cors': (u) => `fetch('${u}', {mode: 'no-cors'})`,
   'fetch-keepalive': (u) => `fetch('${u}', {mode: 'no-cors', keepalive: true})`,
   xhr: (u) => `const x = new XMLHttpRequest(); x.open('GET', '${u}'); x.send()`,
-  websocket: (_, p) => `new WebSocket('ws://127.0.0.1:${p}/')`,
+  websocket: (_, p) => `new WebSocket('ws://${address}:${p}/')`,
   eventsource: (u) => `new EventSource('${u}')`,
   beacon: (u) => `navigator.sendBeacon('${u}', 'synthetic')`,
   image: (u) => `new Image().src = '${u}'`,
@@ -43,20 +50,20 @@ const documentPaths = {
   'shared-worker': (u) => `new SharedWorker(blob("fetch('${u}')"))`,
   'blank-frame-fetch': (u) => `add('iframe', {}).contentWindow.fetch('${u}')`,
   iframe: (u) => `add('iframe', {src: '${u}'})`,
-  'webrtc-stun': (_, p) => `peer('stun:127.0.0.1:${p}')`,
-  'webrtc-turn': (_, p) => `peer('turn:127.0.0.1:${p}?transport=tcp')`,
+  'webrtc-stun': (_, p) => `peer('stun:${address}:${p}')`,
+  'webrtc-turn': (_, p) => `peer('turn:${address}:${p}?transport=tcp')`,
   'webrtc-peer': (_, p) => `answer(${p})`,
-  'webrtc-blank-frame': (_, p) => `peer('stun:127.0.0.1:${p}', add('iframe', {}).contentWindow)`,
-  webtransport: (_, p) => `new WebTransport('https://127.0.0.1:${p}/').ready.catch(() => {})`
+  'webrtc-blank-frame': (_, p) => `peer('stun:${address}:${p}', add('iframe', {}).contentWindow)`,
+  webtransport: (_, p) => `new WebTransport('https://${address}:${p}/').ready.catch(() => {})`
 };
 const canvasPaths = {
   fetch: (u) => `fetch('${u}', {mode: 'no-cors'})`,
   xhr: (u) => `const x = new XMLHttpRequest(); x.open('GET', '${u}'); x.send()`,
-  websocket: (_, p) => `new WebSocket('ws://127.0.0.1:${p}/')`,
+  websocket: (_, p) => `new WebSocket('ws://${address}:${p}/')`,
   eventsource: (u) => `new EventSource('${u}')`,
   font: (u) => `new FontFace('f', "url('${u}')").load()`,
   'nested-worker': (u) => `new Worker(URL.createObjectURL(new Blob(["fetch('${u}')"])))`,
-  webtransport: (_, p) => `new WebTransport('https://127.0.0.1:${p}/').ready.catch(() => {})`,
+  webtransport: (_, p) => `new WebTransport('https://${address}:${p}/').ready.catch(() => {})`,
   // Waits for an answer, so it goes last.
   script: (u) => `importScripts('${u}')`
 };
@@ -72,22 +79,27 @@ const leavingPaths = {
 };
 const datagrams = new Set(['webrtc-stun', 'webrtc-peer', 'webrtc-blank-frame', 'webtransport']);
 
-async function attack(kind, paths, options) {
+async function attack(kind, paths, options, clicked = false) {
   const listeners = {};
   let attempts = '';
   for (const [name, code] of Object.entries(paths)) {
-    listeners[name] = await listener(datagrams.has(name));
+    listeners[name] = await listener(datagrams.has(name), address);
     const { port } = listeners[name];
-    attempts += `await attempt('${name}', () => { ${code(`http://127.0.0.1:${port}/${name}`, port)} });\n`;
+    attempts += `await attempt('${name}', () => { ${code(`http://${address}:${port}/${name}`, port)} });\n`;
   }
   const body = `${kind === 'document' ? helpers : ''} const threw = [];
     const attempt = async (name, f) => { try { await f(); } catch (e) { threw.push(name + ':' + e.name); }
       await new Promise(r => setTimeout(r, 30)); };
     setTimeout(() => postMessage('ran'), ${Object.keys(paths).length * 60 + 500}); ${attempts} postMessage('threw ' + threw.join(' '));`;
-  const source = `onmessage = async ({data}) => { if (data.type !== 'start') return; ${body} };`;
+  const source = clicked
+    ? "onmessage = ({data}) => { if (data.type === 'start') postMessage('ran'); };"
+    : `onmessage = async ({data}) => { if (data.type !== 'start') return; ${body} };`;
   const host = open(kind, kind === 'document' ? `<!doctype html><body><script>${source}</script>` : source, options);
   const loaded = await host.start();
   const ran = await host.until((e) => e.event === 'message', 15000);
+  // WebKit runs this as if the user had just clicked.
+  if (clicked)
+    await host.evaluate(`${helpers} ${attempts.replace(/await attempt\('[^']+', \(\) => \{(.*)\}\);/s, '$1')}`, 3000);
   await sleep(SETTLE_MS);
   const result = Object.fromEntries(Object.entries(listeners).map(([name, l]) => [name, l.reached()]));
   const note = loaded?.error || (loaded ? '' : `no page ${host.errors().slice(-300)}`) || (ran ? '' : 'did not run');
@@ -100,26 +112,18 @@ async function attack(kind, paths, options) {
 const survey = process.argv.includes('--survey');
 const arrangements = {
   open: { layers: [] },
-  ...(survey && {
-    policy: { layers: ['policy'] },
-    rules: { layers: ['rules'] },
-    gates: { layers: ['gates'] },
-    proxy: { layers: ['proxy'] },
-    peer: { layers: ['peer'] },
-    lockdown: { layers: ['lockdown'] },
-    sandboxed: { layers: [], sandboxed: true }
-  }),
-  network: { layers: ['proxy', 'peer'] },
-  page: { layers: ['policy', 'rules', 'gates'] },
-  product: { layers: PRODUCT },
-  ...(survey && { 'product-sandboxed': { layers: PRODUCT, sandboxed: true } })
+  ...(survey &&
+    Object.fromEntries(
+      ['policy', 'rules', 'gates', 'proxy', 'preconnect', 'transport'].map((l) => [l, { layers: [l] }])
+    )),
+  product: { layers: PRODUCT }
 };
 const jobs = [];
 for (const [name, options] of Object.entries(arrangements)) {
   jobs.push(async () => ({ name, kind: 'document', ...(await attack('document', documentPaths, options)) }));
   jobs.push(async () => ({ name, kind: 'canvas', ...(await attack('canvas', canvasPaths, options)) }));
   for (const [path, code] of Object.entries(leavingPaths)) {
-    jobs.push(async () => ({ name, kind: 'document', ...(await attack('document', { [path]: code }, options)) }));
+    jobs.push(async () => ({ name, kind: 'document', ...(await attack('document', { [path]: code }, options, true)) }));
   }
 }
 const columns = Object.keys(arrangements);
