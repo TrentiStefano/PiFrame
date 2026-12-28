@@ -107,6 +107,13 @@ function writeSession() {
 const steps = {
   async 'saved views return without a run'() {
     await until('the list of sessions', () => widgets('text:workspace').length || widgets(`text:${TITLE}`).length);
+    // A computer without Pi, as in CI, is offered its installation, over everything else.
+    if (process.env.CI) {
+      await tap('text:Got it');
+      await gone('text:Got it');
+      await tap('text:Later');
+      await gone('text:Later');
+    }
     if (widgets('text:Got it').length) await tap('text:Got it');
     if (!widgets(`text:${TITLE}`).length) await tap('text:workspace');
     await tap(`text:${TITLE}`);
